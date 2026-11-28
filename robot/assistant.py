@@ -94,10 +94,8 @@ def media_reply(command: dict, employee, caps) -> tuple:
     """(reply, payload) for a media command — or a refusal that says why."""
     if "media" not in caps:
         return NO_SPEAKERS, {"action": "media_unavailable"}
-    if employee is None:
-        return WHO_ARE_YOU, {"action": "denied", "needs": "face"}
-    if not permissions.employee_can(employee, "media"):
-        return permissions.denial_message("media"), {"action": "denied"}
+    # صاحب المحل: «القرآن والمزيكا لأي حد» — زبون أو موظف، الكاميرا شافته ولا لأ. (كان للموظفين بس، فلما
+    # الكاميرا وقفت «شغل القرآن» بقت «قولي الرقم السري».)
     if command["what"] == "song":
         reply = f"حاضر، هدوّر على «{command['query']}» وأشغّلها."
     else:

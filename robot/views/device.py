@@ -21,14 +21,17 @@ def heartbeat(request):
     device, err = views._device_or_401(request)
     if err:
         return err
-    fw = request.data.get("firmware_version")
-    if fw:
-        device.firmware_version = str(fw)[:20]
+    fw = str(request.data.get("firmware_version") or "")[:20]
+    brain = fw.startswith("brain-")
+    # 🐛 [FIX]: the bridge ESP32 beats with the same token: its «2.5.0» overwrote the brain's version on
+    # the page, and its beat could take the brain's restart. The brain's version wins; restarts are its.
+    if fw and (brain or not (device.firmware_version or "").startswith("brain-")):
+        device.firmware_version = fw
         device.save(update_fields=["firmware_version"])
     # «📜 لوج الروبوت» (robot/brain/pagelog.py): its newest lines, for its page — and a restart asked there.
     from .. import pagelog
     pagelog.keep(device, request.data.get("log"))
-    restart = pagelog.restart_due(device)
+    restart = brain and pagelog.restart_due(device)
     # A part customers were waiting for is back: tell the staff. Checked here
     # (every 30 s) so any way the stock rose — a purchase, a transfer, a count
     # — is seen. An extra: the heartbeat answers regardless.

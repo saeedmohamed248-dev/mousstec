@@ -560,7 +560,10 @@ GEMINI_TTS_VOICE = "Alnilam"                  # ROBOT_TTS_GEMINI_VOICE: the male
 # («بالعامية المصرية… أهلاً بحضرتك»). النص بيروح لوحده؛ اللي عايز توجيه يحطه في ROBOT_TTS_GEMINI_STYLE.
 GEMINI_TTS_STYLE = ""   # ROBOT_TTS_GEMINI_STYLE
 _GEMINI_TTS_TIMEOUT = 12
-_GEMINI_TTS_REST_S = 600            # a wrong key or a used-up quota: Azure for a while, no wasted trip
+_GEMINI_TTS_REST_S = 600            # a wrong key or a model that isn't there: Azure for a while
+# 🐛 [FIX]: 429 = too many voices this minute (Gemini's voice models allow few a minute, even paid):
+# it was rested 10 minutes like a wrong key — the shop heard Azure all evening. A minute now.
+_GEMINI_TTS_BUSY_S = 60
 _gemini_tts_rest = {"until": 0.0}
 
 
@@ -610,7 +613,8 @@ def _gemini_pcm(text: str, rate: int) -> Optional[bytes]:
     if resp.status_code != 200:
         logger.warning("robot TTS: Gemini voice answered %s, using Azure: %s", resp.status_code, resp.text[:200])
         if resp.status_code in (401, 403, 404, 429):
-            _gemini_tts_rest["until"] = time.monotonic() + _GEMINI_TTS_REST_S
+            _gemini_tts_rest["until"] = time.monotonic() + (
+                _GEMINI_TTS_BUSY_S if resp.status_code == 429 else _GEMINI_TTS_REST_S)
         return None
     try:
         found = resp.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
@@ -739,7 +743,9 @@ def synthesize_wav(text: str, language: str = "ar", *, rate: int = 16000,
         if providers is not None:
             providers.append("cache")
         return cached
-    pieces = _pieces(text)
+    # 🐛 [FIX]: Gemini's voice: the whole reply in one request — in pieces it was 3–4 requests a reply,
+    # at once, and its few-a-minute limit (429) sent the shop to Azure after two sentences.
+    pieces = [" ".join(text.split())] if _gemini_tts_ready() else _pieces(text)
     # The cache is read and written here, never on the workers (its keys
     # follow the request's tenant).
     found = {i: cache.get(_tts_cache_key(piece, rate, _PIECE)) for i, piece in enumerate(pieces)}

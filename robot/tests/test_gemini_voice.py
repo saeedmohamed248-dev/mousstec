@@ -65,3 +65,31 @@ class GeminiVoiceTests(SimpleTestCase):
         with mock.patch.object(audio, "TTS_PROVIDER", "auto"), mock.patch("requests.post") as post:
             self.assertIsNone(audio._gemini_pcm("تمام.", 16000))
         post.assert_not_called()
+
+
+class OneRequestARepliesTests(SimpleTestCase):
+    """Gemini's voice allows few requests a minute: a reply is one request, and a 429 rests a minute."""
+
+    def test_a_long_reply_is_one_request_and_429_rests_a_minute(self):
+        import time as _time
+
+        from robot import audio as _audio
+
+        _audio._gemini_tts_rest["until"] = 0
+        long_reply = "عندي تلات أنواع طلمبه للـ F30: مياه B38 F20، مياه إضافيه B48، بنزين N13 N20. تقصد أنهي؟"
+        with mock.patch.dict(os.environ, {"ROBOT_TTS_PROVIDER": "gemini"}), \
+                mock.patch.object(_audio, "TTS_PROVIDER", "gemini"), \
+                mock.patch.object(_audio, "gemini_key", return_value="gm-key"), \
+                mock.patch.object(_audio, "_voiced_pcm", return_value=(b"\\x00\\x00" * 160, "gemini")) as voiced, \
+                mock.patch("django.core.cache.cache.get", return_value=None), \
+                mock.patch("django.core.cache.cache.set"):
+            _audio.synthesize_wav(long_reply, rate=16000)
+        self.assertEqual(voiced.call_count, 1)
+        busy = mock.Mock(status_code=429, text="quota")
+        with mock.patch.object(_audio, "TTS_PROVIDER", "gemini"), \
+                mock.patch.object(_audio, "gemini_key", return_value="gm-key"), \
+                mock.patch("requests.post", return_value=busy):
+            _audio._gemini_pcm("تمام.", 16000)
+        left = _audio._gemini_tts_rest["until"] - _time.monotonic()
+        self.assertTrue(0 < left <= 61)
+        _audio._gemini_tts_rest["until"] = 0
