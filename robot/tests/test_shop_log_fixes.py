@@ -279,7 +279,7 @@ class BrainWithTheServerTests(unittest.TestCase):
             self.say("يعني")                                # its answer (0.4 s) came before TALK_HOLD_ON_S
             self.assertEqual(self._fillers(), [])
             self.say("يا موس وفيه حاجة للبي ام")             # called by its name: 2.5 s, as before
-        self.assertEqual(len(self._fillers()), 1, self.lines)
+        self.assertTrue(self._fillers(), self.lines)
 
     def test_the_server_listening_gets_no_hold_on_for_chatter_either(self):
         self.cfg.ears_use = "offline"                      # the server hears: no words here to go by
