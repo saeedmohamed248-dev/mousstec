@@ -65,3 +65,30 @@ class TheRobotsPageShowsItTests(ERPTenantTestCase):
         client.post(url, {"action": "brain_restart"}, HTTP_HOST=self.domain.domain)
         self.assertTrue(self.beat().json()["restart"])
         self.assertNotIn("restart", self.beat().json())                       # once
+
+
+@override_settings(ALLOWED_HOSTS=["*"])
+class TheBridgeBeatsTooTests(ERPTenantTestCase):
+    """The bridge ESP32 beats with the robot's token as well: it mustn't take the brain's restart nor
+    overwrite its version on the page."""
+
+    def test_the_restart_waits_for_the_brain(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        branch = Branch.objects.order_by("id").first() or make_branch(name="المعادي")
+        device = RobotDevice(name="موس", device_uid="esp-two-beats", branch=branch)
+        token = device.issue_token()
+        device.save()
+
+        def beat(version):
+            return Client().post("/api/robot/v1/heartbeat/", {"firmware_version": version},
+                                 content_type="application/json", HTTP_X_ROBOT_TOKEN=token,
+                                 HTTP_HOST=self.domain.domain).json()
+
+        beat("brain-0.9.27")
+        from robot import pagelog
+        pagelog.ask_restart(device)
+        self.assertNotIn("restart", beat("2.5.0"))                     # the bridge: not its restart
+        device.refresh_from_db()
+        self.assertEqual(device.firmware_version, "brain-0.9.27")       # nor its version shown
+        self.assertTrue(beat("brain-0.9.27")["restart"])

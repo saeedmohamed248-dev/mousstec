@@ -96,6 +96,14 @@ class SmartTalkTests(ERPTenantTestCase):
         self.assertIn("فلتر زيت", body["reply"])
         self.assertNotIn("SHOULD-NOT", body["reply"])
 
+    def test_a_long_chat_naming_a_part_is_discussed_not_answered_with_the_part(self):
+        # From the shop's log: «سيبك من الكورونا…» got «تقصد أنهي كورونا؟».
+        body = self.say("انا غيرت فلتر زيت امبارح عند ميكانيكي في فيصل وكان شغله وحش جدا رأيك ايه",
+                        means("chat", "أنا غيرت فلتر زيت امبارح عند ميكانيكي في فيصل وكان شغله وحش جداً، رأيك إيه؟"),
+                        reply="حقك تزعل، المهم الفلتر يكون أصلي. هو غيّره بزيت إيه؟")
+        self.assertEqual(body["reply"], "حقك تزعل، المهم الفلتر يكون أصلي. هو غيّره بزيت إيه؟")
+        self.assertTrue(body.get("discussion"))
+
     def test_without_understanding_a_fault_code_still_gets_the_coach(self):
         from diagnostics_catalog.models import DTCDefinition
         DTCDefinition.objects.update_or_create(code="P0420", defaults={"short_description": "كفاءة الشكمان ضعيفة"})

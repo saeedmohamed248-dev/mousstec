@@ -460,6 +460,9 @@ def _discuss(transcript: str, device, lang: str, employee=None) -> str:
     return workshop.spoken(said, longest=workshop.DISCUSS_LONGEST) if said else ""
 
 
+CHAT_PART_WORDS = 6                 # a chat sentence this short naming a part is about the part
+
+
 def _answer_meant(meant, device, lang: str, via: str, employee=None):
     """What «🧠 مخ الفهم» understood decides who answers, when it's talk rather than a task: a
     workshop question (wiring, a fault code, upkeep) goes to the repair coach with the system's
@@ -478,9 +481,13 @@ def _answer_meant(meant, device, lang: str, via: str, employee=None):
     # «ازيك»، «شكرا»، the shop's hours: their own answers, at once — the rest is a discussion.
     if talk.small_talk(said) is not None or replies.answer(said, device.branch) is not None:
         return None
-    ans = services.inventory_answer(said, branch=device.branch)
-    if ans.get("found") or ans.get("choices"):
-        return None                               # a part of the shop's named in it: the shop's answer
+    # 🐛 [FIX]: «سيبك من الكورونا دي وقولي رأيك في الماتش امبارح كان عامل ازاي» — كلمة قطعة جوه دردشة
+    # طويلة كان ردها «تقصد أنهي كورونا؟». الجملة القصيرة بس بتروح للمخزن؛ الطويلة مناقشة (والمخ بأدوات
+    # بيدوّر على القطعة لو هي المقصودة — ولو الذكاء واقع، القواعد زي الأول).
+    if len(said.split()) <= CHAT_PART_WORDS:
+        ans = services.inventory_answer(said, branch=device.branch)
+        if ans.get("found") or ans.get("choices"):
+            return None                           # a part of the shop's named in it: the shop's answer
     _DONE.done = None
     discussed = _discuss(said, device, lang, employee)
     done, _DONE.done = getattr(_DONE, "done", None), None

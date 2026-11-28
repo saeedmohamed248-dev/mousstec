@@ -59,17 +59,18 @@ class MediaTests(AssistantDbTestCase):
         self.assertEqual(self.say("علّي الصوت شوية", manager)[2]["media"], {"do": "volume", "what": "up"})
         self.assertEqual(self.say("وطّي الصوت", manager)[2]["media"], {"do": "volume", "what": "down"})
 
-    def test_the_owner_can_and_a_cashier_cant(self):
-        self.assertIn("media", self.say("شغل قران", _staff("owner"))[2])
-        _intent, reply, payload = self.say("شغل قران", _staff("cashier"))
-        self.assertEqual(payload["action"], "denied")
-        self.assertIn("تشغيل القرآن والموسيقى", reply)
+    def test_anyone_can_play_a_cashier_a_customer_nobody_recognized(self):
+        # صاحب المحل: «القرآن والمزيكا لأي حد» — no role, no PIN, no camera needed.
+        for who in (_staff("owner"), _staff("cashier"), None):
+            intent, reply, payload = self.say("شغل قران", who)
+            self.assertEqual((intent, reply), ("command", "حاضر، هشغّل القرآن."))
+            self.assertEqual(payload["media"], {"do": "play", "what": "quran"})
+        _intent, reply, payload = self.say("شغلي ام كلثوم انت عمري")
+        self.assertEqual(payload["media"], {"do": "play", "what": "song", "query": "ام كلثوم انت عمري"})
 
-    def test_nobody_recognized_is_asked_their_pin(self):
-        # No camera: the PIN is asked (robot/wizard.hold), not «بص للكاميرا» for ever.
-        _intent, reply, payload = self.say("شغل قران")
-        self.assertEqual(payload["action"], "wizard_pin", reply)
-        self.assertNotIn("media", payload)
+    def test_from_youtube_is_said_but_not_searched_for(self):
+        payload = self.say("شغل عمرو دياب تملي معاك من علي اليوتيوب")[2]
+        self.assertEqual(payload["media"]["query"], "عمرو دياب تملي معاك")
 
     def test_the_esp32_cant_play_so_it_doesnt_promise(self):
         _intent, reply, payload = self.say("شغل قران", _staff("manager"), caps=frozenset())

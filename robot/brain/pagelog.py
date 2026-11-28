@@ -33,3 +33,28 @@ def restart_asked(monitor, log) -> bool:
         log("[HB] the robot's page asked for a restart")
         return True
     return False
+
+
+def token_moved(monitor, cfg, log) -> bool:
+    """Its key was rotated on the robot's page: the heartbeat's answer brings the new one
+    (robot/tokenmove.py), written into brain.ini here — the computer is sealed inside the robot,
+    nobody opens it — and the brain restarts on it. True when it did."""
+    import re
+
+    new = str((getattr(monitor, "last_heartbeat", None) or {}).get("new_token") or "").strip()
+    path = getattr(cfg, "source", None)
+    if not new or not path or not re.fullmatch(r"[A-Za-z0-9_\-]{20,128}", new):
+        return False
+    try:
+        text = path.read_text(encoding="utf-8")
+        text, n = re.subn(r"(?m)^(\s*token\s*=).*$", lambda m: f"{m.group(1)} {new}", text, count=1)
+        if not n:
+            return False
+        path.write_text(text, encoding="utf-8")
+    except OSError as exc:
+        log(f"[HB] the new key came but brain.ini couldn't be written: {exc}")
+        return False
+    monitor.last_heartbeat = {}
+    cfg.token = new
+    log("[HB] the robot's key was changed on its page: brain.ini updated — restarting on it")
+    return True

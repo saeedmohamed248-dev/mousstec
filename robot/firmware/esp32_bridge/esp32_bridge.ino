@@ -80,11 +80,16 @@ class BufStream : public Stream {
 // ---------------- Configuration ----------------
 const char* WIFI_SSID   = "YOUR_WIFI";
 const char* WIFI_PASS   = "YOUR_PASS";
-const char* API_BASE    = "http://192.168.1.20:8000/api/robot/v1";  // laptop/server
-const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";           // printed once by create_robot_device
-const char* FIRMWARE_VERSION = "2.4.5";
+const char* API_BASE    = "https://YOUR-WORKSHOP.mousstec.com/api/robot/v1";  // the shop's server
+const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token as brain.ini's on the PC
+const char* FIRMWARE_VERSION = "2.5.0";
 
 // ---- Fitted hardware (match what's on YOUR robot) ----
+// «مخ موس» on the shop's PC listens, talks and takes the dashboard's commands («say», paging…).
+// 1: this board only moves the motors (and says it's alive) — no mic, no speaker, and it never takes a
+// command off the PC's queue. 🐛 [FIX]: both polled /commands/pending/: whichever came first took a
+// «say», and the PC never said it.
+#define BRAIN_ON_PC        1
 #define HAS_MIC            1   // INMP441 — needed for voice. Set 0 until it's
                                // wired: an unconnected data pin reads noise
                                // that the VAD would keep uploading.
@@ -106,6 +111,10 @@ const char* FIRMWARE_VERSION = "2.4.5";
                                // a 10 µF capacitor (+ toward GPIO25). Ground to
                                // the radio/amp ground. Phone earphones on the
                                // same two wires work for a quick test.
+#if BRAIN_ON_PC                // the PC hears: the board's mic pin is left alone
+#undef HAS_MIC
+#define HAS_MIC 0
+#endif
 
 // ---- Serial link to Arduino Mega (UART2) ----
 // ESP32 GPIO17 = TX2 → Mega RX1(19);  ESP32 GPIO16 = RX2 ← Mega TX1(18)
@@ -1909,9 +1918,12 @@ void loop() {
 #if HAS_MOTORS
   if (now - lastMotorPoll > 500)         { pollAndForwardMotorCommands();   lastMotorPoll = now; }
 #endif
+#if !BRAIN_ON_PC                       // the PC takes the commands and does the talking
   if (now - lastCmdPoll   > 1500)        { pollCommands();                  lastCmdPoll   = now; }
+#endif
   if (now - lastTelemetry > 15000)       { sendTelemetry();                 lastTelemetry = now; }
+#if !BRAIN_ON_PC
   if (now - lastCatchUp   > 1500)        { catchUp();                       lastCatchUp   = now; }
-
   voiceLoop();
+#endif
 }

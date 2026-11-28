@@ -28,7 +28,9 @@ from django.core.cache import cache
 
 logger = logging.getLogger("mouss_tec_core")
 
-DOWN_S = 60                        # Gemini not asked again this long after it didn't answer
+# 🐛 [FIX]: كانت 60: رد واحد بطيء من Gemini (حصلت في لوج المحل) كان بيقفل الفهم كله دقيقة
+# («no AI answered in 31 ms») على حساب مدفوع شغال. ٢٠ ثانية كفاية تعدّي الزحمة.
+DOWN_S = 20                        # Gemini not asked again this long after it didn't answer
 SLOW_S = 2.5                       # …in this long: out of time, not a quick «no» (a key, a bad request)
 BACKUP_TIMEOUT_S = 6.0             # the customer stands waiting
 _URL = "https://api.together.xyz/v1/chat/completions"

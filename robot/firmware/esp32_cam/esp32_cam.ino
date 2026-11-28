@@ -86,8 +86,8 @@ void endApi(bool clean) {
 // ---------------- Configuration ----------------
 const char* WIFI_SSID   = "YOUR_WIFI";
 const char* WIFI_PASS   = "YOUR_PASS";
-const char* API_BASE    = "http://192.168.1.20:8000/api/robot/v1";
-const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";
+const char* API_BASE    = "https://YOUR-WORKSHOP.mousstec.com/api/robot/v1";  // the shop's server
+const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token as brain.ini's on the PC
 
 // PIR / IR presence sensor on GPIO13. Not fitted by default: an unconnected
 // input floats and would report "someone's here" at random (endless face
