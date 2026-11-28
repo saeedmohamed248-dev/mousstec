@@ -265,8 +265,20 @@ class BrainWithTheServerTests(unittest.TestCase):
         self.server.voice.return_value = server.Answer(wav=None, reply="تمام.", transcript="", addressed=True)
         self.say("يا موس فيه حاجة للميني")                  # a conversation's on now
         self._slow(addressed=True, reply="تمام.")
-        with mock.patch.object(loop, "HOLD_ON_S", 0.05):
+        with mock.patch.object(loop, "TALK_HOLD_ON_S", 0.05):
             self.say("وفيه حاجة للبي ام")
+        self.assertEqual(len(self._fillers()), 1, self.lines)
+
+    def test_in_a_conversation_without_the_name_the_hold_on_waits_longer(self):
+        # From the shop's log: «إذن»، «يعني»، «أنا» — people talking to each other while a conversation
+        # was on. «ثانية واحدة يا فندم…» after 2.5 s, then «not addressed to me» at 4 s.
+        self.server.voice.return_value = server.Answer(wav=None, reply="تمام.", transcript="", addressed=True)
+        self.say("يا موس فيه حاجة للميني")                  # a conversation's on now
+        self._slow(addressed=False)
+        with mock.patch.object(loop, "HOLD_ON_S", 0.05), mock.patch.object(loop, "STILL_HERE_S", 0.1):
+            self.say("يعني")                                # its answer (0.4 s) came before TALK_HOLD_ON_S
+            self.assertEqual(self._fillers(), [])
+            self.say("يا موس وفيه حاجة للبي ام")             # called by its name: 2.5 s, as before
         self.assertEqual(len(self._fillers()), 1, self.lines)
 
     def test_the_server_listening_gets_no_hold_on_for_chatter_either(self):
@@ -277,7 +289,7 @@ class BrainWithTheServerTests(unittest.TestCase):
         self.assertEqual(self._fillers(), [])
         self.brain._talked("تمام.")                        # …and in a conversation it does
         self._slow(addressed=True, reply="تمام.")
-        with mock.patch.object(loop, "HOLD_ON_S", 0.05):
+        with mock.patch.object(loop, "TALK_HOLD_ON_S", 0.05):
             self.say("")
         self.assertEqual(len(self._fillers()), 1, self.lines)
 

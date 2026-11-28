@@ -74,8 +74,6 @@ LIVE_TEACH_AFTER_MS = 600
 TALK_S = 20
 WORDS_A_SECOND = 2.0
 OFFLINE_TEXT = "معلش، النت فاصل دلوقتي. جرّب كمان شوية."
-# The server taking long (the AI thinking, a slow line): said meanwhile, so nobody
-# stands there wondering whether the robot heard them.
 # While the server thinks or the line is slow: something said, so nobody stands in silence.
 # 🐛 [FIX]: from the shop — one short «ثانية واحدة، بشوفلك», then up to 30 s of nothing on a slow
 # line. Longer sentences now, a different one each time, and «لسه معاك…» again every STILL_HERE_S
@@ -89,6 +87,8 @@ STILL_HERE = ("معلش على التأخير، النت تقيل شوية، ث�
               "لسه معاك يا فندم، ثواني كمان وهرد عليك.",
               "آسف على الانتظار، الرد جاي حالاً.")
 HOLD_ON_S = 2.5
+# 🐛 [FIX]: جوه المحادثة من غير «يا موس» أغلب الجمل كلام ناس مع بعض («إذن»، «يعني») والسيرفر بيقول كده بعد ٤ ث.
+TALK_HOLD_ON_S = 5.0                 # so it's said only if the answer takes longer than that
 STILL_HERE_S = 6.0                   # of silence after a filler, before the next
 STILL_HERE_MOST = 3
 SPEAK_S = 8                        # a reply's voice fetched on its own (its words came without it): no longer
@@ -622,7 +622,7 @@ class Brain:
                              f"{utt.quietest}–{utt.loudest}, {took:.1f} s) — in a conversation: the server hears it")
                     t_heard = time.monotonic()
                     answer = self._ask(wav=wavs.ulaw_wav(wavs.louder(utt.samples)), caps=self._caps(),
-                                       said_ago_ms=self._ago(said), talking=True)
+                                       said_ago_ms=self._ago(said), talking=True, fill="talk")
                 else:
                     if not self._for_me_while_playing(text):
                         self.log(f'[EARS] "{text}" — ignored while {self.media.kind} plays (no «يا {self.cfg.name}»)')
@@ -644,7 +644,7 @@ class Brain:
                     # again — behind the answer.
                     # 🐛 [FIX]: staff saying «عندك فلتر زيت» to each other used up the recheck — and their
                     # recording went up. Only a sentence said to the robot is heard again.
-                    to_me = strip_name(self.knowledge.names, text)[0] or said < self._talking_until
+                    to_me = bool(strip_name(self.knowledge.names, text)[0]) or said < self._talking_until and "talk"
                     again = (to_me and self._recheck_due() and
                              {"wav": wavs.ulaw_wav(wavs.louder(utt.samples)), "heard": self._as_heard}) or {}
                     known = "learned" if self._learned else "trusted" if self._trusted_now else ""
@@ -676,7 +676,7 @@ class Brain:
                 if not talking and woke is None:
                     woke = self._wake(utt.samples)
                 answer = self._ask(wav=wavs.ulaw_wav(wavs.louder(utt.samples)), caps=self._caps(),
-                                   said_ago_ms=self._ago(said), fill=talking or bool(woke and woke[0]),
+                                   said_ago_ms=self._ago(said), fill=bool(woke and woke[0]) or talking and "talk",
                                    **({"talking": True} if talking else {}))
         except ServerDown as exc:
             self.log(f"[NET] server unreachable: {exc}")
@@ -779,7 +779,7 @@ class Brain:
 
     def _wait(self, worker, box: dict, fill: bool):
         worker.start()
-        worker.join(HOLD_ON_S)
+        worker.join(TALK_HOLD_ON_S if fill == "talk" else HOLD_ON_S)    # «talk»: in a conversation, no name
         said = 0
         while fill and worker.is_alive() and said <= STILL_HERE_MOST:
             words, audio = self._filler(first=not said)

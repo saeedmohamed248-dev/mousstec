@@ -44,6 +44,8 @@ _QUIETER = re.compile(rf"^{_VERB_DOWN}{_GAP}(?:ال)?صوت(?:\s|$)")
 # «شغلي أم كلثوم إنت عمري»، «شغل نجوم اف ام»: anything else to play, looked up on the internet by «مخ موس»
 # (robot/brain/media.find_song — YouTube, a song or a live station). Only «شغّل…» words: «افتح الفاتورة» isn't one.
 _PLAY_NAMED = re.compile(r"^(?:ت|ن)?(?:شغل|شغلي|شغلنا|شغللنا|play)\s+(?:لي\s+|لنا\s+|ليا\s+)?(?P<q>\S.{1,80})$")
+_FROM_WHERE = re.compile(r"\s+(?:من\s+)?(?:علي|عل|ع|في|ف|من)\s+(?:ال)?(?:يوتيوب|يوتيوت|youtube|نت|انترنت)\s*[؟?.!،]*$")
+_POINTER = re.compile(r"^(?:(?:ال)?(?:اغنيه|اغاني|حاجه|مزيكا|اذاعه)\s+)?(?:دي|ده|دا|دول|اياها)$")
 _ANY_SONG = {"اغنيه", "اغنيتين", "حاجه", "حاجة", "اي حاجه", "اي حاجة", "حاجه حلوه", "اغاني"}
 _TODAY = r"(النهارده|انهارده|النهاردا|اليوم|today)"
 _SALES = re.compile(rf"^(?:(?:احنا|هو)\s+)?(?:بعنا|بيعنا|اتباع|المبيعات|مبيعات|sold|sales).*{_TODAY}"
@@ -83,7 +85,10 @@ def media_command(text: str) -> Optional[dict]:
         return {"do": "play", "what": "quran" if quran else "calm"}
     m = _PLAY_NAMED.search(t)
     if m:
-        query = m.group("q").strip(" ؟?.!،")
+        # 🐛 [FIX]: «شغل عمرو دياب من على اليوتيوب» كان بيدوّر على «… من علي اليوتيوب» بالحرف.
+        query = _FROM_WHERE.sub("", m.group("q")).strip(" ؟?.!،")
+        if _POINTER.match(query):
+            return None                            # «شغلي الأغنية دي»: which one? the brain knows what was said
         if query in _ANY_SONG:
             return {"do": "play", "what": "calm"}
         return {"do": "play", "what": "song", "query": query[:80]}
