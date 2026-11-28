@@ -254,7 +254,11 @@ def device_profile(request, pk):
         # render, so it can be copied into the firmware — it is never rendered
         # again afterwards.
         if request.POST.get("rotate_token") == "on":
-            _hand_over_token(request, device, device.issue_token())
+            from . import tokenmove
+            old_hash = device.api_token
+            token = device.issue_token()
+            _hand_over_token(request, device, token)
+            tokenmove.begin(device, old_hash, token)    # the brain inside takes it by itself
         device.save()
         return redirect("robot_ui:device_profile", pk=device.pk)
 

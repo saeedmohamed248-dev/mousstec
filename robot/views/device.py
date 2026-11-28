@@ -32,6 +32,8 @@ def heartbeat(request):
     from .. import pagelog
     pagelog.keep(device, request.data.get("log"))
     restart = brain and pagelog.restart_due(device)
+    from .. import tokenmove
+    new_token = tokenmove.for_brain(device, getattr(device, "old_key_used", False), brain)
     # A part customers were waiting for is back: tell the staff. Checked here
     # (every 30 s) so any way the stock rose — a purchase, a transfer, a count
     # — is seen. An extra: the heartbeat answers regardless.
@@ -48,6 +50,7 @@ def heartbeat(request):
         # µ-law both ways, and /voice/ answering with the spoken reply itself.
         "voice": {"ulaw": True},
         **({"restart": True} if restart else {}),
+        **({"new_token": new_token} if new_token else {}),    # its key rotated: brain.ini rewritten
     })
 
 

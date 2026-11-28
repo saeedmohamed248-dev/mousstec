@@ -23,7 +23,7 @@ from .knowledge import AT_YOUR_SERVICE, NOT_FOUND, NOT_HERE, _VOCATIVES, Knowled
 from .ledger import Ledger
 from .live import LiveDown
 from .outbox import Outbox
-from .pagelog import PageLog, restart_asked
+from .pagelog import PageLog, restart_asked, token_moved
 from .server import ServerDown, Unauthorized
 from .vad import Segmenter
 from .voicebank import ReplyVoices, VoiceBank
@@ -247,7 +247,7 @@ class Brain:
         except ServerDown:
             pass
         self.pagelog.back([] if up else sent)         # not gone up: with the next beat
-        if up and restart_asked(self.monitor, self.log):
+        if up and (token_moved(self.monitor, self.cfg, self.log) or restart_asked(self.monitor, self.log)):
             self.restart()
         if up != self.online:
             self.log("[HB] server reachable (online)" if up else "[HB] server unreachable (offline)")

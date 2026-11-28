@@ -78,11 +78,17 @@ def device_for_token(token, ip: Optional[str] = None):
     if not token:
         return None
     # Only the hash is stored (see RobotDevice.issue_token).
-    device = RobotDevice.objects.filter(
-        api_token=RobotDevice.hash_token(token), is_active=True,
-    ).first()
+    hashed = RobotDevice.hash_token(token)
+    device = RobotDevice.objects.filter(api_token=hashed, is_active=True).first()
+    old_key = False
+    if not device:
+        # Its key was just rotated on its page: the old one works till the brain takes the new
+        # one (robot/tokenmove.py) — the robot's computer is sealed inside it.
+        from .tokenmove import device_for_old
+        device, old_key = device_for_old(hashed), True
     if not device:
         return None
+    device.old_key_used = old_key
     try:
         from .services import note_device_seen
         note_device_seen(device)  # raises a "back online" alert after an outage
