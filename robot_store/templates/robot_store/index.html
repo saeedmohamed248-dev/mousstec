@@ -1,0 +1,122 @@
+{% extends "robot_store/base.html" %}{% load i18n robot_store_tags %}
+{% block head %}
+<style>
+/* ── البطل: الروبوت المميّز بيتكلم ── */
+.hero{padding:56px 0 24px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{max-width:14ch}
+.hero .lede{font-size:1.12rem;color:var(--steel);max-width:46ch;margin:20px 0 30px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.stage{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:26px;position:relative;border-top:5px solid var(--ac)}
+.stage .vis{display:grid;place-items:center;min-height:240px}
+.stage .bot{width:62%}
+.stage .vis img{width:100%;aspect-ratio:4/3;object-fit:contain}
+.speech{margin-top:18px;background:var(--ink);color:var(--white);border-radius:18px 18px 18px 4px;padding:16px 18px;min-height:5.2em;font-size:1.02rem}
+[dir=ltr] .speech{border-radius:18px 18px 4px 18px}
+.speech .who{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#AEB7D3;margin-bottom:6px}
+.speech .who i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.speech .caret{display:inline-block;width:2px;height:1.1em;background:var(--ac);vertical-align:-3px;margin-inline-start:2px;animation:car 1s steps(1) infinite}
+@keyframes car{50%{opacity:0}}
+.stage .tag{position:absolute;top:18px;inset-inline-start:18px;background:var(--plate);border-radius:var(--r-btn);padding:4px 12px}
+@media(max-width:880px){.hero .wrap{grid-template-columns:1fr;gap:28px}.hero{padding-top:28px}}
+
+.sec{padding:72px 0 0}
+.sec-hd{margin-bottom:26px;max-width:60ch}
+.sec-hd p{margin-top:10px;color:var(--steel)}
+
+/* ── عيلة موس ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.item{display:flex;flex-direction:column;text-decoration:none;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;border-top:5px solid var(--ac)}
+.item:hover{border-color:var(--ink);border-top-color:var(--ac)}
+.item .ph{background:var(--plate);aspect-ratio:5/4;display:grid;place-items:center;padding:18px}
+.item .ph img{width:100%;height:100%;object-fit:contain}
+.item .ph .bot{width:56%}
+.item .bd{padding:18px 20px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
+.item .nm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{font-size:.75rem;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--ac);color:var(--ink)}
+.kind{font-size:.78rem;color:var(--steel)}
+.capi{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.capi span{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--plate);color:var(--ink);font-size:.9rem}
+.capi span.more{width:auto;padding:0 9px;font-size:.78rem;color:var(--steel)}
+.item .ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:14px}
+.price{font-weight:700;font-size:1.1rem}
+.price small{font-weight:400;color:var(--steel);font-size:.8rem}
+
+/* ── مين بيعمل إيه ── */
+.cmp-wrap{overflow-x:auto;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg)}
+.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:720px}
+.cmp th,.cmp td{padding:13px 14px;border-bottom:1px solid var(--line);text-align:center;font-size:.95rem}
+.cmp thead th{vertical-align:bottom;font-weight:600;background:var(--white);position:sticky;top:0}
+.cmp thead th a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cmp thead th i.dot{width:12px;height:12px;border-radius:4px;background:var(--ac);display:block}
+.cmp tbody th{text-align:start;font-weight:400;position:sticky;inset-inline-start:0;background:var(--white);min-width:230px}
+.cmp tbody th i{width:22px;color:var(--steel);text-align:center;margin-inline-end:6px}
+.cmp .yes{color:var(--ac);font-size:1.15rem}
+.cmp .yes svg{width:20px;height:20px}
+.cmp .no{color:var(--line)}
+.cmp tr:last-child td,.cmp tr:last-child th{border-bottom:0}
+
+/* ── تشتري إزاي ── */
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.way{border-top:3px solid var(--ink);padding-top:18px}
+.way h3{margin-bottom:8px}
+@media(max-width:780px){.ways{grid-template-columns:1fr}}
+
+/* ── الشركات ── */
+.biz{background:var(--signal);border-radius:var(--r-lg);padding:44px;display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center}
+.biz ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.biz li{display:flex;gap:10px} .biz li::before{content:"✓";font-weight:700}
+@media(max-width:780px){.biz{grid-template-columns:1fr;padding:28px}}
+
+/* ── أسئلة ── */
+.faq{max-width:760px}
+.faq details{border-bottom:1px solid var(--line);padding:16px 0}
+.faq summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-weight:400;font-size:1.3rem;line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq details p{margin-top:10px;color:var(--steel);white-space:pre-line}
+</style>
+{% endblock %}
+{% block content %}
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>{{ s|tr:'hero_title' }}</h1>
+    <p class="lede">{{ s|tr:'hero_lede' }}</p>
+    <div class="ctas">
+      <a class="btn btn-ink" href="#lineup">{{ s|tr:'hero_cta' }}</a>
+      {% if s.show_compare and caps %}<a class="btn btn-line" href="#compare">{{ s|tr:'hero_cta2' }}</a>{% endif %}
+    </div>
+  </div>
+  {% if featured %}
+  <a class="stage" href="{{ featured.get_absolute_url }}" style="--ac:{{ featured.accent }};text-decoration:none;display:block">
+    <span class="tag state {{ featured.status }}">{{ featured.get_status_display }}</span>
+    <div class="vis">{% include "robot_store/_visual.html" with p=featured %}</div>
+    {% if featured.form_factor != 'digital' %}
+    <div class="speech" aria-live="polite">
+      <div class="who"><i></i>{{ featured|tr:'name' }}</div>
+      {% with l=featured|tr:'demo_lines'|lines %}<span id="say">{% if l %}{{ l.0 }}{% else %}{{ featured|tr:'tagline' }}{% endif %}</span><span class="caret" aria-hidden="true"></span>
+      {{ l|json_script:"demo-lines" }}{% endwith %}
+    </div>
+    {% endif %}
+  </a>
+  {% endif %}
+</div></section>
+
+{# الأقسام بالترتيب اللي في السوبر أدمن (تبويب «الديزاين») #}
+{% for sec in s.sections %}{% include "robot_store/sections/_"|add:sec|add:".html" %}{% endfor %}
+
+<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
+<script>
+/* 💬 الروبوت المميّز بيكتب جمل العرض واحدة واحدة */
+(function(){
+  var el=document.getElementById('say'), src=document.getElementById('demo-lines');
+  if(!el||!src||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var lines=JSON.parse(src.textContent||'[]'); if(lines.length<2) return;
+  var i=0;
+  function type(t,k){ el.textContent=t.slice(0,k); if(k<t.length) setTimeout(function(){type(t,k+1)},38); else setTimeout(next,2600); }
+  function next(){ i=(i+1)%lines.length; type(lines[i],0); }
+  setTimeout(next,2600);
+})();
+</script>
+{% endblock %}

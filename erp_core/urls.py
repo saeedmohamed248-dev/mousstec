@@ -402,6 +402,8 @@ urlpatterns = [
     path('print/', include('print_market.seo_urls')),
     # 📝 المقالات (SEO)
     path('blog/', include('blog.urls')),
+    path('robots/', include('robot_store.urls')),   # 🤖 متجر الروبوتات
+    path('superadmin/robots/', include('robot_store.admin_urls')),  # 🛠️ إدارته من السوبر أدمن
 
     # 0. 🌐 الموجه التكيفي الذكي (بوابة الإمبراطورية السحابية)
     path('', smart_root_router, name='smart_root'),

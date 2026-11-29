@@ -1,0 +1,189 @@
+{% extends "robot_store/base.html" %}{% load i18n robot_store_tags %}
+{% block title %}{{ p|tr:'name' }} — {{ s|tr:'seo_title' }}{% endblock %}
+{% block og_title %}{{ p|tr:'name' }}{% endblock %}
+{% block meta_description %}{{ p|tr:'tagline' }}{% endblock %}
+{% block og_description %}{{ p|tr:'tagline' }}{% endblock %}
+{% block og_image %}{% if p.hero_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ p.hero_image.url }}">{% elif s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% endif %}{% endblock %}
+{% block head %}
+<style>
+.pg{padding:36px 0 0}
+.crumb{font-size:.9rem;color:var(--steel);margin-bottom:20px}
+.crumb a{color:var(--steel)}
+.top-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:start}
+@media(max-width:900px){.top-grid{grid-template-columns:1fr;gap:28px}}
+.gal-main{background:var(--white);border:1px solid var(--line);border-top:5px solid var(--ac);border-radius:var(--r-lg);aspect-ratio:4/3;display:grid;place-items:center;padding:22px;overflow:hidden}
+.gal-main img{width:100%;height:100%;object-fit:contain}
+.gal-main .bot{width:55%}
+.thumbs{display:flex;gap:10px;margin-top:12px;overflow-x:auto}
+.thumbs button{border:1px solid var(--line);background:var(--white);border-radius:var(--r-md);padding:4px;width:76px;height:64px;cursor:pointer;flex:none}
+.thumbs button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.thumbs img{width:100%;height:100%;object-fit:contain}
+.info h1{font-size:clamp(1.9rem,4vw,2.8rem);margin:10px 0 10px}
+.info .lede{font-size:1.1rem;color:var(--steel)}
+.pricebox{margin:22px 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;gap:28px;flex-wrap:wrap}
+.pricebox div{display:flex;flex-direction:column}
+.pricebox small{color:var(--steel);font-size:.82rem}
+.pricebox b{font-size:1.5rem}
+.badge{font-size:.8rem;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--ac);color:var(--ink)}
+.kind{font-size:.85rem;color:var(--steel)}
+.caps{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.caps li{display:flex;gap:10px;align-items:center;font-size:.95rem}
+.caps li i{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--white);border:1px solid var(--line)}
+@media(max-width:520px){.caps{grid-template-columns:1fr}}
+.cmp-link{display:inline-block;margin-top:14px;font-size:.92rem;color:var(--steel)}
+
+/* لوحة الطلب */
+.act{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;scroll-margin-top:80px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--plate);border-radius:var(--r-btn);padding:4px;margin-bottom:18px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{text-align:center;padding:9px 6px;border-radius:var(--r-btn);cursor:pointer;font-weight:500;font-size:.93rem;color:var(--steel)}
+.seg input:checked+label{background:var(--ink);color:var(--white)}
+.seg input:focus-visible+label{outline:3px solid var(--signal)}
+.hint{font-size:.92rem;color:var(--steel);margin-bottom:16px;min-height:1.6em}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields .wide{grid-column:1/-1}
+.fields label{display:flex;flex-direction:column;gap:5px;font-size:.88rem;font-weight:500}
+.fields input,.fields textarea{font:inherit;font-size:1rem;border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 12px;background:var(--white);color:var(--ink);width:100%}
+.fields input:focus,.fields textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 14%,transparent)}
+[data-only]{display:none}
+@media(max-width:520px){.fields{grid-template-columns:1fr}}
+.act .btn{width:100%;margin-top:16px}
+.act .safe{font-size:.82rem;color:var(--steel);text-align:center;margin-top:10px}
+.errs{background:#FFF1EC;color:var(--bad);border-radius:var(--r-md);padding:12px 16px;margin-bottom:14px}
+.errs p+p{margin-top:4px}
+
+/* التفاصيل */
+.detail{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;margin-top:64px}
+@media(max-width:900px){.detail{grid-template-columns:1fr}}
+.desc{white-space:pre-line;max-width:65ch}
+.feat{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.feat li{display:flex;gap:12px}
+.feat li::before{content:"";flex:none;width:10px;height:10px;margin-top:.55em;border-radius:3px;background:var(--ac)}
+.specs{width:100%;border-collapse:collapse}
+.specs th,.specs td{text-align:start;padding:11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.specs th{font-weight:500;color:var(--steel);width:42%;padding-inline-end:16px}
+.video{margin-top:56px;aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#000}
+.video iframe{width:100%;height:100%;border:0}
+.more{margin-top:72px}
+.more .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;margin-top:20px}
+.more a{display:flex;gap:14px;align-items:center;text-decoration:none;background:var(--white);border:1px solid var(--line);border-radius:var(--r-md);padding:12px}
+.more a:hover{border-color:var(--ink)}
+.more .mini{width:64px;height:64px;flex:none;background:var(--plate);border-radius:10px;display:grid;place-items:center;overflow:hidden}
+.more .mini img{width:100%;height:100%;object-fit:contain}
+.more .mini .bot{width:80%}
+</style>
+{% endblock %}
+{% block content %}
+<div class="pg" style="--ac:{{ p.accent }}"><div class="wrap">
+  <p class="crumb"><a href="{% url 'robots:index' %}">{% trans "الروبوتات" %}</a> / {{ p|tr:'name' }}</p>
+  <div class="top-grid">
+    <div>
+      <div class="gal-main" id="gal">
+        {% if p.hero_image %}<img id="galimg" src="{{ p.hero_image.url }}" alt="{{ p|tr:'name' }}">
+        {% elif p.images.all %}<img id="galimg" src="{{ p.images.all.0.image.url }}" alt="{{ p|tr:'name' }}">
+        {% else %}{% include "robot_store/_visual.html" with p=p %}{% endif %}
+      </div>
+      {% if p.images.all %}
+      <div class="thumbs" role="group" aria-label="{% trans 'الصور' %}">
+        {% if p.hero_image %}<button type="button" aria-pressed="true" data-src="{{ p.hero_image.url }}"><img src="{{ p.hero_image.url }}" alt=""></button>{% endif %}
+        {% for im in p.images.all %}<button type="button" aria-pressed="{% if not p.hero_image and forloop.first %}true{% else %}false{% endif %}" data-src="{{ im.image.url }}"><img src="{{ im.image.url }}" alt="" loading="lazy"></button>{% endfor %}
+      </div>
+      {% endif %}
+      {% with cs=p.capabilities.all %}{% if cs %}
+      <ul class="caps">{% for c in cs %}<li><i class="{{ c.icon }}" aria-hidden="true"></i>{{ c|tr:'name' }}</li>{% endfor %}</ul>
+      {% if s.show_compare and others %}<a class="cmp-link" href="{% url 'robots:index' %}#compare">{% trans "قارنه بباقي العيلة" %}</a>{% endif %}
+      {% endif %}{% endwith %}
+    </div>
+
+    <div class="info">
+      <span class="state {{ p.status }}">{{ p.get_status_display }}</span>
+      {% with b=p|tr:'badge' %}{% if b %} <span class="badge">{{ b }}</span>{% endif %}{% endwith %}
+      <h1>{{ p|tr:'name' }}</h1>
+      <p class="lede">{{ p|tr:'tagline' }}</p>
+      <p class="kind">{{ p.get_form_factor_display }}</p>
+      <div class="pricebox">
+        {% if p.price_egp %}<div><small>{% if p.is_monthly %}{% trans "الاشتراك الشهري" %}{% else %}{% trans "السعر" %}{% endif %}</small><b>{{ p.price_egp|money }} {% trans "ج.م" %}</b></div>{% endif %}
+        {% if p.deposit_egp and p.status != 'available' %}<div><small>{% trans "عربون الحجز" %}</small><b>{{ p.deposit_egp|money }} {% trans "ج.م" %}</b></div>{% endif %}
+        {% if not p.price_egp and not p.deposit_egp %}<div><small>{% trans "السعر" %}</small><b>{% trans "عند الطلب" %}</b></div>{% endif %}
+      </div>
+
+      {# 🛒 اشتري / احجز / عرض سعر — فورم واحد، النوع بيغيّر الخانات والزرار #}
+      <form class="act" id="act" method="post" action="{% url 'robots:order' p.slug %}">{% csrf_token %}
+        {% if errors %}<div class="errs" role="alert">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        <div class="seg" role="radiogroup" aria-label="{% trans 'نوع الطلب' %}">
+          {% if p.can_buy %}<input type="radio" name="kind" id="k-buy" value="buy" {% if mode == 'buy' or not mode %}checked{% endif %}
+            data-btn="{% if not pay_online %}{% trans 'اطلب الشراء' %}{% elif p.is_monthly %}{% trans 'ادفع أول شهر واشترك' %}{% else %}{% trans 'ادفع واشتري' %}{% endif %}"
+            data-hint="{% if not pay_online %}{% trans 'بنكلمك نأكد الطلب والدفع والتسليم.' %}{% elif p.is_monthly %}{% trans 'أول شهر بالكارت أونلاين، وبنكلمك نشغّله على سيستمك.' %}{% else %}{% trans 'الدفع أونلاين بالكارت، وبعدها بنكلمك نرتّب التسليم.' %}{% endif %}"><label for="k-buy">{% if p.is_monthly %}{% trans "اشترك" %}{% else %}{% trans "اشتري" %}{% endif %}</label>{% endif %}
+          <input type="radio" name="kind" id="k-pre" value="preorder" {% if mode == 'preorder' or not mode and not p.can_buy %}checked{% endif %}
+            data-btn="{% if p.deposit_egp and pay_online %}{% trans 'ادفع العربون واحجز' %}{% else %}{% trans 'احجز' %}{% endif %}"
+            data-hint="{% if p.deposit_egp and pay_online %}{% blocktrans with dep=p.deposit_egp|money %}عربون {{ dep }} ج.م للروبوت بالكارت، والباقي وقت الاستلام.{% endblocktrans %}{% else %}{% trans 'من غير دفع دلوقتي — بنكلمك نأكد الحجز والسعر.' %}{% endif %}"><label for="k-pre">{% trans "احجز" %}</label>
+          <input type="radio" name="kind" id="k-quote" value="quote" {% if mode == 'quote' %}checked{% endif %}
+            data-btn="{% trans 'ابعت طلب عرض السعر' %}" data-hint="{% trans 'قولنا الكمية والمكان، وبنبعتلك عرض سعر.' %}"><label for="k-quote">{% trans "عرض سعر لشركة" %}</label>
+        </div>
+        <p class="hint" id="hint"></p>
+        <div class="fields">
+          <label class="wide">{% trans "الاسم" %}<input name="full_name" required minlength="3" autocomplete="name" value="{{ form.full_name }}"></label>
+          <label>{% trans "الموبايل" %}<input name="phone" required inputmode="tel" autocomplete="tel" dir="ltr" value="{{ form.phone }}"></label>
+          <label>{% trans "الإيميل" %}<input name="email" type="email" required autocomplete="email" dir="ltr" value="{{ form.email }}"></label>
+          <label class="wide" data-only="quote">{% trans "اسم الشركة" %}<input name="company" autocomplete="organization" value="{{ form.company }}"></label>
+          <label>{% trans "المدينة" %}<input name="city" autocomplete="address-level2" value="{{ form.city }}"></label>
+          <label>{% trans "الكمية" %}<input name="quantity" type="number" min="1" max="10000" value="{{ qty|default:1 }}"></label>
+          <label class="wide">{% trans "ملاحظات (اختياري)" %}<textarea name="notes" rows="2" maxlength="2000">{{ form.notes }}</textarea></label>
+        </div>
+        <button class="btn btn-ink" id="go" type="submit">{% trans "ابعت" %}</button>
+        <p class="safe">{% trans "بيوصلك إيميل بتأكيد الطلب." %}{% if pay_online %} {% trans "الدفع بالكارت عن طريق Paymob." %}{% endif %}</p>
+      </form>
+    </div>
+  </div>
+
+  <div class="detail">
+    <div>
+      <h2 style="margin-bottom:14px">{% trans "عن الروبوت" %}</h2>
+      <p class="desc">{{ p|tr:'description' }}</p>
+      {% with fs=p|tr:'features'|lines %}{% if fs %}<ul class="feat">{% for f in fs %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+    </div>
+    {% with sp=p|tr:'specs'|specpairs %}{% if sp %}
+    <div>
+      <h2 style="margin-bottom:14px">{% trans "المواصفات" %}</h2>
+      <table class="specs">{% for k, v in sp %}<tr><th scope="row">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+    </div>
+    {% endif %}{% endwith %}
+  </div>
+
+  {% if p.youtube_id %}
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ p.youtube_id }}" title="{{ p|tr:'name' }}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+  {% endif %}
+
+  {% if others %}
+  <section class="more">
+    <h2>{% trans "باقي العيلة" %}</h2>
+    <div class="row">
+      {% for o in others %}
+      <a href="{{ o.get_absolute_url }}" style="--ac:{{ o.accent }}"><span class="mini">{% if o.hero_image %}<img src="{{ o.hero_image.url }}" alt="">{% elif o.form_factor == 'digital' %}<i class="fab fa-whatsapp" style="font-size:28px;color:{{ o.accent }}"></i>{% else %}{% include "robot_store/_bot.html" with accent=o.accent %}{% endif %}</span>
+        <span><b>{{ o|tr:'name' }}</b><br><span class="muted" style="font-size:.88rem">{{ o|tr:'tagline'|truncatechars:60 }}</span></span></a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div></div>
+
+<script>
+(function(){
+  var f=document.getElementById('act'), hint=document.getElementById('hint'), go=document.getElementById('go');
+  function sync(){
+    var r=f.querySelector('input[name=kind]:checked'); if(!r) return;
+    go.textContent=r.dataset.btn; hint.textContent=r.dataset.hint;
+    f.querySelectorAll('[data-only]').forEach(function(el){
+      var on=el.getAttribute('data-only')===r.value; el.style.display=on?'flex':'none';
+      var i=el.querySelector('input'); if(i) i.required=on;
+    });
+  }
+  f.addEventListener('change',sync); sync();
+  var img=document.getElementById('galimg');
+  document.querySelectorAll('.thumbs button').forEach(function(b){
+    b.addEventListener('click',function(){ if(img) img.src=b.dataset.src;
+      document.querySelectorAll('.thumbs button').forEach(function(x){x.setAttribute('aria-pressed',x===b)}); });
+  });
+})();
+</script>
+{% endblock %}

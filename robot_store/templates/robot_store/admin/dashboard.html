@@ -1,0 +1,166 @@
+{% load i18n robot_store_tags %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>{% trans "متجر الروبوتات" %} — SaaS Admin</title>
+{% include "robot_store/admin/_style.html" %}
+</head>
+<body><div class="container">
+  <div class="breadcrumb"><a href="/superadmin/">{% trans "لوحة المالك" %}</a> / {% trans "متجر الروبوتات" %}</div>
+  <div class="head">
+    <h1>🤖 {% trans "متجر الروبوتات" %}</h1><span class="sp"></span>
+    <a class="btn btn-g" href="/robots/" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> {% trans "افتح المتجر" %}</a>
+    <a class="btn btn-y" href="{% url 'robots_admin_product_new' %}"><i class="fas fa-plus"></i> {% trans "روبوت جديد" %}</a>
+  </div>
+  {% for m in messages %}<div class="msg msg-{{ m.tags }}">{{ m }}</div>{% endfor %}
+
+  {% if kpis %}<div class="kpis">
+    <div class="kpi"><b>{{ kpis.new }}</b><span>{% trans "طلبات جديدة" %}</span></div>
+    <div class="kpi"><b>{{ kpis.awaiting }}</b><span>{% trans "مستنية الدفع" %}</span></div>
+    <div class="kpi"><b>{{ kpis.quotes }}</b><span>{% trans "عروض أسعار مفتوحة" %}</span></div>
+    <div class="kpi"><b>{{ kpis.paid|money }}</b><span>{% trans "اتدفع (ج.م)" %}</span></div>
+  </div>{% endif %}
+
+  <nav class="tabs">
+    <a href="?tab=orders" class="{% if tab == 'orders' %}on{% endif %}"><i class="fas fa-inbox"></i> {% trans "الطلبات" %}</a>
+    <a href="?tab=products" class="{% if tab == 'products' %}on{% endif %}"><i class="fas fa-robot"></i> {% trans "الروبوتات" %}</a>
+    <a href="?tab=caps" class="{% if tab == 'caps' %}on{% endif %}"><i class="fas fa-table-list"></i> {% trans "المميزات والمقارنة" %}</a>
+    <a href="?tab=faq" class="{% if tab == 'faq' %}on{% endif %}"><i class="fas fa-circle-question"></i> {% trans "الأسئلة" %}</a>
+    <a href="?tab=settings" class="{% if tab == 'settings' %}on{% endif %}"><i class="fas fa-sliders"></i> {% trans "نصوص وإعدادات الصفحة" %}</a>
+    <a href="?tab=design" class="{% if tab == 'design' %}on{% endif %}"><i class="fas fa-palette"></i> {% trans "الديزاين" %}</a>
+  </nav>
+
+  {% if tab == 'orders' %}
+  <form class="filters" method="get"><input type="hidden" name="tab" value="orders">
+    <select name="status"><option value="">{% trans "كل الحالات" %}</option>{% for k, v in status_choices %}<option value="{{ k }}" {% if f_status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    <select name="kind"><option value="">{% trans "كل الأنواع" %}</option>{% for k, v in kind_choices %}<option value="{{ k }}" {% if f_kind == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    <input name="q" value="{{ q }}" placeholder="{% trans 'اسم / موبايل / إيميل / شركة' %}">
+    <button class="btn btn-sm">{% trans "فلتر" %}</button>
+  </form>
+  <div class="panel" style="padding:0;overflow-x:auto">
+    <table>
+      <tr><th>{% trans "التاريخ" %}</th><th>{% trans "العميل" %}</th><th>{% trans "الروبوت" %}</th><th>{% trans "النوع" %}</th><th>{% trans "المبلغ" %}</th><th>{% trans "الحالة وملاحظاتك" %}</th></tr>
+      {% for o in orders %}
+      <tr>
+        <td><span dir="ltr">{{ o.created_at|date:"Y-m-d H:i" }}</span></td>
+        <td><b>{{ o.full_name }}</b>{% if o.company %}<br>{{ o.company }}{% endif %}<br><span dir="ltr">{{ o.phone }}</span><br><span class="muted" dir="ltr">{{ o.email }}</span>
+          {% if o.city or o.country %}<br><span class="muted">{{ o.city }} {{ o.country }}</span>{% endif %}
+          {% if o.notes %}<div class="hint" style="margin-top:4px">💬 {{ o.notes }}</div>{% endif %}
+          <div class="row" style="margin-top:6px"><a class="btn btn-sm btn-wa" href="{{ o.wa_url }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "واتساب" %}</a><a class="btn btn-sm btn-g" href="tel:{{ o.phone }}"><i class="fas fa-phone"></i></a></div></td>
+        <td>{{ o.product.name }}<br><span class="muted">× {{ o.quantity }}</span></td>
+        <td>{{ o.get_kind_display }}</td>
+        <td>{% if o.amount_egp %}{{ o.amount_egp|money }}{% else %}—{% endif %}{% if o.paid_egp %}<br><b style="color:#0E7A50">✓ {{ o.paid_egp|money }}</b>{% endif %}</td>
+        <td style="min-width:230px">
+          <span class="pill {{ o.status }}">{{ o.get_status_display }}</span>
+          <form method="post" action="{% url 'robots_admin_order' o.pk %}" style="margin-top:6px">{% csrf_token %}
+            {{ o.form.status }}
+            <textarea name="{{ o.form.prefix }}-admin_note" rows="2" placeholder="{% trans 'ملاحظاتك (العميل مابيشوفهاش)' %}" style="margin-top:6px">{{ o.admin_note }}</textarea>
+            <button class="btn btn-sm" style="margin-top:6px">{% trans "حفظ" %}</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="muted" style="text-align:center;padding:30px">{% trans "مفيش طلبات بالفلتر ده." %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  {% elif tab == 'products' %}
+  <p class="hint">{% trans "الترتيب هنا هو ترتيب المتجر. «في أول الصفحة» = الروبوت اللي بيتكلم في أول المتجر." %}</p>
+  <div class="panel" style="padding:0;overflow-x:auto">
+    <table>
+      <tr><th></th><th>{% trans "الروبوت" %}</th><th>{% trans "النوع" %}</th><th>{% trans "الحالة" %}</th><th>{% trans "السعر" %}</th><th>{% trans "المميزات" %}</th><th>{% trans "طلبات" %}</th><th></th></tr>
+      {% for p in products %}
+      <tr {% if not p.is_active %}style="opacity:.55"{% endif %}>
+        <td><span class="dot" style="background:{{ p.accent }}"></span></td>
+        <td><a href="{% url 'robots_admin_product' p.pk %}" style="color:#1E2A57;font-weight:800">{{ p.name }}</a>{% if p.is_featured %} ⭐{% endif %}{% if not p.is_active %} <span class="pill">{% trans "مخفي" %}</span>{% endif %}<br><span class="muted">{{ p.tagline|truncatechars:60 }}</span></td>
+        <td>{{ p.get_form_factor_display }}</td>
+        <td>{{ p.get_status_display }}</td>
+        <td>{% if p.price_egp %}{{ p.price_egp|money }}{% if p.is_monthly %} / {% trans "شهر" %}{% endif %}{% else %}<span class="muted">{% trans "عند الطلب" %}</span>{% endif %}{% if p.deposit_egp %}<br><span class="muted">{% trans "عربون" %} {{ p.deposit_egp|money }}</span>{% endif %}</td>
+        <td>{{ p.capabilities.all|length }}</td>
+        <td>{{ p.n_orders }}</td>
+        <td><form method="post" action="{% url 'robots_admin_product_action' p.pk %}" class="row">{% csrf_token %}
+          <button name="action" value="up" class="btn btn-sm btn-g" title="{% trans 'لفوق' %}"><i class="fas fa-arrow-up"></i></button>
+          <button name="action" value="down" class="btn btn-sm btn-g" title="{% trans 'لتحت' %}"><i class="fas fa-arrow-down"></i></button>
+          {% if not p.is_featured %}<button name="action" value="feature" class="btn btn-sm btn-g" title="{% trans 'في أول الصفحة' %}"><i class="fas fa-star"></i></button>{% endif %}
+          <button name="action" value="toggle" class="btn btn-sm btn-g">{% if p.is_active %}{% trans "إخفاء" %}{% else %}{% trans "إظهار" %}{% endif %}</button>
+          <a class="btn btn-sm" href="{% url 'robots_admin_product' p.pk %}">{% trans "تعديل" %}</a>
+          <a class="btn btn-sm btn-g" href="{{ p.get_absolute_url }}" target="_blank" rel="noopener"><i class="fas fa-eye"></i></a>
+          <button name="action" value="delete" class="btn btn-sm btn-red" onclick="return confirm('{% trans "متأكد؟ لو عليه طلبات هيتخفى بس." %}')"><i class="fas fa-trash"></i></button>
+        </form></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="muted" style="text-align:center;padding:30px">{% trans "مفيش روبوتات لسه." %} <a href="{% url 'robots_admin_product_new' %}">{% trans "ضيف أول روبوت" %}</a></td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  {% elif tab == 'caps' %}
+  <p class="hint">{% trans "المميزات بتظهر على كروت الروبوتات وفي جدول «مين بيعمل إيه». اختار مميزات كل روبوت من صفحة تعديله. الأيقونة من Font Awesome (مثلاً fas fa-comments أو fab fa-whatsapp)." %}</p>
+  {% for c, form in caps %}
+  <form class="panel" method="post" action="{% url 'robots_admin_caps' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ c.pk }}">
+    <div class="row" style="align-items:end">
+      <div style="font-size:22px;width:36px;text-align:center"><i class="{{ c.icon }}"></i></div>
+      <div style="flex:2;min-width:180px">{{ form.name.label_tag }}{{ form.name }}</div>
+      <div style="flex:2;min-width:180px">{{ form.name_en.label_tag }}{{ form.name_en }}</div>
+      <div style="flex:1;min-width:130px">{{ form.icon.label_tag }}{{ form.icon }}</div>
+      <div style="width:80px">{{ form.sort_order.label_tag }}{{ form.sort_order }}</div>
+      <label style="display:flex;gap:6px;align-items:center;margin:0">{{ form.is_active }} {{ form.is_active.label }}</label>
+      <button class="btn btn-sm">{% trans "حفظ" %}</button>
+      <button class="btn btn-sm btn-red" name="delete" value="1" onclick="return confirm('{% trans "تمسح الميزة دي من كل الروبوتات؟" %}')"><i class="fas fa-trash"></i></button>
+    </div>
+  </form>
+  {% endfor %}
+  <form class="panel" method="post" action="{% url 'robots_admin_caps' %}" style="border-style:dashed">{% csrf_token %}
+    <h3>{% trans "ميزة جديدة" %}</h3>
+    <div class="row" style="align-items:end">
+      <div style="flex:2;min-width:180px">{{ cap_new.name.label_tag }}{{ cap_new.name }}</div>
+      <div style="flex:2;min-width:180px">{{ cap_new.name_en.label_tag }}{{ cap_new.name_en }}</div>
+      <div style="flex:1;min-width:130px">{{ cap_new.icon.label_tag }}{{ cap_new.icon }}</div>
+      <div style="width:80px">{{ cap_new.sort_order.label_tag }}{{ cap_new.sort_order }}</div>
+      <button class="btn btn-sm btn-y"><i class="fas fa-plus"></i> {% trans "ضيف" %}</button>
+    </div>
+  </form>
+
+  {% elif tab == 'faq' %}
+  {% for f, form in faqs %}
+  <form class="panel" method="post" action="{% url 'robots_admin_faq' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ f.pk }}">
+    <div class="grid2">
+      <div class="f">{{ form.question.label_tag }}{{ form.question }}</div><div class="f">{{ form.question_en.label_tag }}{{ form.question_en }}</div>
+      <div class="f">{{ form.answer.label_tag }}{{ form.answer }}</div><div class="f">{{ form.answer_en.label_tag }}{{ form.answer_en }}</div>
+    </div>
+    <div class="row"><div style="width:90px">{{ form.sort_order.label_tag }}{{ form.sort_order }}</div>
+      <label style="display:flex;gap:6px;align-items:center;margin:16px 0 0">{{ form.is_active }} {{ form.is_active.label }}</label><span style="flex:1"></span>
+      <button class="btn btn-sm">{% trans "حفظ" %}</button>
+      <button class="btn btn-sm btn-red" name="delete" value="1" onclick="return confirm('{% trans "تمسح السؤال؟" %}')"><i class="fas fa-trash"></i></button></div>
+  </form>
+  {% endfor %}
+  <form class="panel" method="post" action="{% url 'robots_admin_faq' %}" style="border-style:dashed">{% csrf_token %}
+    <h3>{% trans "سؤال جديد" %}</h3>
+    <div class="grid2">
+      <div class="f">{{ faq_new.question.label_tag }}{{ faq_new.question }}</div><div class="f">{{ faq_new.question_en.label_tag }}{{ faq_new.question_en }}</div>
+      <div class="f">{{ faq_new.answer.label_tag }}{{ faq_new.answer }}</div><div class="f">{{ faq_new.answer_en.label_tag }}{{ faq_new.answer_en }}</div>
+    </div>
+    <button class="btn btn-sm btn-y"><i class="fas fa-plus"></i> {% trans "ضيف" %}</button>
+  </form>
+
+  {% elif tab == 'design' %}
+  {% include "robot_store/admin/_design.html" %}
+
+  {% else %}
+  <form method="post" action="{% url 'robots_admin_settings' %}" enctype="multipart/form-data">{% csrf_token %}
+    {% with f=settings_form %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("شريط الإعلان") names="announcement,announcement_en,announcement_link" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("أول الصفحة") names="hero_title,hero_title_en,hero_lede,hero_lede_en,hero_cta,hero_cta_en,hero_cta2,hero_cta2_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("قسم الروبوتات") names="lineup_title,lineup_title_en,lineup_intro,lineup_intro_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("جدول المقارنة") names="show_compare,compare_title,compare_title_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("تشتري إزاي") names="show_howto,howto_title,howto_title_en,howto_preorder,howto_preorder_en,howto_buy,howto_buy_en,howto_quote,howto_quote_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("قسم الشركات") names="show_business,business_title,business_title_en,business_body,business_body_en,business_points,business_points_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("الأسئلة") names="show_faq,faq_title,faq_title_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("التواصل والدفع") names="whatsapp,contact_email,online_payment,footer_note,footer_note_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("جوجل والمشاركة (SEO)") names="seo_title,seo_title_en,seo_description,seo_description_en,og_image" %}
+    {% endwith %}
+    <div style="position:sticky;bottom:0;background:var(--mt-paper,#F7F4EE);padding:12px 0"><button class="btn btn-y"><i class="fas fa-floppy-disk"></i> {% trans "احفظ نصوص الصفحة" %}</button></div>
+  </form>
+  {% endif %}
+</div></body></html>

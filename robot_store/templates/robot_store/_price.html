@@ -1,0 +1,1 @@
+{% load i18n robot_store_tags %}{% if p.price_egp %}{{ p.price_egp|money }} <small>{% trans "ج.م" %}{% if p.is_monthly %} / {% trans "شهر" %}{% endif %}</small>{% elif p.deposit_egp %}<small>{% trans "عربون" %}</small> {{ p.deposit_egp|money }} <small>{% trans "ج.م" %}</small>{% else %}<small>{% trans "السعر عند الطلب" %}</small>{% endif %}
