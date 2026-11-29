@@ -21,6 +21,7 @@ from django.utils.translation import gettext as _t
 from django_tenants.utils import get_public_schema_name, schema_context
 
 from clients.forms import TenantSignupForm
+from clients.views.market_login_hint import market_account_login_url
 from clients.models import Client, DesignPackage, Domain
 
 logger = logging.getLogger('mouss_tec_core')
@@ -601,23 +602,6 @@ def _build_login_url_for_tenant(request, tenant) -> str | None:
 
 @never_cache
 @ensure_csrf_cookie
-def _market_login_url_for(identifier):
-    """لو الإيميل ده حساب سوق (مش شركة) ⇒ رابط دخول السوق المناسب، وإلا None."""
-    if not identifier or '@' not in identifier:
-        return None
-    try:
-        with schema_context(get_public_schema_name()):
-            from print_market.models import MarketAccount
-            if MarketAccount.objects.filter(email=identifier).exists():
-                return reverse('print_market:login')
-            from clients.models.marketplace_c2c import MarketplaceCustomer
-            if MarketplaceCustomer.objects.filter(email__iexact=identifier).exists():
-                return '/marketplace/login/'
-    except Exception:
-        logger.exception("[LOGIN] market account lookup failed")
-    return None
-
-
 def client_login_finder(request):
     """غلاف آمن لصفحة الدخول — يمنع أي استثناء غير متوقع من تحويلها لصفحة 500.
 
@@ -821,14 +805,10 @@ def _client_login_finder_impl(request):
                 target_url = f"{protocol}://{host}/auto-login/?token={token}"
                 return redirect(target_url)
 
-            # مفيش user بنفس الإيميل في أي شركة — هاتي رسالة موحّدة
-            # 🐛 [FIX]: اللي مسجّل في السوق (عميل/مطبعة) وداخل من «دخول الشركات» كان بيلاقي
-            #    «لا يوجد حساب» ومش عارف يروح فين — نوجّهه لصفحة دخول السوق الصح.
+            # مفيش user بنفس الإيميل في أي شركة — 🐛 [FIX]: ولو حساب سوق داخل من «دخول الشركات» ⇒ رابط دخول السوق (market_login_hint)
             return render(request, 'clients/login_finder.html', {
-                'error': _t('لا يوجد حساب بهذا البريد أو كلمة السر غير صحيحة.'),
-                'last_email': identifier,
-                'market_login_url': _market_login_url_for(identifier),
-            })
+                'error': _t('لا يوجد حساب بهذا البريد أو كلمة السر غير صحيحة.'), 'last_email': identifier,
+                'market_login_url': market_account_login_url(identifier)})
 
         # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         # Fallback (بدون password): البحث القديم بإيميل/موبايل الشركة
