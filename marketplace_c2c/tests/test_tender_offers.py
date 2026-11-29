@@ -25,6 +25,13 @@ from clients.views.marketplace_core_views import _accept_tender_offer, _b2b_buye
 from marketplace_c2c.tests.test_parts_order_lifecycle import _PublicDomainMixin
 
 
+
+# 📋 المواصفات الإجبارية لفورم الطلب (طباعة + سيارات — الزيادة بتتجاهل)
+FULL_SPECS = {'spec_kind': 'both', 'spec_product': 'كروت', 'spec_quantity': '1000', 'spec_size': '9x5',
+              'spec_material': 'كوشيه 350', 'spec_colors': 'full', 'spec_deadline': 'أسبوع',
+              'spec_delivery': 'pickup', 'spec_make': 'BMW', 'spec_model': '320i', 'spec_year': '2012',
+              'spec_item': 'طرمبة', 'spec_condition': 'any'}
+
 def _merchant(tag):
     c = Client(schema_name=f'tender_{tag}_{uuid.uuid4().hex[:6]}', name=f'Merchant {tag}',
                owner_name='O', phone='01000000000', industry='automotive')
@@ -170,7 +177,7 @@ class NewRequestNotifiesOwnerTests(_PublicDomainMixin, TestCase):
         customer = _customer()
         c = DjangoClient(); c.cookies['mp_session'] = str(customer.session_token)
         with self.captureOnCommitCallbacks(execute=True):
-            r = c.post('/marketplace/request/create/', {'title': 'محتاج 1000 كارت', 'description': 'كروت شخصية وشين مط'})
+            r = c.post('/marketplace/request/create/', {'title': 'محتاج 1000 كارت', 'description': 'كروت شخصية وشين مط', **FULL_SPECS})
         self.assertEqual(r.status_code, 200, r.content)
         owner = [m for m in mail.outbox if 'owner@mousstec.test' in m.to]
         self.assertEqual(len(owner), 1)

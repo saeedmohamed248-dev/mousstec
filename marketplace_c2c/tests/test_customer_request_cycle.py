@@ -18,6 +18,13 @@ from marketplace_c2c.tests.test_parts_order_lifecycle import _PublicDomainMixin
 from marketplace_c2c.tests.test_tender_offers import _customer, _merchant, _offer, _request
 
 
+
+# 📋 المواصفات الإجبارية لفورم الطلب (طباعة + سيارات — الزيادة بتتجاهل)
+FULL_SPECS = {'spec_kind': 'both', 'spec_product': 'كروت', 'spec_quantity': '1000', 'spec_size': '9x5',
+              'spec_material': 'كوشيه 350', 'spec_colors': 'full', 'spec_deadline': 'أسبوع',
+              'spec_delivery': 'pickup', 'spec_make': 'BMW', 'spec_model': '320i', 'spec_year': '2012',
+              'spec_item': 'طرمبة', 'spec_condition': 'any'}
+
 def _c(customer):
     c = DjangoClient()
     c.cookies['mp_session'] = str(customer.session_token)
@@ -99,7 +106,7 @@ class CustomerRequestCycleTests(_PublicDomainMixin, TestCase):
         cust.sector = 'printing'; cust.save()
         c = _c(cust)
         res = c.post('/marketplace/request/create/',
-                     {'title': 'كروت شخصية ١٠٠٠', 'description': 'ورق كوشيه ٣٥٠ جرام وشين'})
+                     {'title': 'كروت شخصية ١٠٠٠', 'description': 'ورق كوشيه ٣٥٠ جرام وشين', **FULL_SPECS})
         self.assertEqual(res.status_code, 200, res.content)
         req = ServiceRequest.objects.get(request_code=res.json()['request_code'])
         self.assertEqual(req.sector, 'printing')

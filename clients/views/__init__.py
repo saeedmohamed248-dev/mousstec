@@ -59,9 +59,13 @@ from .marketplace_admin_views import (  # noqa: F401
     marketplace_admin_approve,
     marketplace_admin_reject,
 )
-from .marketplace_core_views import (  # noqa: F401
+from .marketplace_request_views import (  # noqa: F401
+    marketplace_edit_request,
+    marketplace_cancel_request,
     marketplace_merchant_ask,
     marketplace_answer_question,
+)
+from .marketplace_core_views import (  # noqa: F401
     marketplace_home,
     marketplace_automotive,
     marketplace_printing,
@@ -79,8 +83,6 @@ from .marketplace_core_views import (  # noqa: F401
     marketplace_merchant_feed_count,
     marketplace_merchant_create_request,
     marketplace_merchant_accept_offer,
-    marketplace_edit_request,
-    marketplace_cancel_request,
 )
 
 # ───────────────────────────────────────────────────────────────────────────
