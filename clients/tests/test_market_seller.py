@@ -388,6 +388,128 @@ class MarketSellerTests(_TenantDomainMixin, TestCase):
         seller.refresh_from_db()
         self.assertEqual(str(seller.market_rating), '4.00')
 
+    def test_new_offer_emails_customer(self):
+        """📧 العرض الجديد بيوصل للعميل على الإيميل (مش بس إشعار جوه لوحته)."""
+        from django.core import mail
+        c, *_ = self._join()
+        self._approve(MarketSeller.objects.get())
+        cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='سارة أحمد', sector='printing',
+                                                  is_verified=True, phone='+20' + _phone()[1:], email='sara@example.com')
+        req = ServiceRequest.objects.create(customer=cust, sector='printing', title='طباعة كتاب أنشطة',
+                                            description='A4 ألوان', status='open', is_approved=True,
+                                            expires_at=timezone.now() + timedelta(days=3))
+        with self.captureOnCommitCallbacks(execute=True):
+            c.post(f'/marketplace/seller/requests/{req.request_code}/offer/',
+                   {'price': '2750', 'description': 'كوشيه ١٥٠ جم وغلاف ٣٠٠ سلوفان', 'estimated_days': '4'})
+        self.assertEqual(len(mail.outbox), 1)
+        m = mail.outbox[0]
+        self.assertEqual(m.to, ['sara@example.com'])
+        self.assertIn('طباعة كتاب أنشطة', m.subject)
+        html = m.alternatives[0][0]
+        for s in ('2750', 'كوشيه ١٥٠ جم', f'/marketplace/request/{req.request_code}/', 'سارة'):
+            self.assertIn(s, html)
+        self.assertNotIn(MarketSeller.objects.get().phone, html)   # تواصل الشركة مايظهرش قبل القبول
+
+        # عميل من غير إيميل: مفيش إيميل ومفيش error
+        cust.email = None
+        cust.save(update_fields=['email'])
+        req2 = ServiceRequest.objects.create(customer=cust, sector='printing', title='فلاير', description='x',
+                                             status='open', is_approved=True,
+                                             expires_at=timezone.now() + timedelta(days=3))
+        with self.captureOnCommitCallbacks(execute=True):
+            r = c.post(f'/marketplace/seller/requests/{req2.request_code}/offer/', {'price': '100', 'description': 'x'})
+        self.assertIn('sent=1', r['Location'])
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_seller_asks_customer_answers_by_email(self):
+        """❓ البائع يسأل قبل العرض ⇒ العميل يوصله إيميل ويرد ⇒ البائع يوصله الرد إيميل."""
+        from django.core import mail
+        from clients.models import RequestQuestion
+        c, *_ = self._join()
+        seller = MarketSeller.objects.get()
+        self._approve(seller)
+        cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='منى علي', sector='printing',
+                                                  is_verified=True, phone='+20' + _phone()[1:], email='mona@example.com')
+        req = ServiceRequest.objects.create(customer=cust, sector='printing', title='كروت شخصية',
+                                            description='كروت', status='open', is_approved=True,
+                                            expires_at=timezone.now() + timedelta(days=3))
+        url = f'/marketplace/seller/requests/{req.request_code}/ask/'
+        with self.captureOnCommitCallbacks(execute=True):
+            r = c.post(url, {'question': 'الكمية كام؟ كلمني على 01012345678 أو x@y.com'})
+        self.assertIn('asked=1', r['Location'])
+        q = RequestQuestion.objects.get()
+        self.assertEqual(q.seller, seller)
+        self.assertNotIn('01012345678', q.question)
+        self.assertNotIn('x@y.com', q.question)
+        self.assertEqual(mail.outbox[-1].to, ['mona@example.com'])
+        self.assertIn('الكمية كام', mail.outbox[-1].alternatives[0][0])
+        # السؤال بيظهر للبائع تحت الطلب
+        self.assertIn('الكمية كام', c.get('/marketplace/seller/requests/').content.decode())
+        # حد أقصى ٣ أسئلة مستنية رد
+        for i in range(2):
+            c.post(url, {'question': f'سؤال رقم {i} تفاصيل'})
+        self.assertIn('error=question', c.post(url, {'question': 'سؤال رابع زيادة'})['Location'])
+        self.assertIn('error=question', c.post(url, {'question': 'هه'})['Location'])
+
+        # العميل بيشوف السؤال ويرد
+        cc = HttpClient()
+        cc.cookies['mp_session'] = str(cust.session_token)
+        self.assertIn('الكمية كام', cc.get(f'/marketplace/request/{req.request_code}/').content.decode())
+        n = len(mail.outbox)
+        with self.captureOnCommitCallbacks(execute=True):
+            r = cc.post(f'/marketplace/question/{q.pk}/answer/', {'answer': '٥٠٠ كارت كوشيه ٣٥٠ جم'})
+        self.assertIn('q=sent', r['Location'])
+        q.refresh_from_db()
+        self.assertTrue(q.answered_at)
+        self.assertEqual(mail.outbox[n].to, [seller.email])
+        self.assertIn('٥٠٠ كارت', mail.outbox[n].alternatives[0][0])
+
+        # عميل تاني مايقدرش يرد على سؤال مش على طلبه
+        other = MarketplaceCustomer.objects.create(customer_type='individual', full_name='تاني', sector='printing',
+                                                   is_verified=True, phone='+20' + _phone()[1:])
+        oc = HttpClient()
+        oc.cookies['mp_session'] = str(other.session_token)
+        q2 = RequestQuestion.objects.filter(answered_at__isnull=True).first()
+        self.assertEqual(oc.post(f'/marketplace/question/{q2.pk}/answer/', {'answer': 'رد مش بتاعي'}).status_code, 404)
+
+    def test_request_needs_full_specs(self):
+        """📋 طلب الطباعة مايتنشرش من غير المواصفات الأساسية، وبتتحط منظّمة في أول التفاصيل."""
+        cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='عميل', sector='printing',
+                                                  is_verified=True, phone='+20' + _phone()[1:], email='c@example.com')
+        cc = HttpClient()
+        cc.cookies['mp_session'] = str(cust.session_token)
+        base = {'title': 'عرض سعر طباعة', 'description': 'الملفات جاهزة وكل نسخة باسم'}
+        r = cc.post('/marketplace/request/create/', base)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('نوع الطلب', r.json()['error'])
+        full = dict(base, spec_kind='both', spec_product='كتاب أنشطة', spec_quantity='50 نسخة', spec_size='A4',
+                    spec_material='كوشيه 150 جم', spec_colors='full', spec_deadline='خلال أسبوع',
+                    spec_delivery='pickup')
+        r = cc.post('/marketplace/request/create/', dict(full, spec_size=''))
+        self.assertIn('المقاس', r.json()['error'])
+        # «طباعة بس» = التصميم جاهز ⇒ لازم ملف
+        r = cc.post('/marketplace/request/create/', dict(full, spec_kind='print'))
+        self.assertIn('ارفع ملف', r.json()['error'])
+        with mock.patch('clients.views.marketplace_core_views._notify_owner_pending'):
+            r = cc.post('/marketplace/request/create/', full)
+        self.assertEqual(r.status_code, 200, r.content)
+        desc = ServiceRequest.objects.get(customer=cust).description
+        for s in ('• الكمية: 50 نسخة', '• المقاس: A4', '• الألوان: ألوان كاملة', 'تفاصيل إضافية', 'كل نسخة باسم'):
+            self.assertIn(s, desc)
+        # «تصميم بس» مالوش كمية ولا مقاس
+        with mock.patch('clients.views.marketplace_core_views._notify_owner_pending'):
+            r = cc.post('/marketplace/request/create/', dict(base, title='لوجو مطعم', spec_kind='design',
+                                                             spec_product='لوجو', spec_deadline='3 أيام',
+                                                             spec_delivery='pickup'))
+        self.assertEqual(r.status_code, 200, r.content)
+
+    def test_redact_contacts(self):
+        from clients.services.request_questions import redact_contacts
+        t = redact_contacts('رقمي ٠١٠١٢٣٤٥٦٧٨ وواتس +20 101 234 5678 وموقعي www.x.com و a.b@c.co — الكمية 500 قطعة')
+        for bad in ('01012345678', '101 234 5678', 'www.x.com', 'a.b@c.co'):
+            self.assertNotIn(bad, t)
+        self.assertIn('500 قطعة', t)
+
     def test_offer_must_have_exactly_one_provider(self):
         from django.db import IntegrityError, transaction
         cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='ع', sector='printing',

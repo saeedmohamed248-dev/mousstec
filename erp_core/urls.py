@@ -876,6 +876,7 @@ urlpatterns = [
     path('marketplace/seller/customers/<uuid:request_code>/', seller_views.seller_customer_update, name='seller_customer_update'),
     path('marketplace/seller/requests/', seller_views.seller_requests, name='seller_requests'),
     path('marketplace/seller/requests/<uuid:request_code>/offer/', seller_views.seller_submit_offer, name='seller_submit_offer'),
+    path('marketplace/seller/requests/<uuid:request_code>/ask/', seller_views.seller_ask_question, name='seller_ask_question'),
     path('marketplace/seller/offers/<uuid:offer_code>/withdraw/', seller_views.seller_withdraw_offer, name='seller_withdraw_offer'),
     path('marketplace/seller/store/', seller_views.seller_store, name='seller_store'),
     path('marketplace/seller/upgrade/', seller_views.seller_upgrade, name='seller_upgrade'),
@@ -970,6 +971,8 @@ urlpatterns = [
     path('marketplace/merchant/feed/', client_views.marketplace_merchant_feed, name='marketplace_merchant_feed'),
     path('marketplace/merchant/feed/count/', client_views.marketplace_merchant_feed_count, name='marketplace_merchant_feed_count'),
     path('marketplace/merchant/offer/<uuid:request_code>/', client_views.marketplace_submit_offer, name='marketplace_submit_offer'),
+    path('marketplace/merchant/ask/<uuid:request_code>/', client_views.marketplace_merchant_ask, name='marketplace_merchant_ask'),
+    path('marketplace/question/<int:question_id>/answer/', client_views.marketplace_answer_question, name='marketplace_answer_question'),
     path('marketplace/merchant/request/create/', client_views.marketplace_merchant_create_request, name='marketplace_merchant_create_request'),
     path('marketplace/merchant/offer/<uuid:offer_code>/accept/', client_views.marketplace_merchant_accept_offer, name='marketplace_merchant_accept_offer'),
     # 🏪 Merchant (tenant) sellers in the parts marketplace

@@ -77,6 +77,31 @@
     .want .offer { margin-top:12px; align-self:flex-start; display:inline-flex; align-items:center; gap:6px; background:var(--mt-brand); color:#fff; border-radius:10px; padding:8px 14px; font-weight:800; font-size:.88rem; text-decoration:none; }
     .want .offer small { font-weight:500; opacity:.85; }
     .want .meta { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:.82rem; color:var(--mt-muted); }
+    /* 📣 كارت طلب العميل — شكل منظّم (عاجل/المواصفات/المرفقات/الأرقام/الزرار) */
+    .want { gap:0; padding:16px; box-shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.05); transition:box-shadow .2s, transform .2s; }
+    .want:hover { box-shadow:0 8px 28px rgba(15,23,42,.10); transform:translateY(-1px); }
+    .want.is-hot { border-color:#fdba74; box-shadow:inset 0 3px 0 #f97316,0 4px 16px rgba(15,23,42,.05); }
+    .want-hd { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:.78rem; }
+    .want-tag b { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-weight:800; }
+    .want-tag .u-hot { background:#fff7ed; color:#c2410c; } .want-tag .u-soon { background:#fefce8; color:#a16207; }
+    .want-tag .u-norm { background:#ecfdf5; color:#047857; } .want-tag .u-norm i { font-size:.45rem; }
+    .want-ago { color:var(--mt-muted); }
+    .want h3 { font-size:1.08rem; line-height:1.5; margin:0 0 8px; }
+    .want-body { white-space:pre-line; color:#334155; font-size:.9rem; line-height:1.8; overflow-wrap:anywhere;
+                 max-height:7.2em; overflow:hidden; position:relative; }
+    .want-body:not(.open)::after { content:""; position:absolute; inset:auto 0 0 0; height:2.2em; background:linear-gradient(transparent,var(--mt-card)); }
+    .want-body.open { max-height:none; }
+    .want-more { align-self:flex-start; background:none; border:0; padding:4px 0; margin-top:2px; color:var(--mt-brand); font-weight:700; font-size:.82rem; cursor:pointer; }
+    .want-att { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .want-att .chip { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:8px; background:#f1f5f9; color:#334155; font-size:.78rem; font-weight:600; }
+    .want-att .chip.file { background:#eef2ff; color:#3730a3; } .want-att .fa-lock { font-size:.65rem; opacity:.6; }
+    .want-facts { display:grid; grid-template-columns:repeat(3,1fr); margin:14px 0 0; border:1px solid var(--mt-line); border-radius:12px; overflow:hidden; }
+    .want-facts div { padding:8px 10px; min-width:0; } .want-facts div + div { border-inline-start:1px solid var(--mt-line); }
+    .want-facts dt { font-size:.7rem; color:var(--mt-muted); margin-bottom:2px; }
+    .want-facts dd { margin:0; font-size:.82rem; font-weight:700; line-height:1.5; overflow-wrap:anywhere; }
+    .want-facts dd i { color:var(--mt-muted); font-size:.75rem; }
+    .want .offer { align-self:stretch; justify-content:center; padding:11px 14px; font-size:.95rem; margin-top:12px; }
+    .want-safe { margin:8px 0 0 !important; font-size:.72rem !important; color:var(--mt-muted); text-align:center; }
     /* 🔒 صور المنتجات: الصورة مابتستقبلش ماوس ولا لمس ⇒ مفيش «حفظ الصورة» بكليك يمين أو ضغطة طويلة، ولا سحب */
     .thumb img, .pic img { pointer-events:none; -webkit-user-drag:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 </style>

@@ -531,12 +531,14 @@ def seller_requests(request):
     offered = set(TenderOffer.objects.filter(seller=seller).values_list('service_request_id', flat=True))
     open_qs = (ServiceRequest.objects.filter(sector=seller.store.sector, status='open', is_approved=True,
                                              expires_at__gt=timezone.now())
-               .exclude(id__in=offered).select_related('customer').order_by('-created_at'))
+               .exclude(id__in=offered).select_related('customer').prefetch_related('questions')
+               .order_by('-created_at'))
     my_offers = (TenderOffer.objects.filter(seller=seller)
                  .select_related('service_request', 'service_request__customer').order_by('-created_at')[:30])
     return render(request, 'clients/marketplace/seller/requests.html', _ctx(
         request, 'requests', requests=open_qs[:50], my_offers=my_offers,
         focus=request.GET.get('req', ''), sent=request.GET.get('sent') == '1',
+        asked=request.GET.get('asked') == '1',
         error=request.GET.get('error', '')))
 
 
@@ -548,6 +550,7 @@ _OFFER_ERRORS = {
     'file': _l('حجم الملف المرفق أكبر من ١٠ ميجا.'),
     'dup': _l('إنت قدّمت عرض على الطلب ده قبل كده.'),
     'closed': _l('الطلب ده قفل.'),
+    'question': _l('السؤال قصير أو عندك 3 أسئلة لسه مستنية رد.'),
 }
 
 
@@ -607,6 +610,9 @@ def seller_submit_offer(request, request_code):
         level='info', icon='fa-tags',
         action_url=f'/marketplace/request/{svc_request.request_code}/', action_label='شوف العروض',
     )
+    # 📧 العميل يوصله العرض على الإيميل كمان — مش بس إشعار جوه لوحته
+    from clients.services.offer_email import email_customer_new_offer
+    email_customer_new_offer(offer)
     return redirect('/marketplace/seller/requests/?sent=1')
 
 
@@ -797,3 +803,19 @@ def seller_password_reset(request):
             cache.delete(f'seller_login_fail:{phone}')
             return svc.login_response(redirect('/marketplace/seller/?reset=1'), seller)
     return render(request, 'clients/marketplace/seller/password_reset.html', {'form': form})
+
+
+@_seller_required
+@require_POST
+def seller_ask_question(request, request_code):
+    """❓ بائع السوق يسأل العميل عن تفاصيل الطلب قبل ما يقدّم عرض."""
+    from clients.services.request_questions import QuestionError, ask
+    seller = request.seller
+    svc_request = ServiceRequest.objects.select_related('customer').filter(request_code=request_code).first()
+    if svc_request is None or svc_request.sector != seller.store.sector:
+        raise Http404
+    try:
+        ask(svc_request, request.POST.get('question', ''), seller=seller)
+    except QuestionError:
+        return redirect(f'/marketplace/seller/requests/?req={request_code}&error=question#req-{request_code}')
+    return redirect(f'/marketplace/seller/requests/?req={request_code}&asked=1#req-{request_code}')

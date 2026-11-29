@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>عرض سعر جديد</title></head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:Tahoma,Arial,sans-serif;color:#131722;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e4e7ec;" dir="rtl">
+  <tr><td style="background:#1E2A57;padding:18px 24px;color:#fff;font-size:18px;font-weight:bold;">🎨 Mouss Tec <span style="font-weight:normal;font-size:13px;opacity:.8;">· السوق المفتوح</span></td></tr>
+  <tr><td style="padding:24px;">
+    <p style="margin:0 0 6px;font-size:15px;">أهلاً{% if customer_name %} {{ customer_name }}{% endif %} 👋</p>
+    <h1 style="margin:0 0 6px;font-size:20px;line-height:1.5;">وصلك عرض سعر جديد</h1>
+    <p style="margin:0 0 18px;color:#6B7480;font-size:14px;line-height:1.7;">على طلبك: <b style="color:#131722;">{{ req.title }}</b></p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e4e7ec;border-radius:12px;">
+      <tr><td style="padding:16px 18px;border-bottom:1px solid #e4e7ec;">
+        <div style="font-size:12px;color:#6B7480;">السعر المعروض</div>
+        <div style="font-size:26px;font-weight:bold;color:#1E2A57;" dir="ltr" align="right">{{ offer.price }} <span style="font-size:14px;">ج.م</span></div>
+      </td></tr>
+      <tr><td style="padding:0;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td width="33%" style="padding:12px 18px;font-size:13px;"><div style="color:#6B7480;font-size:11px;">مدة التنفيذ</div><b>{{ offer.estimated_days }} يوم</b></td>
+          <td width="33%" style="padding:12px 18px;font-size:13px;border-right:1px solid #e4e7ec;"><div style="color:#6B7480;font-size:11px;">الضمان</div><b>{% if offer.warranty_days %}{{ offer.warranty_days }} يوم{% else %}—{% endif %}</b></td>
+          <td width="34%" style="padding:12px 18px;font-size:13px;border-right:1px solid #e4e7ec;"><div style="color:#6B7480;font-size:11px;">المكان</div><b>{{ offer.merchant_city|default:"—" }}</b></td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:14px 18px;border-top:1px solid #e4e7ec;font-size:14px;line-height:1.8;color:#334155;">
+        <div style="color:#6B7480;font-size:11px;margin-bottom:4px;">تفاصيل العرض</div>
+        {{ offer.description|truncatechars:600|linebreaksbr }}
+        {% if offer.image_1 or offer.file_attachment %}<div style="margin-top:8px;font-size:12px;color:#3730a3;">📎 العرض فيه {% if offer.image_1 %}صور{% endif %}{% if offer.image_1 and offer.file_attachment %} و{% endif %}{% if offer.file_attachment %}ملف مرفق{% endif %} — افتح الطلب تشوفها</div>{% endif %}
+      </td></tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 8px;"><tr><td align="center">
+      <a href="{{ url }}" style="display:block;background:#1E2A57;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 20px;border-radius:12px;">شوف العروض وقارن واقبل ←</a>
+    </td></tr></table>
+    <p style="margin:0;text-align:center;font-size:12px;color:#6B7480;">إجمالي العروض على طلبك لحد دلوقتي: <b>{{ req.offers_count }}</b></p>
+  </td></tr>
+  <tr><td style="background:#f8fafc;padding:14px 24px;font-size:11px;color:#6B7480;line-height:1.7;border-top:1px solid #e4e7ec;">
+    🛡️ بياناتك (اسمك ورقمك) مخفية عن الشركات لحد ما تقبل عرض.<br>
+    الإيميل ده وصلك لأن عندك طلب مفتوح على <a href="{{ base_url }}" style="color:#1E2A57;">Mouss Tec</a>.
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>

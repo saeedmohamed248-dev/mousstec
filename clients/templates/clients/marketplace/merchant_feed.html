@@ -124,7 +124,8 @@
         {% for req in requests %}
         <div class="request-card" id="req-{{ req.request_code }}">
             <div class="request-title">{{ req.title }}</div>
-            <div class="request-desc">{{ req.description|truncatechars:200 }}</div>
+            {# 🐛 [FIX]: المواصفات كانت بتتقص على 200 حرف وسطورها بتلزق في بعض — الشركة ماتقدرش تسعّر من نص ناقص #}
+            <div class="request-desc" dir="auto" style="white-space:pre-line;">{{ req.description }}</div>
             <div class="request-tags">
                 <span class="tag tag-urgency-{{ req.urgency }}">
                     {% if req.urgency == 'urgent' %}<i class="fas fa-bolt"></i> عاجل{% elif req.urgency == 'soon' %}<i class="fas fa-clock"></i> قريب{% else %}<i class="fas fa-calendar"></i> عادي{% endif %}
@@ -139,6 +140,7 @@
                     <i class="fas fa-gavel"></i> {{ req.offers_count }} عرض
                 </span>
             </div>
+            {% if req.attachment_file %}<a href="{{ req.attachment_file.url }}" target="_blank" rel="noopener" download style="display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:8px 12px;border-radius:10px;border:1px solid rgba(99,102,241,.35);background:rgba(99,102,241,.08);font-weight:700;text-decoration:none;"><i class="fas fa-file-arrow-down"></i> {% trans "تحميل ملف الشغل" %}</a>{% endif %}
             {% if req.attachment_1 %}
             <div style="margin-bottom:12px;">
                 <img src="{{ req.attachment_1.url }}" style="height:80px; border-radius:8px; margin-left:6px;" onclick="window.open(this.src)">
@@ -159,6 +161,9 @@
                 <small style="color:var(--muted);">{{ req.get_status_display }}</small>
                 {% endif %}
             </div>
+            {% if req.status == 'open' and req.sector == tenant.industry %}
+            {% url 'marketplace_merchant_ask' req.request_code as ask_url %}{% include "clients/marketplace/_request_qa.html" with r=req ask_url=ask_url ajax=True %}
+            {% endif %}
         </div>
         {% endfor %}
         {% else %}
@@ -402,6 +407,24 @@ function toast(msg, type) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.className = `alert-toast ${type} show`;
     setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ❓ «اسأل العميل» — السؤال بيوصل للعميل إيميل وإشعار، والرد بيرجعلك إيميل
+async function askCustomer(e, form) {
+    e.preventDefault();
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+        const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'خطأ');
+        toast(data.message, 'success');
+        setTimeout(() => location.reload(), 1500);
+    } catch (err) {
+        toast(err.message, 'error');
+        btn.disabled = false;
+    }
+    return false;
 }
 
 document.getElementById('offerForm').addEventListener('submit', async function(e) {

@@ -338,6 +338,9 @@ class ServiceRequest(models.Model):
     # Attachments (customer can upload reference images)
     attachment_1 = models.ImageField(upload_to='marketplace/requests/', blank=True, null=True, verbose_name=_("صورة مرجعية 1"))
     attachment_2 = models.ImageField(upload_to='marketplace/requests/', blank=True, null=True, verbose_name=_("صورة مرجعية 2"))
+    # 📎 ملف شغل (PDF/تصميم/مضغوط) — طلبات الطباعة من غيره ناقصة؛ بيظهر للشركات بس مش للعامة
+    attachment_file = models.FileField(upload_to='marketplace/requests/files/', blank=True, null=True,
+                                       verbose_name=_("ملف مرفق"))
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending_approval', db_index=True)
     is_approved = models.BooleanField(default=False, verbose_name=_("موافقة الإدارة"))
@@ -476,6 +479,32 @@ class TenderOffer(models.Model):
 # =====================================================================
 # 🔔 إشعارات وهدايا الأدمن لعملاء السوق (Admin → Customer Notifications)
 # =====================================================================
+
+class RequestQuestion(models.Model):
+    """❓ سؤال من شركة للعميل على طلب مفتوح قبل ما تقدّم عرض («الكمية كام؟ الورق إيه؟»).
+
+    السؤال والإجابة بيظهروا لكل الشركات اللي بتشوف الطلب (زي توضيحات المناقصات) —
+    من غير اسم الشركة اللي سألت ولا بيانات العميل. أرقام التليفون والإيميلات بتتشال من النص.
+    """
+    service_request = models.ForeignKey(ServiceRequest, on_delete=models.CASCADE, related_name='questions',
+                                        verbose_name=_("الطلب"))
+    merchant = models.ForeignKey(Client, on_delete=models.CASCADE, null=True, blank=True,
+                                 related_name='request_questions', verbose_name=_("الشركة"))
+    seller = models.ForeignKey('clients.MarketSeller', on_delete=models.CASCADE, null=True, blank=True,
+                               related_name='request_questions', verbose_name=_("البائع"))
+    question = models.TextField(verbose_name=_("السؤال"))
+    answer = models.TextField(blank=True, verbose_name=_("الإجابة"))
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("سؤال على طلب")
+        verbose_name_plural = _("❓ أسئلة الشركات على الطلبات")
+        ordering = ['created_at']
+
+    def __str__(self):
+        return self.question[:60]
+
 
 class CustomerNotification(models.Model):
     """

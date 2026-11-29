@@ -1,0 +1,22 @@
+{% load i18n %}{# ❓ أسئلة الشركات على الطلب + «اسأل العميل» — متغيّرات: r (الطلب)، ask_url، ajax (فيد شركة السيستم) #}
+<div class="rq-qa" style="margin-top:10px;border-top:1px dashed rgba(127,127,127,.3);padding-top:10px;">
+    {% with qs=r.questions.all %}
+    {% if qs %}
+    <div style="font-size:.8rem;font-weight:700;opacity:.75;margin-bottom:6px;"><i class="fas fa-circle-question"></i> {% trans "أسئلة الشركات وردود العميل" %}</div>
+    {% for q in qs %}
+    <div style="margin-bottom:8px;font-size:.88rem;line-height:1.7;">
+        <div dir="auto"><b>{% trans "س:" %}</b> {{ q.question }}</div>
+        {% if q.answered_at %}<div dir="auto" style="color:#059669;"><b>{% trans "ج:" %}</b> {{ q.answer }}</div>
+        {% else %}<div style="opacity:.6;font-size:.8rem;"><i class="far fa-hourglass"></i> {% trans "مستني رد العميل" %}</div>{% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+    <details><summary style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.88rem;padding:6px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.35);"><i class="fas fa-comment-dots"></i> {% trans "اسأل العميل عن تفاصيل أكتر" %}</summary>
+        <form method="post" action="{{ ask_url }}" style="margin-top:8px;" {% if ajax %}onsubmit="return askCustomer(event, this)"{% endif %}>{% csrf_token %}
+            <textarea name="question" required minlength="5" maxlength="500" rows="2" style="width:100%;box-sizing:border-box;border-radius:10px;padding:8px;" placeholder="{% trans 'مثلاً: الكمية كام؟ نوع الورق إيه؟ محتاج تسليم إمتى؟' %}"></textarea>
+            <small style="display:block;opacity:.7;margin:4px 0;">{% trans "اسمك مش هيظهر للعميل، والرد هيظهر لكل الشركات. ممنوع أرقام أو إيميلات — بتتشال تلقائي." %}</small>
+            <button type="submit" class="btn sm" style="display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-paper-plane"></i> {% trans "ابعت السؤال" %}</button>
+        </form>
+    </details>
+</div>

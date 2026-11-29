@@ -31208,3 +31208,206 @@ msgstr "No log yet — it arrives with the robot's heartbeat every 30 seconds (b
 
 msgid "— «مخ موس» على الكمبيوتر بياخد التوكن الجديد لوحده؛ بوردات الـ ESP32 بتتبرمج بيه."
 msgstr "— the «Mouss brain» on the PC picks up the new token by itself; the ESP32 boards are re-flashed with it."
+
+msgid "ملف الشغل (اختياري)"
+msgstr "Artwork file (optional)"
+
+msgid "PDF أو ملف تصميم أو ZIP — لحد 25 ميجا. بيظهر للشركات بس عشان يسعّروا صح."
+msgstr "PDF, design file or ZIP — up to 25 MB. Only companies see it, so they can quote accurately."
+
+msgid "تحميل ملف الشغل"
+msgstr "Download artwork file"
+
+msgid "ملف الشغل"
+msgstr "Artwork file"
+
+msgid "طلب مفتوح"
+msgstr "Open request"
+
+msgid "اعرض أقل"
+msgstr "Show less"
+
+msgid "اعرض التفاصيل كاملة"
+msgstr "Show full details"
+
+msgid "ملف الشغل مرفق"
+msgstr "Artwork file attached"
+
+msgid "للشركات بعد الدخول"
+msgstr "Visible to companies after sign-in"
+
+msgid "صورتين مرجعيتين"
+msgstr "2 reference images"
+
+msgid "صورة مرجعية"
+msgstr "Reference image"
+
+msgid "العميل عايز صور مع العرض"
+msgstr "Customer wants photos with offers"
+
+msgid "المكان"
+msgstr "Location"
+
+msgid "العروض"
+msgstr "Offers"
+
+msgid "كن أول عرض"
+msgstr "Be the first"
+
+msgid "بيقفل بعد"
+msgstr "Closes in"
+
+msgid "قدّم عرض سعرك"
+msgstr "Send your quote"
+
+msgid "بيانات العميل مخفية — التواصل بيتم من خلال Mouss Tec"
+msgstr "Customer details are hidden — all contact goes through Mouss Tec"
+
+msgid "عرض واحد"
+msgid_plural "%(n)s عروض"
+msgstr[0] "1 offer"
+msgstr[1] "%(n)s offers"
+
+msgid "أسئلة الشركات وردود العميل"
+msgstr "Company questions & customer answers"
+
+msgid "س:"
+msgstr "Q:"
+
+msgid "ج:"
+msgstr "A:"
+
+msgid "اسأل العميل عن تفاصيل أكتر"
+msgstr "Ask the customer for more details"
+
+msgid "مثلاً: الكمية كام؟ نوع الورق إيه؟ محتاج تسليم إمتى؟"
+msgstr "e.g. What quantity? Which paper? When do you need delivery?"
+
+msgid "اسمك مش هيظهر للعميل، والرد هيظهر لكل الشركات. ممنوع أرقام أو إيميلات — بتتشال تلقائي."
+msgstr "Your name is hidden from the customer and the answer is shown to all companies. Phone numbers and emails are removed automatically."
+
+msgid "ابعت السؤال"
+msgstr "Send question"
+
+msgid "سؤالك وصل للعميل — هيوصلك إيميل أول ما يرد."
+msgstr "Your question reached the customer — you will get an email when they reply."
+
+msgid "السؤال قصير أو عندك 3 أسئلة لسه مستنية رد."
+msgstr "The question is too short, or you already have 3 unanswered questions."
+
+msgid "أسئلة الشركات على طلبك"
+msgstr "Questions from companies on your request"
+
+msgid "ردك بيظهر لكل الشركات (من غير اسمك ولا رقمك) — كل ما تفاصيلك تبقى أوضح، العروض بتبقى أدق."
+msgstr "Your reply is shown to all companies (without your name or number) — clearer details mean more accurate offers."
+
+msgid "ردك اتبعت للشركة."
+msgstr "Your reply was sent to the company."
+
+msgid "اكتب الرد بشكل أوضح شوية."
+msgstr "Please write a clearer reply."
+
+msgid "ابعت الرد"
+msgstr "Send reply"
+
+msgid "السؤال"
+msgstr "Question"
+
+msgid "الإجابة"
+msgstr "Answer"
+
+msgid "سؤال على طلب"
+msgstr "Request question"
+
+msgid "❓ أسئلة الشركات على الطلبات"
+msgstr "❓ Company questions on requests"
+
+msgid "المواصفات"
+msgstr "Specifications"
+
+msgid "كل ما تكون كاملة، العروض بتيجي أسرع وأدق"
+msgstr "The more complete they are, the faster and more accurate the offers"
+
+msgid "اختار…"
+msgstr "Choose…"
+
+msgid "تفاصيل إضافية *"
+msgstr "Additional details *"
+
+msgid "نوع الطلب"
+msgstr "Request type"
+
+msgid "طباعة بس (التصميم جاهز)"
+msgstr "Printing only (design ready)"
+
+msgid "تصميم بس"
+msgstr "Design only"
+
+msgid "تصميم + طباعة"
+msgstr "Design + printing"
+
+msgid "كروت شخصية، فلاير، كتاب، علب، تيشرت، بنر…"
+msgstr "Business cards, flyer, book, boxes, T-shirt, banner…"
+
+msgid "مثلاً: 500 نسخة"
+msgstr "e.g. 500 copies"
+
+msgid "مثلاً: A4 أو 9×5 سم"
+msgstr "e.g. A4 or 9×5 cm"
+
+msgid "الخامة / الورق"
+msgstr "Material / paper"
+
+msgid "مثلاً: كوشيه 300 جم — أو «مش متأكد، اقترحوا»"
+msgstr "e.g. 300gsm coated — or “not sure, suggest”"
+
+msgid "لون واحد"
+msgstr "One color"
+
+msgid "مش متأكد"
+msgstr "Not sure"
+
+msgid "التشطيب (اختياري)"
+msgstr "Finishing (optional)"
+
+msgid "سلوفان مط، سبوت يو في، تكسير، تجليد…"
+msgstr "Matte lamination, spot UV, creasing, binding…"
+
+msgid "محتاجه إمتى؟"
+msgstr "When do you need it?"
+
+msgid "مثلاً: خلال أسبوع / يوم 10 ديسمبر"
+msgstr "e.g. within a week / on 10 December"
+
+msgid "هستلم من المطبعة"
+msgstr "Pick up from the print shop"
+
+msgid "توصيل لعنواني"
+msgstr "Deliver to my address"
+
+msgid "مثلاً: BMW"
+msgstr "e.g. BMW"
+
+msgid "مثلاً: 320i / MINI R56"
+msgstr "e.g. 320i / MINI R56"
+
+msgid "مثلاً: 2012"
+msgstr "e.g. 2012"
+
+msgid "القطعة أو الخدمة"
+msgstr "Part or service"
+
+msgid "مثلاً: طرمبة بنزين / صيانة 60 ألف"
+msgstr "e.g. fuel pump / 60k service"
+
+msgid "مستعملة"
+msgstr "Used"
+
+msgid "أي حاجة"
+msgstr "Any"
+
+msgid "رقم الشاسيه VIN (اختياري)"
+msgstr "VIN (optional)"
+
+msgid "17 حرف — بيخلي السعر أدق"
+msgstr "17 characters — makes the quote more accurate"

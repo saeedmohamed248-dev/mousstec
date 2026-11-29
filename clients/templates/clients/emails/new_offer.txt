@@ -1,0 +1,20 @@
+{% autoescape off %}أهلاً{% if customer_name %} {{ customer_name }}{% endif %}،
+
+وصلك عرض سعر جديد على طلبك «{{ req.title }}» في سوق Mouss Tec.
+
+السعر: {{ offer.price }} ج.م
+مدة التنفيذ: {{ offer.estimated_days }} يوم
+{% if offer.warranty_days %}الضمان: {{ offer.warranty_days }} يوم
+{% endif %}المكان: {{ offer.merchant_city }}
+
+تفاصيل العرض:
+{{ offer.description }}
+
+شوف العروض وقارن واقبل اللي يناسبك:
+{{ url }}
+
+إجمالي العروض على طلبك لحد دلوقتي: {{ req.offers_count }}
+
+— فريق Mouss Tec
+بياناتك مخفية عن الشركات لحد ما تقبل عرض.
+{% endautoescape %}

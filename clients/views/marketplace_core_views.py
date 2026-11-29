@@ -46,10 +46,32 @@ from ._shared import (
 logger = logging.getLogger('mouss_tec_core')
 
 
+# 📎 ملف الشغل المرفق مع الطلب (PDF / تصميم / مضغوط)
+REQUEST_FILE_EXTS = ('.pdf', '.ai', '.psd', '.cdr', '.eps', '.svg', '.zip', '.rar', '.docx', '.pptx', '.xlsx', '.png', '.jpg', '.jpeg')
+REQUEST_FILE_MAX = 25 * 1024 * 1024
+
+
+def _request_file_error(f):
+    """يرجّع رسالة خطأ لو الملف مش مقبول، أو None."""
+    if not f:
+        return None
+    name = (f.name or '').lower()
+    if not name.endswith(REQUEST_FILE_EXTS):
+        return "نوع الملف مش مدعوم — ارفع PDF أو ملف تصميم (AI/PSD/CDR) أو ZIP"
+    if f.size > REQUEST_FILE_MAX:
+        return "حجم الملف أكبر من 25 ميجابايت — اضغطه ZIP أو ابعت لينك في التفاصيل"
+    return None
+
+
 def _b2b_buyer_phone(tenant):
     """Synthetic phone of the MarketplaceCustomer that represents a merchant
     posting B2B requests (see marketplace_merchant_create_request)."""
     return f'+B2B{tenant.id}'
+
+
+def _request_specs_for(sector):
+    from clients.services.request_specs import specs_for
+    return specs_for(sector)
 
 
 def _notify_customer(customer, **kwargs):
@@ -695,6 +717,7 @@ def marketplace_dashboard(request):
             'completed': requests_qs.filter(status='completed').count(),
         },
         'sector_ui': sector_ui,
+        'request_specs': _request_specs_for(customer.sector),
         'market': market,
         'side_widgets': side_widgets,
         'next_action': next_action,
@@ -724,7 +747,7 @@ def marketplace_create_request(request):
     if len(title) > 300:
         return JsonResponse({"error": "العنوان طويل جداً (300 حرف كحد أقصى)"}, status=400)
     if not description or len(description) < 10:
-        return JsonResponse({"error": "التفاصيل يجب أن تكون 10 أحرف على الأقل"}, status=400)
+        return JsonResponse({"error": "اكتب تفاصيل إضافية (10 أحرف على الأقل) — أي حاجة تساعد الشركة تفهم طلبك"}, status=400)
     if len(description) > 5000:
         return JsonResponse({"error": "التفاصيل طويلة جداً (5000 حرف كحد أقصى)"}, status=400)
     if urgency not in ('normal', 'soon', 'urgent'):
@@ -748,12 +771,25 @@ def marketplace_create_request(request):
         f = request.FILES.get(fkey)
         if f and f.size > 5 * 1024 * 1024:
             return JsonResponse({"error": f"حجم الصورة {fkey} أكبر من 5 ميجابايت"}, status=400)
+    file_err = _request_file_error(request.FILES.get('attachment_file'))
+    if file_err:
+        return JsonResponse({"error": file_err}, status=400)
 
     # Rate limit: max 10 open requests per customer at a time
     # 🐛 [FIX]: الطلبات المستنية موافقة الإدارة ماكانتش بتتحسب — العميل كان يقدر يبعت عدد مفتوح.
     open_count = customer.requests.filter(status__in=('pending_approval', 'open', 'reviewing')).count()
     if open_count >= 10:
         return JsonResponse({"error": "وصلت للحد الأقصى من الطلبات المفتوحة (10). أغلق طلبات أولاً."}, status=429)
+
+    # 📋 المواصفات الأساسية إجبارية حسب القطاع (الكمية/المقاس/الخامة… أو الماركة/الموديل/السنة…)
+    from clients.services.request_specs import SpecError, build_specs
+    try:
+        specs = build_specs(customer.sector, request.POST, has_file=any(
+            request.FILES.get(k) for k in ('attachment_file', 'attachment_1', 'attachment_2')))
+    except SpecError as e:
+        return JsonResponse({"error": str(e)}, status=400)
+    if specs:
+        description = f'{specs}\n\n📝 تفاصيل إضافية:\n{description}'[:5000]
 
     # Expiry based on urgency
     expiry_map = {'urgent': 1, 'soon': 3, 'normal': 7}
@@ -782,7 +818,9 @@ def marketplace_create_request(request):
         svc_request.attachment_1 = request.FILES['attachment_1']
     if request.FILES.get('attachment_2'):
         svc_request.attachment_2 = request.FILES['attachment_2']
-    if request.FILES.get('attachment_1') or request.FILES.get('attachment_2'):
+    if request.FILES.get('attachment_file'):
+        svc_request.attachment_file = request.FILES['attachment_file']
+    if any(request.FILES.get(k) for k in ('attachment_1', 'attachment_2', 'attachment_file')):
         svc_request.save()
 
     # Update stats
@@ -822,6 +860,8 @@ def marketplace_request_detail(request, request_code):
         'customer': customer,
         'svc_request': svc_request,
         'offers': offers,
+        'questions': list(svc_request.questions.all()),
+        'q_flash': request.GET.get('q', ''),
     }
     return render(request, 'clients/marketplace/request_detail.html', context)
 
@@ -934,7 +974,7 @@ def marketplace_merchant_feed(request):
     cache.delete(_accepted_offers_cache_key(tenant.pk))
 
     # Base query — all open requests (never the merchant's own B2B requests)
-    qs = (ServiceRequest.objects.select_related('customer')
+    qs = (ServiceRequest.objects.select_related('customer').prefetch_related('questions')
           .exclude(customer__phone=_b2b_buyer_phone(tenant))
           .order_by('-created_at'))
 
@@ -1083,6 +1123,10 @@ def marketplace_submit_offer(request, request_code):
 
     # Update offers count
     ServiceRequest.objects.filter(pk=svc_request.pk).update(offers_count=F('offers_count') + 1)
+
+    # 📧 العميل يوصله العرض على الإيميل كمان — مش بس إشعار جوه لوحته
+    from clients.services.offer_email import email_customer_new_offer
+    email_customer_new_offer(offer)
 
     # 🐛 [FIX]: العميل ماكانش بيعرف إن فيه عرض جديد إلا لو فتح الطلب بنفسه.
     _notify_customer(
@@ -1271,93 +1315,3 @@ def marketplace_merchant_accept_offer(request, offer_code):
         "merchant_phone": offer.provider_phone,
         "merchant_address": offer.merchant_address,
     })
-
-
-# ------------------------------------------------------------------
-# ✏️ Customer: Edit their own request (only if still pending or open)
-# ------------------------------------------------------------------
-
-@csrf_exempt
-def marketplace_edit_request(request, request_code):
-    """تعديل طلب من صاحبه (فقط لو لسه pending_approval أو open)."""
-    customer = _marketplace_auth(request)
-    if not customer:
-        return JsonResponse({"error": "يجب تسجيل الدخول"}, status=401)
-
-    if request.method != 'POST':
-        return JsonResponse({"error": "POST only"}, status=405)
-
-    svc_request = get_object_or_404(ServiceRequest, request_code=request_code, customer=customer)
-
-    if svc_request.status not in ('pending_approval', 'open', 'rejected_by_admin'):
-        return JsonResponse({"error": "لا يمكن تعديل الطلب بعد قبول عرض أو انتهاء الطلب"}, status=400)
-    for fkey in ('attachment_1', 'attachment_2'):
-        f = request.FILES.get(fkey)
-        if f and f.size > 5 * 1024 * 1024:
-            return JsonResponse({"error": "حجم الصورة أكبر من 5 ميجابايت"}, status=400)
-
-    title = request.POST.get('title', '').strip()
-    description = request.POST.get('description', '').strip()
-    urgency = request.POST.get('urgency', '').strip()
-
-    if title:
-        if len(title) < 5:
-            return JsonResponse({"error": "العنوان قصير جداً"}, status=400)
-        svc_request.title = title[:300]
-    if description:
-        if len(description) < 10:
-            return JsonResponse({"error": "التفاصيل قصيرة جداً"}, status=400)
-        svc_request.description = description[:5000]
-    if urgency and urgency in ('normal', 'soon', 'urgent'):
-        svc_request.urgency = urgency
-
-    # Handle attachment updates
-    if request.FILES.get('attachment_1'):
-        svc_request.attachment_1 = request.FILES['attachment_1']
-    if request.FILES.get('attachment_2'):
-        svc_request.attachment_2 = request.FILES['attachment_2']
-
-    # If it was already open (approved) or rejected, editing sends it back for
-    # (re-)approval — a rejected request can be fixed and resubmitted.
-    if svc_request.status in ('open', 'rejected_by_admin'):
-        svc_request.status = 'pending_approval'
-        svc_request.is_approved = False
-
-    svc_request.save()
-
-    msg = "تم تعديل الطلب بنجاح."
-    if svc_request.status == 'pending_approval':
-        msg += " سيتم مراجعته مرة أخرى من الإدارة."
-
-    return JsonResponse({"status": "success", "message": msg})
-
-
-# ------------------------------------------------------------------
-# 🚫 Customer: Cancel their own request
-# ------------------------------------------------------------------
-
-@csrf_exempt
-def marketplace_cancel_request(request, request_code):
-    """إلغاء طلب من صاحبه — قبل ما يقبل أي عرض.
-
-    🐛 [FIX]: حالة «ملغي بواسطة العميل» كانت موجودة في الموديل بس مفيش أي طريقة
-       للعميل يلغي طلب — الطلب كان بيفضل ظاهر للتجار وبيستقبل عروض لحد ما ينتهي،
-       وبياكل من حد الـ ١٠ طلبات المفتوحة.
-    """
-    customer = _marketplace_auth(request)
-    if not customer:
-        return JsonResponse({"error": "يجب تسجيل الدخول"}, status=401)
-    if request.method != 'POST':
-        return JsonResponse({"error": "POST only"}, status=405)
-
-    with transaction.atomic():
-        svc_request = get_object_or_404(
-            ServiceRequest.objects.select_for_update(), request_code=request_code, customer=customer,
-        )
-        if svc_request.status not in ('pending_approval', 'open', 'reviewing', 'rejected_by_admin'):
-            return JsonResponse({"error": "مينفعش تلغي الطلب بعد قبول عرض أو انتهائه"}, status=400)
-        svc_request.status = 'cancelled'
-        svc_request.save(update_fields=['status'])
-        svc_request.offers.filter(status='pending').update(status='rejected')
-
-    return JsonResponse({"status": "success", "message": "تم إلغاء الطلب."})
