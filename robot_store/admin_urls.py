@@ -11,4 +11,5 @@ urlpatterns = [
     path('caps/', v.cap_save, name='robots_admin_caps'),
     path('faq/', v.faq_save, name='robots_admin_faq'),
     path('settings/', v.settings_save, name='robots_admin_settings'),
+    path('design/', v.design_save, name='robots_admin_design'),
 ]

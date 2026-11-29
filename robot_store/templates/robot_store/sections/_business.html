@@ -1,0 +1,12 @@
+{% load i18n robot_store_tags %}{% if s.show_business %}
+<section class="sec" id="business"><div class="wrap">
+  <div class="biz">
+    <div><h2 style="margin-bottom:12px">{{ s|tr:'business_title' }}</h2><p>{{ s|tr:'business_body' }}</p></div>
+    <div>
+      {% with pts=s|tr:'business_points'|lines %}{% if pts %}<ul>{% for x in pts %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+      {% if featured %}<a class="btn btn-ink" style="margin-top:20px" href="{{ featured.get_absolute_url }}?mode=quote#act">{% trans "اطلب عرض سعر" %}</a>
+      {% elif s.whatsapp %}<a class="btn btn-ink" style="margin-top:20px" href="https://wa.me/{{ s.whatsapp_intl }}" rel="noopener">{% trans "كلّمنا واتساب" %}</a>{% endif %}
+    </div>
+  </div>
+</div></section>
+{% endif %}

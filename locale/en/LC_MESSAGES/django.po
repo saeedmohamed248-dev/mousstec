@@ -32074,3 +32074,75 @@ msgstr "Headlines • sections • questions • SEO"
 
 msgid "طلبات • روبوتات • نصوص الصفحة"
 msgstr "Orders • robots • page texts"
+
+msgid "ألوان جاهزة"
+msgstr "Ready-made colours"
+
+msgid "اللوحة بترفض الألوان اللي بتخلّي الكلام مش مقروء (غامق على غامق أو فاتح على فاتح)."
+msgstr "The panel refuses colours that make text unreadable (dark on dark or light on light)."
+
+msgid "روبوتات موس بتتكلم عربي"
+msgstr "Mouss robots speak Arabic"
+
+msgid "ترتيب الأقسام"
+msgstr "Section order"
+
+msgid "اسحب القسم لمكانه، أو استخدم الأسهم. إظهار وإخفاء الأقسام من تبويب «نصوص وإعدادات الصفحة»."
+msgstr "Drag a section into place, or use the arrows. Show and hide sections from the \"Page texts and settings\" tab."
+
+msgid "أول الصفحة (الروبوت اللي بيتكلم) — ثابت فوق"
+msgstr "Top of the page (the talking robot) — fixed at the top"
+
+msgid "احفظ الديزاين"
+msgstr "Save design"
+
+msgid "ترجّع الألوان والخط والترتيب للأصلي؟"
+msgstr "Reset colours, font and order to the original?"
+
+msgid "رجّع الأصلي"
+msgstr "Reset to original"
+
+msgid "موس"
+msgstr "Mouss"
+
+msgid "الكامل"
+msgstr "Complete"
+
+msgid "روبوت المحل الكامل"
+msgstr "The complete shop robot"
+
+msgid "معاينة — بتتغيّر وانت بتختار. الصفحة نفسها بتتغيّر بعد الحفظ."
+msgstr "Preview — it changes as you choose. The page itself changes after saving."
+
+msgid "الديزاين"
+msgstr "Design"
+
+msgid "مدوّرة"
+msgstr "Rounded"
+
+msgid "مدوّرة شوية"
+msgstr "Slightly rounded"
+
+msgid "حادة"
+msgstr "Sharp"
+
+msgid "اللون الأساسي"
+msgstr "Primary colour"
+
+msgid "الكلام والأزرار والروبوت"
+msgstr "Text, buttons and the robot"
+
+msgid "لون العلامة"
+msgstr "Brand colour"
+
+msgid "عيون اللوجو وقسم الشركات والشارات"
+msgstr "Logo eyes, business section and badges"
+
+msgid "لون الخلفية"
+msgstr "Background colour"
+
+msgid "الخط"
+msgstr "Font"
+
+msgid "شكل الكروت"
+msgstr "Card shape"

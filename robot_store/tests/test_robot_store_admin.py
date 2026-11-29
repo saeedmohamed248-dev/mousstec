@@ -128,3 +128,71 @@ class RobotStoreAdminTests(_PublicDomainMixin, TestCase):
         self.assertEqual((o.status, o.admin_note), ('contacted', 'كلمتها الساعة 5'))
         self.assertContains(self.c.get('/superadmin/robots/?status=contacted'), 'منى علي')
         self.assertNotContains(self.c.get('/superadmin/robots/?status=paid'), 'منى علي')
+
+
+@override_settings(ALLOWED_HOSTS=['*'], MEDIA_ROOT=_MEDIA)
+class RobotStoreDesignTests(_PublicDomainMixin, TestCase):
+    """🎨 تبويب الديزاين: الألوان والخط والكروت وترتيب الأقسام بتوصل للصفحة، والألوان غير المقروءة بتترفض."""
+
+    def setUp(self):
+        super().setUp()
+        owner = User.objects.create_user('robots_designer', password='x', is_superuser=True, is_staff=True)
+        self.c = HttpClient()
+        self.c.force_login(owner)
+
+    def _post(self, **kw):
+        data = {'primary_color': '#14532D', 'brand_color': '#A3E635', 'bg_color': '#F0F5EE',
+                'font': 'Cairo', 'corners': 'sharp', 'section_order': 'faq,business,lineup,compare,howto'}
+        data.update(kw)
+        return self.c.post('/superadmin/robots/design/', data)
+
+    def test_design_reaches_the_store(self):
+        self.assertContains(self.c.get('/superadmin/robots/?tab=design'), 'id="dzform"')
+        r = self._post()
+        self.assertEqual(r.status_code, 302)
+        html = HttpClient().get('/robots/').content.decode()
+        self.assertIn('--ink:#14532D', html)
+        self.assertIn('--signal:#A3E635', html)
+        self.assertIn('--plate:#F0F5EE', html)
+        self.assertIn("--font:'Cairo'", html)
+        self.assertIn('--r-btn:2px', html)
+        self.assertIn('family=Cairo', html)
+        # الترتيب: الأسئلة ثم الشركات ثم الروبوتات
+        self.assertLess(html.index('id="faq"'), html.index('id="business"'))
+        self.assertLess(html.index('id="business"'), html.index('id="lineup"'))
+        # رجّع الأصلي
+        self.c.post('/superadmin/robots/design/', {'reset': '1'})
+        s = RobotStoreSettings.load()
+        self.assertEqual((s.primary_color, s.font, s.corners), ('#1E2A57', 'Readex Pro', 'round'))
+        self.assertEqual(s.sections, ['lineup', 'compare', 'howto', 'business', 'faq'])
+
+    def test_unreadable_colours_are_refused(self):
+        for kw, msg in (({'primary_color': '#FFE08A'}, 'فاتح'),            # أساسي فاتح
+                        ({'bg_color': '#1F2937'}, 'الخلفية لازم تبقى فاتحة'),
+                        ({'brand_color': '#1A4D2E'}, 'قريب من اللون الأساسي'),
+                        ({'primary_color': 'green'}, '#1E2A57')):
+            r = self._post(**kw)
+            self.assertEqual(r.status_code, 400, kw)
+            self.assertContains(r, msg, status_code=400)
+        self.assertEqual(RobotStoreSettings.load().primary_color, '#1E2A57')
+
+    def test_presets_and_partial_order(self):
+        from robot_store.admin_views import _design_ctx
+        from robot_store.forms import DesignForm
+        s = RobotStoreSettings.load()
+        for name, ink, brand, bg in _design_ctx(s)['presets']:
+            f = DesignForm({'primary_color': ink, 'brand_color': brand, 'bg_color': bg, 'font': 'Tajawal',
+                            'corners': 'soft', 'section_order': 'compare'}, instance=s)
+            self.assertTrue(f.is_valid(), (name, f.errors))
+            self.assertEqual(f.cleaned_data['section_order'], 'compare,lineup,howto,business,faq')
+
+    def test_css_values_cannot_break_out(self):
+        s = RobotStoreSettings.load()
+        RobotStoreSettings.objects.filter(pk=s.pk).update(primary_color='#1;}</s', font="x'}</style><b>")
+        r = HttpClient().get('/robots/')
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertNotIn('</s;', html)
+        self.assertNotIn("x'}", html)
+        self.assertIn('--ink:#1E2A57', html)           # رجع للأصلي
+        self.assertIn("--font:'Readex Pro'", html)

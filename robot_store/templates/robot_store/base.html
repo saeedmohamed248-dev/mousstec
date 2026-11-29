@@ -10,18 +10,20 @@
 <meta property="og:type" content="website">
 {% block og_image %}{% if s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% endif %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="{{ s.font_url }}" rel="stylesheet">
 <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
 <style>
 /* 🤖 متجر روبوتات Mouss Tec — ألومنيوم بارد + كحلي Mouss Tec، وكل روبوت بلونه (--ac) */
 :root{
   --ink:#1E2A57; --ink-2:#2E3B6B; --steel:#5B6478; --plate:#EEF1F5; --line:#D6DBE4;
   --white:#FFFFFF; --signal:#FFB800; --ok:#0E9F6E; --bad:#C2410C;
-  --r-lg:22px; --r-md:14px; --r-sm:8px;
+  --r-lg:22px; --r-md:14px; --r-sm:8px; --r-btn:999px; --font:'Readex Pro';
 }
+/* 🎨 الديزاين من السوبر أدمن (/superadmin/robots/?tab=design) */
+:root{ {% for k, v in s.css_vars.items %}{{ k }}:{{ v|cssval }};{% endfor %} }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;background:var(--plate);color:var(--ink);font-size:17px;line-height:1.65}
+body{margin:0;font-family:var(--font),system-ui,sans-serif;background:var(--plate);color:var(--ink);font-size:17px;line-height:1.65}
 img{max-width:100%;display:block}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--signal);outline-offset:2px;border-radius:4px}
@@ -34,7 +36,7 @@ p{margin:0}
 .muted{color:var(--steel)}
 .announce{display:block;background:var(--ink);color:var(--white);text-align:center;font-size:.92rem;padding:9px 16px;text-decoration:none}
 a.announce:hover{text-decoration:underline}
-.top{position:sticky;top:0;z-index:20;background:rgba(238,241,245,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--plate) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:22px;height:64px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:1.05rem}
 .logo svg{width:30px;height:30px}
@@ -43,7 +45,7 @@ a.announce:hover{text-decoration:underline}
 .top nav a:hover{color:var(--ink)}
 .lang{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:4px 12px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--ink)}
 @media(max-width:760px){.top nav a.hide-sm{display:none}.top .wrap{gap:14px}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font:inherit;font-weight:600;text-decoration:none;border:0;cursor:pointer;transition:transform .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:var(--r-btn);font:inherit;font-weight:600;text-decoration:none;border:0;cursor:pointer;transition:transform .15s}
 .btn:active{transform:scale(.98)}
 .btn-ink{background:var(--ink);color:var(--white)}
 .btn-ink:hover{background:var(--ink-2)}
@@ -70,7 +72,7 @@ a.announce:hover{text-decoration:underline}
 {% with ann=s|tr:'announcement' %}{% if ann %}{% if s.announcement_link %}<a class="announce" href="{{ s.announcement_link }}">{{ ann }}</a>{% else %}<div class="announce">{{ ann }}</div>{% endif %}{% endif %}{% endwith %}
 <header class="top"><div class="wrap">
   <a class="logo" href="{% url 'robots:index' %}" aria-label="Mouss Tec Robots">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="20" rx="7" fill="#1E2A57"/><rect x="9" y="14" width="4" height="5" rx="2" fill="#FFB800"/><rect x="19" y="14" width="4" height="5" rx="2" fill="#FFB800"/><rect x="15" y="2" width="2" height="5" fill="#1E2A57"/><circle cx="16" cy="2.5" r="2" fill="#FFB800"/></svg>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="20" rx="7" style="fill:var(--ink)"/><rect x="9" y="14" width="4" height="5" rx="2" style="fill:var(--signal)"/><rect x="19" y="14" width="4" height="5" rx="2" style="fill:var(--signal)"/><rect x="15" y="2" width="2" height="5" style="fill:var(--ink)"/><circle cx="16" cy="2.5" r="2" style="fill:var(--signal)"/></svg>
     Mouss Tec Robots
   </a>
   <nav>

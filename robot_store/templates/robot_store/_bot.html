@@ -1,10 +1,9 @@
-{# 🤖 رسم موس الأصلي (لما مفيش صورة) — لون العينين والهوائي = لون الروبوت، والعينين بترمش #}
+{# 🤖 رسم موس الأصلي (لما مفيش صورة) — الجسم باللون الأساسي (--ink)، والعينين والهوائي بلون الروبوت، والعينين بترمش #}
 <svg class="bot" viewBox="0 0 240 240" role="img" aria-label="{{ label|default:'Mouss' }}">
-  <rect x="112" y="18" width="16" height="34" rx="6" fill="#1E2A57"/>
-  <circle cx="120" cy="18" r="12" fill="{{ accent|default:'#FFB800' }}"/>
-  <rect x="34" y="52" width="172" height="132" rx="44" fill="#1E2A57"/>
-  <rect x="56" y="76" width="128" height="78" rx="30" fill="#0F173A"/>
-  <g class="eyes" fill="{{ accent|default:'#FFB800' }}"><rect x="82" y="96" width="20" height="34" rx="10"/><rect x="138" y="96" width="20" height="34" rx="10"/></g>
-  <rect x="20" y="104" width="16" height="34" rx="8" fill="#2E3B6B"/><rect x="204" y="104" width="16" height="34" rx="8" fill="#2E3B6B"/>
-  <rect x="78" y="190" width="84" height="34" rx="14" fill="#2E3B6B"/>
+  <rect x="112" y="18" width="16" height="34" rx="6" style="fill:var(--ink)"/>
+  <circle cx="120" cy="18" r="12" style="fill:{{ accent|default:'var(--signal)' }}"/>
+  <rect x="34" y="52" width="172" height="132" rx="44" style="fill:var(--ink)"/>
+  <rect x="56" y="76" width="128" height="78" rx="30" fill="#000" fill-opacity=".45"/>
+  <g class="eyes" style="fill:{{ accent|default:'var(--signal)' }}"><rect x="82" y="96" width="20" height="34" rx="10"/><rect x="138" y="96" width="20" height="34" rx="10"/></g>
+  <g style="fill:var(--ink)" fill-opacity=".82"><rect x="20" y="104" width="16" height="34" rx="8"/><rect x="204" y="104" width="16" height="34" rx="8"/><rect x="78" y="190" width="84" height="34" rx="14"/></g>
 </svg>

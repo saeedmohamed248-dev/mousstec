@@ -14,12 +14,12 @@
   </div>
   {% for m in messages %}<div class="msg msg-{{ m.tags }}">{{ m }}</div>{% endfor %}
 
-  <div class="kpis">
+  {% if kpis %}<div class="kpis">
     <div class="kpi"><b>{{ kpis.new }}</b><span>{% trans "طلبات جديدة" %}</span></div>
     <div class="kpi"><b>{{ kpis.awaiting }}</b><span>{% trans "مستنية الدفع" %}</span></div>
     <div class="kpi"><b>{{ kpis.quotes }}</b><span>{% trans "عروض أسعار مفتوحة" %}</span></div>
     <div class="kpi"><b>{{ kpis.paid|money }}</b><span>{% trans "اتدفع (ج.م)" %}</span></div>
-  </div>
+  </div>{% endif %}
 
   <nav class="tabs">
     <a href="?tab=orders" class="{% if tab == 'orders' %}on{% endif %}"><i class="fas fa-inbox"></i> {% trans "الطلبات" %}</a>
@@ -27,6 +27,7 @@
     <a href="?tab=caps" class="{% if tab == 'caps' %}on{% endif %}"><i class="fas fa-table-list"></i> {% trans "المميزات والمقارنة" %}</a>
     <a href="?tab=faq" class="{% if tab == 'faq' %}on{% endif %}"><i class="fas fa-circle-question"></i> {% trans "الأسئلة" %}</a>
     <a href="?tab=settings" class="{% if tab == 'settings' %}on{% endif %}"><i class="fas fa-sliders"></i> {% trans "نصوص وإعدادات الصفحة" %}</a>
+    <a href="?tab=design" class="{% if tab == 'design' %}on{% endif %}"><i class="fas fa-palette"></i> {% trans "الديزاين" %}</a>
   </nav>
 
   {% if tab == 'orders' %}
@@ -142,6 +143,9 @@
     </div>
     <button class="btn btn-sm btn-y"><i class="fas fa-plus"></i> {% trans "ضيف" %}</button>
   </form>
+
+  {% elif tab == 'design' %}
+  {% include "robot_store/admin/_design.html" %}
 
   {% else %}
   <form method="post" action="{% url 'robots_admin_settings' %}" enctype="multipart/form-data">{% csrf_token %}

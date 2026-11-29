@@ -17,6 +17,53 @@ ACCENTS = [
 ]
 
 
+# 🎨 الديزاين: الخطوط (كلها فيها عربي على Google Fonts)، وشكل الكروت، والأقسام اللي بتترتّب
+FONT_CHOICES = [
+    ('Readex Pro', 'Readex Pro'), ('Cairo', 'Cairo'), ('Tajawal', 'Tajawal'),
+    ('IBM Plex Sans Arabic', 'IBM Plex Sans Arabic'), ('Almarai', 'Almarai'),
+]
+FONT_WEIGHTS = {'Almarai': '300;400;700;800', 'Tajawal': '300;400;500;700;800'}
+CORNER_CHOICES = [('round', _('مدوّرة')), ('soft', _('مدوّرة شوية')), ('sharp', _('حادة'))]
+CORNER_RADII = {'round': (22, 14, 8, '999px'), 'soft': (12, 8, 6, '10px'), 'sharp': (2, 2, 2, '2px')}
+SECTIONS = [  # المفتاح، الاسم في السوبر أدمن
+    ('lineup', _('الروبوتات')), ('compare', _('جدول المقارنة')), ('howto', _('تشتري إزاي')),
+    ('business', _('قسم الشركات')), ('faq', _('الأسئلة')),
+]
+DEFAULT_DESIGN = {
+    'primary_color': '#1E2A57', 'brand_color': '#FFB800', 'bg_color': '#EEF1F5',
+    'font': 'Readex Pro', 'corners': 'round', 'section_order': ','.join(k for k, _l in SECTIONS),
+}
+
+
+def _hex_rgb(h):
+    h = (h or '').lstrip('#')
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def luminance(h):
+    def ch(c):
+        c /= 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = _hex_rgb(h)
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def contrast(a, b):
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def _safe_hex(v, default):
+    """لون مخزّن غلط (من لوحة Django مثلاً) مايكسرش الصفحة — بيرجع للأصلي."""
+    return v.upper() if re.fullmatch(r'#[0-9A-Fa-f]{6}', v or '') else default
+
+
+def mix(h, other, t):
+    """يخلط لون h مع other بنسبة t (0..1) — للدرجات الأفتح/الأغمق المشتقة."""
+    a, b = _hex_rgb(h), _hex_rgb(other)
+    return '#' + ''.join(f'{round(x + (y - x) * t):02X}' for x, y in zip(a, b))
+
+
 class RobotStoreSettings(models.Model):
     """⚙️ نصوص وإعدادات الصفحة — صف واحد بس (pk=1)."""
     # شريط الإعلان
@@ -93,6 +140,16 @@ class RobotStoreSettings(models.Model):
     seo_description_en = models.CharField(max_length=300, blank=True, default=(
         'Mouss robots by Mouss Tec: they sell, speak Arabic, know your stock and message customers and suppliers on WhatsApp.'))
     og_image = models.ImageField(_("صورة المشاركة"), upload_to='robots/', blank=True)
+    # 🎨 الديزاين (تبويب «الديزاين» في السوبر أدمن)
+    primary_color = models.CharField(_("اللون الأساسي"), max_length=7, default=DEFAULT_DESIGN['primary_color'],
+                                     help_text=_("الكلام والأزرار والروبوت"))
+    brand_color = models.CharField(_("لون العلامة"), max_length=7, default=DEFAULT_DESIGN['brand_color'],
+                                   help_text=_("عيون اللوجو وقسم الشركات والشارات"))
+    bg_color = models.CharField(_("لون الخلفية"), max_length=7, default=DEFAULT_DESIGN['bg_color'])
+    font = models.CharField(_("الخط"), max_length=30, choices=FONT_CHOICES, default=DEFAULT_DESIGN['font'])
+    corners = models.CharField(_("شكل الكروت"), max_length=10, choices=CORNER_CHOICES,
+                               default=DEFAULT_DESIGN['corners'])
+    section_order = models.CharField(_("ترتيب الأقسام"), max_length=120, default=DEFAULT_DESIGN['section_order'])
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -106,6 +163,35 @@ class RobotStoreSettings(models.Model):
     def load(cls):
         obj, _created = cls.objects.get_or_create(pk=1)
         return obj
+
+    # ── الديزاين ──
+    @property
+    def sections(self):
+        """ترتيب الأقسام (المفاتيح المعروفة بس، واللي ناقص بيتحط في الآخر)."""
+        known = [k for k, _l in SECTIONS]
+        order = [k for k in (self.section_order or '').split(',') if k in known]
+        return list(dict.fromkeys(order + known))
+
+    @property
+    def css_vars(self):
+        r_lg, r_md, r_sm, r_btn = CORNER_RADII.get(self.corners, CORNER_RADII['round'])
+        ink = _safe_hex(self.primary_color, DEFAULT_DESIGN['primary_color'])
+        bg = _safe_hex(self.bg_color, DEFAULT_DESIGN['bg_color'])
+        brand = _safe_hex(self.brand_color, DEFAULT_DESIGN['brand_color'])
+        font = self.font if self.font in dict(FONT_CHOICES) else DEFAULT_DESIGN['font']
+        return {
+            '--ink': ink, '--ink-2': mix(ink, '#FFFFFF', .14), '--signal': brand, '--plate': bg,
+            '--steel': mix(ink, bg, .3), '--line': mix(ink, bg, .82),
+            '--r-lg': f'{r_lg}px', '--r-md': f'{r_md}px', '--r-sm': f'{r_sm}px', '--r-btn': r_btn,
+            '--font': f"'{font}'",
+        }
+
+    @property
+    def font_url(self):
+        font = self.font if self.font in dict(FONT_CHOICES) else DEFAULT_DESIGN['font']
+        fam = font.replace(' ', '+')
+        w = FONT_WEIGHTS.get(font, '300;400;500;600;700')
+        return f'https://fonts.googleapis.com/css2?family={fam}:wght@{w}&display=swap'
 
     @property
     def whatsapp_intl(self):

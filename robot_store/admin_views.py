@@ -12,11 +12,12 @@ from django.views.decorators.http import require_POST
 
 from clients.permissions import platform_owner_required
 
-from .forms import CapabilityForm, FAQForm, OrderForm, ProductForm, SettingsForm
-from .models import RobotCapability, RobotFAQ, RobotImage, RobotOrder, RobotProduct, RobotStoreSettings
+from .forms import CapabilityForm, DesignForm, FAQForm, OrderForm, ProductForm, SettingsForm
+from .models import (DEFAULT_DESIGN, FONT_CHOICES, SECTIONS, RobotCapability, RobotFAQ, RobotImage, RobotOrder,
+                     RobotProduct, RobotStoreSettings)
 
 BASE = '/superadmin/robots/'
-TABS = ('orders', 'products', 'caps', 'faq', 'settings')
+TABS = ('orders', 'products', 'caps', 'faq', 'settings', 'design')
 
 
 def _wa_text(o):
@@ -66,7 +67,27 @@ def dashboard(request):
         'faqs': [(f, FAQForm(instance=f, prefix=f'f{f.pk}')) for f in RobotFAQ.objects.all()],
         'faq_new': FAQForm(prefix='fnew'),
         'settings_form': SettingsForm(instance=s), 's': s,
+        'design_form': DesignForm(instance=s), **_design_ctx(s),
     })
+
+
+def _design_ctx(s):
+    names = dict(SECTIONS)
+    return {
+        'design_sections': [(k, names[k]) for k in s.sections],
+        'font_choices': [f for f, _l in FONT_CHOICES],
+        'fonts_url': 'https://fonts.googleapis.com/css2?' + '&'.join(
+            f"family={f.replace(' ', '+')}:wght@400;700" for f, _l in FONT_CHOICES) + '&display=swap',
+        'defaults': DEFAULT_DESIGN,
+        'presets': [  # (الاسم، الأساسي، العلامة، الخلفية)
+            ('كحلي Mouss Tec', '#1E2A57', '#FFB800', '#EEF1F5'),
+            ('أسود وأصفر', '#111827', '#FACC15', '#F5F5F4'),
+            ('أخضر زيتي', '#14532D', '#A3E635', '#F0F5EE'),
+            ('بترولي', '#0F4C5C', '#FFB703', '#EEF4F6'),
+            ('عنابي', '#6B1D2F', '#F4B942', '#F7F1F1'),
+            ('أبيض نضيف', '#1F2937', '#38BDF8', '#FFFFFF'),
+        ],
+    }
 
 
 @platform_owner_required
@@ -179,3 +200,23 @@ def settings_save(request):
     else:
         messages.error(request, '⚠️ ' + ' '.join(f'{k}: {v[0]}' for k, v in form.errors.items()))
     return redirect(f'{BASE}?tab=settings')
+
+
+@platform_owner_required
+@require_POST
+def design_save(request):
+    s = RobotStoreSettings.load()
+    if request.POST.get('reset'):
+        for k, v in DEFAULT_DESIGN.items():
+            setattr(s, k, v)
+        s.save()
+        messages.success(request, '↩️ الديزاين رجع للأصلي.')
+        return redirect(f'{BASE}?tab=design')
+    form = DesignForm(request.POST, instance=s)
+    if form.is_valid():
+        form.save()
+        messages.success(request, '🎨 الديزاين اتحفظ — افتح المتجر تشوفه.')
+        return redirect(f'{BASE}?tab=design')
+    s.refresh_from_db()
+    ctx = {'tab': 'design', 's': s, 'design_form': form, 'kpis': None, **_design_ctx(s)}
+    return render(request, 'robot_store/admin/dashboard.html', ctx, status=400)

@@ -17,7 +17,7 @@
 .speech .who i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
 .speech .caret{display:inline-block;width:2px;height:1.1em;background:var(--ac);vertical-align:-3px;margin-inline-start:2px;animation:car 1s steps(1) infinite}
 @keyframes car{50%{opacity:0}}
-.stage .tag{position:absolute;top:18px;inset-inline-start:18px;background:var(--plate);border-radius:999px;padding:4px 12px}
+.stage .tag{position:absolute;top:18px;inset-inline-start:18px;background:var(--plate);border-radius:var(--r-btn);padding:4px 12px}
 @media(max-width:880px){.hero .wrap{grid-template-columns:1fr;gap:28px}.hero{padding-top:28px}}
 
 .sec{padding:72px 0 0}
@@ -103,80 +103,8 @@
   {% endif %}
 </div></section>
 
-<section class="sec" id="lineup"><div class="wrap">
-  <div class="sec-hd"><h2>{{ s|tr:'lineup_title' }}</h2>{% with t=s|tr:'lineup_intro' %}{% if t %}<p>{{ t }}</p>{% endif %}{% endwith %}</div>
-  {% if products %}
-  <div class="grid">
-    {% for p in products %}
-    <a class="item" href="{{ p.get_absolute_url }}" style="--ac:{{ p.accent }}">
-      <div class="ph">{% include "robot_store/_visual.html" with p=p %}</div>
-      <div class="bd">
-        <div class="nm"><h3>{{ p|tr:'name' }}</h3>{% with b=p|tr:'badge' %}{% if b %}<span class="badge">{{ b }}</span>{% endif %}{% endwith %}</div>
-        <span class="kind">{{ p.get_form_factor_display }}</span>
-        <p class="muted">{{ p|tr:'tagline' }}</p>
-        {% with cs=p.capabilities.all %}{% if cs %}<div class="capi">{% for c in cs|slice:":5" %}<span title="{{ c|tr:'name' }}"><i class="{{ c.icon }}" aria-hidden="true"></i></span>{% endfor %}{% if cs|length > 5 %}<span class="more">+{{ cs|length|add:"-5" }}</span>{% endif %}</div>{% endif %}{% endwith %}
-        <div class="ft">
-          <span class="price">{% include "robot_store/_price.html" with p=p %}</span>
-          <span class="state {{ p.status }}">{{ p.get_status_display }}</span>
-        </div>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
-  {% else %}
-  <p class="muted">{% trans "الروبوتات جاية قريب." %}</p>
-  {% endif %}
-</div></section>
-
-{% if s.show_compare and caps and products|length > 1 %}
-<section class="sec" id="compare"><div class="wrap">
-  <div class="sec-hd"><h2>{{ s|tr:'compare_title' }}</h2></div>
-  <div class="cmp-wrap">
-    <table class="cmp">
-      <thead><tr><th scope="col"><span class="muted" style="font-weight:400">{% trans "الميزة" %}</span></th>
-        {% for p in products %}<th scope="col" style="--ac:{{ p.accent }}"><a href="{{ p.get_absolute_url }}"><i class="dot"></i>{{ p|tr:'name' }}</a></th>{% endfor %}</tr></thead>
-      <tbody>
-        {% for c in caps %}<tr><th scope="row"><i class="{{ c.icon }}" aria-hidden="true"></i>{{ c|tr:'name' }}</th>
-          {% for p in products %}<td style="--ac:{{ p.accent }}">{% if p|has_cap:c %}<span class="yes"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#1E2A57" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">{% trans "أيوه" %}</span></span>{% else %}<span class="no" aria-label="{% trans 'لأ' %}">—</span>{% endif %}</td>{% endfor %}
-        </tr>{% endfor %}
-        <tr><th scope="row"><i class="fas fa-tag" aria-hidden="true"></i>{% trans "السعر" %}</th>
-          {% for p in products %}<td><b>{% include "robot_store/_price.html" with p=p %}</b></td>{% endfor %}</tr>
-      </tbody>
-    </table>
-  </div>
-</div></section>
-{% endif %}
-
-{% if s.show_howto %}
-<section class="sec"><div class="wrap">
-  <h2 style="margin-bottom:28px">{{ s|tr:'howto_title' }}</h2>
-  <div class="ways">
-    <div class="way"><h3>{% trans "احجز" %}</h3><p class="muted">{{ s|tr:'howto_preorder' }}</p></div>
-    <div class="way"><h3>{% trans "اشتري" %}</h3><p class="muted">{{ s|tr:'howto_buy' }}</p></div>
-    <div class="way"><h3>{% trans "عرض سعر لشركة" %}</h3><p class="muted">{{ s|tr:'howto_quote' }}</p></div>
-  </div>
-</div></section>
-{% endif %}
-
-{% if s.show_business %}
-<section class="sec" id="business"><div class="wrap">
-  <div class="biz">
-    <div><h2 style="margin-bottom:12px">{{ s|tr:'business_title' }}</h2><p>{{ s|tr:'business_body' }}</p></div>
-    <div>
-      {% with pts=s|tr:'business_points'|lines %}{% if pts %}<ul>{% for x in pts %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
-      {% if featured %}<a class="btn btn-ink" style="margin-top:20px" href="{{ featured.get_absolute_url }}?mode=quote#act">{% trans "اطلب عرض سعر" %}</a>
-      {% elif s.whatsapp %}<a class="btn btn-ink" style="margin-top:20px" href="https://wa.me/{{ s.whatsapp_intl }}" rel="noopener">{% trans "كلّمنا واتساب" %}</a>{% endif %}
-    </div>
-  </div>
-</div></section>
-{% endif %}
-
-{% if faqs %}
-<section class="sec" id="faq"><div class="wrap">
-  <h2 style="margin-bottom:12px">{{ s|tr:'faq_title' }}</h2>
-  <div class="faq">{% for f in faqs %}<details><summary>{{ f|tr:'question' }}</summary><p>{{ f|tr:'answer' }}</p></details>{% endfor %}</div>
-</div></section>
-{% endif %}
+{# الأقسام بالترتيب اللي في السوبر أدمن (تبويب «الديزاين») #}
+{% for sec in s.sections %}{% include "robot_store/sections/_"|add:sec|add:".html" %}{% endfor %}
 
 <style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
 <script>

@@ -61,3 +61,11 @@ def money(v):
         return f'{int(round(float(v))):,}'
     except (TypeError, ValueError):
         return v
+
+
+@register.filter
+def cssval(v):
+    """قيمة متغيّر CSS من إعدادات الديزاين — حروف/أرقام/# ومسافة وشرطة ونقطة وعلامة ' بس."""
+    import re
+    from django.utils.safestring import mark_safe
+    return mark_safe(re.sub(r"[^#A-Za-z0-9 .'\-]", '', str(v)))

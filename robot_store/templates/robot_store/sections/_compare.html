@@ -1,0 +1,18 @@
+{% load i18n robot_store_tags %}{% if s.show_compare and caps and products|length > 1 %}
+<section class="sec" id="compare"><div class="wrap">
+  <div class="sec-hd"><h2>{{ s|tr:'compare_title' }}</h2></div>
+  <div class="cmp-wrap">
+    <table class="cmp">
+      <thead><tr><th scope="col"><span class="muted" style="font-weight:400">{% trans "الميزة" %}</span></th>
+        {% for p in products %}<th scope="col" style="--ac:{{ p.accent }}"><a href="{{ p.get_absolute_url }}"><i class="dot"></i>{{ p|tr:'name' }}</a></th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for c in caps %}<tr><th scope="row"><i class="{{ c.icon }}" aria-hidden="true"></i>{{ c|tr:'name' }}</th>
+          {% for p in products %}<td style="--ac:{{ p.accent }}">{% if p|has_cap:c %}<span class="yes"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5.5 10.5l3 3 6-6.5" style="stroke:var(--ink)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">{% trans "أيوه" %}</span></span>{% else %}<span class="no" aria-label="{% trans 'لأ' %}">—</span>{% endif %}</td>{% endfor %}
+        </tr>{% endfor %}
+        <tr><th scope="row"><i class="fas fa-tag" aria-hidden="true"></i>{% trans "السعر" %}</th>
+          {% for p in products %}<td><b>{% include "robot_store/_price.html" with p=p %}</b></td>{% endfor %}</tr>
+      </tbody>
+    </table>
+  </div>
+</div></section>
+{% endif %}
