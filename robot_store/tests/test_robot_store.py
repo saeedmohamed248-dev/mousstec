@@ -44,6 +44,26 @@ class RobotStoreTests(_TenantDomainMixin, TestCase):
         self.assertIn('Who does what', en)
         self.assertEqual(self.c.get('/robots/not-here/').status_code, 404)
 
+    def test_internal_specs_are_not_public(self):
+        """🔒 مواصفات موس الداخلية (المخ/الحواس/الربط) مش بتظهر للعامة، ولو اتكتبت تاني بتظهر عادي."""
+        html = self.c.get('/robots/mouss/').content.decode()
+        for secret in ('مخ موس', 'الحواس', 'class="specs"'):
+            self.assertNotIn(secret, html)
+        # المهاجرة 0004 بتشيل النص القديم بس، ومابتلمسش اللي صاحب المنصة كتبه
+        import importlib
+        from django.apps import apps as django_apps
+        hide = importlib.import_module('robot_store.migrations.0004_hide_internal_specs').hide
+        RobotProduct.objects.filter(slug='mouss').update(specs='المخ: كمبيوتر صغير «مخ موس»\nالحواس: كاميرا',
+                                                         specs_en='Brain: «Mouss brain» mini PC')
+        hide(django_apps, None)
+        self.bot.refresh_from_db()
+        self.assertEqual((self.bot.specs, self.bot.specs_en), ('', ''))
+        RobotProduct.objects.filter(slug='mouss').update(specs='الضمان: سنة')
+        hide(django_apps, None)
+        self.bot.refresh_from_db()
+        self.assertEqual(self.bot.specs, 'الضمان: سنة')
+        self.assertContains(self.c.get('/robots/mouss/'), 'الضمان')
+
     def test_hidden_product_and_sections_follow_settings(self):
         RobotProduct.objects.filter(slug='mouss-live').update(is_active=False)
         s = RobotStoreSettings.load()

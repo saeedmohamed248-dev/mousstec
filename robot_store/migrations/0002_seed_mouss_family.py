@@ -33,8 +33,6 @@ PRODUCTS = [
                          'When the shop is quiet it counts stock by voice, clocks staff in and out, and asks suppliers for quotes when an item runs low.'),
          features='بيستقبل العميل وبيفتكره بوشه أو رقمه\nبيرد بالسعر من المخزون (سعر القطاعي بس)\nبيعمل فاتورة البيع\nبيقول «أبلغك أول ما ييجي» ويحفظ رقم العميل\nبيجرد ويستلم البضاعة بالصوت\nبيرد على تعليقات لايف فيسبوك',
          features_en='Greets customers and remembers them by face or number\nAnswers with the retail price from your stock\nMakes the sales invoice\nOffers "I\'ll tell you when it arrives" and keeps the number\nCounts and receives stock by voice\nAnswers Facebook Live comments',
-         specs='المخ: كمبيوتر صغير «مخ موس»\nالحواس: كاميرا، ميكروفون، سماعة\nاللغة: عربي مصري وإنجليزي\nالربط: سيستم Mouss Tec (المخزون، الفواتير، الموظفين)\nمن غير نت: بيكمّل ويرفع اللي عمله لما النت يرجع',
-         specs_en='Brain: «Mouss brain» mini PC\nSenses: camera, microphone, speaker\nLanguage: Egyptian Arabic and English\nConnected to: Mouss Tec (stock, invoices, staff)\nOffline: keeps working and syncs when the internet is back',
          demo_lines='أهلاً يا أستاذ كريم! نورت تاني.\nفلتر الزيت لـ BMW F30 موجود — عندنا 4 قطع.\nتحب أعملك الفاتورة؟\nمبيعات النهارده لحد دلوقتي 12,400 جنيه.',
          demo_lines_en='Welcome back, Mr. Karim!\nThe oil filter for the BMW F30 is in stock — we have 4.\nShall I make the invoice?\nToday\'s sales so far: EGP 12,400.',
          caps=['talk', 'stock', 'invoice', 'know', 'restock', 'suppliers', 'stocktake', 'attendance', 'fblive', 'offline']),
