@@ -46,6 +46,23 @@ from ._shared import (
 logger = logging.getLogger('mouss_tec_core')
 
 
+# 📎 ملف الشغل المرفق مع الطلب (PDF / تصميم / مضغوط)
+REQUEST_FILE_EXTS = ('.pdf', '.ai', '.psd', '.cdr', '.eps', '.svg', '.zip', '.rar', '.docx', '.pptx', '.xlsx', '.png', '.jpg', '.jpeg')
+REQUEST_FILE_MAX = 25 * 1024 * 1024
+
+
+def _request_file_error(f):
+    """يرجّع رسالة خطأ لو الملف مش مقبول، أو None."""
+    if not f:
+        return None
+    name = (f.name or '').lower()
+    if not name.endswith(REQUEST_FILE_EXTS):
+        return "نوع الملف مش مدعوم — ارفع PDF أو ملف تصميم (AI/PSD/CDR) أو ZIP"
+    if f.size > REQUEST_FILE_MAX:
+        return "حجم الملف أكبر من 25 ميجابايت — اضغطه ZIP أو ابعت لينك في التفاصيل"
+    return None
+
+
 def _b2b_buyer_phone(tenant):
     """Synthetic phone of the MarketplaceCustomer that represents a merchant
     posting B2B requests (see marketplace_merchant_create_request)."""
@@ -748,6 +765,9 @@ def marketplace_create_request(request):
         f = request.FILES.get(fkey)
         if f and f.size > 5 * 1024 * 1024:
             return JsonResponse({"error": f"حجم الصورة {fkey} أكبر من 5 ميجابايت"}, status=400)
+    file_err = _request_file_error(request.FILES.get('attachment_file'))
+    if file_err:
+        return JsonResponse({"error": file_err}, status=400)
 
     # Rate limit: max 10 open requests per customer at a time
     # 🐛 [FIX]: الطلبات المستنية موافقة الإدارة ماكانتش بتتحسب — العميل كان يقدر يبعت عدد مفتوح.
@@ -782,7 +802,9 @@ def marketplace_create_request(request):
         svc_request.attachment_1 = request.FILES['attachment_1']
     if request.FILES.get('attachment_2'):
         svc_request.attachment_2 = request.FILES['attachment_2']
-    if request.FILES.get('attachment_1') or request.FILES.get('attachment_2'):
+    if request.FILES.get('attachment_file'):
+        svc_request.attachment_file = request.FILES['attachment_file']
+    if any(request.FILES.get(k) for k in ('attachment_1', 'attachment_2', 'attachment_file')):
         svc_request.save()
 
     # Update stats
@@ -1295,6 +1317,9 @@ def marketplace_edit_request(request, request_code):
         f = request.FILES.get(fkey)
         if f and f.size > 5 * 1024 * 1024:
             return JsonResponse({"error": "حجم الصورة أكبر من 5 ميجابايت"}, status=400)
+    file_err = _request_file_error(request.FILES.get('attachment_file'))
+    if file_err:
+        return JsonResponse({"error": file_err}, status=400)
 
     title = request.POST.get('title', '').strip()
     description = request.POST.get('description', '').strip()
@@ -1316,6 +1341,8 @@ def marketplace_edit_request(request, request_code):
         svc_request.attachment_1 = request.FILES['attachment_1']
     if request.FILES.get('attachment_2'):
         svc_request.attachment_2 = request.FILES['attachment_2']
+    if request.FILES.get('attachment_file'):
+        svc_request.attachment_file = request.FILES['attachment_file']
 
     # If it was already open (approved) or rejected, editing sends it back for
     # (re-)approval — a rejected request can be fixed and resubmitted.

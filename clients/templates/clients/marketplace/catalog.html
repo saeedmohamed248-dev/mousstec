@@ -87,17 +87,30 @@
     {% if wanted.object_list %}
     <div class="wanted">
         {% for w in wanted.object_list %}
-        <article class="want">
-            <h3>{{ w.title }}</h3>
-            <p>{{ w.description|truncatechars:220 }}</p>
-            <div class="meta">
-                {% if w.urgency == 'urgent' %}<span class="hot">🔥 {% trans "عاجل" %}</span>{% elif w.urgency == 'soon' %}<span class="st">⏱️ {% trans "قريب" %}</span>{% endif %}
-                {% if w.customer_city %}<span class="st"><i class="fas fa-location-dot"></i> {{ w.customer_city }}</span>{% endif %}
-                <span class="st"><i class="fas fa-clock"></i> {% blocktrans with ago=w.created_at|timesince %}من {{ ago }}{% endblocktrans %}</span>
-                <span class="st"><i class="fas fa-tags"></i> {% if w.offers_count %}{% blocktrans count n=w.offers_count %}عرض واحد اتقدّم{% plural %}{{ n }} عروض اتقدّمت{% endblocktrans %}{% else %}{% trans "لسه مفيش عروض" %}{% endif %}</span>
+        <article class="want{% if w.urgency == 'urgent' %} is-hot{% endif %}">
+            <header class="want-hd">
+                <span class="want-tag">{% if w.urgency == 'urgent' %}<b class="u-hot">🔥 {% trans "عاجل" %}</b>{% elif w.urgency == 'soon' %}<b class="u-soon">⏱️ {% trans "قريب" %}</b>{% else %}<b class="u-norm"><i class="fas fa-circle"></i> {% trans "طلب مفتوح" %}</b>{% endif %}</span>
+                <span class="want-ago"><i class="far fa-clock"></i> {% blocktrans with ago=w.created_at|timesince %}من {{ ago }}{% endblocktrans %}</span>
+            </header>
+            <h3 dir="auto">{{ w.title }}</h3>
+            {# 🐛 [FIX]: التفاصيل كانت بتتقص على 220 حرف وسطور المواصفات بتلزق في بعض — دلوقتي كاملة بسطورها مع «اعرض الكل» #}
+            <div class="want-body" dir="auto">{{ w.description }}</div>
+            {% if w.description|length > 260 %}<button type="button" class="want-more" onclick="var b=this.previousElementSibling;b.classList.toggle('open');this.textContent=b.classList.contains('open')?'{% trans "اعرض أقل" %} ▲':'{% trans "اعرض التفاصيل كاملة" %} ▼'">{% trans "اعرض التفاصيل كاملة" %} ▼</button>{% endif %}
+            {% if w.attachment_file or w.attachment_1 or w.wants_images %}
+            <div class="want-att">
+                {% if w.attachment_file %}<span class="chip file"><i class="fas fa-file-pdf"></i> {% trans "ملف الشغل مرفق" %} <i class="fas fa-lock" title="{% trans 'للشركات بعد الدخول' %}"></i></span>{% endif %}
+                {% if w.attachment_1 %}<span class="chip"><i class="fas fa-image"></i> {% if w.attachment_2 %}{% trans "صورتين مرجعيتين" %}{% else %}{% trans "صورة مرجعية" %}{% endif %} <i class="fas fa-lock"></i></span>{% endif %}
+                {% if w.wants_images %}<span class="chip"><i class="fas fa-camera"></i> {% trans "العميل عايز صور مع العرض" %}</span>{% endif %}
             </div>
+            {% endif %}
+            <dl class="want-facts">
+                <div><dt>{% trans "المكان" %}</dt><dd><i class="fas fa-location-dot"></i> {{ w.customer_city|default:"—" }}</dd></div>
+                <div><dt>{% trans "العروض" %}</dt><dd><i class="fas fa-tags"></i> {% if w.offers_count %}{% blocktrans count n=w.offers_count %}عرض واحد{% plural %}{{ n }} عروض{% endblocktrans %}{% else %}{% trans "كن أول عرض" %}{% endif %}</dd></div>
+                <div><dt>{% trans "بيقفل بعد" %}</dt><dd><i class="fas fa-hourglass-half"></i> {{ w.expires_at|timeuntil }}</dd></div>
+            </dl>
             {# 🏢 للشركات: دخول الشركة ⇒ السوق المفتوح على الطلب ده نفسه وفورم العرض مفتوح #}
-            <a class="offer" href="/login/?next=%2Fmarketplace%2Fmerchant%2Ffeed%2F%3Freq%3D{{ w.request_code }}"><i class="fas fa-paper-plane"></i> {% trans "قدّم عرض" %} <small>({% trans "للشركات" %})</small></a>
+            <a class="offer" href="/login/?next=%2Fmarketplace%2Fmerchant%2Ffeed%2F%3Freq%3D{{ w.request_code }}"><i class="fas fa-paper-plane"></i> {% trans "قدّم عرض سعرك" %} <small>· {% trans "للشركات" %}</small></a>
+            <p class="want-safe"><i class="fas fa-shield-halved"></i> {% trans "بيانات العميل مخفية — التواصل بيتم من خلال Mouss Tec" %}</p>
         </article>
         {% endfor %}
     </div>

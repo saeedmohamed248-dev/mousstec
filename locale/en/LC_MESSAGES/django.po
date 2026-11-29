@@ -31208,3 +31208,62 @@ msgstr "No log yet — it arrives with the robot's heartbeat every 30 seconds (b
 
 msgid "— «مخ موس» على الكمبيوتر بياخد التوكن الجديد لوحده؛ بوردات الـ ESP32 بتتبرمج بيه."
 msgstr "— the «Mouss brain» on the PC picks up the new token by itself; the ESP32 boards are re-flashed with it."
+
+msgid "ملف الشغل (اختياري)"
+msgstr "Artwork file (optional)"
+
+msgid "PDF أو ملف تصميم أو ZIP — لحد 25 ميجا. بيظهر للشركات بس عشان يسعّروا صح."
+msgstr "PDF, design file or ZIP — up to 25 MB. Only companies see it, so they can quote accurately."
+
+msgid "تحميل ملف الشغل"
+msgstr "Download artwork file"
+
+msgid "ملف الشغل"
+msgstr "Artwork file"
+
+msgid "طلب مفتوح"
+msgstr "Open request"
+
+msgid "اعرض أقل"
+msgstr "Show less"
+
+msgid "اعرض التفاصيل كاملة"
+msgstr "Show full details"
+
+msgid "ملف الشغل مرفق"
+msgstr "Artwork file attached"
+
+msgid "للشركات بعد الدخول"
+msgstr "Visible to companies after sign-in"
+
+msgid "صورتين مرجعيتين"
+msgstr "2 reference images"
+
+msgid "صورة مرجعية"
+msgstr "Reference image"
+
+msgid "العميل عايز صور مع العرض"
+msgstr "Customer wants photos with offers"
+
+msgid "المكان"
+msgstr "Location"
+
+msgid "العروض"
+msgstr "Offers"
+
+msgid "كن أول عرض"
+msgstr "Be the first"
+
+msgid "بيقفل بعد"
+msgstr "Closes in"
+
+msgid "قدّم عرض سعرك"
+msgstr "Send your quote"
+
+msgid "بيانات العميل مخفية — التواصل بيتم من خلال Mouss Tec"
+msgstr "Customer details are hidden — all contact goes through Mouss Tec"
+
+msgid "عرض واحد"
+msgid_plural "%(n)s عروض"
+msgstr[0] "1 offer"
+msgstr[1] "%(n)s offers"

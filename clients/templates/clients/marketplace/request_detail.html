@@ -92,6 +92,7 @@
             <span style="color:var(--accent)"><i class="fas fa-camera"></i> مطلوب صور</span>
             {% endif %}
         </div>
+        {% if svc_request.attachment_file %}<a href="{{ svc_request.attachment_file.url }}" target="_blank" rel="noopener" download style="display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:8px 12px;border-radius:10px;border:1px solid rgba(99,102,241,.35);background:rgba(99,102,241,.08);font-weight:700;text-decoration:none;"><i class="fas fa-file-arrow-down"></i> {% trans "تحميل ملف الشغل" %}</a>{% endif %}
         {% if svc_request.attachment_1 %}
         <div class="offer-images mt-3">
             <img src="{{ svc_request.attachment_1.url }}" alt="مرفق 1" onclick="window.open(this.src)">

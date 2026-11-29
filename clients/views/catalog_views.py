@@ -181,11 +181,13 @@ def _sector_or_404(sector):
 def _open_customer_requests(sector):
     """📣 طلبات العملاء المفتوحة في القطاع — اللي الإدارة وافقت عليها ولسه ماانتهتش (نفس شرط فيد التجار).
 
-    بنجيب بس الحقول اللي بتتعرض للعامة: من غير اسم العميل ولا موبايله ولا ميزانيته ولا مرفقاته.
+    بنجيب بس الحقول اللي بتتعرض للعامة: من غير اسم العميل ولا موبايله ولا ميزانيته.
+    المرفقات بنجيبها عشان نقول «فيه ملف/صور» بس — الرابط نفسه مابيظهرش غير للشركات بعد الدخول.
     """
     return (ServiceRequest.objects
             .filter(sector=sector, status='open', is_approved=True, expires_at__gt=timezone.now())
-            .only('request_code', 'title', 'description', 'customer_city', 'urgency', 'offers_count', 'created_at')
+            .only('request_code', 'title', 'description', 'customer_city', 'urgency', 'offers_count', 'created_at',
+                  'expires_at', 'wants_images', 'attachment_1', 'attachment_2', 'attachment_file')
             .order_by('-created_at'))
 
 

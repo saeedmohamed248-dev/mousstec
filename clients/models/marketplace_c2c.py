@@ -338,6 +338,9 @@ class ServiceRequest(models.Model):
     # Attachments (customer can upload reference images)
     attachment_1 = models.ImageField(upload_to='marketplace/requests/', blank=True, null=True, verbose_name=_("صورة مرجعية 1"))
     attachment_2 = models.ImageField(upload_to='marketplace/requests/', blank=True, null=True, verbose_name=_("صورة مرجعية 2"))
+    # 📎 ملف شغل (PDF/تصميم/مضغوط) — طلبات الطباعة من غيره ناقصة؛ بيظهر للشركات بس مش للعامة
+    attachment_file = models.FileField(upload_to='marketplace/requests/files/', blank=True, null=True,
+                                       verbose_name=_("ملف مرفق"))
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending_approval', db_index=True)
     is_approved = models.BooleanField(default=False, verbose_name=_("موافقة الإدارة"))

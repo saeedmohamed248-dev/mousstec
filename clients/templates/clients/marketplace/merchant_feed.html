@@ -124,7 +124,8 @@
         {% for req in requests %}
         <div class="request-card" id="req-{{ req.request_code }}">
             <div class="request-title">{{ req.title }}</div>
-            <div class="request-desc">{{ req.description|truncatechars:200 }}</div>
+            {# 🐛 [FIX]: المواصفات كانت بتتقص على 200 حرف وسطورها بتلزق في بعض — الشركة ماتقدرش تسعّر من نص ناقص #}
+            <div class="request-desc" dir="auto" style="white-space:pre-line;">{{ req.description }}</div>
             <div class="request-tags">
                 <span class="tag tag-urgency-{{ req.urgency }}">
                     {% if req.urgency == 'urgent' %}<i class="fas fa-bolt"></i> عاجل{% elif req.urgency == 'soon' %}<i class="fas fa-clock"></i> قريب{% else %}<i class="fas fa-calendar"></i> عادي{% endif %}
@@ -139,6 +140,7 @@
                     <i class="fas fa-gavel"></i> {{ req.offers_count }} عرض
                 </span>
             </div>
+            {% if req.attachment_file %}<a href="{{ req.attachment_file.url }}" target="_blank" rel="noopener" download style="display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:8px 12px;border-radius:10px;border:1px solid rgba(99,102,241,.35);background:rgba(99,102,241,.08);font-weight:700;text-decoration:none;"><i class="fas fa-file-arrow-down"></i> {% trans "تحميل ملف الشغل" %}</a>{% endif %}
             {% if req.attachment_1 %}
             <div style="margin-bottom:12px;">
                 <img src="{{ req.attachment_1.url }}" style="height:80px; border-radius:8px; margin-left:6px;" onclick="window.open(this.src)">

@@ -663,6 +663,11 @@
                 <input type="file" class="form-control" name="attachment_1" accept="image/*">
                 <input type="file" class="form-control mt-2" name="attachment_2" accept="image/*">
             </div>
+            <div class="mb-3">
+                <label class="form-label"><i class="fas fa-paperclip"></i> {% trans "ملف الشغل (اختياري)" %}</label>
+                <input type="file" class="form-control" name="attachment_file" accept=".pdf,.ai,.psd,.cdr,.eps,.svg,.zip,.rar,.docx,.pptx,.xlsx,.png,.jpg,.jpeg">
+                <small style="color:var(--muted);">{% trans "PDF أو ملف تصميم أو ZIP — لحد 25 ميجا. بيظهر للشركات بس عشان يسعّروا صح." %}</small>
+            </div>
             <button type="submit" class="btn-primary-grad w-100" id="submitReqBtn">
                 <i class="fas fa-paper-plane"></i> انشر الطلب
             </button>
@@ -697,6 +702,11 @@
                 <label class="form-label">تحديث صور مرجعية (اختياري)</label>
                 <input type="file" class="form-control" name="attachment_1" accept="image/*">
                 <input type="file" class="form-control mt-2" name="attachment_2" accept="image/*">
+            </div>
+            <div class="mb-3">
+                <label class="form-label"><i class="fas fa-paperclip"></i> {% trans "ملف الشغل (اختياري)" %}</label>
+                <input type="file" class="form-control" name="attachment_file" accept=".pdf,.ai,.psd,.cdr,.eps,.svg,.zip,.rar,.docx,.pptx,.xlsx,.png,.jpg,.jpeg">
+                <small style="color:var(--muted);">{% trans "PDF أو ملف تصميم أو ZIP — لحد 25 ميجا. بيظهر للشركات بس عشان يسعّروا صح." %}</small>
             </div>
             <p style="color:var(--warn); font-size:0.85rem;"><i class="fas fa-info-circle"></i> لو الطلب كان مفتوح، التعديل هيعيده لمراجعة الإدارة.</p>
             <button type="submit" class="btn-primary-grad w-100" id="editReqBtn">
