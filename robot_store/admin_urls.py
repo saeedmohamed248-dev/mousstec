@@ -12,4 +12,7 @@ urlpatterns = [
     path('faq/', v.faq_save, name='robots_admin_faq'),
     path('settings/', v.settings_save, name='robots_admin_settings'),
     path('design/', v.design_save, name='robots_admin_design'),
+    path('addons/', v.addon_save, name='robots_admin_addons'),
+    path('designs/', v.rdesign_save, name='robots_admin_rdesigns'),
+    path('subs/', v.entitlement_save, name='robots_admin_subs'),
 ]

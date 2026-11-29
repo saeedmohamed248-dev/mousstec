@@ -99,6 +99,10 @@ def media_reply(command: dict, employee, caps) -> tuple:
     """(reply, payload) for a media command — or a refusal that says why."""
     if "media" not in caps:
         return NO_SPEAKERS, {"action": "media_unavailable"}
+    from . import entitlements
+    if command.get("what") == "song" and not entitlements.allows("companion"):
+        # 🎟️ الأغاني والمحطات من النت في إضافة «الونس»؛ القرآن والموسيقى الهادية في الأساسي
+        return entitlements.SONGS_OFF, {"action": "media_unavailable", "plan_off": "companion"}
     # صاحب المحل: «القرآن والمزيكا لأي حد» — زبون أو موظف، الكاميرا شافته ولا لأ. (كان للموظفين بس، فلما
     # الكاميرا وقفت «شغل القرآن» بقت «قولي الرقم السري».)
     if command["what"] == "song":

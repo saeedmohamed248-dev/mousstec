@@ -404,8 +404,9 @@ def device_control(request, pk):
             RobotCommand.objects.create(device=device, kind=action, issued_by=user)
         elif action == "fblive_start":
             # «📺 لايف فيسبوك»: the comments on the shop's live answered by the robot (robot/fblive.py).
-            from . import fblive
-            fblive.start(device, request.POST.get("video_id", ""))
+            from . import entitlements, fblive
+            if entitlements.allows("live"):          # 🎟️ إضافة «لايف فيسبوك»
+                fblive.start(device, request.POST.get("video_id", ""))
         elif action == "fblive_stop":
             from . import fblive
             fblive.stop(device)
@@ -430,7 +431,7 @@ def device_control(request, pk):
 
     from hr.models import Employee
 
-    from . import fblive, headfollow, pagelog, services
+    from . import entitlements, fblive, headfollow, pagelog, services
     return render(request, "robot/device_control.html", {
         "device": device,
         "brain_log": list(reversed(pagelog.lines_of(device)[-200:])),
@@ -440,6 +441,7 @@ def device_control(request, pk):
                  "faces": headfollow.can_see_faces()},
         "fblive": fblive.state(device),
         "fblive_page": fblive.connected(),
+        "fblive_allowed": entitlements.allows("live"),
         "employees": Employee.objects.select_related("user")[:200],
         "recent_snapshots": device.snapshots.order_by("-created_at")[:12],
         "recent_commands": device.commands.order_by("-created_at")[:15],

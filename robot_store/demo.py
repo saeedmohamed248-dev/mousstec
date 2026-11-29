@@ -1,0 +1,192 @@
+"""🧪 «جرّب موس» — العميل يكلّم نفس مخ موس من اللاب/الموبايل قبل ما يحجز.
+
+- كود على الإيميل (التجربة لكل إيميل مرة في اليوم، وحد لكل IP) — والإيميل بيتسجّل في «التجارب» كعميل مهتم.
+- بيانات محل تجريبي (RobotStoreSettings.demo_schema — اعمله بـ manage.py seed_demo) وبصفة زبون:
+  مفيش بيع ولا شراء ولا تعديل في أي حاجة.
+- المدة والأسئلة محدودين من السوبر أدمن، والإضافات اللي العميل اختارها بس هي اللي شغالة في التجربة.
+- السماع في متصفح العميل (ببلاش)، والرد بنفس مخ المحل، والصوت صوت موس (ولو مش متاح: صوت المتصفح).
+"""
+import logging
+import secrets
+import time
+from datetime import timedelta
+from types import SimpleNamespace
+
+from django.core.cache import cache
+from django.core.mail import send_mail
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from .models import RobotAddon, RobotDesign, RobotProduct, RobotStoreSettings, RobotTrial
+
+logger = logging.getLogger('mouss_tec_core')
+SESSION = 'robot_trial'
+CODES_PER_HOUR = 3            # لكل إيميل
+TRIALS_PER_IP_DAY = 3
+DEVICE_UID = 'web-demo'
+
+
+def _ip(request):
+    return (request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip()
+            or request.META.get('REMOTE_ADDR') or None)
+
+
+def _hit(key, limit, ttl):
+    """عدّاد بسيط في الكاش — True لو عدّى الحد."""
+    try:
+        cache.add(key, 0, ttl)
+        return cache.incr(key) > limit
+    except Exception:
+        return False
+
+
+def _demo_ready(s):
+    from clients.models import Client
+    return bool(s.demo_enabled and s.demo_schema and Client.objects.filter(schema_name=s.demo_schema).exists())
+
+
+def _trial(request):
+    pk = request.session.get(SESSION, {}).get('trial')
+    return RobotTrial.objects.filter(pk=pk).first() if pk else None
+
+
+def _left(trial, s):
+    if trial is None or trial.started_at is None:
+        return 0, 0
+    secs = max(0, int(s.demo_seconds - (timezone.now() - trial.started_at).total_seconds()))
+    return secs, max(0, s.demo_questions - trial.questions)
+
+
+def try_page(request):
+    s = RobotStoreSettings.load()
+    product = RobotProduct.objects.filter(slug=request.GET.get('product') or 'mouss', is_active=True).first()
+    did = request.GET.get('design') or ''
+    design = RobotDesign.objects.filter(pk=did, is_active=True).first() if did.isdigit() else None
+    design = design or RobotDesign.objects.filter(is_active=True).first()
+    keys = [k for k in (request.GET.get('addons') or '').split(',') if k]
+    addons = list(RobotAddon.objects.filter(key__in=keys, is_active=True))
+    trial = _trial(request)
+    secs, qs = _left(trial, s)
+    back = f"{product.get_absolute_url() if product else '/robots/'}?design={design.pk if design else ''}" \
+           f"&addons={','.join(a.key for a in addons)}#build"
+    return render(request, 'robot_store/try.html', {
+        's': s, 'product': product, 'design': design, 'addons': addons, 'ready': _demo_ready(s),
+        'active': bool(trial and (secs > 0 and qs > 0)), 'secs': secs, 'qs': qs, 'back': back,
+        'addon_keys': ','.join(a.key for a in addons),
+    })
+
+
+@require_POST
+def try_code(request):
+    s = RobotStoreSettings.load()
+    if not _demo_ready(s):
+        return JsonResponse({'error': 'التجربة مش متاحة دلوقتي — كلّمنا واتساب.'}, status=503)
+    email = (request.POST.get('email') or '').strip().lower()[:254]
+    if '@' not in email or '.' not in email.split('@')[-1]:
+        return JsonResponse({'error': 'اكتب إيميل صحيح.'}, status=400)
+    if _hit(f'robot:trial:code:{email}:{int(time.time() // 3600)}', CODES_PER_HOUR, 3700):
+        return JsonResponse({'error': 'طلبت كود كتير — استنى ساعة.'}, status=429)
+    code = f'{secrets.randbelow(1000000):06d}'
+    cache.set(f'robot:trial:otp:{email}', code, 600)
+    try:
+        send_mail('🤖 كود تجربة موس', f'كود تجربة موس: {code}\nصالح 10 دقايق.\n\n— Mouss Tec', None, [email])
+    except Exception:
+        logger.exception('[ROBOTS] trial code email failed')
+        return JsonResponse({'error': 'مقدرناش نبعت الإيميل دلوقتي — جرّب تاني.'}, status=502)
+    return JsonResponse({'ok': True})
+
+
+@require_POST
+def try_start(request):
+    s = RobotStoreSettings.load()
+    if not _demo_ready(s):
+        return JsonResponse({'error': 'التجربة مش متاحة دلوقتي.'}, status=503)
+    email = (request.POST.get('email') or '').strip().lower()[:254]
+    code = (request.POST.get('code') or '').strip()
+    expected = cache.get(f'robot:trial:otp:{email}')
+    if not expected or not secrets.compare_digest(str(expected), code):
+        return JsonResponse({'error': 'الكود غلط أو خلص — اطلب كود جديد.'}, status=400)
+    cache.delete(f'robot:trial:otp:{email}')
+    since = timezone.now() - timedelta(hours=24)
+    if RobotTrial.objects.filter(email=email, started_at__gte=since).exists():
+        return JsonResponse({'error': 'جرّبت موس النهارده — احجز روبوتك أو ارجع بكرة.'}, status=429)
+    ip = _ip(request)
+    if ip and RobotTrial.objects.filter(ip=ip, started_at__gte=since).count() >= TRIALS_PER_IP_DAY:
+        return JsonResponse({'error': 'تجارب كتير من نفس الجهاز النهارده.'}, status=429)
+    did = str(request.POST.get('design') or '')
+    product = RobotProduct.objects.filter(slug=request.POST.get('product') or 'mouss').first()
+    trial = RobotTrial.objects.create(
+        email=email, ip=ip, started_at=timezone.now(), product=product,
+        design=RobotDesign.objects.filter(pk=did).first() if did.isdigit() else None)
+    keys = [a.key for a in RobotAddon.objects.filter(key__in=(request.POST.get('addons') or '').split(','))]
+    request.session[SESSION] = {'trial': trial.pk, 'addons': keys}
+    return JsonResponse({'ok': True, 'seconds': s.demo_seconds, 'questions': s.demo_questions})
+
+
+def _brain(schema, text, addons):
+    """نفس مخ موس — في المحل التجريبي، بصفة زبون، وبالإضافات اللي اختارها بس."""
+    from django_tenants.utils import schema_context
+
+    from robot import entitlements
+
+    with schema_context(schema):
+        from inventory.models import Branch
+        from robot import views
+        from robot.models import RobotDevice
+
+        device = RobotDevice.objects.filter(device_uid=DEVICE_UID).first()
+        if device is None:
+            branch = Branch.objects.order_by('id').first()
+            if branch is None:
+                return 'المحل التجريبي لسه مالوش فرع.'
+            device = RobotDevice(device_uid=DEVICE_UID, branch=branch, name='🌐 تجربة الموقع')
+            device.issue_token()
+            device.save()
+        request = SimpleNamespace(data={'transcript': text, 'ptt': '1', 'phone': '1'}, robot_employee=None)
+        with entitlements.override({k: k in addons for k in entitlements.SKILLS}):
+            body, _listen = views._voice_turn(request, device, None, {'t0': time.monotonic()})
+        return str(body.get('reply') or '')
+
+
+@require_POST
+def try_ask(request):
+    s = RobotStoreSettings.load()
+    trial = _trial(request)
+    secs, qs = _left(trial, s)
+    if trial is None:
+        return JsonResponse({'error': 'ابدأ التجربة الأول.'}, status=403)
+    if secs <= 0 or qs <= 0:
+        return JsonResponse({'error': 'التجربة خلصت.', 'done': True}, status=403)
+    text = (request.POST.get('text') or '').strip()[:300]
+    if not text:
+        return JsonResponse({'error': 'قول حاجة الأول.'}, status=400)
+    try:
+        reply = _brain(s.demo_schema, text, request.session.get(SESSION, {}).get('addons', []))
+    except Exception:
+        logger.exception('[ROBOTS] demo brain failed')
+        return JsonResponse({'reply': 'معلش، المخ مشغول ثانية — قول تاني.', 'seconds': secs, 'questions': qs})
+    RobotTrial.objects.filter(pk=trial.pk).update(questions=trial.questions + 1)
+    return JsonResponse({'reply': reply, 'seconds': secs, 'questions': qs - 1})
+
+
+@require_POST
+def try_say(request):
+    """صوت موس للرد (WAV) — 204 لو مش متاح، والصفحة بتتكلم بصوت المتصفح."""
+    s = RobotStoreSettings.load()
+    trial = _trial(request)
+    secs, _qs = _left(trial, s)
+    text = (request.POST.get('text') or '').strip()[:400]
+    if trial is None or secs <= 0 or not text:
+        return HttpResponse(status=204)
+    try:
+        from django_tenants.utils import schema_context
+
+        from robot import audio
+        with schema_context(s.demo_schema):
+            wav = audio.synthesize_wav(text)
+    except Exception:
+        logger.warning('[ROBOTS] demo voice failed', exc_info=True)
+        wav = None
+    return HttpResponse(wav, content_type='audio/wav') if wav else HttpResponse(status=204)

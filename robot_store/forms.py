@@ -3,8 +3,8 @@ import re
 
 from django import forms
 
-from .models import (SECTIONS, RobotCapability, RobotFAQ, RobotOrder, RobotProduct, RobotStoreSettings,
-                     contrast, luminance)
+from .models import (SECTIONS, RobotAddon, RobotCapability, RobotDesign, RobotEntitlement, RobotFAQ, RobotOrder,
+                     RobotProduct, RobotStoreSettings, contrast, luminance)
 
 
 class _Bilingual(forms.ModelForm):
@@ -27,13 +27,19 @@ class ProductForm(_Bilingual):
                   'form_factor', 'accent', 'status', 'billing', 'price_egp', 'deposit_egp',
                   'description', 'description_en', 'features', 'features_en', 'specs', 'specs_en',
                   'demo_lines', 'demo_lines_en', 'capabilities', 'hero_image', 'video_url',
-                  'is_featured', 'is_active', 'sort_order']
+                  'is_featured', 'is_active', 'sort_order', 'monthly_egp', 'has_builder']
         widgets = {'capabilities': forms.CheckboxSelectMultiple, 'accent': forms.RadioSelect}
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.fields['slug'].help_text = 'اللينك: mousstec.com/robots/<slug>/ — حروف إنجليزي وشرط بس'
         self.fields['capabilities'].queryset = RobotCapability.objects.all()
+
+    def clean_slug(self):
+        slug = self.cleaned_data['slug']
+        if slug in ('try', 'order'):
+            raise forms.ValidationError('الاسم ده محجوز في اللينكات — اختار غيره.')
+        return slug
 
 
 DESIGN_FIELDS = ['primary_color', 'brand_color', 'bg_color', 'font', 'corners', 'section_order']
@@ -108,3 +114,32 @@ class OrderForm(forms.ModelForm):
     class Meta:
         model = RobotOrder
         fields = ['status', 'admin_note']
+
+
+class AddonForm(_Bilingual):
+    class Meta:
+        model = RobotAddon
+        fields = ['name', 'name_en', 'description', 'description_en', 'icon', 'monthly_egp', 'sort_order', 'is_active']
+
+
+class RobotDesignForm(_Bilingual):
+    class Meta:
+        model = RobotDesign
+        fields = ['name', 'name_en', 'description', 'description_en', 'image', 'head_image', 'price_egp',
+                  'accent', 'sort_order', 'is_active']
+
+
+class EntitlementForm(forms.ModelForm):
+    class Meta:
+        model = RobotEntitlement
+        fields = ['tenant', 'workshop', 'live', 'companion', 'active_until', 'note']
+        widgets = {'active_until': forms.DateInput(attrs={'type': 'date'})}
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        from django.db.models import Q
+
+        from clients.models import Client
+        taken = RobotEntitlement.objects.exclude(pk=self.instance.pk).values_list('tenant_id', flat=True)
+        self.fields['tenant'].queryset = (Client.objects.exclude(schema_name='public')
+                                          .exclude(Q(pk__in=taken)).order_by('name'))

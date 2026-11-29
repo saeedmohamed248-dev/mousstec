@@ -20,9 +20,13 @@
   <dl>
     <dt>{% trans "الروبوت" %}</dt><dd>{{ o.product|tr:'name' }}</dd>
     <dt>{% trans "الكمية" %}</dt><dd>{{ o.quantity }}</dd>
+    {% if o.design %}<dt>{% trans "الديزاين" %}</dt><dd>{{ o.design|tr:'name' }}</dd>{% endif %}
+    {% if addon_names %}<dt>{% trans "الإضافات" %}</dt><dd>{{ addon_names|join:"، " }}</dd>{% endif %}
+    {% if o.monthly_egp %}<dt>{% trans "الاشتراك الشهري" %}</dt><dd>{{ o.monthly_egp|money }} {% trans "ج.م" %}</dd>{% endif %}
     {% if o.paid_egp %}<dt>{% trans "المدفوع" %}</dt><dd>{{ o.paid_egp|money }} {% trans "ج.م" %}</dd>{% endif %}
     <dt>{% trans "رقم الطلب" %}</dt><dd dir="ltr" style="text-align:start">{{ o.code|stringformat:"s"|slice:":8" }}</dd>
   </dl>
+  {% if o.kind != 'quote' and o.product.status != 'coming_soon' %}<p class="muted" style="margin-bottom:18px">🚚 {{ s|tr:'delivery_note' }}</p>{% endif %}
   <a class="btn btn-ink" href="{% url 'robots:index' %}">{% trans "رجوع للروبوتات" %}</a>
 </div></div>
 {% endblock %}

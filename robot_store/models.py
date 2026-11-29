@@ -140,6 +140,18 @@ class RobotStoreSettings(models.Model):
     seo_description_en = models.CharField(max_length=300, blank=True, default=(
         'Mouss robots by Mouss Tec: they sell, speak Arabic, know your stock and message customers and suppliers on WhatsApp.'))
     og_image = models.ImageField(_("صورة المشاركة"), upload_to='robots/', blank=True)
+    # 🛒 الحجز والتجربة
+    deposit_percent = models.PositiveSmallIntegerField(_("نسبة العربون %"), default=5,
+                                                       help_text=_("من سعر الروبوت والديزاين — بيدفعها العميل وقت الحجز"))
+    delivery_note = models.CharField(_("ميعاد التسليم اللي بيتقال للعميل"), max_length=160,
+                                     default='هيوصلك خلال ٢–٣ أسابيع من تأكيد الطلب')
+    delivery_note_en = models.CharField(max_length=160, blank=True,
+                                        default='Delivered within 2–3 weeks of order confirmation')
+    demo_enabled = models.BooleanField(_("تجربة موس أونلاين"), default=True)
+    demo_schema = models.CharField(_("المحل التجريبي (schema)"), max_length=63, default='demo',
+                                   help_text=_("التجربة بتتكلم ببيانات المحل ده — اعمله بـ manage.py seed_demo"))
+    demo_seconds = models.PositiveIntegerField(_("مدة التجربة (ثانية)"), default=180)
+    demo_questions = models.PositiveIntegerField(_("أسئلة التجربة"), default=10)
     # 🎨 الديزاين (تبويب «الديزاين» في السوبر أدمن)
     primary_color = models.CharField(_("اللون الأساسي"), max_length=7, default=DEFAULT_DESIGN['primary_color'],
                                      help_text=_("الكلام والأزرار والروبوت"))
@@ -249,6 +261,9 @@ class RobotProduct(models.Model):
                                     help_text=_("فاضي = «السعر عند الطلب»"))
     deposit_egp = models.DecimalField(_("عربون الحجز (ج.م)"), max_digits=12, decimal_places=2, null=True, blank=True,
                                       help_text=_("فاضي = الحجز من غير دفع"))
+    monthly_egp = models.DecimalField(_("اشتراك موس الأساسي في الشهر (ج.م)"), max_digits=10, decimal_places=2,
+                                      null=True, blank=True, help_text=_("شغل السيستم كله — الإضافات فوقه"))
+    has_builder = models.BooleanField(_("ابني روبوتك (إضافات + ديزاين + تجربة)"), default=False)
     capabilities = models.ManyToManyField(RobotCapability, blank=True, related_name='products',
                                           verbose_name=_("المميزات"))
     hero_image = models.ImageField(_("الصورة الرئيسية"), upload_to='robots/', blank=True)
@@ -319,6 +334,90 @@ class RobotFAQ(models.Model):
         return self.question
 
 
+ADDON_KEYS = [('workshop', _('الورشة: شرح الأعطال والأسطى')), ('live', _('لايف فيسبوك')),
+              ('companion', _('الونس: دردشة عامة وأغاني'))]
+
+
+class RobotAddon(models.Model):
+    """🎟️ إضافة شهرية فوق موس الأساسي — المفتاح هو اللي الروبوت بيقفل/يفتح بيه الميزة (robot/entitlements.py)."""
+    key = models.CharField(_("المفتاح"), max_length=20, choices=ADDON_KEYS, unique=True)
+    name = models.CharField(_("الاسم"), max_length=80)
+    name_en = models.CharField(max_length=80, blank=True)
+    description = models.TextField(_("بيعمل إيه"), blank=True)
+    description_en = models.TextField(blank=True)
+    icon = models.CharField(_("أيقونة"), max_length=40, default='fas fa-plus')
+    monthly_egp = models.DecimalField(_("في الشهر (ج.م)"), max_digits=10, decimal_places=2, null=True, blank=True)
+    sort_order = models.PositiveIntegerField(_("الترتيب"), default=0)
+    is_active = models.BooleanField(_("ظاهرة"), default=True)
+
+    class Meta:
+        ordering = ['sort_order', 'pk']
+        verbose_name = _("إضافة")
+        verbose_name_plural = _("🎟️ إضافات موس")
+
+    def __str__(self):
+        return self.name
+
+
+class RobotDesign(models.Model):
+    """🎨 شكل الروبوت من برا — نفس الجوه في كل الديزاينات، والراس بس اللي بتتحرك."""
+    name = models.CharField(_("اسم الديزاين"), max_length=80)
+    name_en = models.CharField(max_length=80, blank=True)
+    description = models.CharField(_("وصف قصير"), max_length=200, blank=True)
+    description_en = models.CharField(max_length=200, blank=True)
+    image = models.ImageField(_("صورة الديزاين"), upload_to='robots/designs/', blank=True)
+    head_image = models.ImageField(_("صورة الراس لوحدها (للتجربة)"), upload_to='robots/designs/', blank=True,
+                                   help_text=_("PNG بخلفية شفافة — هي اللي بتلف وتتكلم في صفحة التجربة"))
+    price_egp = models.DecimalField(_("زيادة على السعر (ج.م)"), max_digits=12, decimal_places=2, default=Decimal('0'))
+    accent = models.CharField(_("اللون"), max_length=7, choices=ACCENTS, default='#FFB800')
+    sort_order = models.PositiveIntegerField(_("الترتيب"), default=0)
+    is_active = models.BooleanField(_("ظاهر"), default=True)
+
+    class Meta:
+        ordering = ['sort_order', 'pk']
+        verbose_name = _("ديزاين")
+        verbose_name_plural = _("🎨 ديزاينات الروبوت")
+
+    def __str__(self):
+        return self.name
+
+
+class RobotEntitlement(models.Model):
+    """🎟️ إضافات موس المفعّلة لمحل (Client) — الروبوت بيقراها في robot/entitlements.py."""
+    tenant = models.OneToOneField('clients.Client', on_delete=models.CASCADE, related_name='robot_entitlement',
+                                  verbose_name=_("المحل"))
+    workshop = models.BooleanField(_("الورشة"), default=False)
+    live = models.BooleanField(_("لايف فيسبوك"), default=False)
+    companion = models.BooleanField(_("الونس"), default=False)
+    active_until = models.DateField(_("الاشتراك لحد"), null=True, blank=True,
+                                    help_text=_("بعده الإضافات بتتقفل لوحدها والأساسي بيفضل شغال"))
+    note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("اشتراك روبوت")
+        verbose_name_plural = _("🎟️ اشتراكات الروبوتات")
+
+    def __str__(self):
+        return f'{self.tenant} — robot plan'
+
+
+class RobotTrial(models.Model):
+    """🧪 تجربة موس أونلاين — كل تجربة متسجلة (الإيميل = عميل مهتم)."""
+    email = models.EmailField(_("الإيميل"), db_index=True)
+    product = models.ForeignKey('RobotProduct', on_delete=models.SET_NULL, null=True, blank=True)
+    design = models.ForeignKey(RobotDesign, on_delete=models.SET_NULL, null=True, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    questions = models.PositiveIntegerField(default=0)
+    started_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = _("تجربة")
+        verbose_name_plural = _("🧪 تجارب موس")
+
+
 class RobotOrder(models.Model):
     KIND_CHOICES = [
         ('preorder', _('حجز')),
@@ -347,6 +446,12 @@ class RobotOrder(models.Model):
     city = models.CharField(_("المدينة"), max_length=80, blank=True)
     quantity = models.PositiveIntegerField(_("الكمية"), default=1)
     notes = models.TextField(_("ملاحظات العميل"), blank=True)
+    design = models.ForeignKey(RobotDesign, on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='orders', verbose_name=_("الديزاين"))
+    addons = models.CharField(_("الإضافات"), max_length=120, blank=True)
+    hardware_egp = models.DecimalField(_("سعر الروبوت والديزاين (ج.م)"), max_digits=12, decimal_places=2,
+                                       default=Decimal('0'))
+    monthly_egp = models.DecimalField(_("الاشتراك الشهري (ج.م)"), max_digits=10, decimal_places=2, default=Decimal('0'))
     admin_note = models.TextField(_("ملاحظاتك"), blank=True)
     amount_egp = models.DecimalField(_("المطلوب دفعه (ج.م)"), max_digits=12, decimal_places=2, default=Decimal('0'))
     paid_egp = models.DecimalField(_("المدفوع (ج.م)"), max_digits=12, decimal_places=2, default=Decimal('0'))

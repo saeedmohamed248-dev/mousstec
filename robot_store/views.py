@@ -5,8 +5,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from .models import RobotCapability, RobotFAQ, RobotOrder, RobotProduct, RobotStoreSettings
-from .services import amount_for, confirm_to_customer, notify_new_order, start_payment
+from .models import RobotAddon, RobotCapability, RobotDesign, RobotFAQ, RobotOrder, RobotProduct, RobotStoreSettings
+from .services import confirm_to_customer, notify_new_order, quote, start_payment
 
 
 def _products():
@@ -33,11 +33,32 @@ def _compare_shown(s, products):
     return s.show_compare and sum(1 for p in products if p.capabilities.all()) > 1
 
 
+def _picked(data):
+    """الديزاين والإضافات اللي العميل اختارهم (من الفورم أو اللينك)."""
+    design = None
+    did = str(data.get('design') or '')
+    if did.isdigit():
+        design = RobotDesign.objects.filter(pk=int(did), is_active=True).first()
+    raw = data.getlist('addons') if hasattr(data, 'getlist') else []
+    if len(raw) == 1 and ',' in raw[0]:
+        raw = raw[0].split(',')
+    keys = [a.key for a in RobotAddon.objects.filter(key__in=[k.strip() for k in raw], is_active=True)]
+    return design, keys
+
+
 def _product_ctx(request, p, **extra):
     s = RobotStoreSettings.load()
-    return {'s': s, 'p': p, 'others': _products().exclude(pk=p.pk)[:4],
-            'show_compare': _compare_shown(s, _products()),
-            'pay_online': s.online_payment, 'mode': request.GET.get('mode', ''), **extra}
+    ctx = {'s': s, 'p': p, 'others': _products().exclude(pk=p.pk)[:4],
+           'show_compare': _compare_shown(s, _products()),
+           'pay_online': s.online_payment, 'mode': request.GET.get('mode', '')}
+    if p.has_builder:
+        design, keys = _picked(request.POST if request.method == 'POST' else request.GET)
+        designs = list(RobotDesign.objects.filter(is_active=True))
+        ctx.update({'addons': RobotAddon.objects.filter(is_active=True), 'designs': designs,
+                    'picked_design': design or (designs[0] if designs else None), 'picked_addons': keys,
+                    'demo_on': s.demo_enabled})
+    ctx.update(extra)
+    return ctx
 
 
 def product(request, slug):
@@ -74,10 +95,13 @@ def order(request, slug):
         return render(request, 'robot_store/product.html',
                       _product_ctx(request, p, mode=kind, errors=errors, form=f, qty=qty), status=400)
     s = RobotStoreSettings.load()
+    design, keys = _picked(request.POST) if p.has_builder else (None, [])
+    q = quote(p, kind, qty, design, keys, settings=s)
     with transaction.atomic():
         o = RobotOrder.objects.create(
-            product=p, kind=kind, quantity=qty,
-            amount_egp=amount_for(p, kind, qty) if s.online_payment else 0,
+            product=p, kind=kind, quantity=qty, design=design, addons=','.join(keys),
+            hardware_egp=q['hardware'], monthly_egp=q['monthly'],
+            amount_egp=q['pay_now'] if s.online_payment else 0,
             full_name=f['full_name'][:120], phone=f['phone'][:30], email=f['email'][:254],
             company=f['company'][:150], country=f['country'][:60], city=f['city'][:80], notes=f['notes'][:2000],
         )
@@ -94,6 +118,10 @@ def order(request, slug):
 
 
 def order_done(request, code):
-    o = get_object_or_404(RobotOrder.objects.select_related('product'), code=code)
+    from .templatetags.robot_store_tags import tr
+    o = get_object_or_404(RobotOrder.objects.select_related('product', 'design'), code=code)
+    keys = [k for k in o.addons.split(',') if k]
+    names = [tr(a, 'name') for a in RobotAddon.objects.filter(key__in=keys)]
     return render(request, 'robot_store/thanks.html', {
-        's': RobotStoreSettings.load(), 'o': o, 'failed': request.GET.get('payment') == 'failed'})
+        's': RobotStoreSettings.load(), 'o': o, 'addon_names': names,
+        'failed': request.GET.get('payment') == 'failed'})

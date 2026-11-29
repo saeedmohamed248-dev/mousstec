@@ -1,0 +1,6 @@
+{% load robot_store_tags %}{# 🤖 راس الديزاين (صورة الراس، أو صورة الديزاين، أو رسم موس بلونه) — هي اللي بتلف وتتكلم #}
+<div class="head-wrap"><div class="head" id="head">
+  {% if design.head_image %}<img src="{{ design.head_image.url }}" alt="{{ design|tr:'name' }}">
+  {% elif design.image %}<img src="{{ design.image.url }}" alt="{{ design|tr:'name' }}">
+  {% else %}{% include "robot_store/_bot.html" with accent=design.accent|default:'#FFB800' label=design.name %}{% endif %}
+</div></div>

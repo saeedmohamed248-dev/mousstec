@@ -158,7 +158,9 @@
       {# «📺 لايف فيسبوك»: the robot answers the comments on the shop's live (robot/fblive.py) #}
       <div class="pt-2 border-t border-slate-800">
         <p class="text-xs text-sky-300 mb-1">📺 {% trans "الروبوت يرد على تعليقات لايف فيسبوك" %}</p>
-        {% if not fblive_page %}
+        {% if not fblive_allowed %}
+        <p class="text-[11px] text-amber-300">🎟️ {% trans "لايف فيسبوك إضافة مش مفعّلة في باقة موس عندكم — كلّم Mouss Tec يفعّلوها." %}</p>
+        {% elif not fblive_page %}
         <p class="text-[11px] text-slate-400">{% trans "اربط صفحة المحل على فيسبوك الأول من إعدادات الرسايل." %}
           <a href="{% url 'omnichannel_settings' %}" class="text-cyan-400 hover:underline">{% trans "الإعدادات" %}</a></p>
         {% elif fblive %}
