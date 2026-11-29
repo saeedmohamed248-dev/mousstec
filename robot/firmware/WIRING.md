@@ -193,8 +193,33 @@ Test from the Mega's Serial Monitor (115200): type `<arm_left:up:300>` — it
 moves; hold the up switch pressed and send it again — it refuses and prints
 `[MEGA] limit arm_left:up`.
 
+## 5c) Emergency-stop button — STRONGLY recommended before selling a robot
+
+A red mushroom **E-stop** button with **two contacts** (most have 1 NC + 1 NO,
+or 2 NC):
+
+1. **Power cut (the real stop):** one NC contact in series with the **12V feed
+   to the relay board's COM lines** (after the fuse). Pressed → the motors
+   lose power whatever any board is doing. Use a contact rated for the motor
+   current (10 A+), or have it drop a 30 A automotive relay that carries the feed.
+2. **Tell the Mega:** the second NC contact between **Mega pin 36** and **GND**,
+   then set `HAS_ESTOP 1` in the sketch. Pressed (or the wire cut) → every relay
+   off, every move refused until it's released, and `<estop:on:0>` /
+   `<estop:off:0>` go to the ESP32 (shown in its log as `[MEGA] estop:on:0`).
+
+Don't set `HAS_ESTOP 1` without the button: pin 36 with nothing on it reads
+HIGH (pressed) and the robot never moves.
+
 ## 6) Safety interlocks (firmware-enforced)
 - **Exclusive direction** per motor pair (opposite coil forced off first).
+- **Reversal brake**: a motor that's running is braked 150 ms
+  (`REVERSE_DEAD_MS`) before it's driven the other way — straight into
+  reverse it would draw ~2× its stall current and weld the relay contacts.
+- **E-stop** (§5c) when fitted.
+- **Bad frames are dropped** by the ESP32 (anything not exactly
+  `<name:dir:ms>`), and a negative/garbage duration is the 500 ms default.
+- All of the above is checked on every PR by `robot/tests/test_firmware_mega.py`
+  (the sketch compiled for the PC against a fake Arduino).
 - **Watchdog** kills all relays if no valid serial frame arrives for 3 s
   (Wi-Fi/serial loss → stop moving).
 - **Pulse cap** (5 s) on any timed move so a lost `:stop` can't run a motor
@@ -224,7 +249,8 @@ Example frames: `<head:left:800>`  `<arm_left:up:700>`  `<track:forward:1500>`
 `<all:stop:0>`  `<ping:0:0>`
 
 Mega → ESP32: `<cur:head:2.35>` (every 1 s while running), `<fault:arm_left:11.20>`
-(stall — the Mega already cut that motor).
+(stall — the Mega already cut that motor), `<limit:head:left>` (end-stop reached
+or move refused), `<estop:on:0>` / `<estop:off:0>`.
 
 ## 7) Current sensors — OPTIONAL (set `HAS_CURRENT_SENSORS 1` once fitted)
 

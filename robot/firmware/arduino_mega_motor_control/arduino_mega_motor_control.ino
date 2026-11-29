@@ -51,6 +51,14 @@
  *     motor and readings go back as <cur:NAME:AMPS> / <fault:NAME:AMPS>.
  *     Off by default — unconnected analog pins float and would trip it.
  *   - Relay board is ACTIVE-LOW (the "Relay 5V 8CH Low" module): LOW = on.
+ *   - Direction reversal waits REVERSE_DEAD_MS with the motor braked: a
+ *     spinning motor switched straight into reverse draws ~2x its stall
+ *     current (supply + back-EMF) and arcs/welds the relay contacts.
+ *   - Optional EMERGENCY STOP button (HAS_ESTOP): mushroom button NC-to-GND
+ *     on pin 36. Pressed (or wire cut) → everything off, every move refused
+ *     until it's released. Reported as <estop:on:0> / <estop:off:0>. It is a
+ *     SOFTWARE stop: for a product, the same button should also break the
+ *     12V motor feed (see WIRING.md §5c).
  * ------------------------------------------------------------------
  */
 
@@ -66,18 +74,32 @@ enum {
 };
 
 // ---- Fitted hardware (match what's on YOUR robot) ----
+// (#ifndef: the host test in robot/tests/test_firmware_mega.py sets them.)
+#ifndef HAS_LIMIT_SWITCHES
 #define HAS_LIMIT_SWITCHES  1   // the 6 micro limit switches (see WIRING.md §5b)
+#endif
+#ifndef HAS_CURRENT_SENSORS
 #define HAS_CURRENT_SENSORS 0   // ACS712 on A0..A3 — set 1 only when installed
+#endif
+#ifndef HAS_ESTOP
+#define HAS_ESTOP           0   // emergency-stop button on ESTOP_PIN — set 1 once wired
+#endif
 
 // Limit switch per direction channel (index = relay channel 0..5); tracks
 // have none. INPUT_PULLUP, switch NC contact to GND: LOW = free, HIGH =
 // pressed (or wire broken → treated as pressed).
 const uint8_t LIMIT_PIN[6] = {30, 31, 32, 33, 34, 35};
+// E-stop: INPUT_PULLUP, NC contact to GND: LOW = released, HIGH = pressed/cut.
+const uint8_t ESTOP_PIN = 36;
 
 const bool ACTIVE_LOW = true;                 // "Relay_5v8ch Low" = active-LOW
 const unsigned long WATCHDOG_MS = 3000;       // stop if silent this long
 const unsigned long DEFAULT_PULSE_CAP = 5000; // never run a motor > 5s per move
 const unsigned long DEFAULT_PULSE_MS = 500;   // a move sent with 0 ms
+// 🐛 [FIX]: عكس الاتجاه كان فوري — الموتور لسه بيلف ويتقلب على طول، فبيسحب
+// ضعف تيار الـ stall (البطارية + الـ back-EMF) ونقط الريليه بتولّع وبتلحم مع الوقت.
+// دلوقتي بيتفرمل (الريليهين off) المدة دي الأول وبعدين يمشي في الاتجاه التاني.
+const unsigned long REVERSE_DEAD_MS = 150;
 
 unsigned long lastFrameAt = 0;
 
@@ -85,6 +107,12 @@ unsigned long lastFrameAt = 0;
 // (0 = channel idle). One shared timer would forget the head's deadline the
 // moment an arm started moving, leaving the head running until the watchdog.
 unsigned long offAt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+// A move waiting out the reversal dead-time: when to energize (0 = none) and
+// for how long.
+unsigned long startAt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+unsigned long pendingMs[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+bool relayOn[8] = {false, false, false, false, false, false, false, false};
+bool estopActive = false;
 
 // ---- Current sensing (ACS712-20A: 100 mV/A, 2.5 V at 0 A) ----
 // One sensor per motor, in series with its common lead. Unfitted sensors read
@@ -121,10 +149,20 @@ void reportLimit(int ch) {
 
 void relayWrite(uint8_t idx, bool on) {
   digitalWrite(CH[idx], (on == ACTIVE_LOW) ? LOW : HIGH);
+  relayOn[idx] = on;
 }
 
 void allOff() {
-  for (uint8_t i = 0; i < 8; i++) { relayWrite(i, false); offAt[i] = 0; }
+  for (uint8_t i = 0; i < 8; i++) { relayWrite(i, false); offAt[i] = 0; startAt[i] = 0; }
+}
+
+// Pressed, or its wire cut (fail-safe).
+bool estopPressed() {
+#if HAS_ESTOP
+  return digitalRead(ESTOP_PIN) == HIGH;
+#else
+  return false;
+#endif
 }
 
 void setup() {
@@ -141,6 +179,9 @@ void setup() {
 #if HAS_LIMIT_SWITCHES
   for (uint8_t i = 0; i < 6; i++) pinMode(LIMIT_PIN[i], INPUT_PULLUP);
 #endif
+#if HAS_ESTOP
+  pinMode(ESTOP_PIN, INPUT_PULLUP);
+#endif
 #if HAS_CURRENT_SENSORS
   // Calibrate each current sensor's zero while every motor is off.
   for (uint8_t m = 0; m < 4; m++) {
@@ -153,20 +194,40 @@ void setup() {
   Serial.println(F("[MEGA] motor controller ready"));
 }
 
+// A non-zero deadline (0 means idle/none); dodges the millis() wrap.
+unsigned long deadline(unsigned long ms) {
+  unsigned long t = millis() + ms;
+  return t == 0 ? 1 : t;
+}
+
+void energize(int ch, unsigned long durationMs) {
+  relayWrite(ch, true);
+  offAt[ch] = deadline(durationMs);
+}
+
 // Energize exactly one channel of a motor pair, forcing the sibling OFF first.
 void driveExclusive(int onCh, int offCh, unsigned long durationMs) {
+  bool reversing = relayOn[offCh];  // the motor is spinning the other way
   relayWrite(offCh, false);         // kill opposite coil (no shoot-through)
   offAt[offCh] = 0;
-  if (limitHit(onCh)) {             // already at the end in that direction
+  startAt[offCh] = 0;
+  if (estopActive || limitHit(onCh)) {  // E-stop, or already at the end that way
     relayWrite(onCh, false);
     offAt[onCh] = 0;
-    reportLimit(onCh);
+    startAt[onCh] = 0;
+    if (!estopActive) reportLimit(onCh);
     return;
   }
   if (durationMs == 0) durationMs = DEFAULT_PULSE_MS;
-  relayWrite(onCh, true);
-  offAt[onCh] = millis() + min(durationMs, DEFAULT_PULSE_CAP);
-  if (offAt[onCh] == 0) offAt[onCh] = 1;  // 0 means idle; dodge millis() wrap
+  durationMs = min(durationMs, DEFAULT_PULSE_CAP);
+  if (reversing || startAt[onCh] != 0) {
+    // Brake first; the loop starts it once the dead-time is over. A repeat
+    // while still waiting keeps the original start (no endless postponing).
+    if (startAt[onCh] == 0) startAt[onCh] = deadline(REVERSE_DEAD_MS);
+    pendingMs[onCh] = durationMs;
+    return;
+  }
+  energize(onCh, durationMs);
 }
 
 void stopPair(int a, int b) {
@@ -174,6 +235,8 @@ void stopPair(int a, int b) {
   relayWrite(b, false);
   offAt[a] = 0;
   offAt[b] = 0;
+  startAt[a] = 0;
+  startAt[b] = 0;
 }
 
 void handleCommand(const String& actuator, const String& dir, unsigned long ms) {
@@ -207,6 +270,28 @@ float readAmps(uint8_t m) {
   for (int i = 0; i < 8; i++) acc += analogRead(CUR_PIN[m]);
   float mv = ((acc / 8.0) - curZero[m]) * 5000.0 / 1023.0;
   return fabs(mv) / ACS_MV_PER_A;
+}
+
+// E-stop pressed → all off at once (and refused while held); report changes.
+void checkEstop() {
+  bool now = estopPressed();
+  if (now == estopActive) return;
+  estopActive = now;
+  if (now) allOff();
+  Serial1.print(now ? F("<estop:on:0>") : F("<estop:off:0>"));
+  Serial.println(now ? F("[MEGA] EMERGENCY STOP") : F("[MEGA] e-stop released"));
+}
+
+// Start the moves whose reversal dead-time is over.
+void startPending() {
+  for (uint8_t ch = 0; ch < 8; ch++) {
+    if (startAt[ch] == 0 || (long)(millis() - startAt[ch]) < 0) continue;
+    startAt[ch] = 0;
+    uint8_t sib = ch ^ 1;           // channels pair up as 0/1, 2/3, 4/5, 6/7
+    if (estopActive || relayOn[sib]) continue;
+    if (limitHit(ch)) { reportLimit(ch); continue; }
+    energize(ch, pendingMs[ch]);
+  }
 }
 
 // Stop any running channel whose end-stop was just reached.
@@ -253,7 +338,10 @@ void parseFrame(const String& frame) {
   if (p1 < 0 || p2 < 0) return;
   String actuator = frame.substring(0, p1);
   String dir = frame.substring(p1 + 1, p2);
-  unsigned long ms = (unsigned long) frame.substring(p2 + 1).toInt();
+  // 🐛 [FIX]: مدة سالبة ("-1") كانت بتتحول لرقم unsigned ضخم وتمشي الموتور
+  // ٥ ثواني كاملة. أي مدة مش صالحة = النبضة الافتراضية.
+  long raw = frame.substring(p2 + 1).toInt();
+  unsigned long ms = raw > 0 ? (unsigned long) raw : 0;
   handleCommand(actuator, dir, ms);
   lastFrameAt = millis();
 }
@@ -275,8 +363,10 @@ void loop() {
   readSerial(Serial1, bufEsp);   // commands from ESP32
   readSerial(Serial, bufUsb);    // manual testing over USB (Serial Monitor)
 
+  checkEstop();
   checkLimits();
   checkCurrents();
+  startPending();
 
   // Timed-move expiry, per channel. Signed difference so it survives the
   // ~49-day millis() rollover.

@@ -210,6 +210,9 @@ void handleMegaLine(const String& line) {
   if (p1 < 0 || p2 < 0) return;
   String kind = line.substring(0, p1), name = line.substring(p1 + 1, p2);
   float amps = line.substring(p2 + 1).toFloat();
+  // End-stop / e-stop / stall events: in the log, so the shop can tell a
+  // motor that "doesn't move" from one that's at its end or stopped by hand.
+  if (kind == "limit" || kind == "estop" || kind == "fault") Serial.printf("[MEGA] %s\n", line.c_str());
   if (kind != "cur" && kind != "fault") return;
   for (int i = 0; i < 4; i++) {
     if (name == MOTOR_NAMES[i] && amps > maxCurrent[i]) maxCurrent[i] = amps;
@@ -740,6 +743,21 @@ long timingTotalMs(const char* t) {
   }
   return total;
 }
+// 🐛 [FIX]: الفريم كان بيتبعت للميجا زي ما هو من غير أي فحص. فريم ناقص "<" أو ">"
+// كان بيلزق في الفريم اللي بعده على سلك الميجا ويتنفّذ غلط. دلوقتي لازم يكون
+// "<a:b:n>" بالظبط، أقل من ٤٠ حرف، ومفيهوش "<" أو ">" جوّه.
+bool motorFrameOk(const char* f) {
+  size_t n = strlen(f);
+  if (n < 7 || n > 40 || f[0] != '<' || f[n - 1] != '>') return false;
+  int colons = 0;
+  for (size_t i = 1; i + 1 < n; i++) {
+    char c = f[i];
+    if (c == ':') colons++;
+    else if (!(isalnum((unsigned char) c) || c == '_')) return false;
+  }
+  return colons == 2;
+}
+
 // ==== end host-testable ====
 
 // A sine tone generated on the board — no server, no Wi-Fi involved.
@@ -1342,7 +1360,8 @@ void pollAndForwardMotorCommands() {
   if (deserializeJson(doc, resp)) return;
   for (JsonObject c : doc["commands"].as<JsonArray>()) {
     const char* frame = c["frame"];      // e.g. "<head:left:800>"
-    if (frame) { megaSend(frame); Serial.printf("→Mega %s\n", frame); }
+    if (frame && motorFrameOk(frame)) { megaSend(frame); Serial.printf("→Mega %s\n", frame); }
+    else if (frame) Serial.printf("[MOTOR] bad frame skipped: %.60s\n", frame);
   }
 }
 

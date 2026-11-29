@@ -10,7 +10,6 @@ This walks the URLconf so a route added later is covered without editing a list.
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
-from django.urls import get_resolver
 
 from robot import urls_ui
 
