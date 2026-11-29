@@ -488,11 +488,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!card) {
         {# 🐛 [FIX]: رسالة بالسبب الحقيقي بدل رسالة عامة #}
         const reasons = {
-            sector: '{% trans "الطلب ده تبع قطاع تاني غير قطاع شركتك — شركتك مسجّلة في قطاع مختلف، فمينفعش تقدّم عليه من الحساب ده." %}',
-            offered: '{% trans "انت قدّمت عرض على الطلب ده قبل كده — تقدر تتابعه من «عروضي»." %}',
-            closed: '{% trans "الطلب ده اتقفل أو خلصت مدته." %}'
+            sector: '{% filter escapejs %}{% trans "الطلب ده تبع قطاع تاني غير قطاع شركتك — شركتك مسجّلة في قطاع مختلف، فمينفعش تقدّم عليه من الحساب ده." %}{% endfilter %}',
+            offered: '{% filter escapejs %}{% trans "انت قدّمت عرض على الطلب ده قبل كده — تقدر تتابعه من «عروضي»." %}{% endfilter %}',
+            closed: '{% filter escapejs %}{% trans "الطلب ده اتقفل أو خلصت مدته." %}{% endfilter %}'
         };
-        toast(reasons['{{ req_block_reason|default:"" }}'] || '{% trans "الطلب ده مش متاح ليك دلوقتي — يا إما قدّمت عليه قبل كده، أو اتقفل، أو تبع قطاع تاني." %}', 'error');
+        toast(reasons['{{ req_block_reason|default:"" }}'] || '{% filter escapejs %}{% trans "الطلب ده مش متاح ليك دلوقتي — يا إما قدّمت عليه قبل كده، أو اتقفل، أو تبع قطاع تاني." %}{% endfilter %}', 'error');
         return;
     }
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
