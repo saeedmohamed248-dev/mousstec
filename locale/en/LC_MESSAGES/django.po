@@ -31411,3 +31411,12 @@ msgstr "VIN (optional)"
 
 msgid "17 حرف — بيخلي السعر أدق"
 msgstr "17 characters — makes the quote more accurate"
+
+msgid "الإيميل ده متسجّل كحساب في السوق، مش حساب شركة."
+msgstr "This email is registered as a marketplace account, not a company account."
+
+msgid "ادخل من صفحة السوق"
+msgstr "Sign in from the marketplace page"
+
+msgid "بائع في السوق؟ ادخل من هنا"
+msgstr "Marketplace seller? Sign in here"
