@@ -1029,8 +1029,29 @@ def marketplace_merchant_feed(request):
         'b2b_buyer_phone': _b2b_buyer_phone(tenant),
         'total_open_count': qs.count(),
         'diagnostics': diagnostics,
+        'req_block_reason': _req_block_reason(request.GET.get('req'), industry, already_offered_ids),
     }
     return render(request, 'clients/marketplace/merchant_feed.html', context)
+
+
+def _req_block_reason(code, industry, already_offered_ids):
+    """🐛 [FIX]: جاي من «قدّم عرض» والطلب مش في القائمة ⇒ كانت رسالة عامة «مش متاح ليك»
+    من غير ما يعرف ليه. دلوقتي بنقوله السبب بالظبط (قطاع تاني / قدّمت قبل كده / اتقفل)."""
+    import uuid as _uuid
+    try:
+        _uuid.UUID(str(code))
+    except (ValueError, TypeError):
+        return None
+    sr = ServiceRequest.objects.filter(request_code=code).first()
+    if sr is None:
+        return 'closed'
+    if sr.id in already_offered_ids:
+        return 'offered'
+    if sr.status != 'open' or not sr.is_approved or sr.expires_at <= timezone.now():
+        return 'closed'
+    if sr.sector != industry:
+        return 'sector'
+    return None
 
 
 @csrf_exempt
