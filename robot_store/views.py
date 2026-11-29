@@ -1,31 +1,39 @@
-"""🤖 صفحات متجر الروبوتات."""
+"""🤖 صفحات متجر الروبوتات (عامة)."""
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from .models import RobotOrder, RobotProduct
+from .models import RobotCapability, RobotFAQ, RobotOrder, RobotProduct, RobotStoreSettings
 from .services import amount_for, confirm_to_customer, notify_new_order, start_payment
 
 
+def _products():
+    return RobotProduct.objects.filter(is_active=True).prefetch_related('images', 'capabilities')
+
+
 def index(request):
-    products = list(RobotProduct.objects.filter(is_active=True).prefetch_related('images'))
+    s = RobotStoreSettings.load()
+    products = list(_products())
     featured = next((p for p in products if p.is_featured), products[0] if products else None)
-    cat = request.GET.get('cat', '')
-    grid = [p for p in products if not cat or p.category == cat]
-    cats = [(k, v) for k, v in RobotProduct.CATEGORY_CHOICES if any(p.category == k for p in products)]
+    used = {c.pk for p in products for c in p.capabilities.all()}
+    caps = [c for c in RobotCapability.objects.filter(is_active=True) if c.pk in used]
     return render(request, 'robot_store/index.html', {
-        'featured': featured, 'products': grid, 'cats': cats, 'cat': cat,
+        's': s, 'featured': featured, 'products': products, 'caps': caps,
+        'faqs': RobotFAQ.objects.filter(is_active=True) if s.show_faq else [],
     })
+
+
+def _product_ctx(request, p, **extra):
+    s = RobotStoreSettings.load()
+    return {'s': s, 'p': p, 'others': _products().exclude(pk=p.pk)[:4],
+            'pay_online': s.online_payment, 'mode': request.GET.get('mode', ''), **extra}
 
 
 def product(request, slug):
-    p = get_object_or_404(RobotProduct.objects.prefetch_related('images'), slug=slug, is_active=True)
-    others = RobotProduct.objects.filter(is_active=True).exclude(pk=p.pk)[:3]
-    return render(request, 'robot_store/product.html', {
-        'p': p, 'others': others, 'mode': request.GET.get('mode', ''),
-    })
+    p = get_object_or_404(_products(), slug=slug)
+    return render(request, 'robot_store/product.html', _product_ctx(request, p))
 
 
 def _clean_int(v, default=1, lo=1, hi=10000):
@@ -54,15 +62,15 @@ def order(request, slug):
     if kind == 'quote' and len(f['company']) < 2:
         errors.append(_('اكتب اسم الشركة.'))
     if errors:
-        return render(request, 'robot_store/product.html', {
-            'p': p, 'others': RobotProduct.objects.filter(is_active=True).exclude(pk=p.pk)[:3],
-            'mode': kind, 'errors': errors, 'form': f, 'qty': qty,
-        }, status=400)
+        return render(request, 'robot_store/product.html',
+                      _product_ctx(request, p, mode=kind, errors=errors, form=f, qty=qty), status=400)
+    s = RobotStoreSettings.load()
     with transaction.atomic():
         o = RobotOrder.objects.create(
-            product=p, kind=kind, quantity=qty, amount_egp=amount_for(p, kind, qty),
-            **{k: v[:RobotOrder._meta.get_field(k).max_length or 2000] if k != 'notes' else v[:2000]
-               for k, v in f.items()},
+            product=p, kind=kind, quantity=qty,
+            amount_egp=amount_for(p, kind, qty) if s.online_payment else 0,
+            full_name=f['full_name'][:120], phone=f['phone'][:30], email=f['email'][:254],
+            company=f['company'][:150], country=f['country'][:60], city=f['city'][:80], notes=f['notes'][:2000],
         )
         notify_new_order(o)
     if o.amount_egp > 0:
@@ -78,4 +86,5 @@ def order(request, slug):
 
 def order_done(request, code):
     o = get_object_or_404(RobotOrder.objects.select_related('product'), code=code)
-    return render(request, 'robot_store/thanks.html', {'o': o, 'failed': request.GET.get('payment') == 'failed'})
+    return render(request, 'robot_store/thanks.html', {
+        's': RobotStoreSettings.load(), 'o': o, 'failed': request.GET.get('payment') == 'failed'})

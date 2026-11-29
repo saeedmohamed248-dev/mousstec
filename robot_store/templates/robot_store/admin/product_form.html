@@ -1,0 +1,85 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>{% if p %}{{ p.name }}{% else %}{% trans "روبوت جديد" %}{% endif %} — {% trans "متجر الروبوتات" %}</title>
+{% include "robot_store/admin/_style.html" %}
+<style>
+  .accents ul{display:flex;gap:10px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+  .accents li label{background:none!important;padding:0!important}
+  .accents input{position:absolute;opacity:0}
+  .accents label span.sw{width:34px;height:34px;border-radius:10px;display:inline-block;border:3px solid transparent}
+  .accents input:checked+span.sw{border-color:#1C2430;box-shadow:0 0 0 2px #fff inset}
+  .imgs{display:flex;gap:10px;flex-wrap:wrap}
+  .imgs figure{margin:0;width:120px;background:#F7F4EE;border-radius:10px;padding:6px;text-align:center;font-size:12px}
+  .imgs img{width:100%;height:90px;object-fit:contain}
+</style>
+</head>
+<body><div class="container" style="max-width:980px">
+  <div class="breadcrumb"><a href="/superadmin/">{% trans "لوحة المالك" %}</a> / <a href="/superadmin/robots/?tab=products">{% trans "متجر الروبوتات" %}</a> / {% if p %}{{ p.name }}{% else %}{% trans "روبوت جديد" %}{% endif %}</div>
+  <div class="head"><h1>{% if p %}{{ p.name }}{% else %}{% trans "روبوت جديد" %}{% endif %}</h1><span class="sp"></span>
+    {% if p %}<a class="btn btn-g" href="{{ p.get_absolute_url }}" target="_blank" rel="noopener"><i class="fas fa-eye"></i> {% trans "شوفه في المتجر" %}</a>{% endif %}</div>
+  {% for m in messages %}<div class="msg msg-{{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% if form.errors %}<div class="msg msg-error">{% trans "فيه خانات محتاجة تتصلح — هتلاقيها بالأحمر." %}</div>{% endif %}
+
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="panel"><h3>{% trans "الاسم والتعريف" %}</h3>
+      <div class="grid2">
+        {% for fld in identity %}
+        <div class="f">{{ fld.label_tag }}{{ fld }}{% if fld.help_text %}<div class="help">{{ fld.help_text }}</div>{% endif %}{% for e in fld.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel"><h3>{% trans "النوع والسعر" %}</h3>
+      <div class="grid3">
+        <div class="f">{{ form.form_factor.label_tag }}{{ form.form_factor }}</div>
+        <div class="f">{{ form.status.label_tag }}{{ form.status }}</div>
+        <div class="f">{{ form.billing.label_tag }}{{ form.billing }}</div>
+        <div class="f">{{ form.price_egp.label_tag }}{{ form.price_egp }}<div class="help">{{ form.price_egp.help_text }}</div>{% for e in form.price_egp.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+        <div class="f">{{ form.deposit_egp.label_tag }}{{ form.deposit_egp }}<div class="help">{{ form.deposit_egp.help_text }}</div></div>
+        <div class="f">{{ form.sort_order.label_tag }}{{ form.sort_order }}</div>
+      </div>
+      <p class="hint">{% trans "«اشتري» بيظهر لما الحالة «متاح للشراء» وفيه سعر. الاشتراك الشهري: الدفع أونلاين بيكون أول شهر." %}</p>
+      <div class="row" style="gap:18px">
+        <label style="display:flex;gap:8px;align-items:center">{{ form.is_active }} {{ form.is_active.label }}</label>
+        <label style="display:flex;gap:8px;align-items:center">{{ form.is_featured }} {{ form.is_featured.label }}</label>
+      </div>
+    </div>
+
+    <div class="panel accents"><h3>{{ form.accent.label }}</h3>
+      <ul>{% for r in form.accent %}<li><label title="{{ r.choice_label }}">{{ r.tag }}<span class="sw" style="background:{{ r.data.value }}"></span></label></li>{% endfor %}</ul>
+      <p class="hint">{% trans "لون الروبوت في الكارت وفي صفحته — كل روبوت في العيلة بلونه." %}</p>
+    </div>
+
+    <div class="panel"><h3>{% trans "الكلام" %}</h3>
+      <div class="grid2">
+        {% for fld in form %}{% if fld.name == 'description' or fld.name == 'description_en' or fld.name == 'features' or fld.name == 'features_en' or fld.name == 'specs' or fld.name == 'specs_en' or fld.name == 'demo_lines' or fld.name == 'demo_lines_en' %}
+        <div class="f">{{ fld.label_tag }}{{ fld }}{% if fld.help_text %}<div class="help">{{ fld.help_text }}</div>{% endif %}{% for e in fld.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+
+    <div class="panel"><h3>{{ form.capabilities.label }}</h3>
+      <div class="f">{{ form.capabilities }}</div>
+      <p class="hint">{% trans "المميزات نفسها بتتعدّل من تبويب «المميزات والمقارنة»." %} <a href="/superadmin/robots/?tab=caps">{% trans "افتحه" %}</a></p>
+    </div>
+
+    <div class="panel"><h3>{% trans "الصور والفيديو" %}</h3>
+      <div class="grid2">
+        <div class="f">{{ form.hero_image.label_tag }}
+          {% if p.hero_image %}<div class="imgs" style="margin-bottom:8px"><figure><img src="{{ p.hero_image.url }}" alt=""><label style="display:flex;gap:6px;justify-content:center;margin:4px 0 0;font-weight:500"><input type="checkbox" name="clear_hero" value="1"> {% trans "شيلها" %}</label></figure></div>{% endif %}
+          <input type="file" name="hero_image" accept="image/*"><div class="help">{% trans "صورة بخلفية فاتحة أو شفافة بتبان أحسن. من غير صورة بيظهر رسم روبوت بلونه." %}</div></div>
+        <div class="f">{{ form.video_url.label_tag }}{{ form.video_url }}</div>
+      </div>
+      <div class="f"><label>{% trans "صور المعرض" %}</label>
+        {% if p and p.images.all %}<div class="imgs" style="margin-bottom:8px">{% for im in p.images.all %}<figure><img src="{{ im.image.url }}" alt=""><label style="display:flex;gap:6px;justify-content:center;margin:4px 0 0;font-weight:500"><input type="checkbox" name="del_images" value="{{ im.pk }}"> {% trans "امسح" %}</label></figure>{% endfor %}</div>{% endif %}
+        <input type="file" name="new_images" accept="image/*" multiple><div class="help">{% trans "تقدر تختار كذا صورة مرة واحدة." %}</div></div>
+    </div>
+
+    <div style="position:sticky;bottom:0;background:var(--mt-paper,#F7F4EE);padding:12px 0" class="row">
+      <button class="btn btn-y"><i class="fas fa-floppy-disk"></i> {% trans "احفظ" %}</button>
+      <a class="btn btn-g" href="/superadmin/robots/?tab=products">{% trans "رجوع" %}</a>
+    </div>
+  </form>
+</div></body></html>

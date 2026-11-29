@@ -1,26 +1,26 @@
-{% extends "robot_store/base.html" %}{% load i18n %}
-{% block title %}{% trans "طلبك وصل" %} — {{ o.product.t_name }}{% endblock %}
+{% extends "robot_store/base.html" %}{% load i18n robot_store_tags %}
+{% block title %}{% trans "طلبك وصل" %} — {{ o.product|tr:'name' }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">
 <style>
-.done{max-width:620px;margin:64px auto 0;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:36px}
-.done .bot{width:120px;margin-bottom:12px}
+.done{max-width:620px;margin:64px auto 0;background:var(--white);border:1px solid var(--line);border-top:5px solid var(--ac);border-radius:var(--r-lg);padding:36px}
+.done .bot{width:110px;margin-bottom:12px}
 .done h1{font-size:1.9rem;margin-bottom:12px}
 .done dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:24px 0}
 .done dt{color:var(--steel)} .done dd{margin:0;font-weight:500}
 .warn{background:#FFF1EC;color:var(--bad);border-radius:var(--r-md);padding:12px 16px;margin-bottom:16px}
 </style>{% endblock %}
 {% block content %}
-<div class="wrap"><div class="done">
-  {% include "robot_store/_bot.html" %}
+<div class="wrap"><div class="done" style="--ac:{{ o.product.accent }}">
+  {% include "robot_store/_bot.html" with accent=o.product.accent %}
   {% if failed and o.status != 'paid' %}
     <div class="warn" role="alert">{% trans "الدفع ماتمّش. طلبك متسجّل — جرّب تاني أو هنكلمك نكمّل." %}</div>
   {% endif %}
-  <h1>{% if o.status == 'paid' %}{% trans "دفعتك وصلت" %}{% elif o.kind == 'quote' %}{% trans "طلب عرض السعر وصل" %}{% elif o.status == 'awaiting_payment' %}{% trans "مستنيين تأكيد الدفع" %}{% else %}{% trans "حجزك اتسجّل" %}{% endif %}</h1>
-  <p class="muted">{% if o.kind == 'quote' %}{% trans "هنبعتلك عرض السعر على الإيميل خلال يوم عمل." %}{% elif o.status == 'awaiting_payment' %}{% trans "لو دفعت، التأكيد هيوصلك على الإيميل خلال دقايق." %}{% else %}{% trans "هنكلمك على رقمك نأكد التفاصيل وميعاد التسليم." %}{% endif %}</p>
+  <h1>{% if o.status == 'paid' %}{% trans "دفعتك وصلت" %}{% elif o.kind == 'quote' %}{% trans "طلب عرض السعر وصل" %}{% elif o.status == 'awaiting_payment' %}{% trans "مستنيين تأكيد الدفع" %}{% elif o.kind == 'buy' %}{% trans "طلب الشراء وصل" %}{% else %}{% trans "حجزك اتسجّل" %}{% endif %}</h1>
+  <p class="muted">{% if o.kind == 'quote' %}{% trans "هنبعتلك عرض السعر على الإيميل." %}{% elif o.status == 'awaiting_payment' %}{% trans "لو دفعت، التأكيد هيوصلك على الإيميل خلال دقايق." %}{% else %}{% trans "هنكلمك على رقمك نأكد التفاصيل وميعاد التسليم." %}{% endif %}</p>
   <dl>
-    <dt>{% trans "الروبوت" %}</dt><dd>{{ o.product.t_name }}</dd>
+    <dt>{% trans "الروبوت" %}</dt><dd>{{ o.product|tr:'name' }}</dd>
     <dt>{% trans "الكمية" %}</dt><dd>{{ o.quantity }}</dd>
-    {% if o.paid_egp %}<dt>{% trans "المدفوع" %}</dt><dd>{{ o.paid_egp|floatformat:"0g" }} {% trans "ج.م" %}</dd>{% endif %}
+    {% if o.paid_egp %}<dt>{% trans "المدفوع" %}</dt><dd>{{ o.paid_egp|money }} {% trans "ج.م" %}</dd>{% endif %}
     <dt>{% trans "رقم الطلب" %}</dt><dd dir="ltr" style="text-align:start">{{ o.code|stringformat:"s"|slice:":8" }}</dd>
   </dl>
   <a class="btn btn-ink" href="{% url 'robots:index' %}">{% trans "رجوع للروبوتات" %}</a>

@@ -1,10 +1,134 @@
-"""🤖 منتجات متجر الروبوتات وطلباتها."""
+"""🤖 متجر روبوتات Mouss Tec (mousstec.com/robots) — منتجات Mouss Tec بس، وكل حاجة في الصفحة
+بتتحكم فيها من السوبر أدمن (/superadmin/robots/): المنتجات، المميزات وجدول المقارنة، الأسئلة،
+ونصوص الصفحة كلها عربي وإنجليزي.
+
+كل حقل نصي ليه نسخة ‎_en‎؛ الفلتر ‎|tr:"field"‎ بيختار حسب لغة الصفحة (ولو الإنجليزي فاضي بيرجع للعربي).
+"""
+import re
 import uuid
 from decimal import Decimal
 
 from django.db import models
-from django.utils import translation
 from django.utils.translation import gettext_lazy as _
+
+ACCENTS = [
+    ('#FFB800', _('أصفر')), ('#3B82F6', _('أزرق')), ('#10B981', _('أخضر')),
+    ('#F97362', _('مرجاني')), ('#8B5CF6', _('بنفسجي')), ('#1E2A57', _('كحلي')),
+]
+
+
+class RobotStoreSettings(models.Model):
+    """⚙️ نصوص وإعدادات الصفحة — صف واحد بس (pk=1)."""
+    # شريط الإعلان
+    announcement = models.CharField(_("شريط إعلان فوق الصفحة"), max_length=200, blank=True)
+    announcement_en = models.CharField(max_length=200, blank=True)
+    announcement_link = models.CharField(_("لينك الإعلان"), max_length=300, blank=True)
+    # البطل
+    hero_title = models.CharField(_("العنوان الرئيسي"), max_length=160,
+                                  default='روبوتات موس: بتبيع وبتتكلم وبتشتغل في محلك')
+    hero_title_en = models.CharField(max_length=160, blank=True,
+                                     default='Mouss robots: they sell, talk and work in your shop')
+    hero_lede = models.TextField(_("الكلام تحت العنوان"), default=(
+        'عيلة روبوتات من صنع Mouss Tec، متوصّلة بسيستم محلك: بتستقبل العميل، بتعرف المخزون والأسعار، '
+        'بتعمل الفاتورة، وبتبعت للعملاء والموردين على واتساب. اختار اللي على مقاس شغلك.'))
+    hero_lede_en = models.TextField(blank=True, default=(
+        'A family of robots made by Mouss Tec and connected to your shop system: they greet customers, '
+        'know your stock and prices, make the invoice, and message customers and suppliers on WhatsApp. '
+        'Pick the one that fits your work.'))
+    hero_cta = models.CharField(_("زرار البطل الأساسي"), max_length=60, default='اختار روبوتك')
+    hero_cta_en = models.CharField(max_length=60, blank=True, default='Choose your robot')
+    hero_cta2 = models.CharField(_("زرار البطل التاني"), max_length=60, default='قارن بينهم')
+    hero_cta2_en = models.CharField(max_length=60, blank=True, default='Compare them')
+    # الأقسام
+    lineup_title = models.CharField(_("عنوان قسم المنتجات"), max_length=120, default='عيلة موس')
+    lineup_title_en = models.CharField(max_length=120, blank=True, default='The Mouss family')
+    lineup_intro = models.TextField(_("مقدمة قسم المنتجات"), blank=True,
+                                    default='كل روبوت متخصص في شغلانة — أو خد «موس» الكامل اللي بيعمل كله.')
+    lineup_intro_en = models.TextField(blank=True,
+                                       default='Each robot specialises in one job — or take the full «Mouss» that does it all.')
+    show_compare = models.BooleanField(_("اعرض جدول المقارنة"), default=True)
+    compare_title = models.CharField(_("عنوان المقارنة"), max_length=120, default='مين بيعمل إيه')
+    compare_title_en = models.CharField(max_length=120, blank=True, default='Who does what')
+    show_howto = models.BooleanField(_("اعرض «تشتري إزاي»"), default=True)
+    howto_title = models.CharField(_("عنوان «تشتري إزاي»"), max_length=120, default='تشتري إزاي')
+    howto_title_en = models.CharField(max_length=120, blank=True, default='How to buy')
+    howto_preorder = models.TextField(_("شرح الحجز"), default=(
+        'للروبوتات اللي بتتصنع: سيب بياناتك (وعربون لو مطلوب) وتبقى من أول اللي يستلموا.'))
+    howto_preorder_en = models.TextField(blank=True, default=(
+        'For robots in production: leave your details (and a deposit if required) and be among the first to receive one.'))
+    howto_buy = models.TextField(_("شرح الشراء"), default=(
+        'الروبوتات المتاحة: ادفع أونلاين بالكارت، وبنكلمك نرتّب التسليم والتشغيل.'))
+    howto_buy_en = models.TextField(blank=True, default=(
+        'Available robots: pay online by card, and we call you to arrange delivery and setup.'))
+    howto_quote = models.TextField(_("شرح عرض السعر"), default=(
+        'لفروعك أو شركتك: قولنا الكمية والمكان وبنبعتلك عرض سعر.'))
+    howto_quote_en = models.TextField(blank=True, default=(
+        'For your branches or company: tell us the quantity and location and we send you a quote.'))
+    show_business = models.BooleanField(_("اعرض قسم الشركات"), default=True)
+    business_title = models.CharField(_("عنوان قسم الشركات"), max_length=120, default='روبوتات لفروعك كلها')
+    business_title_en = models.CharField(max_length=120, blank=True, default='Robots for all your branches')
+    business_body = models.TextField(_("كلام قسم الشركات"), default=(
+        'سلاسل محلات، مطاعم، معارض، صيدليات — بنظبط موس على شغلك ونربطه بسيستم Mouss Tec.'))
+    business_body_en = models.TextField(blank=True, default=(
+        'Retail chains, restaurants, showrooms, pharmacies — we set Mouss up for your work and connect it to Mouss Tec.'))
+    business_points = models.TextField(_("نقاط قسم الشركات (سطر لكل نقطة)"), blank=True,
+                                       default='سعر خاص للكميات\nتشغيل على سيستم فروعك\nمتابعة بعد التركيب')
+    business_points_en = models.TextField(blank=True,
+                                          default='Volume pricing\nSetup on your branches\' system\nFollow-up after installation')
+    show_faq = models.BooleanField(_("اعرض الأسئلة"), default=True)
+    faq_title = models.CharField(_("عنوان الأسئلة"), max_length=120, default='أسئلة')
+    faq_title_en = models.CharField(max_length=120, blank=True, default='Questions')
+    # التواصل والدفع
+    whatsapp = models.CharField(_("رقم الواتساب"), max_length=30, default='01132852978')
+    contact_email = models.EmailField(_("إيميل التواصل"), blank=True)
+    online_payment = models.BooleanField(_("الدفع أونلاين (Paymob)"), default=True,
+                                         help_text=_("لو مقفول: الشراء والعربون بيتسجّلوا طلب وبتتواصل انت"))
+    footer_note = models.CharField(_("سطر الفوتر"), max_length=160, default='روبوتات معمولة في مصر')
+    footer_note_en = models.CharField(max_length=160, blank=True, default='Robots made in Egypt')
+    # SEO
+    seo_title = models.CharField(_("عنوان SEO"), max_length=120, default='روبوتات Mouss Tec — موس')
+    seo_title_en = models.CharField(max_length=120, blank=True, default='Mouss Tec Robots — Mouss')
+    seo_description = models.CharField(_("وصف SEO"), max_length=300, default=(
+        'روبوتات موس من Mouss Tec: بتبيع وتتكلم مصري وتعرف المخزون وتبعت واتساب للعملاء والموردين. احجز أو اشتري أو اطلب عرض سعر.'))
+    seo_description_en = models.CharField(max_length=300, blank=True, default=(
+        'Mouss robots by Mouss Tec: they sell, speak Arabic, know your stock and message customers and suppliers on WhatsApp.'))
+    og_image = models.ImageField(_("صورة المشاركة"), upload_to='robots/', blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("إعدادات متجر الروبوتات")
+        verbose_name_plural = _("⚙️ إعدادات متجر الروبوتات")
+
+    def __str__(self):
+        return 'Robot store settings'
+
+    @classmethod
+    def load(cls):
+        obj, _created = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @property
+    def whatsapp_intl(self):
+        d = re.sub(r'\D', '', self.whatsapp or '')
+        return '2' + d if d.startswith('01') else d
+
+
+class RobotCapability(models.Model):
+    """✅ ميزة بتظهر على الكروت وفي جدول المقارنة (مين بيعمل إيه)."""
+    name = models.CharField(_("الميزة"), max_length=120)
+    name_en = models.CharField(max_length=120, blank=True)
+    icon = models.CharField(_("أيقونة"), max_length=40, default='fas fa-check',
+                            help_text=_("كلاس Font Awesome، مثلاً: fas fa-comments أو fab fa-whatsapp"))
+    sort_order = models.PositiveIntegerField(_("الترتيب"), default=0)
+    is_active = models.BooleanField(_("ظاهرة"), default=True)
+
+    class Meta:
+        ordering = ['sort_order', 'pk']
+        verbose_name = _("ميزة")
+        verbose_name_plural = _("✅ مميزات الروبوتات")
+
+    def __str__(self):
+        return self.name
 
 
 class RobotProduct(models.Model):
@@ -13,47 +137,51 @@ class RobotProduct(models.Model):
         ('preorder', _('حجز مسبق')),
         ('coming_soon', _('قريباً')),
     ]
-    CATEGORY_CHOICES = [
-        ('retail', _('للمحلات والبيع')),
-        ('service', _('خدمة العملاء والاستقبال')),
-        ('education', _('تعليمي')),
-        ('home', _('للبيت')),
-        ('industrial', _('صناعي')),
+    FORM_CHOICES = [
+        ('robot', _('روبوت (جهاز)')),
+        ('digital', _('روبوت رقمي (من غير جهاز)')),
+    ]
+    BILLING_CHOICES = [
+        ('once', _('مرة واحدة')),
+        ('monthly', _('اشتراك شهري')),
     ]
 
-    slug = models.SlugField(unique=True, allow_unicode=True)
+    slug = models.SlugField(unique=True)
     name = models.CharField(_("الاسم"), max_length=120)
-    name_en = models.CharField(_("الاسم بالإنجليزي"), max_length=120, blank=True)
+    name_en = models.CharField(max_length=120, blank=True)
     tagline = models.CharField(_("جملة تعريفية"), max_length=200)
-    tagline_en = models.CharField(_("جملة تعريفية بالإنجليزي"), max_length=200, blank=True)
+    tagline_en = models.CharField(max_length=200, blank=True)
     description = models.TextField(_("الوصف"))
-    description_en = models.TextField(_("الوصف بالإنجليزي"), blank=True)
-    category = models.CharField(_("الفئة"), max_length=20, choices=CATEGORY_CHOICES, default='retail')
+    description_en = models.TextField(blank=True)
+    badge = models.CharField(_("شارة"), max_length=40, blank=True, help_text=_("مثلاً: الأكثر طلباً"))
+    badge_en = models.CharField(max_length=40, blank=True)
+    form_factor = models.CharField(_("النوع"), max_length=10, choices=FORM_CHOICES, default='robot')
+    accent = models.CharField(_("لون الروبوت"), max_length=7, choices=ACCENTS, default='#FFB800')
     status = models.CharField(_("الحالة"), max_length=20, choices=STATUS_CHOICES, default='preorder')
-    made_by_mousstec = models.BooleanField(_("من صنع Mouss Tec"), default=False)
+    billing = models.CharField(_("طريقة السعر"), max_length=10, choices=BILLING_CHOICES, default='once')
     price_egp = models.DecimalField(_("السعر (ج.م)"), max_digits=12, decimal_places=2, null=True, blank=True,
-                                    help_text=_("فاضي = «اطلب سعر»"))
+                                    help_text=_("فاضي = «السعر عند الطلب»"))
     deposit_egp = models.DecimalField(_("عربون الحجز (ج.م)"), max_digits=12, decimal_places=2, null=True, blank=True,
-                                      help_text=_("فاضي = الحجز من غير دفع، وبنتواصل مع العميل"))
+                                      help_text=_("فاضي = الحجز من غير دفع"))
+    capabilities = models.ManyToManyField(RobotCapability, blank=True, related_name='products',
+                                          verbose_name=_("المميزات"))
     hero_image = models.ImageField(_("الصورة الرئيسية"), upload_to='robots/', blank=True)
-    video_url = models.URLField(_("فيديو (يوتيوب)"), blank=True)
-    # 📋 سطر لكل مواصفة: «البطارية: 6 ساعات»
-    specs = models.TextField(_("المواصفات"), blank=True, help_text=_("سطر لكل مواصفة بالشكل: الاسم: القيمة"))
-    specs_en = models.TextField(_("المواصفات بالإنجليزي"), blank=True)
-    # ✨ سطر لكل ميزة
-    features = models.TextField(_("المميزات"), blank=True, help_text=_("سطر لكل ميزة"))
-    features_en = models.TextField(_("المميزات بالإنجليزي"), blank=True)
-    # 💬 جمل الروبوت اللي بتتكتب في أول الصفحة (سطر لكل جملة)
-    demo_lines = models.TextField(_("جمل العرض"), blank=True, help_text=_("اللي الروبوت بيقوله في العرض — سطر لكل جملة"))
-    demo_lines_en = models.TextField(_("جمل العرض بالإنجليزي"), blank=True)
-    is_featured = models.BooleanField(_("مميّز في أول الصفحة"), default=False)
-    is_active = models.BooleanField(_("ظاهر"), default=True)
+    video_url = models.URLField(_("فيديو يوتيوب"), blank=True)
+    specs = models.TextField(_("المواصفات"), blank=True, help_text=_("سطر لكل مواصفة: الاسم: القيمة"))
+    specs_en = models.TextField(blank=True)
+    features = models.TextField(_("بيعمل إيه بالظبط"), blank=True, help_text=_("سطر لكل نقطة"))
+    features_en = models.TextField(blank=True)
+    demo_lines = models.TextField(_("جمل العرض"), blank=True,
+                                  help_text=_("اللي الروبوت بيقوله أو بيبعته في العرض — سطر لكل جملة"))
+    demo_lines_en = models.TextField(blank=True)
+    is_featured = models.BooleanField(_("في أول الصفحة"), default=False)
+    is_active = models.BooleanField(_("ظاهر في المتجر"), default=True)
     sort_order = models.PositiveIntegerField(_("الترتيب"), default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-is_featured', 'sort_order', '-created_at']
+        ordering = ['sort_order', 'pk']
         verbose_name = _("روبوت")
         verbose_name_plural = _("🤖 الروبوتات")
 
@@ -63,55 +191,16 @@ class RobotProduct(models.Model):
     def get_absolute_url(self):
         return f'/robots/{self.slug}/'
 
-    # ── عرض حسب لغة الصفحة ──
-    def _l(self, field):
-        if (translation.get_language() or 'ar').startswith('en'):
-            return getattr(self, f'{field}_en') or getattr(self, field)
-        return getattr(self, field)
-
-    @staticmethod
-    def _lines(text):
-        return [ln.strip(' •-\t') for ln in (text or '').splitlines() if ln.strip(' •-\t')]
-
-    @property
-    def t_name(self):
-        return self._l('name')
-
-    @property
-    def t_tagline(self):
-        return self._l('tagline')
-
-    @property
-    def t_description(self):
-        return self._l('description')
-
-    @property
-    def t_features(self):
-        return self._lines(self._l('features'))
-
-    @property
-    def t_demo_lines(self):
-        return self._lines(self._l('demo_lines'))
-
-    @property
-    def t_specs(self):
-        out = []
-        for ln in self._lines(self._l('specs')):
-            k, sep, v = ln.partition(':')
-            out.append((k.strip(), v.strip()) if sep else ('', ln))
-        return out
-
     @property
     def can_buy(self):
         return self.status == 'available' and bool(self.price_egp)
 
     @property
-    def can_preorder(self):
-        return self.status in ('preorder', 'coming_soon', 'available')
+    def is_monthly(self):
+        return self.billing == 'monthly'
 
     @property
     def youtube_id(self):
-        import re
         m = re.search(r'(?:v=|youtu\.be/|embed/|shorts/)([\w-]{11})', self.video_url or '')
         return m.group(1) if m else ''
 
@@ -125,6 +214,23 @@ class RobotImage(models.Model):
         ordering = ['sort_order', 'pk']
         verbose_name = _("صورة")
         verbose_name_plural = _("صور")
+
+
+class RobotFAQ(models.Model):
+    question = models.CharField(_("السؤال"), max_length=200)
+    question_en = models.CharField(max_length=200, blank=True)
+    answer = models.TextField(_("الإجابة"))
+    answer_en = models.TextField(blank=True)
+    sort_order = models.PositiveIntegerField(_("الترتيب"), default=0)
+    is_active = models.BooleanField(_("ظاهر"), default=True)
+
+    class Meta:
+        ordering = ['sort_order', 'pk']
+        verbose_name = _("سؤال")
+        verbose_name_plural = _("❓ أسئلة متجر الروبوتات")
+
+    def __str__(self):
+        return self.question
 
 
 class RobotOrder(models.Model):
@@ -154,12 +260,14 @@ class RobotOrder(models.Model):
     country = models.CharField(_("الدولة"), max_length=60, blank=True)
     city = models.CharField(_("المدينة"), max_length=80, blank=True)
     quantity = models.PositiveIntegerField(_("الكمية"), default=1)
-    notes = models.TextField(_("ملاحظات"), blank=True)
+    notes = models.TextField(_("ملاحظات العميل"), blank=True)
+    admin_note = models.TextField(_("ملاحظاتك"), blank=True)
     amount_egp = models.DecimalField(_("المطلوب دفعه (ج.م)"), max_digits=12, decimal_places=2, default=Decimal('0'))
     paid_egp = models.DecimalField(_("المدفوع (ج.م)"), max_digits=12, decimal_places=2, default=Decimal('0'))
     paymob_order_id = models.CharField(max_length=40, blank=True, db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -168,3 +276,8 @@ class RobotOrder(models.Model):
 
     def __str__(self):
         return f'{self.get_kind_display()} — {self.product} — {self.full_name}'
+
+    @property
+    def phone_intl(self):
+        d = re.sub(r'\D', '', self.phone or '')
+        return '2' + d if d.startswith('01') else d

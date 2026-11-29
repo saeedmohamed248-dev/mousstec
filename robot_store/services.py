@@ -19,7 +19,8 @@ def base_url():
 
 
 def amount_for(product, kind, quantity):
-    """المطلوب دفعه أونلاين دلوقتي: الشراء = السعر × الكمية، الحجز = العربون × الكمية، عرض السعر = 0."""
+    """المطلوب دفعه أونلاين دلوقتي: الشراء = السعر × الكمية (الاشتراك الشهري = أول شهر)،
+    الحجز = العربون × الكمية، عرض السعر = 0."""
     if kind == 'buy' and product.can_buy:
         return product.price_egp * quantity
     if kind == 'preorder' and product.deposit_egp:
@@ -56,6 +57,9 @@ def confirm_to_customer(order):
     elif order.status == 'paid':
         body = (f'أهلاً {order.full_name}،\n\nدفعتك ({order.paid_egp} ج.م) وصلت لـ {p.name}. '
                 f'هنكلمك على {order.phone} نرتّب التسليم.\n')
+    elif order.kind == 'buy':
+        body = (f'أهلاً {order.full_name}،\n\nطلب شراء {p.name} وصلنا. '
+                f'هنكلمك على {order.phone} نأكد الدفع والتسليم.\n')
     else:
         body = (f'أهلاً {order.full_name}،\n\nحجزك لـ {p.name} اتسجّل. '
                 f'هنكلمك على {order.phone} نأكد التفاصيل.\n')

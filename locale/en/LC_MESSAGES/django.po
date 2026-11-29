@@ -31263,9 +31263,9 @@ msgstr "Send your quote"
 msgid "بيانات العميل مخفية — التواصل بيتم من خلال Mouss Tec"
 msgstr "Customer details are hidden — all contact goes through Mouss Tec"
 
-msgid "عرض واحد"
-msgid_plural "%(n)s عروض"
-msgstr[0] "1 offer"
+msgid "%(n)s عرض سعر"
+msgid_plural "%(n)s عروض أسعار"
+msgstr[0] "%(n)s offer"
 msgstr[1] "%(n)s offers"
 
 msgid "أسئلة الشركات وردود العميل"
@@ -31693,3 +31693,384 @@ msgstr "Enter a valid email — we will send your order confirmation there."
 
 msgid "اكتب اسم الشركة."
 msgstr "Enter the company name."
+
+msgid "قارنه بباقي العيلة"
+msgstr "Compare it with the rest of the family"
+
+msgid "الاشتراك الشهري"
+msgstr "Monthly subscription"
+
+msgid "اطلب الشراء"
+msgstr "Request to buy"
+
+msgid "ادفع أول شهر واشترك"
+msgstr "Pay the first month and subscribe"
+
+msgid "بنكلمك نأكد الطلب والدفع والتسليم."
+msgstr "We will call you to confirm the order, payment and delivery."
+
+msgid "أول شهر بالكارت أونلاين، وبنكلمك نشغّله على سيستمك."
+msgstr "First month by card online, then we call you to set it up on your system."
+
+msgid "الدفع أونلاين بالكارت، وبعدها بنكلمك نرتّب التسليم."
+msgstr "Pay online by card, then we call you to arrange delivery."
+
+msgid "قولنا الكمية والمكان، وبنبعتلك عرض سعر."
+msgstr "Tell us the quantity and location, and we will send you a quote."
+
+msgid "بيوصلك إيميل بتأكيد الطلب."
+msgstr "You will get an email confirming your order."
+
+msgid "الدفع بالكارت عن طريق Paymob."
+msgstr "Card payments go through Paymob."
+
+msgid "باقي العيلة"
+msgstr "The rest of the family"
+
+msgid "عربون"
+msgstr "Deposit"
+
+msgid "الروبوتات جاية قريب."
+msgstr "Robots coming soon."
+
+msgid "طلب الشراء وصل"
+msgstr "Purchase request received"
+
+msgid "هنبعتلك عرض السعر على الإيميل."
+msgstr "We will email you the quote."
+
+msgid "قارن"
+msgstr "Compare"
+
+msgid "متجر الروبوتات"
+msgstr "Robot store"
+
+msgid "افتح المتجر"
+msgstr "Open the store"
+
+msgid "روبوت جديد"
+msgstr "New robot"
+
+msgid "طلبات جديدة"
+msgstr "New orders"
+
+msgid "مستنية الدفع"
+msgstr "Awaiting payment"
+
+msgid "عروض أسعار مفتوحة"
+msgstr "Open quote requests"
+
+msgid "اتدفع (ج.م)"
+msgstr "Paid (EGP)"
+
+msgid "الطلبات"
+msgstr "Orders"
+
+msgid "المميزات والمقارنة"
+msgstr "Features and comparison"
+
+msgid "الأسئلة"
+msgstr "Questions"
+
+msgid "نصوص وإعدادات الصفحة"
+msgstr "Page texts and settings"
+
+msgid "اسم / موبايل / إيميل / شركة"
+msgstr "Name / mobile / email / company"
+
+msgid "الحالة وملاحظاتك"
+msgstr "Status and your notes"
+
+msgid "ملاحظاتك (العميل مابيشوفهاش)"
+msgstr "Your notes (the customer does not see them)"
+
+msgid "مفيش طلبات بالفلتر ده."
+msgstr "No orders match this filter."
+
+msgid "الترتيب هنا هو ترتيب المتجر. «في أول الصفحة» = الروبوت اللي بيتكلم في أول المتجر."
+msgstr "The order here is the store order. \"At the top\" = the robot that talks at the top of the store."
+
+msgid "لفوق"
+msgstr "Move up"
+
+msgid "لتحت"
+msgstr "Move down"
+
+msgid "في أول الصفحة"
+msgstr "At the top of the page"
+
+msgid "متأكد؟ لو عليه طلبات هيتخفى بس."
+msgstr "Are you sure? If it has orders it will only be hidden."
+
+msgid "مفيش روبوتات لسه."
+msgstr "No robots yet."
+
+msgid "ضيف أول روبوت"
+msgstr "Add the first robot"
+
+msgid "المميزات بتظهر على كروت الروبوتات وفي جدول «مين بيعمل إيه». اختار مميزات كل روبوت من صفحة تعديله. الأيقونة من Font Awesome (مثلاً fas fa-comments أو fab fa-whatsapp)."
+msgstr "Features show on robot cards and in the \"Who does what\" table. Pick each robot's features on its edit page. The icon is a Font Awesome class (e.g. fas fa-comments or fab fa-whatsapp)."
+
+msgid "تمسح الميزة دي من كل الروبوتات؟"
+msgstr "Delete this feature from all robots?"
+
+msgid "ميزة جديدة"
+msgstr "New feature"
+
+msgid "تمسح السؤال؟"
+msgstr "Delete the question?"
+
+msgid "سؤال جديد"
+msgstr "New question"
+
+msgid "احفظ نصوص الصفحة"
+msgstr "Save page texts"
+
+msgid "شريط الإعلان"
+msgstr "Announcement bar"
+
+msgid "أول الصفحة"
+msgstr "Top of the page"
+
+msgid "قسم الروبوتات"
+msgstr "Robots section"
+
+msgid "جدول المقارنة"
+msgstr "Comparison table"
+
+msgid "قسم الشركات"
+msgstr "Business section"
+
+msgid "التواصل والدفع"
+msgstr "Contact and payment"
+
+msgid "جوجل والمشاركة (SEO)"
+msgstr "Google and sharing (SEO)"
+
+msgid "شوفه في المتجر"
+msgstr "View it in the store"
+
+msgid "فيه خانات محتاجة تتصلح — هتلاقيها بالأحمر."
+msgstr "Some fields need fixing — they are marked in red."
+
+msgid "الاسم والتعريف"
+msgstr "Name and introduction"
+
+msgid "النوع والسعر"
+msgstr "Type and price"
+
+msgid "«اشتري» بيظهر لما الحالة «متاح للشراء» وفيه سعر. الاشتراك الشهري: الدفع أونلاين بيكون أول شهر."
+msgstr "\"Buy\" appears when the status is \"Available\" and there is a price. Monthly subscription: the online payment is the first month."
+
+msgid "لون الروبوت في الكارت وفي صفحته — كل روبوت في العيلة بلونه."
+msgstr "The robot's colour on its card and page — each robot in the family has its own colour."
+
+msgid "الكلام"
+msgstr "Texts"
+
+msgid "المميزات نفسها بتتعدّل من تبويب «المميزات والمقارنة»."
+msgstr "The features themselves are edited in the \"Features and comparison\" tab."
+
+msgid "افتحه"
+msgstr "Open it"
+
+msgid "الصور والفيديو"
+msgstr "Images and video"
+
+msgid "شيلها"
+msgstr "Remove it"
+
+msgid "صورة بخلفية فاتحة أو شفافة بتبان أحسن. من غير صورة بيظهر رسم روبوت بلونه."
+msgstr "An image with a light or transparent background looks best. Without an image, a robot drawing in its colour is shown."
+
+msgid "صور المعرض"
+msgstr "Gallery images"
+
+msgid "امسح"
+msgstr "Delete"
+
+msgid "تقدر تختار كذا صورة مرة واحدة."
+msgstr "You can pick several images at once."
+
+msgid "أصفر"
+msgstr "Yellow"
+
+msgid "أزرق"
+msgstr "Blue"
+
+msgid "أخضر"
+msgstr "Green"
+
+msgid "مرجاني"
+msgstr "Coral"
+
+msgid "بنفسجي"
+msgstr "Violet"
+
+msgid "كحلي"
+msgstr "Navy"
+
+msgid "شريط إعلان فوق الصفحة"
+msgstr "Announcement bar at the top of the page"
+
+msgid "لينك الإعلان"
+msgstr "Announcement link"
+
+msgid "الكلام تحت العنوان"
+msgstr "Text under the headline"
+
+msgid "زرار البطل الأساسي"
+msgstr "Main hero button"
+
+msgid "زرار البطل التاني"
+msgstr "Second hero button"
+
+msgid "عنوان قسم المنتجات"
+msgstr "Products section title"
+
+msgid "مقدمة قسم المنتجات"
+msgstr "Products section intro"
+
+msgid "اعرض جدول المقارنة"
+msgstr "Show the comparison table"
+
+msgid "عنوان المقارنة"
+msgstr "Comparison title"
+
+msgid "اعرض «تشتري إزاي»"
+msgstr "Show \"How to buy\""
+
+msgid "عنوان «تشتري إزاي»"
+msgstr "\"How to buy\" title"
+
+msgid "شرح الحجز"
+msgstr "Pre-order explanation"
+
+msgid "شرح الشراء"
+msgstr "Purchase explanation"
+
+msgid "شرح عرض السعر"
+msgstr "Quote explanation"
+
+msgid "اعرض قسم الشركات"
+msgstr "Show the business section"
+
+msgid "عنوان قسم الشركات"
+msgstr "Business section title"
+
+msgid "كلام قسم الشركات"
+msgstr "Business section text"
+
+msgid "نقاط قسم الشركات (سطر لكل نقطة)"
+msgstr "Business section points (one per line)"
+
+msgid "اعرض الأسئلة"
+msgstr "Show questions"
+
+msgid "عنوان الأسئلة"
+msgstr "Questions title"
+
+msgid "رقم الواتساب"
+msgstr "WhatsApp number"
+
+msgid "إيميل التواصل"
+msgstr "Contact email"
+
+msgid "الدفع أونلاين (Paymob)"
+msgstr "Online payment (Paymob)"
+
+msgid "لو مقفول: الشراء والعربون بيتسجّلوا طلب وبتتواصل انت"
+msgstr "If off: purchases and deposits are saved as requests and you follow up"
+
+msgid "سطر الفوتر"
+msgstr "Footer line"
+
+msgid "عنوان SEO"
+msgstr "SEO title"
+
+msgid "وصف SEO"
+msgstr "SEO description"
+
+msgid "صورة المشاركة"
+msgstr "Sharing image"
+
+msgid "إعدادات متجر الروبوتات"
+msgstr "Robot store settings"
+
+msgid "⚙️ إعدادات متجر الروبوتات"
+msgstr "⚙️ Robot store settings"
+
+msgid "كلاس Font Awesome، مثلاً: fas fa-comments أو fab fa-whatsapp"
+msgstr "Font Awesome class, e.g. fas fa-comments or fab fa-whatsapp"
+
+msgid "ظاهرة"
+msgstr "Visible"
+
+msgid "✅ مميزات الروبوتات"
+msgstr "✅ Robot features"
+
+msgid "روبوت (جهاز)"
+msgstr "Robot (device)"
+
+msgid "روبوت رقمي (من غير جهاز)"
+msgstr "Digital robot (no device)"
+
+msgid "اشتراك شهري"
+msgstr "Monthly subscription"
+
+msgid "شارة"
+msgstr "Badge"
+
+msgid "مثلاً: الأكثر طلباً"
+msgstr "e.g. Most popular"
+
+msgid "لون الروبوت"
+msgstr "Robot colour"
+
+msgid "طريقة السعر"
+msgstr "Pricing"
+
+msgid "فاضي = «السعر عند الطلب»"
+msgstr "Empty = \"Price on request\""
+
+msgid "فاضي = الحجز من غير دفع"
+msgstr "Empty = pre-order without payment"
+
+msgid "فيديو يوتيوب"
+msgstr "YouTube video"
+
+msgid "سطر لكل مواصفة: الاسم: القيمة"
+msgstr "One spec per line: Name: Value"
+
+msgid "بيعمل إيه بالظبط"
+msgstr "What it does exactly"
+
+msgid "سطر لكل نقطة"
+msgstr "One point per line"
+
+msgid "اللي الروبوت بيقوله أو بيبعته في العرض — سطر لكل جملة"
+msgstr "What the robot says or sends in the demo — one sentence per line"
+
+msgid "ظاهر في المتجر"
+msgstr "Visible in the store"
+
+msgid "❓ أسئلة متجر الروبوتات"
+msgstr "❓ Robot store questions"
+
+msgid "طلبات الروبوتات"
+msgstr "Robot orders"
+
+msgid "حجز • شراء • عروض أسعار — ورد واتساب"
+msgstr "Pre-orders • purchases • quotes — reply on WhatsApp"
+
+msgid "أسعار • صور • حالة • ترتيب"
+msgstr "Prices • images • status • order"
+
+msgid "نصوص صفحة الروبوتات"
+msgstr "Robots page texts"
+
+msgid "العناوين • الأقسام • الأسئلة • SEO"
+msgstr "Headlines • sections • questions • SEO"
+
+msgid "طلبات • روبوتات • نصوص الصفحة"
+msgstr "Orders • robots • page texts"

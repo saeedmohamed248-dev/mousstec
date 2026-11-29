@@ -1,0 +1,5 @@
+{% load robot_store_tags %}{# 💬 الروبوت الرقمي: محادثة واتساب بجمل العرض بتاعته #}
+<div class="chat" style="--ac:{{ p.accent }}" aria-label="{{ p|tr:'name' }}">
+  <div class="chat-hd"><i class="fab fa-whatsapp" aria-hidden="true"></i> {{ p|tr:'name' }}</div>
+  {% for ln in p|tr:'demo_lines'|lines|slice:":3" %}<p class="bub">{{ ln }}</p>{% endfor %}
+</div>

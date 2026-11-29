@@ -1,0 +1,14 @@
+from django.urls import path
+
+from . import admin_views as v
+
+urlpatterns = [
+    path('', v.dashboard, name='robots_admin'),
+    path('orders/<int:pk>/', v.order_update, name='robots_admin_order'),
+    path('products/new/', v.product_edit, name='robots_admin_product_new'),
+    path('products/<int:pk>/', v.product_edit, name='robots_admin_product'),
+    path('products/<int:pk>/action/', v.product_action, name='robots_admin_product_action'),
+    path('caps/', v.cap_save, name='robots_admin_caps'),
+    path('faq/', v.faq_save, name='robots_admin_faq'),
+    path('settings/', v.settings_save, name='robots_admin_settings'),
+]

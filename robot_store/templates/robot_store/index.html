@@ -1,46 +1,62 @@
-{% extends "robot_store/base.html" %}{% load i18n %}
+{% extends "robot_store/base.html" %}{% load i18n robot_store_tags %}
 {% block head %}
 <style>
-/* ── البطل: الروبوت بيتكلم ── */
-.hero{padding:56px 0 40px}
+/* ── البطل: الروبوت المميّز بيتكلم ── */
+.hero{padding:56px 0 24px}
 .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
-.hero h1{max-width:13ch}
-.hero .lede{font-size:1.15rem;color:var(--steel);max-width:44ch;margin:20px 0 30px}
+.hero h1{max-width:14ch}
+.hero .lede{font-size:1.12rem;color:var(--steel);max-width:46ch;margin:20px 0 30px}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
-.stage{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:26px;position:relative}
-.stage .bot{width:62%;margin:0 auto}
-.stage img.pic{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:var(--r-md);background:var(--plate)}
-.eyes{transform-origin:center 113px;animation:blink 5s infinite}
-@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+.stage{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:26px;position:relative;border-top:5px solid var(--ac)}
+.stage .vis{display:grid;place-items:center;min-height:240px}
+.stage .bot{width:62%}
+.stage .vis img{width:100%;aspect-ratio:4/3;object-fit:contain}
 .speech{margin-top:18px;background:var(--ink);color:var(--white);border-radius:18px 18px 18px 4px;padding:16px 18px;min-height:5.2em;font-size:1.02rem}
 [dir=ltr] .speech{border-radius:18px 18px 4px 18px}
 .speech .who{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#AEB7D3;margin-bottom:6px}
 .speech .who i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
-.speech .caret{display:inline-block;width:2px;height:1.1em;background:var(--signal);vertical-align:-3px;margin-inline-start:2px;animation:car 1s steps(1) infinite}
+.speech .caret{display:inline-block;width:2px;height:1.1em;background:var(--ac);vertical-align:-3px;margin-inline-start:2px;animation:car 1s steps(1) infinite}
 @keyframes car{50%{opacity:0}}
 .stage .tag{position:absolute;top:18px;inset-inline-start:18px;background:var(--plate);border-radius:999px;padding:4px 12px}
 @media(max-width:880px){.hero .wrap{grid-template-columns:1fr;gap:28px}.hero{padding-top:28px}}
 
-/* ── الكتالوج ── */
-.sec{padding:64px 0 0}
-.sec-hd{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:24px}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chips a{text-decoration:none;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--white);font-size:.9rem;color:var(--steel)}
-.chips a[aria-current=true]{background:var(--ink);color:var(--white);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px}
-.item{display:flex;flex-direction:column;text-decoration:none;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
-.item:hover{border-color:var(--ink)}
-.item .ph{background:var(--plate);aspect-ratio:4/3;display:grid;place-items:center;padding:18px}
+.sec{padding:72px 0 0}
+.sec-hd{margin-bottom:26px;max-width:60ch}
+.sec-hd p{margin-top:10px;color:var(--steel)}
+
+/* ── عيلة موس ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.item{display:flex;flex-direction:column;text-decoration:none;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;border-top:5px solid var(--ac)}
+.item:hover{border-color:var(--ink);border-top-color:var(--ac)}
+.item .ph{background:var(--plate);aspect-ratio:5/4;display:grid;place-items:center;padding:18px}
 .item .ph img{width:100%;height:100%;object-fit:contain}
-.item .ph .bot{width:58%}
+.item .ph .bot{width:56%}
 .item .bd{padding:18px 20px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
-.item .ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:12px}
+.item .nm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{font-size:.75rem;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--ac);color:var(--ink)}
+.kind{font-size:.78rem;color:var(--steel)}
+.capi{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.capi span{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--plate);color:var(--ink);font-size:.9rem}
+.capi span.more{width:auto;padding:0 9px;font-size:.78rem;color:var(--steel)}
+.item .ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:14px}
 .price{font-weight:700;font-size:1.1rem}
 .price small{font-weight:400;color:var(--steel);font-size:.8rem}
-.ours{font-size:.78rem;color:var(--ink);background:#FFF3CC;border-radius:6px;padding:2px 8px;align-self:flex-start}
-.empty{background:var(--white);border:1px dashed var(--line);border-radius:var(--r-lg);padding:40px;text-align:center}
 
-/* ── طرق الشراء ── */
+/* ── مين بيعمل إيه ── */
+.cmp-wrap{overflow-x:auto;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg)}
+.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:720px}
+.cmp th,.cmp td{padding:13px 14px;border-bottom:1px solid var(--line);text-align:center;font-size:.95rem}
+.cmp thead th{vertical-align:bottom;font-weight:600;background:var(--white);position:sticky;top:0}
+.cmp thead th a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cmp thead th i.dot{width:12px;height:12px;border-radius:4px;background:var(--ac);display:block}
+.cmp tbody th{text-align:start;font-weight:400;position:sticky;inset-inline-start:0;background:var(--white);min-width:230px}
+.cmp tbody th i{width:22px;color:var(--steel);text-align:center;margin-inline-end:6px}
+.cmp .yes{color:var(--ac);font-size:1.15rem}
+.cmp .yes svg{width:20px;height:20px}
+.cmp .no{color:var(--line)}
+.cmp tr:last-child td,.cmp tr:last-child th{border-bottom:0}
+
+/* ── تشتري إزاي ── */
 .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
 .way{border-top:3px solid var(--ink);padding-top:18px}
 .way h3{margin-bottom:8px}
@@ -56,56 +72,51 @@
 .faq{max-width:760px}
 .faq details{border-bottom:1px solid var(--line);padding:16px 0}
 .faq summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:"+";font-weight:400;font-size:1.3rem;line-height:1}
 .faq details[open] summary::after{content:"−"}
-.faq details p{margin-top:10px;color:var(--steel)}
+.faq details p{margin-top:10px;color:var(--steel);white-space:pre-line}
 </style>
 {% endblock %}
 {% block content %}
 <section class="hero"><div class="wrap">
   <div>
-    <h1>{% trans "روبوت بيشتغل في محلك وبيتكلم مع عملائك" %}</h1>
-    <p class="lede">{% trans "بيستقبل العميل، بيقرا المخزون والمبيعات من السيستم، وبيرد على الأسئلة بالعربي. اختار الروبوت، واحجزه أو اشتريه، أو اطلب عرض سعر لشركتك." %}</p>
+    <h1>{{ s|tr:'hero_title' }}</h1>
+    <p class="lede">{{ s|tr:'hero_lede' }}</p>
     <div class="ctas">
-      <a class="btn btn-ink" href="#catalog">{% trans "شوف الروبوتات" %}</a>
-      <a class="btn btn-line" href="#business">{% trans "عرض سعر لشركة" %}</a>
+      <a class="btn btn-ink" href="#lineup">{{ s|tr:'hero_cta' }}</a>
+      {% if s.show_compare and caps %}<a class="btn btn-line" href="#compare">{{ s|tr:'hero_cta2' }}</a>{% endif %}
     </div>
   </div>
-  <div class="stage">
-    {% if featured %}
-      <span class="tag state {{ featured.status }}">{{ featured.get_status_display }}</span>
-      {% if featured.hero_image %}<img class="pic" src="{{ featured.hero_image.url }}" alt="{{ featured.t_name }}">{% else %}{% include "robot_store/_bot.html" with label=featured.t_name %}{% endif %}
-      <div class="speech" aria-live="polite">
-        <div class="who"><i></i>{{ featured.t_name }}</div>
-        <span id="say">{% with l=featured.t_demo_lines %}{% if l %}{{ l.0 }}{% else %}{{ featured.t_tagline }}{% endif %}{% endwith %}</span><span class="caret" aria-hidden="true"></span>
-      </div>
-      {{ featured.t_demo_lines|json_script:"demo-lines" }}
-    {% else %}
-      {% include "robot_store/_bot.html" %}
-      <div class="speech"><span>{% trans "أهلاً! أول روبوتات Mouss Tec جاية قريب." %}</span></div>
+  {% if featured %}
+  <a class="stage" href="{{ featured.get_absolute_url }}" style="--ac:{{ featured.accent }};text-decoration:none;display:block">
+    <span class="tag state {{ featured.status }}">{{ featured.get_status_display }}</span>
+    <div class="vis">{% include "robot_store/_visual.html" with p=featured %}</div>
+    {% if featured.form_factor != 'digital' %}
+    <div class="speech" aria-live="polite">
+      <div class="who"><i></i>{{ featured|tr:'name' }}</div>
+      {% with l=featured|tr:'demo_lines'|lines %}<span id="say">{% if l %}{{ l.0 }}{% else %}{{ featured|tr:'tagline' }}{% endif %}</span><span class="caret" aria-hidden="true"></span>
+      {{ l|json_script:"demo-lines" }}{% endwith %}
+    </div>
     {% endif %}
-  </div>
+  </a>
+  {% endif %}
 </div></section>
 
-<section class="sec" id="catalog"><div class="wrap">
-  <div class="sec-hd">
-    <h2>{% trans "الروبوتات" %}</h2>
-    {% if cats|length > 1 %}<nav class="chips" aria-label="{% trans 'الفئات' %}">
-      <a href="?#catalog" aria-current="{% if not cat %}true{% else %}false{% endif %}">{% trans "الكل" %}</a>
-      {% for k, v in cats %}<a href="?cat={{ k }}#catalog" aria-current="{% if cat == k %}true{% else %}false{% endif %}">{{ v }}</a>{% endfor %}
-    </nav>{% endif %}
-  </div>
+<section class="sec" id="lineup"><div class="wrap">
+  <div class="sec-hd"><h2>{{ s|tr:'lineup_title' }}</h2>{% with t=s|tr:'lineup_intro' %}{% if t %}<p>{{ t }}</p>{% endif %}{% endwith %}</div>
   {% if products %}
   <div class="grid">
     {% for p in products %}
-    <a class="item" href="{{ p.get_absolute_url }}">
-      <div class="ph">{% if p.hero_image %}<img src="{{ p.hero_image.url }}" alt="{{ p.t_name }}" loading="lazy">{% else %}{% include "robot_store/_bot.html" with label=p.t_name %}{% endif %}</div>
+    <a class="item" href="{{ p.get_absolute_url }}" style="--ac:{{ p.accent }}">
+      <div class="ph">{% include "robot_store/_visual.html" with p=p %}</div>
       <div class="bd">
-        {% if p.made_by_mousstec %}<span class="ours">{% trans "من صنع Mouss Tec" %}</span>{% endif %}
-        <h3>{{ p.t_name }}</h3>
-        <p class="muted">{{ p.t_tagline }}</p>
+        <div class="nm"><h3>{{ p|tr:'name' }}</h3>{% with b=p|tr:'badge' %}{% if b %}<span class="badge">{{ b }}</span>{% endif %}{% endwith %}</div>
+        <span class="kind">{{ p.get_form_factor_display }}</span>
+        <p class="muted">{{ p|tr:'tagline' }}</p>
+        {% with cs=p.capabilities.all %}{% if cs %}<div class="capi">{% for c in cs|slice:":5" %}<span title="{{ c|tr:'name' }}"><i class="{{ c.icon }}" aria-hidden="true"></i></span>{% endfor %}{% if cs|length > 5 %}<span class="more">+{{ cs|length|add:"-5" }}</span>{% endif %}</div>{% endif %}{% endwith %}
         <div class="ft">
-          <span class="price">{% if p.price_egp %}{{ p.price_egp|floatformat:"0g" }} <small>{% trans "ج.م" %}</small>{% elif p.deposit_egp %}<small>{% trans "عربون الحجز" %}</small> {{ p.deposit_egp|floatformat:"0g" }} <small>{% trans "ج.م" %}</small>{% else %}<small>{% trans "السعر عند الطلب" %}</small>{% endif %}</span>
+          <span class="price">{% include "robot_store/_price.html" with p=p %}</span>
           <span class="state {{ p.status }}">{{ p.get_status_display }}</span>
         </div>
       </div>
@@ -113,49 +124,63 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="empty"><p>{% trans "مفيش روبوتات في الفئة دي لسه." %} <a href="?#catalog">{% trans "اعرض الكل" %}</a></p></div>
+  <p class="muted">{% trans "الروبوتات جاية قريب." %}</p>
   {% endif %}
 </div></section>
 
-<section class="sec"><div class="wrap">
-  <h2 style="margin-bottom:28px">{% trans "تشتري إزاي" %}</h2>
-  <div class="ways">
-    <div class="way"><h3>{% trans "احجز" %}</h3><p class="muted">{% trans "للروبوتات اللي لسه بتتصنع: سيب بياناتك (وعربون لو مطلوب) وتبقى من أول اللي يستلموا." %}</p></div>
-    <div class="way"><h3>{% trans "اشتري" %}</h3><p class="muted">{% trans "الروبوتات المتاحة: ادفع أونلاين بالكارت، وبنكلمك نرتّب التسليم والتركيب." %}</p></div>
-    <div class="way"><h3>{% trans "عرض سعر لشركة" %}</h3><p class="muted">{% trans "لو محتاج أكتر من روبوت لفروعك أو شركتك: قولنا الكمية وبنبعتلك عرض خلال يوم عمل." %}</p></div>
+{% if s.show_compare and caps and products|length > 1 %}
+<section class="sec" id="compare"><div class="wrap">
+  <div class="sec-hd"><h2>{{ s|tr:'compare_title' }}</h2></div>
+  <div class="cmp-wrap">
+    <table class="cmp">
+      <thead><tr><th scope="col"><span class="muted" style="font-weight:400">{% trans "الميزة" %}</span></th>
+        {% for p in products %}<th scope="col" style="--ac:{{ p.accent }}"><a href="{{ p.get_absolute_url }}"><i class="dot"></i>{{ p|tr:'name' }}</a></th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for c in caps %}<tr><th scope="row"><i class="{{ c.icon }}" aria-hidden="true"></i>{{ c|tr:'name' }}</th>
+          {% for p in products %}<td style="--ac:{{ p.accent }}">{% if p|has_cap:c %}<span class="yes"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#1E2A57" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">{% trans "أيوه" %}</span></span>{% else %}<span class="no" aria-label="{% trans 'لأ' %}">—</span>{% endif %}</td>{% endfor %}
+        </tr>{% endfor %}
+        <tr><th scope="row"><i class="fas fa-tag" aria-hidden="true"></i>{% trans "السعر" %}</th>
+          {% for p in products %}<td><b>{% include "robot_store/_price.html" with p=p %}</b></td>{% endfor %}</tr>
+      </tbody>
+    </table>
   </div>
 </div></section>
+{% endif %}
 
+{% if s.show_howto %}
+<section class="sec"><div class="wrap">
+  <h2 style="margin-bottom:28px">{{ s|tr:'howto_title' }}</h2>
+  <div class="ways">
+    <div class="way"><h3>{% trans "احجز" %}</h3><p class="muted">{{ s|tr:'howto_preorder' }}</p></div>
+    <div class="way"><h3>{% trans "اشتري" %}</h3><p class="muted">{{ s|tr:'howto_buy' }}</p></div>
+    <div class="way"><h3>{% trans "عرض سعر لشركة" %}</h3><p class="muted">{{ s|tr:'howto_quote' }}</p></div>
+  </div>
+</div></section>
+{% endif %}
+
+{% if s.show_business %}
 <section class="sec" id="business"><div class="wrap">
   <div class="biz">
+    <div><h2 style="margin-bottom:12px">{{ s|tr:'business_title' }}</h2><p>{{ s|tr:'business_body' }}</p></div>
     <div>
-      <h2 style="margin-bottom:12px">{% trans "روبوتات لفروعك كلها" %}</h2>
-      <p>{% trans "سلاسل محلات، مطاعم، معارض، مستشفيات — بنظبط الروبوت على شغلك ونربطه بسيستم Mouss Tec أو بالسيستم بتاعك." %}</p>
-    </div>
-    <div>
-      <ul>
-        <li>{% trans "سعر خاص للكميات" %}</li>
-        <li>{% trans "تركيب وتدريب للموظفين" %}</li>
-        <li>{% trans "صيانة ودعم بعد البيع" %}</li>
-      </ul>
+      {% with pts=s|tr:'business_points'|lines %}{% if pts %}<ul>{% for x in pts %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
       {% if featured %}<a class="btn btn-ink" style="margin-top:20px" href="{{ featured.get_absolute_url }}?mode=quote#act">{% trans "اطلب عرض سعر" %}</a>
-      {% else %}<a class="btn btn-ink" style="margin-top:20px" href="https://wa.me/201132852978" rel="noopener">{% trans "كلّمنا واتساب" %}</a>{% endif %}
+      {% elif s.whatsapp %}<a class="btn btn-ink" style="margin-top:20px" href="https://wa.me/{{ s.whatsapp_intl }}" rel="noopener">{% trans "كلّمنا واتساب" %}</a>{% endif %}
     </div>
   </div>
 </div></section>
+{% endif %}
 
+{% if faqs %}
 <section class="sec" id="faq"><div class="wrap">
-  <h2 style="margin-bottom:12px">{% trans "أسئلة" %}</h2>
-  <div class="faq">
-    <details><summary>{% trans "الروبوت بيتكلم عربي؟" %}</summary><p>{% trans "أيوه، روبوتات Mouss Tec بتفهم وبترد بالعربي المصري والفصحى، وفيه إنجليزي كمان." %}</p></details>
-    <details><summary>{% trans "بيتربط بسيستم المحل إزاي؟" %}</summary><p>{% trans "لو شغال على Mouss Tec الروبوت بيقرا المخزون والأسعار والمبيعات مباشرة. لو عندك سيستم تاني، اطلب عرض سعر وبنشوف الربط." %}</p></details>
-    <details><summary>{% trans "إيه اللي بيحصل بعد ما أحجز؟" %}</summary><p>{% trans "بيوصلك إيميل بتأكيد الحجز، وفريقنا بيكلمك يأكد التفاصيل وميعاد التسليم." %}</p></details>
-    <details><summary>{% trans "بتوصلوا فين؟" %}</summary><p>{% trans "كل محافظات مصر، والخليج (السعودية والإمارات) بالتنسيق." %}</p></details>
-  </div>
+  <h2 style="margin-bottom:12px">{{ s|tr:'faq_title' }}</h2>
+  <div class="faq">{% for f in faqs %}<details><summary>{{ f|tr:'question' }}</summary><p>{{ f|tr:'answer' }}</p></details>{% endfor %}</div>
 </div></section>
+{% endif %}
 
+<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
 <script>
-/* 💬 الروبوت بيكتب جمل العرض واحدة واحدة */
+/* 💬 الروبوت المميّز بيكتب جمل العرض واحدة واحدة */
 (function(){
   var el=document.getElementById('say'), src=document.getElementById('demo-lines');
   if(!el||!src||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
