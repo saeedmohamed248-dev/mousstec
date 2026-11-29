@@ -27,22 +27,46 @@ class RobotStoreTests(_TenantDomainMixin, TestCase):
                      'city': 'القاهرة', 'quantity': '2'}
 
     def test_pages_render_ar_and_en(self):
+        """🎯 المتجر بيعرض موس اللي اتجرّب + «موس ميني — قريباً» بس؛ الباقي مخفي."""
         r = self.c.get('/robots/')
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
-        for s in ('موس البيّاع', 'موس المراسل', 'موس المخزن', 'موس لايف', 'id="compare"', 'demo-lines',
-                  'إشعارات واتساب للعملاء'):
+        for s in ('موس روبوت من صنع Mouss Tec', 'موس ميني', 'سجّل اهتمامك', 'demo-lines', 'بيسجّل المشتريات والمصاريف'):
             self.assertIn(s, html)
-        self.assertEqual(html.count('class="yes"'), sum(p.capabilities.count() for p in RobotProduct.objects.all()))
+        for hidden in ('موس البيّاع', 'موس المراسل', 'موس المخزن', 'موس لايف', 'id="compare"', '#compare', 'واتساب للعملاء'):
+            self.assertNotIn(hidden, html)
         r = self.c.get('/robots/mouss/')
-        self.assertContains(r, 'بيجرد ويستلم البضاعة بالصوت')
+        self.assertNotContains(r, '#compare')
+        self.assertContains(r, 'بيسجّل المشتريات والمصاريف وإضافة المخزون بالصوت')
+        self.assertContains(r, 'بيرد على تعليقات لايف فيسبوك')
         self.assertNotContains(r, 'value="buy"')          # حجز مسبق ⇒ مفيش «اشتري»
-        self.assertContains(self.c.get('/robots/mouss-messenger/'), 'class="chat"')   # الرقمي = محادثة واتساب
+        self.assertEqual(self.c.get('/robots/mouss-messenger/').status_code, 404)
+        mini = self.c.get('/robots/mouss-mini/')
+        self.assertContains(mini, 'سجّل اهتمامي')
+        self.assertContains(mini, 'هيتعلن قريب')
         self.c.cookies['django_language'] = 'en'
         en = self.c.get('/robots/').content.decode()
-        self.assertIn('Mouss Messenger', en)
-        self.assertIn('Who does what', en)
+        self.assertIn('Mouss Mini', en)
+        self.assertIn('Pre-order Mouss', en)
         self.assertEqual(self.c.get('/robots/not-here/').status_code, 404)
+
+    def test_compare_only_between_robots_with_features(self):
+        RobotProduct.objects.filter(slug='mouss-seller').update(is_active=True)
+        html = self.c.get('/robots/').content.decode()
+        self.assertIn('id="compare"', html)
+        table = html[html.index('id="compare"'):]
+        self.assertIn('موس البيّاع', table)
+        self.assertNotIn('موس ميني', table[:table.index('</table>')])
+        self.assertEqual(table.count('class="yes"'),
+                         sum(RobotProduct.objects.get(slug=x).capabilities.count() for x in ('mouss', 'mouss-seller')))
+
+    def test_mini_register_interest(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.c.post('/robots/mouss-mini/order/', dict(self.form, kind='preorder', quantity='1'))
+        o = RobotOrder.objects.get()
+        self.assertEqual((o.product.slug, o.kind, o.amount_egp), ('mouss-mini', 'preorder', Decimal('0')))
+        self.assertContains(self.c.get(r['Location']), 'اهتمامك اتسجّل')
+        self.assertTrue(any('اهتمامك بـ موس ميني' in m.body for m in mail.outbox))
 
     def test_internal_specs_are_not_public(self):
         """🔒 مواصفات موس الداخلية (المخ/الحواس/الربط) مش بتظهر للعامة، ولو اتكتبت تاني بتظهر عادي."""
@@ -127,7 +151,7 @@ class RobotStoreTests(_TenantDomainMixin, TestCase):
 
     def test_monthly_digital_and_payment_switched_off(self):
         m = RobotProduct.objects.get(slug='mouss-messenger')
-        m.status, m.price_egp = 'available', Decimal('750')
+        m.status, m.price_egp, m.is_active = 'available', Decimal('750'), True
         m.save()
         self.assertContains(self.c.get('/robots/mouss-messenger/'), 'ادفع أول شهر واشترك')
         s = RobotStoreSettings.load()

@@ -60,6 +60,9 @@ def confirm_to_customer(order):
     elif order.kind == 'buy':
         body = (f'أهلاً {order.full_name}،\n\nطلب شراء {p.name} وصلنا. '
                 f'هنكلمك على {order.phone} نأكد الدفع والتسليم.\n')
+    elif p.status == 'coming_soon':
+        body = (f'أهلاً {order.full_name}،\n\nاهتمامك بـ {p.name} اتسجّل. '
+                f'هنبلغك أول ما ينزل.\n')
     else:
         body = (f'أهلاً {order.full_name}،\n\nحجزك لـ {p.name} اتسجّل. '
                 f'هنكلمك على {order.phone} نأكد التفاصيل.\n')

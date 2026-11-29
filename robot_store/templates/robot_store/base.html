@@ -77,7 +77,7 @@ a.announce:hover{text-decoration:underline}
   </a>
   <nav>
     <a href="{% url 'robots:index' %}#lineup">{% trans "الروبوتات" %}</a>
-    {% if s.show_compare %}<a class="hide-sm" href="{% url 'robots:index' %}#compare">{% trans "قارن" %}</a>{% endif %}
+    {% if show_compare %}<a class="hide-sm" href="{% url 'robots:index' %}#compare">{% trans "قارن" %}</a>{% endif %}
     {% if s.show_business %}<a class="hide-sm" href="{% url 'robots:index' %}#business">{% trans "للشركات" %}</a>{% endif %}
   </nav>
   <form action="/i18n/setlang/" method="post">{% csrf_token %}

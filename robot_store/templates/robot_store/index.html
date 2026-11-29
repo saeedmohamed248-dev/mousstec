@@ -84,8 +84,8 @@
     <h1>{{ s|tr:'hero_title' }}</h1>
     <p class="lede">{{ s|tr:'hero_lede' }}</p>
     <div class="ctas">
-      <a class="btn btn-ink" href="#lineup">{{ s|tr:'hero_cta' }}</a>
-      {% if s.show_compare and caps %}<a class="btn btn-line" href="#compare">{{ s|tr:'hero_cta2' }}</a>{% endif %}
+      <a class="btn btn-ink" href="{% if featured %}{{ featured.get_absolute_url }}#act{% else %}#lineup{% endif %}">{{ s|tr:'hero_cta' }}</a>
+      {% if show_compare %}<a class="btn btn-line" href="#compare">{{ s|tr:'hero_cta2' }}</a>{% elif featured %}<a class="btn btn-line" href="{{ featured.get_absolute_url }}">{% trans "شوف موس بيعمل إيه" %}</a>{% endif %}
     </div>
   </div>
   {% if featured %}

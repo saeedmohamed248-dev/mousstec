@@ -17,17 +17,26 @@ def index(request):
     s = RobotStoreSettings.load()
     products = list(_products())
     featured = next((p for p in products if p.is_featured), products[0] if products else None)
-    used = {c.pk for p in products for c in p.capabilities.all()}
+    # جدول المقارنة: الروبوتات اللي ليها مميزات بس (كارت «قريباً» من غير مميزات مايتقارنش بـ «—» في كل سطر)
+    compare = [p for p in products if p.capabilities.all()]
+    used = {c.pk for p in compare for c in p.capabilities.all()}
     caps = [c for c in RobotCapability.objects.filter(is_active=True) if c.pk in used]
+    show_compare = _compare_shown(s, products) and bool(caps)
     return render(request, 'robot_store/index.html', {
         's': s, 'featured': featured, 'products': products, 'caps': caps,
+        'compare_products': compare, 'show_compare': show_compare,
         'faqs': RobotFAQ.objects.filter(is_active=True) if s.show_faq else [],
     })
+
+
+def _compare_shown(s, products):
+    return s.show_compare and sum(1 for p in products if p.capabilities.all()) > 1
 
 
 def _product_ctx(request, p, **extra):
     s = RobotStoreSettings.load()
     return {'s': s, 'p': p, 'others': _products().exclude(pk=p.pk)[:4],
+            'show_compare': _compare_shown(s, _products()),
             'pay_online': s.online_payment, 'mode': request.GET.get('mode', ''), **extra}
 
 
