@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from . import rigs
 from .models import RobotAddon, RobotCapability, RobotDesign, RobotFAQ, RobotOrder, RobotProduct, RobotStoreSettings
 from .services import confirm_to_customer, notify_new_order, quote, start_payment
 
@@ -54,6 +55,9 @@ def _product_ctx(request, p, **extra):
     if p.has_builder:
         design, keys = _picked(request.POST if request.method == 'POST' else request.GET)
         designs = list(RobotDesign.objects.filter(is_active=True))
+        for d in designs:   # الديزاين المتقطّع طبقات من غير صورة: كارته بصورة الروبوت كاملة
+            r = rigs.rig_for(d.rig)
+            d.rig_full = r['full_src'] if r else ''
         ctx.update({'addons': RobotAddon.objects.filter(is_active=True), 'designs': designs,
                     'picked_design': design or (designs[0] if designs else None), 'picked_addons': keys,
                     'demo_on': s.demo_enabled})

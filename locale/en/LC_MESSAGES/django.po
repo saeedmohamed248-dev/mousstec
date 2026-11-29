@@ -32312,8 +32312,8 @@ msgstr "The three add-ons are wired into the robot itself (switched on or off pe
 msgid "الديزاينات"
 msgstr "Designs"
 
-msgid "صورة الديزاين بتظهر للعميل وهو بيختار؛ «صورة الراس لوحدها» (PNG شفافة) هي اللي بتلف وتتكلم في صفحة التجربة. من غير صور بيظهر رسم موس بلون الديزاين."
-msgstr "The design image shows while the customer chooses; the \"head alone\" image (transparent PNG) is what turns and talks on the trial page. Without images, the Mouss drawing in the design colour is shown."
+msgid "صورة الديزاين بتظهر للعميل وهو بيختار. في صفحة التجربة «الروبوت الحي» بيخلّي العيون تنوّر وترمش والراس تلف لوحدها؛ ولو الديزاين مالوش، «صورة الراس لوحدها» (PNG شفافة) هي اللي بتلف. من غير صور بيظهر رسم موس بلون الديزاين."
+msgstr "The design image shows while the customer chooses. On the trial page the \"live robot\" makes the eyes light up and blink and the head turn on its own; if the design has none, the \"head alone\" image (transparent PNG) is what turns. Without images, the Mouss drawing in the design colour is shown."
 
 msgid "تمسح الديزاين؟"
 msgstr "Delete the design?"
@@ -32449,3 +32449,39 @@ msgstr "Monthly subscription (EGP)"
 
 msgid "لايف فيسبوك إضافة مش مفعّلة في باقة موس عندكم — كلّم Mouss Tec يفعّلوها."
 msgstr "Facebook Live is an add-on that isn't enabled in your Mouss plan — contact Mouss Tec to enable it."
+
+msgid "موس الكلاسيك"
+msgstr "Mouss Classic"
+
+msgid "من غير حركة (صورة الراس بتلف كلها)"
+msgstr "No live motion (the whole head image turns)"
+
+msgid "الروبوت الحي في التجربة"
+msgstr "Live robot on the trial page"
+
+msgid "ديزاين متقطّع طبقات: العيون بتنوّر وترمش وتبص والراس بتلف لوحدها — لو اخترته مش محتاج صورة الراس"
+msgstr "A layered design: the eyes light up, blink and look around and the head turns on its own — with it you don't need a head image"
+
+msgid "أسئلة تجرّبها"
+msgstr "Questions to try"
+
+msgid "عندك فلتر زيت N20؟"
+msgstr "Do you have an N20 oil filter?"
+
+msgid "بكام تيل فرامل F30؟"
+msgstr "How much are F30 brake pads?"
+
+msgid "فيه بطارية ٨٠ أمبير؟"
+msgstr "Do you have an 80 Ah battery?"
+
+msgid "قاعدة موتور F30 موجودة؟"
+msgstr "Is an F30 engine mount in stock?"
+
+msgid "سامعك…"
+msgstr "Listening…"
+
+msgid "بيفكّر…"
+msgstr "Thinking…"
+
+msgid "بيرد عليك"
+msgstr "Answering you"

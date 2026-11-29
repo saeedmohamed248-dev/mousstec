@@ -186,6 +186,7 @@ class TenantSignupForm(forms.Form):
             'app', 'smtp', 'imap', 'cdn', 'static', 'media', 'assets', 'secure-portal',
             'superadmin', 'help', 'docs', 'blog', 'status', 'pay', 'payment', 'login',
             'signup', 'register', 'connect', 'ae', 'eg', 'sa', 'mouss-tec', 'root',
+            'mouss-demo',  # محل «جرّب موس» التجريبي (robot_store setup_robot_store)
         ]
         # 🛡️ [FIX]: Also check PostgreSQL reserved schema names after hyphen→underscore conversion
         pg_reserved_schemas = [

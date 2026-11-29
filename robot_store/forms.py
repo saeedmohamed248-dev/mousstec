@@ -125,7 +125,7 @@ class AddonForm(_Bilingual):
 class RobotDesignForm(_Bilingual):
     class Meta:
         model = RobotDesign
-        fields = ['name', 'name_en', 'description', 'description_en', 'image', 'head_image', 'price_egp',
+        fields = ['name', 'name_en', 'description', 'description_en', 'image', 'rig', 'head_image', 'price_egp',
                   'accent', 'sort_order', 'is_active']
 
 

@@ -19,7 +19,7 @@
     <p class="hint-s">{% trans "نفس الجوه في كل الديزاينات — الشكل بس اللي بيفرق، والراس بس اللي بتتحرك." %}</p>
     <div class="designs">{% for d in designs %}
       <label class="dz" style="--ac:{{ d.accent }}"><input type="radio" name="design_pick" value="{{ d.pk|unlocalize }}" data-price="{{ d.price_egp|default:0|unlocalize }}" {% if picked_design and d.pk == picked_design.pk %}checked{% endif %}>
-        <span class="dz-img">{% if d.image %}<img src="{{ d.image.url }}" alt="{{ d|tr:'name' }}" loading="lazy">{% else %}{% include "robot_store/_bot.html" with accent=d.accent label=d.name %}{% endif %}</span>
+        <span class="dz-img">{% if d.image %}<img src="{{ d.image.url }}" alt="{{ d|tr:'name' }}" loading="lazy">{% elif d.rig_full %}<img src="{{ d.rig_full }}" alt="{{ d|tr:'name' }}" loading="lazy">{% else %}{% include "robot_store/_bot.html" with accent=d.accent label=d.name %}{% endif %}</span>
         <b>{{ d|tr:'name' }}</b><small>{% if d.price_egp %}+{{ d.price_egp|money }} {% trans "ج.م" %}{% else %}{% trans "من غير زيادة" %}{% endif %}</small></label>
     {% endfor %}</div>
   </section>

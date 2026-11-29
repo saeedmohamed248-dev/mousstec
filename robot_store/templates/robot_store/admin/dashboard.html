@@ -108,7 +108,7 @@
   </form>
   {% endfor %}
   <h3 style="margin:22px 0 8px;color:#1E2A57">🎨 {% trans "الديزاينات" %}</h3>
-  <p class="hint">{% trans "صورة الديزاين بتظهر للعميل وهو بيختار؛ «صورة الراس لوحدها» (PNG شفافة) هي اللي بتلف وتتكلم في صفحة التجربة. من غير صور بيظهر رسم موس بلون الديزاين." %}</p>
+  <p class="hint">{% trans "صورة الديزاين بتظهر للعميل وهو بيختار. في صفحة التجربة «الروبوت الحي» بيخلّي العيون تنوّر وترمش والراس تلف لوحدها؛ ولو الديزاين مالوش، «صورة الراس لوحدها» (PNG شفافة) هي اللي بتلف. من غير صور بيظهر رسم موس بلون الديزاين." %}</p>
   {% for d, form in rdesigns %}
   <form class="panel" method="post" action="{% url 'robots_admin_rdesigns' %}" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="pk" value="{{ d.pk }}">
     <div class="row" style="align-items:flex-start;gap:14px">

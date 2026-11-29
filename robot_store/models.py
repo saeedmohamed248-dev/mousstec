@@ -11,6 +11,8 @@ from decimal import Decimal
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from . import rigs
+
 ACCENTS = [
     ('#FFB800', _('أصفر')), ('#3B82F6', _('أزرق')), ('#10B981', _('أخضر')),
     ('#F97362', _('مرجاني')), ('#8B5CF6', _('بنفسجي')), ('#1E2A57', _('كحلي')),
@@ -368,6 +370,9 @@ class RobotDesign(models.Model):
     image = models.ImageField(_("صورة الديزاين"), upload_to='robots/designs/', blank=True)
     head_image = models.ImageField(_("صورة الراس لوحدها (للتجربة)"), upload_to='robots/designs/', blank=True,
                                    help_text=_("PNG بخلفية شفافة — هي اللي بتلف وتتكلم في صفحة التجربة"))
+    rig = models.CharField(_("الروبوت الحي في التجربة"), max_length=30, blank=True, choices=rigs.CHOICES,
+                           help_text=_("ديزاين متقطّع طبقات: العيون بتنوّر وترمش وتبص والراس بتلف لوحدها — "
+                                       "لو اخترته مش محتاج صورة الراس"))
     price_egp = models.DecimalField(_("زيادة على السعر (ج.م)"), max_digits=12, decimal_places=2, default=Decimal('0'))
     accent = models.CharField(_("اللون"), max_length=7, choices=ACCENTS, default='#FFB800')
     sort_order = models.PositiveIntegerField(_("الترتيب"), default=0)

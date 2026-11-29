@@ -19,6 +19,12 @@
 .stage.listening .ring{background:var(--ok);animation:pulse 1s infinite}
 .stage.speaking .ring{background:var(--ac);animation:pulse .5s infinite}
 @keyframes pulse{50%{opacity:.35}}
+.stage.live{background:radial-gradient(ellipse 70% 60% at 50% 38%,#fff 0,#EEF2F8 100%);padding:44px 18px 16px}
+.stage.live .ring{display:none}
+.say{display:block;text-align:center;margin-top:14px;min-height:1.5em;font-size:.92rem;color:var(--steel)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ex button{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:5px 12px;cursor:pointer}
+.ex button:hover{border-color:var(--ink)}
 .panel{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px}
 .panel h1{font-size:clamp(1.7rem,3.6vw,2.4rem);margin-bottom:8px}
 .lede{color:var(--steel);margin-bottom:16px}
@@ -42,10 +48,11 @@
 <div class="tr" style="--ac:{{ design.accent|default:'#FFB800' }}"><div class="wrap">
   <p class="muted" style="font-size:.9rem;margin-bottom:16px"><a href="{{ back }}">{% trans "رجوع لاختياراتك" %}</a></p>
   <div class="tr-grid">
-    <div class="stage" id="stage">
+    <div class="stage{% if rig %} live{% endif %}" id="stage">
       <span class="tag">{% if design %}{{ design|tr:'name' }} · {% endif %}{% trans "معاينة الشكل — الراس بس اللي بتتحرك" %}</span>
       {% include "robot_store/_head.html" %}
       <span class="ring" aria-hidden="true"></span>
+      {% if rig %}<span class="say" id="say" aria-live="polite"></span>{% endif %}
     </div>
 
     <div class="panel">
@@ -65,7 +72,13 @@
         <div class="log" id="log" aria-live="polite"></div>
         <button class="btn btn-ink mic" id="mic">🎤 {% trans "دوس واتكلم" %}</button>
         <div class="field"><input id="text" placeholder="{% trans 'أو اكتب سؤالك: عندك فلتر زيت؟' %}"><button class="btn btn-line" id="sendtext">{% trans "اسأل" %}</button></div>
-        <div class="meter"><span>{% trans "الأسئلة الباقية" %}: <b id="qs">{{ qs }}</b></span><span>{% trans "الوقت الباقي" %}: <b id="secs" dir="ltr">{{ secs }}</b>s</span></div>
+        <div class="ex" id="ex" aria-label="{% trans 'أسئلة تجرّبها' %}">
+          <button type="button">{% trans "عندك فلتر زيت N20؟" %}</button>
+          <button type="button">{% trans "بكام تيل فرامل F30؟" %}</button>
+          <button type="button">{% trans "فيه بطارية ٨٠ أمبير؟" %}</button>
+          <button type="button">{% trans "قاعدة موتور F30 موجودة؟" %}</button>
+        </div>
+        <div class="meter"><span>{% trans "الأسئلة الباقية" %}: <b id="qs">{{ qs }}</b></span><span>{% trans "الوقت الباقي" %}: <span dir="ltr"><b id="secs">{{ secs }}</b>s</span></span></div>
       </div>
       <div id="step-done" class="hide">
         <div class="msg ok">{% trans "التجربة خلصت — عجبك؟" %}</div>
@@ -90,7 +103,11 @@
   function post(url,data){ var f=new FormData(); for(var k in data) f.append(k,data[k]);
     return fetch(url,{method:'POST',body:f,headers:{'X-CSRFToken':csrf},credentials:'same-origin'}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._status=r.status;return j})}); }
   function err(t){ var e=$('err'); if(!t){e.classList.add('hide');return} e.textContent=t; e.classList.remove('hide'); }
-  function state(s){ stage.className='stage'+(s?' '+s:''); }
+  var rigEl=$('rig'), rig=rigEl&&window.MoussRig?window.MoussRig(rigEl):null, say=$('say');
+  var SAY={listening:'{{ _("سامعك…")|escapejs }}',thinking:'{{ _("بيفكّر…")|escapejs }}',speaking:'{{ _("بيرد عليك")|escapejs }}'};
+  function state(s){ stage.className='stage'+(rigEl?' live':'')+(s?' '+s:'');
+    if(rigEl && !rig && window.MoussRig) rig=window.MoussRig(rigEl);
+    if(rig) rig.state(s||'idle'); if(say) say.textContent=SAY[s]||''; }
   function bubble(t,who){ var b=document.createElement('div'); b.className='b '+who; b.textContent=t; $('log').appendChild(b); $('log').scrollTop=1e6; }
   function done(){ clearInterval(timer); $('step-talk').classList.add('hide'); $('step-done').classList.remove('hide'); state(''); }
   function tick(){ if(secs<=0){done();return} secs--; $('secs').textContent=secs; }
@@ -109,8 +126,12 @@
     state('speaking');
     var f=new FormData(); f.append('text',t);
     fetch('{% url "robots:try_say" %}',{method:'POST',body:f,headers:{'X-CSRFToken':csrf},credentials:'same-origin'}).then(function(r){
-      if(r.status===200) return r.blob().then(function(b){ var a=new Audio(URL.createObjectURL(b)); a.onended=function(){state('')}; a.play().catch(function(){state('')}); });
-      if('speechSynthesis' in window){ var u=new SpeechSynthesisUtterance(t); u.lang='ar-EG'; u.onend=function(){state('')}; speechSynthesis.speak(u); } else state('');
+      if(r.status===200) return r.blob().then(function(b){ var a=new Audio(URL.createObjectURL(b)); a.onended=function(){state('')};
+        if(rig) rig.attach(a);
+        a.play().catch(function(){state('')}); });
+      if('speechSynthesis' in window){ var u=new SpeechSynthesisUtterance(t); u.lang='ar-EG'; u.onend=function(){state('')};
+        if(rig) rig.simulate(true);
+        speechSynthesis.speak(u); } else state('');
     }).catch(function(){state('')});
   }
   function ask(t){
@@ -123,6 +144,7 @@
       if(j.questions<=0) setTimeout(done,4000);
     }).catch(function(){ busy=false; state(''); err('{{ _("النت قطع — جرّب تاني.")|escapejs }}'); });
   }
+  if($('ex')) [].forEach.call($('ex').querySelectorAll('button'),function(b){ b.onclick=function(){ ask(b.textContent); }; });
   if($('sendtext')){ $('sendtext').onclick=function(){ ask($('text').value); $('text').value=''; };
     $('text').addEventListener('keydown',function(e){ if(e.key==='Enter'){ ask($('text').value); $('text').value=''; } }); }
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;

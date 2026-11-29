@@ -19,6 +19,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import rigs
 from .models import RobotAddon, RobotDesign, RobotProduct, RobotStoreSettings, RobotTrial
 
 logger = logging.getLogger('mouss_tec_core')
@@ -73,6 +74,7 @@ def try_page(request):
            f"&addons={','.join(a.key for a in addons)}#build"
     return render(request, 'robot_store/try.html', {
         's': s, 'product': product, 'design': design, 'addons': addons, 'ready': _demo_ready(s),
+        'rig': rigs.rig_for(design.rig) if design else None,
         'active': bool(trial and (secs > 0 and qs > 0)), 'secs': secs, 'qs': qs, 'back': back,
         'addon_keys': ','.join(a.key for a in addons),
     })
