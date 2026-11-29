@@ -20,7 +20,7 @@
 | `ai_rooms` | public (مشتركة للمنصة) | 1 |
 | `blog` | public (مشتركة للمنصة) | 1 |
 | `bmw_ecu` | جوه schema كل شركة | 17 |
-| `clients` | public (مشتركة للمنصة) | 83 |
+| `clients` | public (مشتركة للمنصة) | 84 |
 | `diagnostics_catalog` | public (مشتركة للمنصة) | 5 |
 | `hr` | جوه schema كل شركة | 13 |
 | `inventory` | جوه schema كل شركة | 70 |
@@ -140,6 +140,7 @@
 | `PriceQuote` | `clients_pricequote` | — |
 | `PriceSpec` | `clients_pricespec` | — |
 | `ReferralReward` | `clients_referralreward` | — |
+| `RequestQuestion` | `clients_requestquestion` | — |
 | `SavedPaymentCard` | `clients_savedpaymentcard` | — |
 | `ScreenChunk` | `clients_screenchunk` | — |
 | `ScreenSession` | `clients_screensession` | — |
