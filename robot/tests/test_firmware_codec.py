@@ -26,6 +26,7 @@ HARNESS = r"""
 #include <cstddef>
 #include <cstring>
 #include <cstdio>
+#include <cctype>
 %(block)s
 int main(int argc, char** argv) {
   FILE* enc = fopen(argv[1], "wb");
@@ -38,6 +39,11 @@ int main(int argc, char** argv) {
   urlDecode("%%D8%%A3%%D9%%8A%%D9%%88%%D9%%87+ok%%2", out, sizeof(out));
   printf("{\"url\": \"");
   for (const char* p = out; *p; p++) printf("\\u%%04x", (unsigned char) *p);
+  const char* frames[] = {"<head:left:800>", "<arm_left:up:0>", "<all:stop:0>", "<track:forward:1500>",
+                          "head:left:800>", "<head:left:800", "<head:left>", "<a:b:c:d>", "<head:le<ft:8>",
+                          "<head:left:-1>", "<head left:8>", "", "<::>", "<arm_right:down:1234567890123456789012345678>"};
+  printf("\", \"frames\": \"");
+  for (const char* f : frames) putchar(motorFrameOk(f) ? '1' : '0');
   printf("\", \"timing\": %%ld, \"pre\": [%%u, %%u, %%u, %%u, %%u, %%u]}\n",
          timingTotalMs("hear=900;think=150;voice=350"),
          prebufferSamples(96000, 0, 48000),        // speed not known yet: wait
@@ -89,6 +95,11 @@ class FirmwareCodecTests(unittest.TestCase):
         # ASCII-escaped bytes, rebuilt as UTF-8; a broken escape at the end stays as is.
         raw = bytes(ord(c) for c in self.result["url"]).decode("utf-8")
         self.assertEqual(raw, "أيوه ok%2")
+
+    def test_only_clean_motor_frames_reach_the_mega(self):
+        # The 4 real frames pass; a missing bracket, a 4th field, a stray "<",
+        # a minus sign, a space, empty fields or an overlong frame never do.
+        self.assertEqual(self.result["frames"], "1111" + "0" * 10)
 
     def test_server_timing_is_summed(self):
         self.assertEqual(self.result["timing"], 1400)
