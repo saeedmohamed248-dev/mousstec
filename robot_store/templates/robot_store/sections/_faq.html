@@ -1,0 +1,6 @@
+{% load i18n robot_store_tags %}{% if faqs %}
+<section class="sec" id="faq"><div class="wrap">
+  <h2 style="margin-bottom:12px">{{ s|tr:'faq_title' }}</h2>
+  <div class="faq">{% for f in faqs %}<details><summary>{{ f|tr:'question' }}</summary><p>{{ f|tr:'answer' }}</p></details>{% endfor %}</div>
+</div></section>
+{% endif %}

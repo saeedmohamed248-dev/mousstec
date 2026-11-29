@@ -1,0 +1,10 @@
+{% load i18n robot_store_tags %}{% if s.show_howto %}
+<section class="sec"><div class="wrap">
+  <h2 style="margin-bottom:28px">{{ s|tr:'howto_title' }}</h2>
+  <div class="ways">
+    <div class="way"><h3>{% trans "احجز" %}</h3><p class="muted">{{ s|tr:'howto_preorder' }}</p></div>
+    <div class="way"><h3>{% trans "اشتري" %}</h3><p class="muted">{{ s|tr:'howto_buy' }}</p></div>
+    <div class="way"><h3>{% trans "عرض سعر لشركة" %}</h3><p class="muted">{{ s|tr:'howto_quote' }}</p></div>
+  </div>
+</div></section>
+{% endif %}

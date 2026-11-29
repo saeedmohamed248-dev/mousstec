@@ -1,0 +1,165 @@
+{% load i18n %}{% with f=design_form %}
+<link href="{{ fonts_url }}" rel="stylesheet">
+<style>
+  .dz{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:start}
+  @media(max-width:900px){.dz{grid-template-columns:1fr}}
+  .presets{display:flex;gap:8px;flex-wrap:wrap}
+  .preset{display:flex;align-items:center;gap:8px;border:1px solid #E6E1D8;background:#fff;border-radius:10px;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700}
+  .preset i{display:inline-flex}.preset i b{width:14px;height:22px;display:block}
+  .preset i b:first-child{border-radius:0 5px 5px 0}.preset i b:last-child{border-radius:5px 0 0 5px}
+  [dir=ltr] .preset i b:first-child{border-radius:5px 0 0 5px}[dir=ltr] .preset i b:last-child{border-radius:0 5px 5px 0}
+  .colors{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:600px){.colors{grid-template-columns:1fr}}
+  .cpick{display:flex;gap:6px;align-items:center}
+  .cpick input[type=color]{width:44px;height:38px;border:1px solid #E6E1D8;border-radius:8px;padding:2px;background:#fff;cursor:pointer;flex:none}
+  .cpick input[type=text]{direction:ltr;text-transform:uppercase;font-family:monospace}
+  .fonts{display:grid;gap:8px}
+  .opt{display:flex;gap:10px;align-items:center;border:1px solid #E6E1D8;border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff;margin:0;font-weight:500}
+  .opt:has(input:checked){border-color:#1E2A57;box-shadow:0 0 0 1px #1E2A57}
+  .opt .sample{font-size:17px;flex:1}
+  .opt small{color:#6B6F76;font-size:11px}
+  .corners{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .corners .opt{flex-direction:column;text-align:center}
+  .corners .shape{width:56px;height:36px;border:2px solid #1E2A57;background:#F7F4EE}
+  .order{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .order li{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E6E1D8;border-radius:10px;padding:8px 10px;cursor:grab;font-weight:700;font-size:13px}
+  .order li.dragging{opacity:.4}
+  .order li .grip{color:#9AA0A6}
+  .order li .n{width:22px;height:22px;border-radius:6px;background:#F3EFE7;display:grid;place-items:center;font-size:11px}
+  .order li .sp{flex:1}
+  .order li.fixed{cursor:default;background:#F7F4EE;color:#6B6F76}
+  /* المعاينة الحية */
+  .pv{position:sticky;top:12px;background:var(--plate);border:1px solid #E6E1D8;border-radius:14px;overflow:hidden;font-family:var(--font),system-ui,sans-serif;color:var(--ink)}
+  .pv .bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:13px}
+  .pv .bar svg{width:22px;height:22px}
+  .pv .body{padding:18px 14px}
+  .pv h4{margin:0 0 6px;font-size:22px;line-height:1.25}
+  .pv p{margin:0 0 12px;font-size:13px;color:var(--steel)}
+  .pv .b1{display:inline-block;background:var(--ink);color:#fff;border-radius:var(--r-btn);padding:8px 16px;font-size:13px;font-weight:700}
+  .pv .b2{display:inline-block;box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:var(--r-btn);padding:8px 16px;font-size:13px;font-weight:700;margin-inline-start:6px}
+  .pv .card{margin-top:16px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--signal);border-radius:var(--r-lg);overflow:hidden}
+  .pv .card .ph{background:var(--plate);display:grid;place-items:center;padding:12px}
+  .pv .card .ph svg{width:90px}
+  .pv .card .bd{padding:10px 12px;font-size:13px}
+  .pv .badge{display:inline-block;background:var(--signal);color:var(--ink);border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;margin-inline-start:6px}
+  .pv .biz{margin-top:14px;background:var(--signal);color:var(--ink);border-radius:var(--r-lg);padding:12px;font-weight:700;font-size:13px}
+</style>
+
+{% if f.errors %}<div class="msg msg-error">{% for fld in f %}{% for e in fld.errors %}<div>{{ e }}</div>{% endfor %}{% endfor %}{% for e in f.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+<div class="dz">
+<form method="post" action="{% url 'robots_admin_design' %}" id="dzform">{% csrf_token %}
+  <div class="panel"><h3>{% trans "ألوان جاهزة" %}</h3>
+    <div class="presets">{% for name, ink, brand, bg in presets %}
+      <button type="button" class="preset" data-ink="{{ ink }}" data-brand="{{ brand }}" data-bg="{{ bg }}"><i><b style="background:{{ ink }}"></b><b style="background:{{ brand }}"></b></i>{{ name }}</button>
+    {% endfor %}</div>
+  </div>
+
+  <div class="panel"><h3>{% trans "الألوان" %}</h3>
+    <div class="colors">
+      {% for fld in f %}{% if fld.name == 'primary_color' or fld.name == 'brand_color' or fld.name == 'bg_color' %}
+      <div class="f">{{ fld.label_tag }}
+        <div class="cpick"><input type="color" value="{{ fld.value }}" data-for="{{ fld.name }}" aria-label="{{ fld.label }}"><input type="text" name="{{ fld.name }}" id="id_{{ fld.name }}" value="{{ fld.value }}" maxlength="7"></div>
+        {% if fld.help_text %}<div class="help">{{ fld.help_text }}</div>{% endif %}{% for e in fld.errors %}<div class="err">{{ e }}</div>{% endfor %}
+      </div>{% endif %}{% endfor %}
+    </div>
+    <p class="hint">{% trans "اللوحة بترفض الألوان اللي بتخلّي الكلام مش مقروء (غامق على غامق أو فاتح على فاتح)." %}</p>
+  </div>
+
+  <div class="panel"><h3>{{ f.font.label }}</h3>
+    <div class="fonts">{% for r in f.font %}
+      <label class="opt">{{ r.tag }}<span class="sample" style="font-family:'{{ r.data.value }}'">{% trans "روبوتات موس بتتكلم عربي" %} — Mouss 123</span><small>{{ r.choice_label }}</small></label>
+    {% endfor %}</div>
+  </div>
+
+  <div class="panel"><h3>{{ f.corners.label }}</h3>
+    <div class="corners">{% for r in f.corners %}
+      <label class="opt">{{ r.tag }}<span class="shape" style="border-radius:{% if r.data.value == 'round' %}14px{% elif r.data.value == 'soft' %}7px{% else %}1px{% endif %}"></span>{{ r.choice_label }}</label>
+    {% endfor %}</div>
+  </div>
+
+  <div class="panel"><h3>{% trans "ترتيب الأقسام" %}</h3>
+    <p class="hint" style="margin-top:0">{% trans "اسحب القسم لمكانه، أو استخدم الأسهم. إظهار وإخفاء الأقسام من تبويب «نصوص وإعدادات الصفحة»." %}</p>
+    <ul class="order" id="order">
+      <li class="fixed"><span class="n">★</span>{% trans "أول الصفحة (الروبوت اللي بيتكلم) — ثابت فوق" %}</li>
+      {% for key, name in design_sections %}
+      <li draggable="true" data-key="{{ key }}"><i class="fas fa-grip-vertical grip" aria-hidden="true"></i><span class="n">{{ forloop.counter }}</span><span class="sp">{{ name }}</span>
+        <button type="button" class="btn btn-sm btn-g" data-mv="-1" aria-label="{% trans 'لفوق' %}"><i class="fas fa-arrow-up"></i></button>
+        <button type="button" class="btn btn-sm btn-g" data-mv="1" aria-label="{% trans 'لتحت' %}"><i class="fas fa-arrow-down"></i></button></li>
+      {% endfor %}
+    </ul>
+    <input type="hidden" name="section_order" id="id_section_order" value="{{ f.section_order.value }}">
+  </div>
+
+  <div class="row" style="position:sticky;bottom:0;background:var(--mt-paper,#F7F4EE);padding:12px 0">
+    <button class="btn btn-y"><i class="fas fa-floppy-disk"></i> {% trans "احفظ الديزاين" %}</button>
+    <a class="btn btn-g" href="/robots/" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> {% trans "افتح المتجر" %}</a>
+    <span style="flex:1"></span>
+    <button class="btn btn-sm btn-red" name="reset" value="1" formnovalidate onclick="return confirm('{% trans "ترجّع الألوان والخط والترتيب للأصلي؟" %}')"><i class="fas fa-rotate-left"></i> {% trans "رجّع الأصلي" %}</button>
+  </div>
+</form>
+
+<div>
+  <div class="pv" id="pv">
+    <div class="bar"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="20" rx="7" style="fill:var(--ink)"/><rect x="9" y="14" width="4" height="5" rx="2" style="fill:var(--signal)"/><rect x="19" y="14" width="4" height="5" rx="2" style="fill:var(--signal)"/></svg>Mouss Tec Robots</div>
+    <div class="body">
+      <h4>{{ s.hero_title }}</h4>
+      <p>{{ s.hero_lede|truncatechars:110 }}</p>
+      <span class="b1">{{ s.hero_cta }}</span><span class="b2">{{ s.hero_cta2 }}</span>
+      <div class="card"><div class="ph">{% include "robot_store/_bot.html" %}</div>
+        <div class="bd"><b>{% trans "موس" %}</b><span class="badge">{% trans "الكامل" %}</span><br><span style="color:var(--steel)">{% trans "روبوت المحل الكامل" %}</span></div></div>
+      <div class="biz">{{ s.business_title }}</div>
+    </div>
+  </div>
+  <p class="hint">{% trans "معاينة — بتتغيّر وانت بتختار. الصفحة نفسها بتتغيّر بعد الحفظ." %}</p>
+</div>
+</div>
+
+<script>
+(function(){
+  var form=document.getElementById('dzform'), pv=document.getElementById('pv');
+  function hex(v){ return /^#[0-9a-f]{6}$/i.test(v) ? v : null; }
+  function mix(a,b,t){ a=a.slice(1);b=b.slice(1); var o='#';
+    for(var i=0;i<6;i+=2){ var x=parseInt(a.substr(i,2),16), y=parseInt(b.substr(i,2),16);
+      o+=('0'+Math.round(x+(y-x)*t).toString(16)).slice(-2);} return o; }
+  var R={round:['22px','999px'],soft:['12px','10px'],sharp:['2px','2px']};
+  function apply(){
+    var ink=hex(form.primary_color.value), brand=hex(form.brand_color.value), bg=hex(form.bg_color.value);
+    if(ink){ pv.style.setProperty('--ink',ink); }
+    if(brand){ pv.style.setProperty('--signal',brand); }
+    if(bg){ pv.style.setProperty('--plate',bg); }
+    if(ink&&bg){ pv.style.setProperty('--steel',mix(ink,bg,.3)); pv.style.setProperty('--line',mix(ink,bg,.82)); }
+    var fnt=form.querySelector('input[name=font]:checked'); if(fnt) pv.style.setProperty('--font',"'"+fnt.value+"'");
+    var c=form.querySelector('input[name=corners]:checked'); if(c){ pv.style.setProperty('--r-lg',R[c.value][0]); pv.style.setProperty('--r-btn',R[c.value][1]); }
+  }
+  // الكالر بيكر ⇄ خانة الكود
+  form.querySelectorAll('input[type=color]').forEach(function(p){
+    var t=form.elements[p.dataset.for];
+    p.addEventListener('input',function(){ t.value=p.value.toUpperCase(); apply(); });
+    t.addEventListener('input',function(){ if(hex(t.value)) p.value=t.value; apply(); });
+  });
+  form.querySelectorAll('.preset').forEach(function(b){
+    b.addEventListener('click',function(){
+      [['primary_color',b.dataset.ink],['brand_color',b.dataset.brand],['bg_color',b.dataset.bg]].forEach(function(x){
+        form.elements[x[0]].value=x[1]; form.querySelector('input[type=color][data-for='+x[0]+']').value=x[1]; });
+      apply(); });
+  });
+  form.addEventListener('change',apply); apply();
+  // ترتيب الأقسام: سحب أو أسهم
+  var ul=document.getElementById('order'), hidden=document.getElementById('id_section_order'), drag=null;
+  function sync(){ var items=ul.querySelectorAll('li[data-key]');
+    hidden.value=Array.prototype.map.call(items,function(li,i){ li.querySelector('.n').textContent=i+1; return li.dataset.key; }).join(','); }
+  ul.querySelectorAll('li[data-key]').forEach(function(li){
+    li.addEventListener('dragstart',function(){ drag=li; li.classList.add('dragging'); });
+    li.addEventListener('dragend',function(){ li.classList.remove('dragging'); drag=null; sync(); });
+    li.addEventListener('dragover',function(e){ e.preventDefault(); if(!drag||drag===li) return;
+      var r=li.getBoundingClientRect(); ul.insertBefore(drag, (e.clientY-r.top)>r.height/2 ? li.nextSibling : li); });
+    li.querySelectorAll('[data-mv]').forEach(function(b){ b.addEventListener('click',function(){
+      if(b.dataset.mv==='-1'){ var p=li.previousElementSibling; if(p&&p.dataset.key) ul.insertBefore(li,p); }
+      else { var n=li.nextElementSibling; if(n) ul.insertBefore(n,li); }
+      sync(); b.focus(); }); });
+  });
+  sync();
+})();
+</script>
+{% endwith %}

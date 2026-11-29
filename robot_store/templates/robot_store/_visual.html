@@ -1,0 +1,1 @@
+{% load robot_store_tags %}{% if p.hero_image %}<img src="{{ p.hero_image.url }}" alt="{{ p|tr:'name' }}" loading="lazy">{% elif p.form_factor == 'digital' %}{% include "robot_store/_digital.html" with p=p %}{% else %}{% include "robot_store/_bot.html" with label=p.name accent=p.accent %}{% endif %}

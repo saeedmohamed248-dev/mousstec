@@ -1,0 +1,24 @@
+{% load i18n robot_store_tags %}<section class="sec" id="lineup"><div class="wrap">
+  <div class="sec-hd"><h2>{{ s|tr:'lineup_title' }}</h2>{% with t=s|tr:'lineup_intro' %}{% if t %}<p>{{ t }}</p>{% endif %}{% endwith %}</div>
+  {% if products %}
+  <div class="grid">
+    {% for p in products %}
+    <a class="item" href="{{ p.get_absolute_url }}" style="--ac:{{ p.accent }}">
+      <div class="ph">{% include "robot_store/_visual.html" with p=p %}</div>
+      <div class="bd">
+        <div class="nm"><h3>{{ p|tr:'name' }}</h3>{% with b=p|tr:'badge' %}{% if b %}<span class="badge">{{ b }}</span>{% endif %}{% endwith %}</div>
+        <span class="kind">{{ p.get_form_factor_display }}</span>
+        <p class="muted">{{ p|tr:'tagline' }}</p>
+        {% with cs=p.capabilities.all %}{% if cs %}<div class="capi">{% for c in cs|slice:":5" %}<span title="{{ c|tr:'name' }}"><i class="{{ c.icon }}" aria-hidden="true"></i></span>{% endfor %}{% if cs|length > 5 %}<span class="more">+{{ cs|length|add:"-5" }}</span>{% endif %}</div>{% endif %}{% endwith %}
+        <div class="ft">
+          <span class="price">{% include "robot_store/_price.html" with p=p %}</span>
+          <span class="state {{ p.status }}">{{ p.get_status_display }}</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">{% trans "الروبوتات جاية قريب." %}</p>
+  {% endif %}
+</div></section>

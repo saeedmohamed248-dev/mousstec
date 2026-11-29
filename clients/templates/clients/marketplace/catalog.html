@@ -105,7 +105,7 @@
             {% endif %}
             <dl class="want-facts">
                 <div><dt>{% trans "المكان" %}</dt><dd><i class="fas fa-location-dot"></i> {{ w.customer_city|default:"—" }}</dd></div>
-                <div><dt>{% trans "العروض" %}</dt><dd><i class="fas fa-tags"></i> {% if w.offers_count %}{% blocktrans count n=w.offers_count %}عرض واحد{% plural %}{{ n }} عروض{% endblocktrans %}{% else %}{% trans "كن أول عرض" %}{% endif %}</dd></div>
+                <div><dt>{% trans "العروض" %}</dt><dd><i class="fas fa-tags"></i> {% if w.offers_count %}{% blocktrans count n=w.offers_count %}{{ n }} عرض سعر{% plural %}{{ n }} عروض أسعار{% endblocktrans %}{% else %}{% trans "كن أول عرض" %}{% endif %}</dd></div>
                 <div><dt>{% trans "بيقفل بعد" %}</dt><dd><i class="fas fa-hourglass-half"></i> {{ w.expires_at|timeuntil }}</dd></div>
             </dl>
             {# 🏢 للشركات: دخول الشركة ⇒ السوق المفتوح على الطلب ده نفسه وفورم العرض مفتوح #}

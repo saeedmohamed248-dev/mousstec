@@ -1,0 +1,8 @@
+{% load robot_store_admin %}<div class="panel"><h3>{{ title }}</h3><div class="grid2">
+{% for name in names|split:"," %}{% with fld=f|field:name %}
+<div class="f"{% if fld.field.widget.input_type == 'checkbox' %} style="grid-column:1/-1"{% endif %}>
+  {% if fld.field.widget.input_type == 'checkbox' %}<label style="display:flex;gap:8px;align-items:center">{{ fld }} {{ fld.label }}</label>
+  {% else %}{{ fld.label_tag }}{{ fld }}{% endif %}
+  {% if fld.help_text %}<div class="help">{{ fld.help_text }}</div>{% endif %}{% for e in fld.errors %}<div class="err">{{ e }}</div>{% endfor %}
+</div>{% endwith %}{% endfor %}
+</div></div>
