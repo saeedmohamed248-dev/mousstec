@@ -31267,3 +31267,57 @@ msgid "عرض واحد"
 msgid_plural "%(n)s عروض"
 msgstr[0] "1 offer"
 msgstr[1] "%(n)s offers"
+
+msgid "أسئلة الشركات وردود العميل"
+msgstr "Company questions & customer answers"
+
+msgid "س:"
+msgstr "Q:"
+
+msgid "ج:"
+msgstr "A:"
+
+msgid "اسأل العميل عن تفاصيل أكتر"
+msgstr "Ask the customer for more details"
+
+msgid "مثلاً: الكمية كام؟ نوع الورق إيه؟ محتاج تسليم إمتى؟"
+msgstr "e.g. What quantity? Which paper? When do you need delivery?"
+
+msgid "اسمك مش هيظهر للعميل، والرد هيظهر لكل الشركات. ممنوع أرقام أو إيميلات — بتتشال تلقائي."
+msgstr "Your name is hidden from the customer and the answer is shown to all companies. Phone numbers and emails are removed automatically."
+
+msgid "ابعت السؤال"
+msgstr "Send question"
+
+msgid "سؤالك وصل للعميل — هيوصلك إيميل أول ما يرد."
+msgstr "Your question reached the customer — you will get an email when they reply."
+
+msgid "السؤال قصير أو عندك 3 أسئلة لسه مستنية رد."
+msgstr "The question is too short, or you already have 3 unanswered questions."
+
+msgid "أسئلة الشركات على طلبك"
+msgstr "Questions from companies on your request"
+
+msgid "ردك بيظهر لكل الشركات (من غير اسمك ولا رقمك) — كل ما تفاصيلك تبقى أوضح، العروض بتبقى أدق."
+msgstr "Your reply is shown to all companies (without your name or number) — clearer details mean more accurate offers."
+
+msgid "ردك اتبعت للشركة."
+msgstr "Your reply was sent to the company."
+
+msgid "اكتب الرد بشكل أوضح شوية."
+msgstr "Please write a clearer reply."
+
+msgid "ابعت الرد"
+msgstr "Send reply"
+
+msgid "السؤال"
+msgstr "Question"
+
+msgid "الإجابة"
+msgstr "Answer"
+
+msgid "سؤال على طلب"
+msgstr "Request question"
+
+msgid "❓ أسئلة الشركات على الطلبات"
+msgstr "❓ Company questions on requests"

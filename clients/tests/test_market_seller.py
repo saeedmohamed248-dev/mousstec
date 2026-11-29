@@ -421,6 +421,64 @@ class MarketSellerTests(_TenantDomainMixin, TestCase):
         self.assertIn('sent=1', r['Location'])
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_seller_asks_customer_answers_by_email(self):
+        """❓ البائع يسأل قبل العرض ⇒ العميل يوصله إيميل ويرد ⇒ البائع يوصله الرد إيميل."""
+        from django.core import mail
+        from clients.models import RequestQuestion
+        c, *_ = self._join()
+        seller = MarketSeller.objects.get()
+        self._approve(seller)
+        cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='منى علي', sector='printing',
+                                                  is_verified=True, phone='+20' + _phone()[1:], email='mona@example.com')
+        req = ServiceRequest.objects.create(customer=cust, sector='printing', title='كروت شخصية',
+                                            description='كروت', status='open', is_approved=True,
+                                            expires_at=timezone.now() + timedelta(days=3))
+        url = f'/marketplace/seller/requests/{req.request_code}/ask/'
+        with self.captureOnCommitCallbacks(execute=True):
+            r = c.post(url, {'question': 'الكمية كام؟ كلمني على 01012345678 أو x@y.com'})
+        self.assertIn('asked=1', r['Location'])
+        q = RequestQuestion.objects.get()
+        self.assertEqual(q.seller, seller)
+        self.assertNotIn('01012345678', q.question)
+        self.assertNotIn('x@y.com', q.question)
+        self.assertEqual(mail.outbox[-1].to, ['mona@example.com'])
+        self.assertIn('الكمية كام', mail.outbox[-1].alternatives[0][0])
+        # السؤال بيظهر للبائع تحت الطلب
+        self.assertIn('الكمية كام', c.get('/marketplace/seller/requests/').content.decode())
+        # حد أقصى ٣ أسئلة مستنية رد
+        for i in range(2):
+            c.post(url, {'question': f'سؤال رقم {i} تفاصيل'})
+        self.assertIn('error=question', c.post(url, {'question': 'سؤال رابع زيادة'})['Location'])
+        self.assertIn('error=question', c.post(url, {'question': 'هه'})['Location'])
+
+        # العميل بيشوف السؤال ويرد
+        cc = HttpClient()
+        cc.cookies['mp_session'] = str(cust.session_token)
+        self.assertIn('الكمية كام', cc.get(f'/marketplace/request/{req.request_code}/').content.decode())
+        n = len(mail.outbox)
+        with self.captureOnCommitCallbacks(execute=True):
+            r = cc.post(f'/marketplace/question/{q.pk}/answer/', {'answer': '٥٠٠ كارت كوشيه ٣٥٠ جم'})
+        self.assertIn('q=sent', r['Location'])
+        q.refresh_from_db()
+        self.assertTrue(q.answered_at)
+        self.assertEqual(mail.outbox[n].to, [seller.email])
+        self.assertIn('٥٠٠ كارت', mail.outbox[n].alternatives[0][0])
+
+        # عميل تاني مايقدرش يرد على سؤال مش على طلبه
+        other = MarketplaceCustomer.objects.create(customer_type='individual', full_name='تاني', sector='printing',
+                                                   is_verified=True, phone='+20' + _phone()[1:])
+        oc = HttpClient()
+        oc.cookies['mp_session'] = str(other.session_token)
+        q2 = RequestQuestion.objects.filter(answered_at__isnull=True).first()
+        self.assertEqual(oc.post(f'/marketplace/question/{q2.pk}/answer/', {'answer': 'رد مش بتاعي'}).status_code, 404)
+
+    def test_redact_contacts(self):
+        from clients.services.request_questions import redact_contacts
+        t = redact_contacts('رقمي ٠١٠١٢٣٤٥٦٧٨ وواتس +20 101 234 5678 وموقعي www.x.com و a.b@c.co — الكمية 500 قطعة')
+        for bad in ('01012345678', '101 234 5678', 'www.x.com', 'a.b@c.co'):
+            self.assertNotIn(bad, t)
+        self.assertIn('500 قطعة', t)
+
     def test_offer_must_have_exactly_one_provider(self):
         from django.db import IntegrityError, transaction
         cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='ع', sector='printing',

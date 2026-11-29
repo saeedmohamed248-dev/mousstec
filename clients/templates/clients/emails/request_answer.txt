@@ -1,0 +1,8 @@
+{% autoescape off %}العميل رد على سؤالك في طلب «{{ req.title }}».
+
+سؤالك: {{ q.question }}
+الرد: {{ q.answer }}
+
+قدّم عرضك: {{ url }}
+— فريق Mouss Tec
+{% endautoescape %}

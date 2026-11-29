@@ -1,0 +1,11 @@
+{% autoescape off %}أهلاً{% if customer_name %} {{ customer_name }}{% endif %}،
+
+شركة عايزة تعرف تفاصيل أكتر عن طلبك «{{ req.title }}» قبل ما تبعتلك عرض:
+
+{{ q.question }}
+
+رد من هنا: {{ url }}
+
+ردك هيظهر لكل الشركات اللي بتشوف الطلب. اسمك ورقمك مخفيين.
+— فريق Mouss Tec
+{% endautoescape %}

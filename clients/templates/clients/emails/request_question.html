@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:Tahoma,Arial,sans-serif;color:#131722;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px;"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e4e7ec;" dir="rtl">
+  <tr><td style="background:#1E2A57;padding:18px 24px;color:#fff;font-size:18px;font-weight:bold;">🎨 Mouss Tec <span style="font-weight:normal;font-size:13px;opacity:.8;">· السوق المفتوح</span></td></tr>
+  <tr><td style="padding:24px;">
+    <p style="margin:0 0 6px;font-size:15px;">أهلاً{% if customer_name %} {{ customer_name }}{% endif %} 👋</p>
+    <h1 style="margin:0 0 6px;font-size:20px;">شركة عايزة تعرف تفاصيل أكتر قبل ما تبعتلك عرض</h1>
+    <p style="margin:0;color:#6B7480;font-size:14px;">على طلبك: <b style="color:#131722;">{{ req.title }}</b></p>
+    <div style="border:1px solid #e4e7ec;border-radius:12px;padding:14px 18px;margin-top:12px;font-size:14px;line-height:1.8;">
+      <div style="color:#6B7480;font-size:11px;margin-bottom:4px;">السؤال</div>{{ q.question|linebreaksbr }}
+    </div>
+    <p style="margin:12px 0 0;font-size:13px;color:#6B7480;">ردك هيظهر لكل الشركات اللي بتشوف الطلب — فبتجيلك عروض أدق.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 4px;"><tr><td align="center">
+      <a href="{{ url }}" style="display:block;background:#1E2A57;color:#fff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 20px;border-radius:12px;">رد على السؤال ←</a>
+    </td></tr></table>
+  </td></tr>
+  <tr><td style="background:#f8fafc;padding:14px 24px;font-size:11px;color:#6B7480;line-height:1.7;border-top:1px solid #e4e7ec;">🛡️ اسمك ورقمك مخفيين عن الشركات لحد ما تقبل عرض.<br><a href="{{ base_url }}" style="color:#1E2A57;">Mouss Tec</a></td></tr>
+</table></td></tr></table></body></html>

@@ -161,6 +161,9 @@
                 <small style="color:var(--muted);">{{ req.get_status_display }}</small>
                 {% endif %}
             </div>
+            {% if req.status == 'open' and req.sector == tenant.industry %}
+            {% url 'marketplace_merchant_ask' req.request_code as ask_url %}{% include "clients/marketplace/_request_qa.html" with r=req ask_url=ask_url ajax=True %}
+            {% endif %}
         </div>
         {% endfor %}
         {% else %}
@@ -404,6 +407,24 @@ function toast(msg, type) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.className = `alert-toast ${type} show`;
     setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ❓ «اسأل العميل» — السؤال بيوصل للعميل إيميل وإشعار، والرد بيرجعلك إيميل
+async function askCustomer(e, form) {
+    e.preventDefault();
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+        const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'خطأ');
+        toast(data.message, 'success');
+        setTimeout(() => location.reload(), 1500);
+    } catch (err) {
+        toast(err.message, 'error');
+        btn.disabled = false;
+    }
+    return false;
 }
 
 document.getElementById('offerForm').addEventListener('submit', async function(e) {

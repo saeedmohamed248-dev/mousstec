@@ -844,6 +844,8 @@ def marketplace_request_detail(request, request_code):
         'customer': customer,
         'svc_request': svc_request,
         'offers': offers,
+        'questions': list(svc_request.questions.all()),
+        'q_flash': request.GET.get('q', ''),
     }
     return render(request, 'clients/marketplace/request_detail.html', context)
 
@@ -956,7 +958,7 @@ def marketplace_merchant_feed(request):
     cache.delete(_accepted_offers_cache_key(tenant.pk))
 
     # Base query — all open requests (never the merchant's own B2B requests)
-    qs = (ServiceRequest.objects.select_related('customer')
+    qs = (ServiceRequest.objects.select_related('customer').prefetch_related('questions')
           .exclude(customer__phone=_b2b_buyer_phone(tenant))
           .order_by('-created_at'))
 
@@ -1392,3 +1394,50 @@ def marketplace_cancel_request(request, request_code):
         svc_request.offers.filter(status='pending').update(status='rejected')
 
     return JsonResponse({"status": "success", "message": "تم إلغاء الطلب."})
+
+
+# ------------------------------------------------------------------
+# ❓ «اسأل العميل» قبل تقديم العرض
+# ------------------------------------------------------------------
+
+def marketplace_merchant_ask(request, request_code):
+    """شركة السيستم تسأل العميل عن تفاصيل الطلب (JSON — من فيد السوق المفتوح)."""
+    from clients.services.request_questions import QuestionError, ask
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "يجب تسجيل الدخول"}, status=401)
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST only"}, status=405)
+    try:
+        tenant = Client.objects.get(schema_name=connection.schema_name)
+    except Client.DoesNotExist:
+        return JsonResponse({"error": "مستأجر غير صالح"}, status=400)
+    svc_request = get_object_or_404(ServiceRequest.objects.select_related('customer'), request_code=request_code)
+    if svc_request.sector != tenant.industry:
+        return JsonResponse({"error": "هذا الطلب ليس في قطاعك"}, status=403)
+    if svc_request.customer.phone == _b2b_buyer_phone(tenant):
+        return JsonResponse({"error": "ده طلبك"}, status=400)
+    try:
+        q = ask(svc_request, request.POST.get('question', ''), merchant=tenant)
+    except QuestionError as e:
+        return JsonResponse({"error": str(e)}, status=400)
+    return JsonResponse({"status": "success", "question": q.question,
+                         "message": "سؤالك وصل للعميل على الإيميل وفي لوحته — هيوصلك إيميل لما يرد."})
+
+
+def marketplace_answer_question(request, question_id):
+    """العميل يرد على سؤال شركة من صفحة طلبه."""
+    from clients.models import RequestQuestion
+    from clients.services.request_questions import QuestionError, answer
+    customer = _marketplace_auth(request)
+    if not customer:
+        return redirect('/marketplace/')
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST only"}, status=405)
+    q = get_object_or_404(RequestQuestion.objects.select_related('service_request', 'merchant', 'seller'),
+                          pk=question_id, service_request__customer=customer)
+    code = q.service_request.request_code
+    try:
+        answer(q, customer, request.POST.get('answer', ''))
+    except QuestionError:
+        return redirect(f'/marketplace/request/{code}/?q=short#questions')
+    return redirect(f'/marketplace/request/{code}/?q=sent#questions')

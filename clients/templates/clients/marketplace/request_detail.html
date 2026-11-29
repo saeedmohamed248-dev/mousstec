@@ -115,6 +115,28 @@
         </div>
     </div>
 
+    {# ❓ أسئلة الشركات قبل العرض — العميل يرد من هنا والرد بيظهر لكل الشركات #}
+    {% if questions %}
+    <div id="questions" style="background:var(--card,rgba(255,255,255,.04));border:1px solid rgba(99,102,241,.25);border-radius:16px;padding:18px;margin-bottom:20px;">
+        <h4 style="font-weight:900;margin-bottom:6px;"><i class="fas fa-circle-question" style="color:var(--accent)"></i> {% trans "أسئلة الشركات على طلبك" %}</h4>
+        <p style="font-size:.85rem;opacity:.75;margin-bottom:12px;">{% trans "ردك بيظهر لكل الشركات (من غير اسمك ولا رقمك) — كل ما تفاصيلك تبقى أوضح، العروض بتبقى أدق." %}</p>
+        {% if q_flash == 'sent' %}<div style="color:var(--success);font-weight:700;margin-bottom:10px;"><i class="fas fa-check"></i> {% trans "ردك اتبعت للشركة." %}</div>{% elif q_flash == 'short' %}<div style="color:var(--danger);font-weight:700;margin-bottom:10px;">{% trans "اكتب الرد بشكل أوضح شوية." %}</div>{% endif %}
+        {% for q in questions %}
+        <div style="border-top:1px solid rgba(127,127,127,.2);padding:10px 0;">
+            <div dir="auto"><b>{% trans "س:" %}</b> {{ q.question }} <small style="opacity:.6;">· {% blocktrans with ago=q.created_at|timesince %}من {{ ago }}{% endblocktrans %}</small></div>
+            {% if q.answered_at %}
+            <div dir="auto" style="color:var(--success);margin-top:4px;"><b>{% trans "ج:" %}</b> {{ q.answer }}</div>
+            {% else %}
+            <form method="post" action="{% url 'marketplace_answer_question' q.pk %}" style="margin-top:8px;">{% csrf_token %}
+                <textarea name="answer" required minlength="5" maxlength="500" rows="2" class="form-control" placeholder="{% trans 'اكتب ردك…' %}"></textarea>
+                <button type="submit" class="btn btn-sm mt-2" style="background:var(--accent);color:#fff;font-weight:700;"><i class="fas fa-reply"></i> {% trans "ابعت الرد" %}</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     <!-- Offers -->
     <h4 style="font-weight:900; margin-bottom:16px;"><i class="fas fa-gavel" style="color:var(--accent)"></i> العروض المقدمة</h4>
 

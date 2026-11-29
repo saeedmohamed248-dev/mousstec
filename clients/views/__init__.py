@@ -60,6 +60,8 @@ from .marketplace_admin_views import (  # noqa: F401
     marketplace_admin_reject,
 )
 from .marketplace_core_views import (  # noqa: F401
+    marketplace_merchant_ask,
+    marketplace_answer_question,
     marketplace_home,
     marketplace_automotive,
     marketplace_printing,
