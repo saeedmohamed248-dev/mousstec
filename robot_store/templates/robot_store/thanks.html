@@ -15,8 +15,8 @@
   {% if failed and o.status != 'paid' %}
     <div class="warn" role="alert">{% trans "الدفع ماتمّش. طلبك متسجّل — جرّب تاني أو هنكلمك نكمّل." %}</div>
   {% endif %}
-  <h1>{% if o.status == 'paid' %}{% trans "دفعتك وصلت" %}{% elif o.kind == 'quote' %}{% trans "طلب عرض السعر وصل" %}{% elif o.status == 'awaiting_payment' %}{% trans "مستنيين تأكيد الدفع" %}{% elif o.kind == 'buy' %}{% trans "طلب الشراء وصل" %}{% else %}{% trans "حجزك اتسجّل" %}{% endif %}</h1>
-  <p class="muted">{% if o.kind == 'quote' %}{% trans "هنبعتلك عرض السعر على الإيميل." %}{% elif o.status == 'awaiting_payment' %}{% trans "لو دفعت، التأكيد هيوصلك على الإيميل خلال دقايق." %}{% else %}{% trans "هنكلمك على رقمك نأكد التفاصيل وميعاد التسليم." %}{% endif %}</p>
+  <h1>{% if o.status == 'paid' %}{% trans "دفعتك وصلت" %}{% elif o.kind == 'quote' %}{% trans "طلب عرض السعر وصل" %}{% elif o.status == 'awaiting_payment' %}{% trans "مستنيين تأكيد الدفع" %}{% elif o.kind == 'buy' %}{% trans "طلب الشراء وصل" %}{% elif o.product.status == 'coming_soon' %}{% trans "اهتمامك اتسجّل" %}{% else %}{% trans "حجزك اتسجّل" %}{% endif %}</h1>
+  <p class="muted">{% if o.kind == 'quote' %}{% trans "هنبعتلك عرض السعر على الإيميل." %}{% elif o.status == 'awaiting_payment' %}{% trans "لو دفعت، التأكيد هيوصلك على الإيميل خلال دقايق." %}{% elif o.product.status == 'coming_soon' %}{% trans "هنبلغك أول ما ينزل." %}{% else %}{% trans "هنكلمك على رقمك نأكد التفاصيل وميعاد التسليم." %}{% endif %}</p>
   <dl>
     <dt>{% trans "الروبوت" %}</dt><dd>{{ o.product|tr:'name' }}</dd>
     <dt>{% trans "الكمية" %}</dt><dd>{{ o.quantity }}</dd>

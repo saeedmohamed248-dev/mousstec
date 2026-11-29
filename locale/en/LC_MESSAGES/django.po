@@ -32167,3 +32167,24 @@ msgstr "This request is closed or has expired."
 
 msgid "الطلب ده مش متاح ليك دلوقتي — يا إما قدّمت عليه قبل كده، أو اتقفل، أو تبع قطاع تاني."
 msgstr "This request isn't available to you right now — you already quoted, it closed, or it belongs to another sector."
+
+msgid "هيتعلن قريب"
+msgstr "Announced soon"
+
+msgid "سجّل اهتمامي"
+msgstr "Register my interest"
+
+msgid "من غير دفع — نبلغك أول ما ينزل."
+msgstr "No payment — we will tell you as soon as it launches."
+
+msgid "سجّل اهتمامك"
+msgstr "Register your interest"
+
+msgid "شوف موس بيعمل إيه"
+msgstr "See what Mouss does"
+
+msgid "اهتمامك اتسجّل"
+msgstr "Your interest is registered"
+
+msgid "هنبلغك أول ما ينزل."
+msgstr "We will tell you as soon as it launches."
