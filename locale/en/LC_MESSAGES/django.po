@@ -31321,3 +31321,93 @@ msgstr "Request question"
 
 msgid "❓ أسئلة الشركات على الطلبات"
 msgstr "❓ Company questions on requests"
+
+msgid "المواصفات"
+msgstr "Specifications"
+
+msgid "كل ما تكون كاملة، العروض بتيجي أسرع وأدق"
+msgstr "The more complete they are, the faster and more accurate the offers"
+
+msgid "اختار…"
+msgstr "Choose…"
+
+msgid "تفاصيل إضافية *"
+msgstr "Additional details *"
+
+msgid "نوع الطلب"
+msgstr "Request type"
+
+msgid "طباعة بس (التصميم جاهز)"
+msgstr "Printing only (design ready)"
+
+msgid "تصميم بس"
+msgstr "Design only"
+
+msgid "تصميم + طباعة"
+msgstr "Design + printing"
+
+msgid "كروت شخصية، فلاير، كتاب، علب، تيشرت، بنر…"
+msgstr "Business cards, flyer, book, boxes, T-shirt, banner…"
+
+msgid "مثلاً: 500 نسخة"
+msgstr "e.g. 500 copies"
+
+msgid "مثلاً: A4 أو 9×5 سم"
+msgstr "e.g. A4 or 9×5 cm"
+
+msgid "الخامة / الورق"
+msgstr "Material / paper"
+
+msgid "مثلاً: كوشيه 300 جم — أو «مش متأكد، اقترحوا»"
+msgstr "e.g. 300gsm coated — or “not sure, suggest”"
+
+msgid "لون واحد"
+msgstr "One color"
+
+msgid "مش متأكد"
+msgstr "Not sure"
+
+msgid "التشطيب (اختياري)"
+msgstr "Finishing (optional)"
+
+msgid "سلوفان مط، سبوت يو في، تكسير، تجليد…"
+msgstr "Matte lamination, spot UV, creasing, binding…"
+
+msgid "محتاجه إمتى؟"
+msgstr "When do you need it?"
+
+msgid "مثلاً: خلال أسبوع / يوم 10 ديسمبر"
+msgstr "e.g. within a week / on 10 December"
+
+msgid "هستلم من المطبعة"
+msgstr "Pick up from the print shop"
+
+msgid "توصيل لعنواني"
+msgstr "Deliver to my address"
+
+msgid "مثلاً: BMW"
+msgstr "e.g. BMW"
+
+msgid "مثلاً: 320i / MINI R56"
+msgstr "e.g. 320i / MINI R56"
+
+msgid "مثلاً: 2012"
+msgstr "e.g. 2012"
+
+msgid "القطعة أو الخدمة"
+msgstr "Part or service"
+
+msgid "مثلاً: طرمبة بنزين / صيانة 60 ألف"
+msgstr "e.g. fuel pump / 60k service"
+
+msgid "مستعملة"
+msgstr "Used"
+
+msgid "أي حاجة"
+msgstr "Any"
+
+msgid "رقم الشاسيه VIN (اختياري)"
+msgstr "VIN (optional)"
+
+msgid "17 حرف — بيخلي السعر أدق"
+msgstr "17 characters — makes the quote more accurate"

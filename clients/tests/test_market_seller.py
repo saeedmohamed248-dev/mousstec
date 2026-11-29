@@ -472,6 +472,37 @@ class MarketSellerTests(_TenantDomainMixin, TestCase):
         q2 = RequestQuestion.objects.filter(answered_at__isnull=True).first()
         self.assertEqual(oc.post(f'/marketplace/question/{q2.pk}/answer/', {'answer': 'رد مش بتاعي'}).status_code, 404)
 
+    def test_request_needs_full_specs(self):
+        """📋 طلب الطباعة مايتنشرش من غير المواصفات الأساسية، وبتتحط منظّمة في أول التفاصيل."""
+        cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='عميل', sector='printing',
+                                                  is_verified=True, phone='+20' + _phone()[1:], email='c@example.com')
+        cc = HttpClient()
+        cc.cookies['mp_session'] = str(cust.session_token)
+        base = {'title': 'عرض سعر طباعة', 'description': 'الملفات جاهزة وكل نسخة باسم'}
+        r = cc.post('/marketplace/request/create/', base)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('نوع الطلب', r.json()['error'])
+        full = dict(base, spec_kind='both', spec_product='كتاب أنشطة', spec_quantity='50 نسخة', spec_size='A4',
+                    spec_material='كوشيه 150 جم', spec_colors='full', spec_deadline='خلال أسبوع',
+                    spec_delivery='pickup')
+        r = cc.post('/marketplace/request/create/', dict(full, spec_size=''))
+        self.assertIn('المقاس', r.json()['error'])
+        # «طباعة بس» = التصميم جاهز ⇒ لازم ملف
+        r = cc.post('/marketplace/request/create/', dict(full, spec_kind='print'))
+        self.assertIn('ارفع ملف', r.json()['error'])
+        with mock.patch('clients.views.marketplace_core_views._notify_owner_pending'):
+            r = cc.post('/marketplace/request/create/', full)
+        self.assertEqual(r.status_code, 200, r.content)
+        desc = ServiceRequest.objects.get(customer=cust).description
+        for s in ('• الكمية: 50 نسخة', '• المقاس: A4', '• الألوان: ألوان كاملة', 'تفاصيل إضافية', 'كل نسخة باسم'):
+            self.assertIn(s, desc)
+        # «تصميم بس» مالوش كمية ولا مقاس
+        with mock.patch('clients.views.marketplace_core_views._notify_owner_pending'):
+            r = cc.post('/marketplace/request/create/', dict(base, title='لوجو مطعم', spec_kind='design',
+                                                             spec_product='لوجو', spec_deadline='3 أيام',
+                                                             spec_delivery='pickup'))
+        self.assertEqual(r.status_code, 200, r.content)
+
     def test_redact_contacts(self):
         from clients.services.request_questions import redact_contacts
         t = redact_contacts('رقمي ٠١٠١٢٣٤٥٦٧٨ وواتس +20 101 234 5678 وموقعي www.x.com و a.b@c.co — الكمية 500 قطعة')

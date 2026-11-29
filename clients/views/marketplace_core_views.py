@@ -69,6 +69,11 @@ def _b2b_buyer_phone(tenant):
     return f'+B2B{tenant.id}'
 
 
+def _request_specs_for(sector):
+    from clients.services.request_specs import specs_for
+    return specs_for(sector)
+
+
 def _notify_customer(customer, **kwargs):
     """Best-effort in-app notification — never breaks the main action."""
     if customer is None or (customer.phone or '').startswith('+B2B'):
@@ -712,6 +717,7 @@ def marketplace_dashboard(request):
             'completed': requests_qs.filter(status='completed').count(),
         },
         'sector_ui': sector_ui,
+        'request_specs': _request_specs_for(customer.sector),
         'market': market,
         'side_widgets': side_widgets,
         'next_action': next_action,
@@ -740,8 +746,17 @@ def marketplace_create_request(request):
         return JsonResponse({"error": "العنوان يجب أن يكون 5 أحرف على الأقل"}, status=400)
     if len(title) > 300:
         return JsonResponse({"error": "العنوان طويل جداً (300 حرف كحد أقصى)"}, status=400)
+    # 📋 المواصفات الأساسية إجبارية حسب القطاع (الكمية/المقاس/الخامة… أو الماركة/الموديل/السنة…)
+    from clients.services.request_specs import SpecError, build_specs
+    try:
+        specs = build_specs(customer.sector, request.POST, has_file=any(
+            request.FILES.get(k) for k in ('attachment_file', 'attachment_1', 'attachment_2')))
+    except SpecError as e:
+        return JsonResponse({"error": str(e)}, status=400)
     if not description or len(description) < 10:
-        return JsonResponse({"error": "التفاصيل يجب أن تكون 10 أحرف على الأقل"}, status=400)
+        return JsonResponse({"error": "اكتب تفاصيل إضافية (10 أحرف على الأقل) — أي حاجة تساعد الشركة تفهم طلبك"}, status=400)
+    if specs:
+        description = f'{specs}\n\n📝 تفاصيل إضافية:\n{description}'
     if len(description) > 5000:
         return JsonResponse({"error": "التفاصيل طويلة جداً (5000 حرف كحد أقصى)"}, status=400)
     if urgency not in ('normal', 'soon', 'urgent'):

@@ -362,7 +362,12 @@
             .topbar { padding: 10px 14px; }
             .user-chip { display: none; }
         }
-    </style>
+        .spec-box { border:1px solid rgba(127,127,127,.25); border-radius:14px; padding:12px; margin-bottom:14px; }
+    .spec-hd { font-weight:800; margin-bottom:10px; } .spec-hd small { display:block; font-weight:400; opacity:.7; font-size:.78rem; }
+    .spec-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .spec-f.wide { grid-column:1 / -1; } .spec-f .form-label { font-size:.82rem; margin-bottom:4px; }
+    @media (max-width:480px) { .spec-grid { grid-template-columns:1fr; } }
+</style>
 </head>
 <body>
 
@@ -633,9 +638,30 @@
                 <label class="form-label">عنوان الطلب *</label>
                 <input type="text" class="form-control" name="title" id="newTitle" placeholder="{{ sector_ui.title_placeholder }}" required>
             </div>
+            {# 📋 المواصفات الأساسية — إجبارية عشان الشركات تسعّر من غير ما تسأل #}
+            {% if request_specs %}
+            <div class="spec-box">
+                <div class="spec-hd"><i class="fas fa-clipboard-list"></i> {% trans "المواصفات" %} <small>{% trans "كل ما تكون كاملة، العروض بتيجي أسرع وأدق" %}</small></div>
+                <div class="spec-grid">
+                {% for key, label, ph, choices, required in request_specs %}
+                    <div class="spec-f{% if key == 'product' or key == 'item' %} wide{% endif %}" data-spec="{{ key }}" data-req="{% if required == True %}all{% elif required %}print{% endif %}">
+                        <label class="form-label">{{ label }}{% if required %} *{% endif %}</label>
+                        {% if choices %}
+                        <select class="form-select" name="spec_{{ key }}" {% if required %}required{% endif %} {% if key == 'kind' %}onchange="specKind(this.value)"{% endif %}>
+                            <option value="">{% trans "اختار…" %}</option>
+                            {% for v, l in choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+                        </select>
+                        {% else %}
+                        <input type="text" class="form-control" name="spec_{{ key }}" placeholder="{{ ph }}" maxlength="200" {% if required %}required{% endif %} dir="auto">
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                </div>
+            </div>
+            {% endif %}
             <div class="mb-3">
-                <label class="form-label">التفاصيل *</label>
-                <textarea class="form-control" name="description" rows="4" placeholder="{{ sector_ui.desc_placeholder }}" required></textarea>
+                <label class="form-label">{% if request_specs %}{% trans "تفاصيل إضافية *" %}{% else %}التفاصيل *{% endif %}</label>
+                <textarea class="form-control" name="description" rows="4" placeholder="{{ sector_ui.desc_placeholder }}" required minlength="10"></textarea>
             </div>
             <div class="row">
                 <div class="col-md-6 mb-3">
@@ -736,6 +762,16 @@ function toast(msg, type) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.className = `toast ${type} show`;
     setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// 📋 «تصميم بس» ⇒ الكمية/المقاس/الخامة/الألوان مش إجبارية
+function specKind(v) {
+    document.querySelectorAll('#requestForm [data-req="print"]').forEach(f => {
+        const inp = f.querySelector('input,select');
+        const off = v === 'design';
+        f.style.display = off ? 'none' : '';
+        if (inp) { inp.required = !off; if (off) inp.value = ''; }
+    });
 }
 
 document.getElementById('requestForm').addEventListener('submit', async function(e) {
