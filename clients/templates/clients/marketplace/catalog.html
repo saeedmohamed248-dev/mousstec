@@ -109,7 +109,9 @@
                 <div><dt>{% trans "بيقفل بعد" %}</dt><dd><i class="fas fa-hourglass-half"></i> {{ w.expires_at|timeuntil }}</dd></div>
             </dl>
             {# 🏢 للشركات: دخول الشركة ⇒ السوق المفتوح على الطلب ده نفسه وفورم العرض مفتوح #}
+            {# 🐛 [FIX]: بائعين السوق كانوا بيدخلوا هنا ويلاقوا صفحة السيستم — ليهم لينك دخول البائعين جنبه #}
             <a class="offer" href="/login/?next=%2Fmarketplace%2Fmerchant%2Ffeed%2F%3Freq%3D{{ w.request_code }}"><i class="fas fa-paper-plane"></i> {% trans "قدّم عرض سعرك" %} <small>· {% trans "للشركات" %}</small></a>
+            <a class="offer-alt" href="/marketplace/seller/login/" style="display:block;text-align:center;font-size:.8rem;margin-top:6px;">{% trans "بائع في السوق؟ ادخل من هنا" %}</a>
             <p class="want-safe"><i class="fas fa-shield-halved"></i> {% trans "بيانات العميل مخفية — التواصل بيتم من خلال Mouss Tec" %}</p>
         </article>
         {% endfor %}

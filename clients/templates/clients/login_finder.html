@@ -97,6 +97,12 @@
         <div class="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm font-bold text-center mb-5">
             <i class="fas fa-exclamation-triangle ml-2"></i>{{ error }}
         </div>
+        {% if market_login_url %}
+        <div class="bg-sky-500/10 border border-sky-500/30 text-sky-300 rounded-xl px-4 py-3 text-sm font-bold text-center mb-5" data-market-hint>
+            {% trans "الإيميل ده متسجّل كحساب في السوق، مش حساب شركة." %}
+            <a href="{{ market_login_url }}" class="underline">{% trans "ادخل من صفحة السوق" %}</a>
+        </div>
+        {% endif %}
         {% endif %}
 
         {% if verification_required %}

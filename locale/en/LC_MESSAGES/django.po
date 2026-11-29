@@ -31411,3 +31411,24 @@ msgstr "VIN (optional)"
 
 msgid "17 حرف — بيخلي السعر أدق"
 msgstr "17 characters — makes the quote more accurate"
+
+msgid "الإيميل ده متسجّل كحساب في السوق، مش حساب شركة."
+msgstr "This email is registered as a marketplace account, not a company account."
+
+msgid "ادخل من صفحة السوق"
+msgstr "Sign in from the marketplace page"
+
+msgid "بائع في السوق؟ ادخل من هنا"
+msgstr "Marketplace seller? Sign in here"
+
+msgid "الطلب ده تبع قطاع تاني غير قطاع شركتك — شركتك مسجّلة في قطاع مختلف، فمينفعش تقدّم عليه من الحساب ده."
+msgstr "This request belongs to a different sector than your company's, so you can't quote on it from this account."
+
+msgid "انت قدّمت عرض على الطلب ده قبل كده — تقدر تتابعه من «عروضي»."
+msgstr "You already sent a quote on this request — follow it from “My offers”."
+
+msgid "الطلب ده اتقفل أو خلصت مدته."
+msgstr "This request is closed or has expired."
+
+msgid "الطلب ده مش متاح ليك دلوقتي — يا إما قدّمت عليه قبل كده، أو اتقفل، أو تبع قطاع تاني."
+msgstr "This request isn't available to you right now — you already quoted, it closed, or it belongs to another sector."

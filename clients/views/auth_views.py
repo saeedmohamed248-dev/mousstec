@@ -21,6 +21,7 @@ from django.utils.translation import gettext as _t
 from django_tenants.utils import get_public_schema_name, schema_context
 
 from clients.forms import TenantSignupForm
+from clients.views.market_login_hint import market_account_login_url
 from clients.models import Client, DesignPackage, Domain
 
 logger = logging.getLogger('mouss_tec_core')
@@ -804,11 +805,10 @@ def _client_login_finder_impl(request):
                 target_url = f"{protocol}://{host}/auto-login/?token={token}"
                 return redirect(target_url)
 
-            # مفيش user بنفس الإيميل في أي شركة — هاتي رسالة موحّدة
+            # مفيش user بنفس الإيميل في أي شركة — 🐛 [FIX]: ولو حساب سوق داخل من «دخول الشركات» ⇒ رابط دخول السوق (market_login_hint)
             return render(request, 'clients/login_finder.html', {
-                'error': _t('لا يوجد حساب بهذا البريد أو كلمة السر غير صحيحة.'),
-                'last_email': identifier,
-            })
+                'error': _t('لا يوجد حساب بهذا البريد أو كلمة السر غير صحيحة.'), 'last_email': identifier,
+                'market_login_url': market_account_login_url(identifier)})
 
         # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         # Fallback (بدون password): البحث القديم بإيميل/موبايل الشركة
