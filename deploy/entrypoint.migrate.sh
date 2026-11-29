@@ -21,6 +21,11 @@ done
 echo "✅ قاعدة البيانات جاهزة."
 
 # ⚠️ المشروع multi-tenant: migrate_schemas (migrate العادي مقفول عمداً)
+# ⚡ SKIP_MIGRATIONS=1 (deploy.sh بيبعته لما مفيش ملفات مهاجرات اتغيّرت) ⇒ نتخطّى مهاجرات كل
+#    الشركات وتحديث القالب — دول أطول حاجة في النشر ومالهمش لازمة من غير مهاجرات جديدة.
+if [ "${SKIP_MIGRATIONS:-0}" = "1" ]; then
+  echo "⚡ مفيش مهاجرات جديدة — تخطّي migrate_schemas وتحديث القالب."
+else
 echo "🔄 مهاجرات الجداول المشتركة (public)..."
 python manage.py migrate_schemas --shared
 
@@ -30,6 +35,7 @@ python manage.py migrate_schemas --tenant --executor="${MIGRATE_EXECUTOR:-multip
 
 echo "⚡ تحديث قالب الشركات الجديدة..."
 python manage.py refresh_tenant_template || echo "⚠️ فشل تحديث قالب الشركات — التسجيل هيستخدم المهاجرات العادية."
+fi
 
 echo "🧪 فحص صياغة القوالب..."
 python manage.py check_templates --all || echo "⚠️⚠️ فيه قالب/قوالب مكسورة! راجع الأسطر فوق."

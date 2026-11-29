@@ -108,7 +108,17 @@ if [ "${1:-}" = "--rollback" ]; then
   exit 0
 fi
 
+old_head="$(git rev-parse HEAD)"
 [ "${1:-}" = "--no-pull" ] || { log "⬇️ git pull…"; git pull --ff-only; }
+
+# ⚡ نشر سريع: لو مفيش ملفات مهاجرات جديدة ⇒ نتخطّى مهاجرات كل الشركات (أطول خطوة في النشر).
+#    FULL_MIGRATE=1 يجبر المهاجرات الكاملة.
+SKIP_MIGRATIONS=0
+if [ "${FULL_MIGRATE:-0}" != "1" ] && [ "$old_head" != "$(git rev-parse HEAD)" ] \
+   && ! git diff --name-only "$old_head" HEAD | grep -q '/migrations/'; then
+  SKIP_MIGRATIONS=1
+  log "⚡ مفيش مهاجرات جديدة — هنتخطّى مهاجرات الشركات (نشر سريع)."
+fi
 
 # قاعدة البيانات/Redis: لو إعداداتهم اتغيّرت بس (مرة واحدة) — من غير كده مفيش حاجة بتحصل
 "${DC[@]}" up -d --no-deps --wait db redis
@@ -122,7 +132,7 @@ log "🔨 بناء الصورة الجديدة (الموقع شغال عادي)�
 "${DC[@]}" build web worker beat
 
 log "🔄 مهاجرات + ستاتيك…"
-"${DC[@]}" run --rm migrate || fail "المهاجرات فشلت — مافيش ولا نسخة ويب اتغيّرت والموقع شغال زي ما هو."
+"${DC[@]}" run --rm -e SKIP_MIGRATIONS="$SKIP_MIGRATIONS" migrate || fail "المهاجرات فشلت — مافيش ولا نسخة ويب اتغيّرت والموقع شغال زي ما هو."
 
 rolling_replace_web
 log "⚙️ الخدمات الخلفية (worker/beat/autoheal)…"
