@@ -24,6 +24,9 @@
   <nav class="tabs">
     <a href="?tab=orders" class="{% if tab == 'orders' %}on{% endif %}"><i class="fas fa-inbox"></i> {% trans "الطلبات" %}</a>
     <a href="?tab=products" class="{% if tab == 'products' %}on{% endif %}"><i class="fas fa-robot"></i> {% trans "الروبوتات" %}</a>
+    <a href="?tab=plans" class="{% if tab == 'plans' %}on{% endif %}"><i class="fas fa-layer-group"></i> {% trans "الإضافات والديزاينات" %}</a>
+    <a href="?tab=subs" class="{% if tab == 'subs' %}on{% endif %}"><i class="fas fa-ticket"></i> {% trans "اشتراكات المحلات" %}</a>
+    <a href="?tab=trials" class="{% if tab == 'trials' %}on{% endif %}"><i class="fas fa-flask"></i> {% trans "التجارب" %}</a>
     <a href="?tab=caps" class="{% if tab == 'caps' %}on{% endif %}"><i class="fas fa-table-list"></i> {% trans "المميزات والمقارنة" %}</a>
     <a href="?tab=faq" class="{% if tab == 'faq' %}on{% endif %}"><i class="fas fa-circle-question"></i> {% trans "الأسئلة" %}</a>
     <a href="?tab=settings" class="{% if tab == 'settings' %}on{% endif %}"><i class="fas fa-sliders"></i> {% trans "نصوص وإعدادات الصفحة" %}</a>
@@ -47,7 +50,7 @@
           {% if o.city or o.country %}<br><span class="muted">{{ o.city }} {{ o.country }}</span>{% endif %}
           {% if o.notes %}<div class="hint" style="margin-top:4px">💬 {{ o.notes }}</div>{% endif %}
           <div class="row" style="margin-top:6px"><a class="btn btn-sm btn-wa" href="{{ o.wa_url }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "واتساب" %}</a><a class="btn btn-sm btn-g" href="tel:{{ o.phone }}"><i class="fas fa-phone"></i></a></div></td>
-        <td>{{ o.product.name }}<br><span class="muted">× {{ o.quantity }}</span></td>
+        <td>{{ o.product.name }}<br><span class="muted">× {{ o.quantity }}</span>{% if o.design %}<br>🎨 {{ o.design.name }}{% endif %}{% if o.addons %}<br><span class="muted">+ {{ o.addons }}</span>{% endif %}{% if o.monthly_egp %}<br><span class="muted">{{ o.monthly_egp|money }} {% trans "ج.م/شهر" %}</span>{% endif %}</td>
         <td>{{ o.get_kind_display }}</td>
         <td>{% if o.amount_egp %}{{ o.amount_egp|money }}{% else %}—{% endif %}{% if o.paid_egp %}<br><b style="color:#0E7A50">✓ {{ o.paid_egp|money }}</b>{% endif %}</td>
         <td style="min-width:230px">
@@ -94,6 +97,71 @@
       {% endfor %}
     </table>
   </div>
+
+  {% elif tab == 'plans' %}
+  <p class="hint">{% trans "الإضافات التلاتة مربوطة بالروبوت نفسه (بيقفلها ويفتحها لكل محل من «اشتراكات المحلات») — هنا بتعدّل اسمها ووصفها وسعرها الشهري. سعر موس الأساسي الشهري وزرار «ابني روبوتك» من صفحة تعديل الروبوت." %}</p>
+  {% for a, form in addons %}
+  <form class="panel" method="post" action="{% url 'robots_admin_addons' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ a.pk }}">
+    <h3><i class="{{ a.icon }}"></i> {{ a.get_key_display }}</h3>
+    <div class="grid2">{% for fld in form %}<div class="f"{% if fld.field.widget.input_type == 'checkbox' %} style="display:flex;gap:8px;align-items:center"{% endif %}>{% if fld.field.widget.input_type == 'checkbox' %}{{ fld }} {{ fld.label }}{% else %}{{ fld.label_tag }}{{ fld }}{% endif %}</div>{% endfor %}</div>
+    <button class="btn btn-sm">{% trans "حفظ" %}</button>
+  </form>
+  {% endfor %}
+  <h3 style="margin:22px 0 8px;color:#1E2A57">🎨 {% trans "الديزاينات" %}</h3>
+  <p class="hint">{% trans "صورة الديزاين بتظهر للعميل وهو بيختار. في صفحة التجربة «الروبوت الحي» بيخلّي العيون تنوّر وترمش والراس تلف لوحدها؛ ولو الديزاين مالوش، «صورة الراس لوحدها» (PNG شفافة) هي اللي بتلف. من غير صور بيظهر رسم موس بلون الديزاين." %}</p>
+  {% for d, form in rdesigns %}
+  <form class="panel" method="post" action="{% url 'robots_admin_rdesigns' %}" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="pk" value="{{ d.pk }}">
+    <div class="row" style="align-items:flex-start;gap:14px">
+      <div style="width:110px;flex:none">{% if d.image %}<img src="{{ d.image.url }}" alt="" style="width:110px;height:110px;object-fit:contain;background:#F7F4EE;border-radius:10px">{% else %}<span class="dot" style="background:{{ d.accent }};width:110px;height:110px;border-radius:10px;display:block"></span>{% endif %}</div>
+      <div style="flex:1" class="grid2">{% for fld in form %}<div class="f"{% if fld.field.widget.input_type == 'checkbox' %} style="display:flex;gap:8px;align-items:center"{% endif %}>{% if fld.field.widget.input_type == 'checkbox' %}{{ fld }} {{ fld.label }}{% else %}{{ fld.label_tag }}{{ fld }}{% endif %}</div>{% endfor %}</div>
+    </div>
+    <div class="row"><button class="btn btn-sm">{% trans "حفظ" %}</button><button class="btn btn-sm btn-red" name="delete" value="1" onclick="return confirm('{% trans "تمسح الديزاين؟" %}')"><i class="fas fa-trash"></i></button></div>
+  </form>
+  {% endfor %}
+  <form class="panel" method="post" action="{% url 'robots_admin_rdesigns' %}" enctype="multipart/form-data" style="border-style:dashed">{% csrf_token %}
+    <h3>{% trans "ديزاين جديد" %}</h3>
+    <div class="grid2">{% for fld in rdesign_new %}<div class="f"{% if fld.field.widget.input_type == 'checkbox' %} style="display:flex;gap:8px;align-items:center"{% endif %}>{% if fld.field.widget.input_type == 'checkbox' %}{{ fld }} {{ fld.label }}{% else %}{{ fld.label_tag }}{{ fld }}{% endif %}</div>{% endfor %}</div>
+    <button class="btn btn-sm btn-y"><i class="fas fa-plus"></i> {% trans "ضيف" %}</button>
+  </form>
+
+  {% elif tab == 'subs' %}
+  <p class="hint">{% trans "لكل محل اشترى موس: الإضافات المفعّلة عنده. المحل اللي مالوش صف هنا كل حاجة مفتوحة عنده (زي محلك). لما الاشتراك يعدّي تاريخه الإضافات بتتقفل لوحدها والأساسي بيفضل شغال." %}</p>
+  {% for e, form in ents %}
+  <form class="panel" method="post" action="{% url 'robots_admin_subs' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ e.pk }}">
+    <h3>{{ e.tenant.name }} <span class="muted" dir="ltr">({{ e.tenant.schema_name }})</span></h3>
+    <input type="hidden" name="{{ form.prefix }}-tenant" value="{{ e.tenant_id }}">
+    <div class="row" style="gap:16px;align-items:end">
+      <label style="display:flex;gap:6px;align-items:center;margin:0">{{ form.workshop }} {{ form.workshop.label }}</label>
+      <label style="display:flex;gap:6px;align-items:center;margin:0">{{ form.live }} {{ form.live.label }}</label>
+      <label style="display:flex;gap:6px;align-items:center;margin:0">{{ form.companion }} {{ form.companion.label }}</label>
+      <div>{{ form.active_until.label_tag }}{{ form.active_until }}</div>
+      <div style="flex:1;min-width:180px">{{ form.note.label_tag }}{{ form.note }}</div>
+      <button class="btn btn-sm">{% trans "حفظ" %}</button>
+      <button class="btn btn-sm btn-red" name="delete" value="1" onclick="return confirm('{% trans "تشيل الاشتراك؟ المحل هيرجع كل حاجة مفتوحة عنده." %}')"><i class="fas fa-trash"></i></button>
+    </div>
+  </form>
+  {% empty %}<p class="muted">{% trans "مفيش اشتراكات لسه." %}</p>
+  {% endfor %}
+  <form class="panel" method="post" action="{% url 'robots_admin_subs' %}" style="border-style:dashed">{% csrf_token %}
+    <h3>{% trans "اشتراك لمحل" %}</h3>
+    <div class="row" style="gap:16px;align-items:end">
+      <div style="min-width:220px">{{ ent_new.tenant.label_tag }}{{ ent_new.tenant }}</div>
+      <label style="display:flex;gap:6px;align-items:center;margin:0">{{ ent_new.workshop }} {{ ent_new.workshop.label }}</label>
+      <label style="display:flex;gap:6px;align-items:center;margin:0">{{ ent_new.live }} {{ ent_new.live.label }}</label>
+      <label style="display:flex;gap:6px;align-items:center;margin:0">{{ ent_new.companion }} {{ ent_new.companion.label }}</label>
+      <div>{{ ent_new.active_until.label_tag }}{{ ent_new.active_until }}</div>
+      <div style="flex:1;min-width:180px">{{ ent_new.note.label_tag }}{{ ent_new.note }}</div>
+      <button class="btn btn-sm btn-y"><i class="fas fa-plus"></i> {% trans "ضيف" %}</button>
+    </div>
+  </form>
+
+  {% elif tab == 'trials' %}
+  <p class="hint">{% trans "كل اللي جرّبوا موس أونلاين — الإيميل ده عميل مهتم، كلّمه." %}</p>
+  <div class="panel" style="padding:0;overflow-x:auto"><table>
+    <tr><th>{% trans "التاريخ" %}</th><th>{% trans "الإيميل" %}</th><th>{% trans "الديزاين" %}</th><th>{% trans "الأسئلة" %}</th></tr>
+    {% for t in trials %}<tr><td><span dir="ltr">{{ t.created_at|date:"Y-m-d H:i" }}</span></td><td dir="ltr" style="text-align:start"><a href="mailto:{{ t.email }}">{{ t.email }}</a></td><td>{{ t.design.name|default:"—" }}</td><td>{{ t.questions }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="muted" style="text-align:center;padding:30px">{% trans "مفيش تجارب لسه." %}</td></tr>{% endfor %}
+  </table></div>
 
   {% elif tab == 'caps' %}
   <p class="hint">{% trans "المميزات بتظهر على كروت الروبوتات وفي جدول «مين بيعمل إيه». اختار مميزات كل روبوت من صفحة تعديله. الأيقونة من Font Awesome (مثلاً fas fa-comments أو fab fa-whatsapp)." %}</p>
@@ -158,6 +226,7 @@
     {% include "robot_store/admin/_settings_group.html" with title=_("قسم الشركات") names="show_business,business_title,business_title_en,business_body,business_body_en,business_points,business_points_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("الأسئلة") names="show_faq,faq_title,faq_title_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("التواصل والدفع") names="whatsapp,contact_email,online_payment,footer_note,footer_note_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("الحجز والتجربة") names="deposit_percent,delivery_note,delivery_note_en,demo_enabled,demo_schema,demo_seconds,demo_questions" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("جوجل والمشاركة (SEO)") names="seo_title,seo_title_en,seo_description,seo_description_en,og_image" %}
     {% endwith %}
     <div style="position:sticky;bottom:0;background:var(--mt-paper,#F7F4EE);padding:12px 0"><button class="btn btn-y"><i class="fas fa-floppy-disk"></i> {% trans "احفظ نصوص الصفحة" %}</button></div>

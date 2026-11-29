@@ -39,11 +39,13 @@
         <div class="f">{{ form.price_egp.label_tag }}{{ form.price_egp }}<div class="help">{{ form.price_egp.help_text }}</div>{% for e in form.price_egp.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
         <div class="f">{{ form.deposit_egp.label_tag }}{{ form.deposit_egp }}<div class="help">{{ form.deposit_egp.help_text }}</div></div>
         <div class="f">{{ form.sort_order.label_tag }}{{ form.sort_order }}</div>
+        <div class="f">{{ form.monthly_egp.label_tag }}{{ form.monthly_egp }}<div class="help">{{ form.monthly_egp.help_text }}</div></div>
       </div>
       <p class="hint">{% trans "«اشتري» بيظهر لما الحالة «متاح للشراء» وفيه سعر. الاشتراك الشهري: الدفع أونلاين بيكون أول شهر." %}</p>
       <div class="row" style="gap:18px">
         <label style="display:flex;gap:8px;align-items:center">{{ form.is_active }} {{ form.is_active.label }}</label>
         <label style="display:flex;gap:8px;align-items:center">{{ form.is_featured }} {{ form.is_featured.label }}</label>
+        <label style="display:flex;gap:8px;align-items:center">{{ form.has_builder }} {{ form.has_builder.label }}</label>
       </div>
     </div>
 

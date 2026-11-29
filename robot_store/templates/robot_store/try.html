@@ -1,0 +1,164 @@
+{% extends "robot_store/base.html" %}{% load i18n l10n robot_store_tags %}
+{% block title %}{% trans "جرّب موس" %} — {{ s|tr:'seo_title' }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+<style>
+.tr{padding:36px 0 0}
+.tr-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}
+@media(max-width:880px){.tr-grid{grid-template-columns:1fr;gap:22px}}
+.stage{background:var(--white);border:1px solid var(--line);border-top:5px solid var(--ac);border-radius:var(--r-lg);padding:26px;position:relative;overflow:hidden}
+.stage .tag{position:absolute;top:16px;inset-inline-start:16px;font-size:.8rem;color:var(--steel)}
+.head-wrap{perspective:700px;display:grid;place-items:center;min-height:300px}
+.head{width:min(320px,80%);transform-origin:50% 80%;transition:transform .5s ease}
+.head img,.head .bot{width:100%;display:block}
+.stage.listening .head{transform:rotateY(0) rotateX(-6deg) scale(1.03)}
+.stage.thinking .head{animation:think 1.6s ease-in-out infinite}
+.stage.speaking .head{animation:talk 2.4s ease-in-out infinite}
+@keyframes think{0%,100%{transform:rotateZ(-4deg)}50%{transform:rotateZ(4deg)}}
+@keyframes talk{0%,100%{transform:rotateY(-16deg)}50%{transform:rotateY(16deg)}}
+.stage .ring{position:absolute;inset:auto 0 18px 0;margin:auto;width:90px;height:8px;border-radius:999px;background:var(--line)}
+.stage.listening .ring{background:var(--ok);animation:pulse 1s infinite}
+.stage.speaking .ring{background:var(--ac);animation:pulse .5s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.stage.live{background:radial-gradient(ellipse 70% 60% at 50% 38%,#fff 0,#EEF2F8 100%);padding:44px 18px 16px}
+.stage.live .ring{display:none}
+.say{display:block;text-align:center;margin-top:14px;min-height:1.5em;font-size:.92rem;color:var(--steel)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ex button{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:5px 12px;cursor:pointer}
+.ex button:hover{border-color:var(--ink)}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px}
+.panel h1{font-size:clamp(1.7rem,3.6vw,2.4rem);margin-bottom:8px}
+.lede{color:var(--steel);margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chips span{background:var(--plate);border-radius:8px;padding:3px 10px;font-size:.85rem}
+.field{display:flex;gap:8px;margin-top:10px}
+.field input{flex:1;font:inherit;border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 12px;min-width:0}
+.msg{border-radius:var(--r-md);padding:10px 14px;margin-top:10px;font-size:.93rem}
+.msg.err{background:#FFF1EC;color:var(--bad)} .msg.ok{background:#E9F7F0;color:#0E7A50}
+.log{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;margin:14px 0}
+.b{padding:9px 13px;border-radius:14px;max-width:88%;line-height:1.55;font-size:.97rem}
+.b.me{align-self:flex-end;background:var(--plate)}
+.b.bot{align-self:flex-start;background:var(--ink);color:#fff}
+.mic{width:100%;min-height:58px;font-size:1.05rem}
+.mic.on{background:var(--ok)}
+.meter{display:flex;justify-content:space-between;color:var(--steel);font-size:.88rem;margin-top:10px}
+.note{font-size:.85rem;color:var(--steel);margin-top:14px;line-height:1.7}
+.hide{display:none!important}
+</style>{% endblock %}
+{% block content %}
+<div class="tr" style="--ac:{{ design.accent|default:'#FFB800' }}"><div class="wrap">
+  <p class="muted" style="font-size:.9rem;margin-bottom:16px"><a href="{{ back }}">{% trans "رجوع لاختياراتك" %}</a></p>
+  <div class="tr-grid">
+    <div class="stage{% if rig %} live{% endif %}" id="stage">
+      <span class="tag">{% if design %}{{ design|tr:'name' }} · {% endif %}{% trans "معاينة الشكل — الراس بس اللي بتتحرك" %}</span>
+      {% include "robot_store/_head.html" %}
+      <span class="ring" aria-hidden="true"></span>
+      {% if rig %}<span class="say" id="say" aria-live="polite"></span>{% endif %}
+    </div>
+
+    <div class="panel">
+      <h1>{% trans "جرّب موس دلوقتي" %}</h1>
+      <p class="lede">{% blocktrans with q=s.demo_questions m=s.demo_seconds %}كلّمه بصوتك زي ما هتكلمه في المحل — نفس المخ بالظبط. عندك {{ q }} أسئلة و{{ m }} ثانية.{% endblocktrans %}</p>
+      {% if addons %}<div class="chips"><span>{% trans "موس الأساسي" %}</span>{% for a in addons %}<span>+ {{ a|tr:'name' }}</span>{% endfor %}</div>{% endif %}
+
+      {% if not ready %}
+        <div class="msg err">{% trans "التجربة أونلاين مش متاحة دلوقتي." %} {% if s.whatsapp %}<a href="https://wa.me/{{ s.whatsapp_intl }}">{% trans "كلّمنا واتساب" %}</a>{% endif %}</div>
+      {% else %}
+      <div id="step-email" class="{% if active %}hide{% endif %}">
+        <label for="email" style="font-weight:600">{% trans "إيميلك — هنبعتلك عليه كود التجربة" %}</label>
+        <div class="field"><input id="email" type="email" dir="ltr" autocomplete="email"><button class="btn btn-ink" id="send">{% trans "ابعت الكود" %}</button></div>
+        <div class="field hide" id="code-row"><input id="code" inputmode="numeric" maxlength="6" dir="ltr" placeholder="000000"><button class="btn btn-ink" id="start">{% trans "ابدأ التجربة" %}</button></div>
+      </div>
+      <div id="step-talk" class="{% if not active %}hide{% endif %}">
+        <div class="log" id="log" aria-live="polite"></div>
+        <button class="btn btn-ink mic" id="mic">🎤 {% trans "دوس واتكلم" %}</button>
+        <div class="field"><input id="text" placeholder="{% trans 'أو اكتب سؤالك: عندك فلتر زيت؟' %}"><button class="btn btn-line" id="sendtext">{% trans "اسأل" %}</button></div>
+        <div class="ex" id="ex" aria-label="{% trans 'أسئلة تجرّبها' %}">
+          <button type="button">{% trans "عندك فلتر زيت N20؟" %}</button>
+          <button type="button">{% trans "بكام تيل فرامل F30؟" %}</button>
+          <button type="button">{% trans "فيه بطارية ٨٠ أمبير؟" %}</button>
+          <button type="button">{% trans "قاعدة موتور F30 موجودة؟" %}</button>
+        </div>
+        <div class="meter"><span>{% trans "الأسئلة الباقية" %}: <b id="qs">{{ qs }}</b></span><span>{% trans "الوقت الباقي" %}: <span dir="ltr"><b id="secs">{{ secs }}</b>s</span></span></div>
+      </div>
+      <div id="step-done" class="hide">
+        <div class="msg ok">{% trans "التجربة خلصت — عجبك؟" %}</div>
+        <a class="btn btn-ink" style="width:100%;margin-top:12px" href="{{ back }}">{% trans "احجز موس بتاعك" %}</a>
+      </div>
+      <div class="msg err hide" id="err" role="alert"></div>
+      {% endif %}
+
+      <p class="note">{% trans "التجربة على محل تجريبي فيه أصناف جاهزة، وبصفة زبون (مفيش بيع حقيقي). موس الحقيقي بيشتغل على سيستم Mouss Tec بتاع محلك — الأصناف والأسعار والفواتير بتاعتك." %}
+        {% trans "عندك حساب Mouss Tec؟" %} <a href="/login/?next=/robot/talk/">{% trans "جرّبه على بياناتك" %}</a></p>
+    </div>
+  </div>
+</div></div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)}, stage=$('stage');
+  if(!$('send') && !$('mic')) return;
+  var tok=document.querySelector('[name=csrfmiddlewaretoken]'), csrf=tok?tok.value:'';
+  var ctx={product:'{{ product.slug|default:"mouss"|escapejs }}', design:'{{ design.pk|default:""|unlocalize }}', addons:'{{ addon_keys|escapejs }}'};
+  var secs={{ secs|default:0|unlocalize }}, timer=null, busy=false;
+  function post(url,data){ var f=new FormData(); for(var k in data) f.append(k,data[k]);
+    return fetch(url,{method:'POST',body:f,headers:{'X-CSRFToken':csrf},credentials:'same-origin'}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._status=r.status;return j})}); }
+  function err(t){ var e=$('err'); if(!t){e.classList.add('hide');return} e.textContent=t; e.classList.remove('hide'); }
+  var rigEl=$('rig'), rig=rigEl&&window.MoussRig?window.MoussRig(rigEl):null, say=$('say');
+  var SAY={listening:'{{ _("سامعك…")|escapejs }}',thinking:'{{ _("بيفكّر…")|escapejs }}',speaking:'{{ _("بيرد عليك")|escapejs }}'};
+  function state(s){ stage.className='stage'+(rigEl?' live':'')+(s?' '+s:'');
+    if(rigEl && !rig && window.MoussRig) rig=window.MoussRig(rigEl);
+    if(rig) rig.state(s||'idle'); if(say) say.textContent=SAY[s]||''; }
+  function bubble(t,who){ var b=document.createElement('div'); b.className='b '+who; b.textContent=t; $('log').appendChild(b); $('log').scrollTop=1e6; }
+  function done(){ clearInterval(timer); $('step-talk').classList.add('hide'); $('step-done').classList.remove('hide'); state(''); }
+  function tick(){ if(secs<=0){done();return} secs--; $('secs').textContent=secs; }
+  function startTimer(){ clearInterval(timer); timer=setInterval(tick,1000); }
+  // ── الكود ──
+  if($('send')) $('send').onclick=function(){ err(''); post('{% url "robots:try_code" %}',{email:$('email').value}).then(function(j){
+      if(j.ok){ $('code-row').classList.remove('hide'); $('code').focus(); } else err(j.error||'…'); }); };
+  if($('start')) $('start').onclick=function(){ err(''); post('{% url "robots:try_start" %}',{email:$('email').value,code:$('code').value,product:ctx.product,design:ctx.design,addons:ctx.addons}).then(function(j){
+      if(!j.ok){ err(j.error||'…'); return; }
+      secs=j.seconds; $('secs').textContent=secs; $('qs').textContent=j.questions;
+      $('step-email').classList.add('hide'); $('step-talk').classList.remove('hide'); startTimer();
+      bubble('{{ _("أهلاً! أنا موس. اسألني عن أي قطعة أو سعر.")|escapejs }}','bot'); speak('{{ _("أهلاً! أنا موس. اسألني عن أي قطعة أو سعر.")|escapejs }}'); }); };
+  {% if active %}startTimer();{% endif %}
+  // ── الكلام ──
+  function speak(t){
+    state('speaking');
+    var f=new FormData(); f.append('text',t);
+    fetch('{% url "robots:try_say" %}',{method:'POST',body:f,headers:{'X-CSRFToken':csrf},credentials:'same-origin'}).then(function(r){
+      if(r.status===200) return r.blob().then(function(b){ var a=new Audio(URL.createObjectURL(b)); a.onended=function(){state('')};
+        if(rig) rig.attach(a);
+        a.play().catch(function(){state('')}); });
+      if('speechSynthesis' in window){ var u=new SpeechSynthesisUtterance(t); u.lang='ar-EG'; u.onend=function(){state('')};
+        if(rig) rig.simulate(true);
+        speechSynthesis.speak(u); } else state('');
+    }).catch(function(){state('')});
+  }
+  function ask(t){
+    t=(t||'').trim(); if(!t||busy) return; busy=true; bubble(t,'me'); state('thinking'); err('');
+    post('{% url "robots:try_ask" %}',{text:t}).then(function(j){
+      busy=false;
+      if(j.done){ done(); return; }
+      if(j.error){ err(j.error); state(''); return; }
+      bubble(j.reply,'bot'); $('qs').textContent=j.questions; speak(j.reply);
+      if(j.questions<=0) setTimeout(done,4000);
+    }).catch(function(){ busy=false; state(''); err('{{ _("النت قطع — جرّب تاني.")|escapejs }}'); });
+  }
+  if($('ex')) [].forEach.call($('ex').querySelectorAll('button'),function(b){ b.onclick=function(){ ask(b.textContent); }; });
+  if($('sendtext')){ $('sendtext').onclick=function(){ ask($('text').value); $('text').value=''; };
+    $('text').addEventListener('keydown',function(e){ if(e.key==='Enter'){ ask($('text').value); $('text').value=''; } }); }
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if($('mic')){
+    if(!SR){ $('mic').textContent='{{ _("المتصفح ده مش بيسمع — اكتب سؤالك تحت (Chrome بيسمع)")|escapejs }}'; $('mic').disabled=true; }
+    else $('mic').onclick=function(){
+      var r=new SR(); r.lang='ar-EG'; r.interimResults=false; r.maxAlternatives=1;
+      r.onstart=function(){ $('mic').classList.add('on'); state('listening'); };
+      r.onend=function(){ $('mic').classList.remove('on'); if(stage.className==='stage listening') state(''); };
+      r.onerror=function(){ err('{{ _("مسمعتكش — اسمح للمتصفح بالمايك وجرّب تاني.")|escapejs }}'); };
+      r.onresult=function(e){ ask(e.results[0][0].transcript); };
+      r.start();
+    };
+  }
+})();
+</script>
+{% endblock %}

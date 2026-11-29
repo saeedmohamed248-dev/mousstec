@@ -1,0 +1,66 @@
+{% load i18n l10n robot_store_tags %}{# 🛠️ ابني موس بتاعك: الإضافات ← الديزاين ← جرّبه ← احجز (الحسبة هنا للعرض، والسيرفر بيحسبها تاني) #}
+<div class="bld" id="build" data-price="{{ p.price_egp|default:0|unlocalize }}" data-monthly="{{ p.monthly_egp|default:0|unlocalize }}" data-pct="{{ s.deposit_percent|unlocalize }}">
+  <section class="bstep">
+    <h3><span class="n">1</span>{% trans "اختار باقتك" %}</h3>
+    <div class="opt base"><i class="fas fa-robot" aria-hidden="true"></i>
+      <span><b>{% trans "موس الأساسي" %}</b><small>{% trans "شغل السيستم كله: بيع وفاتورة، مشتريات ومصاريف ومخزون بالصوت، جرد، حضور، «أبلغك أول ما ييجي»، والموردين" %}</small></span>
+      <em>{% if p.monthly_egp %}{{ p.monthly_egp|money }} {% trans "ج.م/شهر" %}{% else %}{% trans "متضمّن" %}{% endif %}</em></div>
+    {% for a in addons %}
+    <label class="opt"><input type="checkbox" name="addon_pick" value="{{ a.key }}" data-monthly="{{ a.monthly_egp|default:0|unlocalize }}" {% if a.key in picked_addons %}checked{% endif %}>
+      <i class="{{ a.icon }}" aria-hidden="true"></i>
+      <span><b>{{ a|tr:'name' }}</b><small>{{ a|tr:'description' }}</small></span>
+      <em>{% if a.monthly_egp %}+{{ a.monthly_egp|money }} {% trans "ج.م/شهر" %}{% else %}{% trans "السعر عند الطلب" %}{% endif %}</em></label>
+    {% endfor %}
+  </section>
+
+  {% if designs %}
+  <section class="bstep">
+    <h3><span class="n">2</span>{% trans "اختار الديزاين" %}</h3>
+    <p class="hint-s">{% trans "نفس الجوه في كل الديزاينات — الشكل بس اللي بيفرق، والراس بس اللي بتتحرك." %}</p>
+    <div class="designs">{% for d in designs %}
+      <label class="dz" style="--ac:{{ d.accent }}"><input type="radio" name="design_pick" value="{{ d.pk|unlocalize }}" data-price="{{ d.price_egp|default:0|unlocalize }}" {% if picked_design and d.pk == picked_design.pk %}checked{% endif %}>
+        <span class="dz-img">{% if d.image %}<img src="{{ d.image.url }}" alt="{{ d|tr:'name' }}" loading="lazy">{% elif d.rig_full %}<img src="{{ d.rig_full }}" alt="{{ d|tr:'name' }}" loading="lazy">{% else %}{% include "robot_store/_bot.html" with accent=d.accent label=d.name %}{% endif %}</span>
+        <b>{{ d|tr:'name' }}</b><small>{% if d.price_egp %}+{{ d.price_egp|money }} {% trans "ج.م" %}{% else %}{% trans "من غير زيادة" %}{% endif %}</small></label>
+    {% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if demo_on %}
+  <section class="bstep">
+    <h3><span class="n">{% if designs %}3{% else %}2{% endif %}</span>{% trans "جرّبه قبل ما تحجز" %}</h3>
+    <p class="hint-s">{% blocktrans with m=s.demo_seconds q=s.demo_questions %}كلّم موس بصوتك من اللاب أو الموبايل — نفس المخ، بالإضافات والديزاين اللي اخترتهم. {{ q }} أسئلة في {{ m }} ثانية، ببلاش.{% endblocktrans %}</p>
+    <a class="btn btn-line" id="trylink" href="{% url 'robots:try' %}?product={{ p.slug }}">🎤 {% trans "جرّب موس دلوقتي" %}</a>
+  </section>
+  {% endif %}
+
+  <section class="bsum" aria-live="polite">
+    <div><small>{% trans "سعر الروبوت" %}</small><b id="sum-hw">—</b></div>
+    <div><small>{% trans "الاشتراك الشهري" %}</small><b id="sum-mo">—</b></div>
+    <div><small>{% trans "العربون دلوقتي" %}</small><b id="sum-dep">—</b></div>
+  </section>
+  <p class="hint-s">{{ s|tr:'delivery_note' }}</p>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('build'); if(!b) return;
+  var f=document.getElementById('act');
+  function n(v){ return parseFloat(v||0)||0; }
+  function money(v){ return Math.round(v).toLocaleString('en-US'); }
+  var EGP='{{ _("ج.م")|escapejs }}', MONTH='{{ _("ج.م/شهر")|escapejs }}', ASK='{{ _("عند الطلب")|escapejs }}';
+  function sync(){
+    var d=b.querySelector('input[name=design_pick]:checked'), picks=[].slice.call(b.querySelectorAll('input[name=addon_pick]:checked'));
+    var qty=Math.max(1,parseInt((f&&f.quantity&&f.quantity.value)||1,10)||1);
+    var price=n(b.dataset.price), hw=price?price+(d?n(d.dataset.price):0):0;
+    var mo=n(b.dataset.monthly)+picks.reduce(function(s,x){return s+n(x.dataset.monthly)},0);
+    document.getElementById('sum-hw').textContent=hw?money(hw)+' '+EGP:ASK;
+    document.getElementById('sum-mo').textContent=mo?money(mo)+' '+MONTH:ASK;
+    var dep=hw?Math.round(hw*qty*n(b.dataset.pct)/100):0;
+    document.getElementById('sum-dep').textContent=dep?money(dep)+' '+EGP:'{{ _("من غير دفع")|escapejs }}';
+    var keys=picks.map(function(x){return x.value}).join(',');
+    if(f){ f.querySelector('input[name=design]').value=d?d.value:''; f.querySelector('input[name=addons]').value=keys; }
+    var t=document.getElementById('trylink');
+    if(t) t.href='{% url "robots:try" %}?product={{ p.slug }}&design='+(d?d.value:'')+'&addons='+encodeURIComponent(keys);
+  }
+  b.addEventListener('change',sync); if(f) f.addEventListener('input',sync); sync();
+})();
+</script>

@@ -32188,3 +32188,300 @@ msgstr "Your interest is registered"
 
 msgid "هنبلغك أول ما ينزل."
 msgstr "We will tell you as soon as it launches."
+
+msgid "جرّب موس"
+msgstr "Try Mouss"
+
+msgid "رجوع لاختياراتك"
+msgstr "Back to your choices"
+
+msgid "معاينة الشكل — الراس بس اللي بتتحرك"
+msgstr "Shape preview — only the head moves"
+
+msgid "جرّب موس دلوقتي"
+msgstr "Try Mouss now"
+
+msgid "موس الأساسي"
+msgstr "Mouss Base"
+
+msgid "التجربة أونلاين مش متاحة دلوقتي."
+msgstr "The online trial is not available right now."
+
+msgid "إيميلك — هنبعتلك عليه كود التجربة"
+msgstr "Your email — we will send the trial code to it"
+
+msgid "ابدأ التجربة"
+msgstr "Start the trial"
+
+msgid "دوس واتكلم"
+msgstr "Press and talk"
+
+msgid "أو اكتب سؤالك: عندك فلتر زيت؟"
+msgstr "Or type your question: do you have an oil filter?"
+
+msgid "اسأل"
+msgstr "Ask"
+
+msgid "الأسئلة الباقية"
+msgstr "Questions left"
+
+msgid "الوقت الباقي"
+msgstr "Time left"
+
+msgid "التجربة خلصت — عجبك؟"
+msgstr "The trial is over — did you like it?"
+
+msgid "احجز موس بتاعك"
+msgstr "Pre-order your Mouss"
+
+msgid "التجربة على محل تجريبي فيه أصناف جاهزة، وبصفة زبون (مفيش بيع حقيقي). موس الحقيقي بيشتغل على سيستم Mouss Tec بتاع محلك — الأصناف والأسعار والفواتير بتاعتك."
+msgstr "The trial uses a demo shop with ready items, as a customer (no real sales). The real Mouss runs on your shop's Mouss Tec system — your own items, prices and invoices."
+
+msgid "عندك حساب Mouss Tec؟"
+msgstr "Have a Mouss Tec account?"
+
+msgid "جرّبه على بياناتك"
+msgstr "Try it on your data"
+
+msgid "أهلاً! أنا موس. اسألني عن أي قطعة أو سعر."
+msgstr "Hi! I am Mouss. Ask me about any part or price."
+
+msgid "النت قطع — جرّب تاني."
+msgstr "The connection dropped — try again."
+
+msgid "المتصفح ده مش بيسمع — اكتب سؤالك تحت (Chrome بيسمع)"
+msgstr "This browser can't listen — type your question below (Chrome can listen)"
+
+msgid "مسمعتكش — اسمح للمتصفح بالمايك وجرّب تاني."
+msgstr "I didn't hear you — allow the microphone and try again."
+
+msgid "كلّمه بصوتك زي ما هتكلمه في المحل — نفس المخ بالظبط. عندك %(q)s أسئلة و%(m)s ثانية."
+msgstr "Talk to it as you would in the shop — exactly the same brain. You have %(q)s questions and %(m)s seconds."
+
+msgid "الإضافات"
+msgstr "Add-ons"
+
+msgid "اختار باقتك"
+msgstr "Choose your plan"
+
+msgid "شغل السيستم كله: بيع وفاتورة، مشتريات ومصاريف ومخزون بالصوت، جرد، حضور، «أبلغك أول ما ييجي»، والموردين"
+msgstr "The whole system: sales and invoices, purchases, expenses and stock by voice, stock-take, attendance, \"I'll tell you when it arrives\", and suppliers"
+
+msgid "ج.م/شهر"
+msgstr "EGP/month"
+
+msgid "متضمّن"
+msgstr "Included"
+
+msgid "اختار الديزاين"
+msgstr "Choose the design"
+
+msgid "نفس الجوه في كل الديزاينات — الشكل بس اللي بيفرق، والراس بس اللي بتتحرك."
+msgstr "Same inside in every design — only the look differs, and only the head moves."
+
+msgid "من غير زيادة"
+msgstr "No extra"
+
+msgid "جرّبه قبل ما تحجز"
+msgstr "Try it before you book"
+
+msgid "سعر الروبوت"
+msgstr "Robot price"
+
+msgid "العربون دلوقتي"
+msgstr "Deposit now"
+
+msgid "من غير دفع"
+msgstr "No payment"
+
+msgid "كلّم موس بصوتك من اللاب أو الموبايل — نفس المخ، بالإضافات والديزاين اللي اخترتهم. %(q)s أسئلة في %(m)s ثانية، ببلاش."
+msgstr "Talk to Mouss with your voice from your laptop or phone — the same brain, with the add-ons and design you picked. %(q)s questions in %(m)s seconds, free."
+
+msgid "الإضافات والديزاينات"
+msgstr "Add-ons and designs"
+
+msgid "اشتراكات المحلات"
+msgstr "Shop subscriptions"
+
+msgid "التجارب"
+msgstr "Trials"
+
+msgid "الإضافات التلاتة مربوطة بالروبوت نفسه (بيقفلها ويفتحها لكل محل من «اشتراكات المحلات») — هنا بتعدّل اسمها ووصفها وسعرها الشهري. سعر موس الأساسي الشهري وزرار «ابني روبوتك» من صفحة تعديل الروبوت."
+msgstr "The three add-ons are wired into the robot itself (switched on or off per shop from \"Shop subscriptions\") — here you edit their name, description and monthly price. Mouss Base's monthly price and the \"Build your robot\" switch are on the robot's edit page."
+
+msgid "الديزاينات"
+msgstr "Designs"
+
+msgid "صورة الديزاين بتظهر للعميل وهو بيختار. في صفحة التجربة «الروبوت الحي» بيخلّي العيون تنوّر وترمش والراس تلف لوحدها؛ ولو الديزاين مالوش، «صورة الراس لوحدها» (PNG شفافة) هي اللي بتلف. من غير صور بيظهر رسم موس بلون الديزاين."
+msgstr "The design image shows while the customer chooses. On the trial page the \"live robot\" makes the eyes light up and blink and the head turn on its own; if the design has none, the \"head alone\" image (transparent PNG) is what turns. Without images, the Mouss drawing in the design colour is shown."
+
+msgid "تمسح الديزاين؟"
+msgstr "Delete the design?"
+
+msgid "ديزاين جديد"
+msgstr "New design"
+
+msgid "لكل محل اشترى موس: الإضافات المفعّلة عنده. المحل اللي مالوش صف هنا كل حاجة مفتوحة عنده (زي محلك). لما الاشتراك يعدّي تاريخه الإضافات بتتقفل لوحدها والأساسي بيفضل شغال."
+msgstr "For each shop that bought Mouss: its enabled add-ons. A shop with no row here has everything on (like your shop). When a subscription passes its date, the add-ons switch off by themselves and the base keeps working."
+
+msgid "تشيل الاشتراك؟ المحل هيرجع كل حاجة مفتوحة عنده."
+msgstr "Remove the subscription? The shop will have everything on again."
+
+msgid "مفيش اشتراكات لسه."
+msgstr "No subscriptions yet."
+
+msgid "اشتراك لمحل"
+msgstr "Subscription for a shop"
+
+msgid "كل اللي جرّبوا موس أونلاين — الإيميل ده عميل مهتم، كلّمه."
+msgstr "Everyone who tried Mouss online — each email is an interested customer, contact them."
+
+msgid "مفيش تجارب لسه."
+msgstr "No trials yet."
+
+msgid "الحجز والتجربة"
+msgstr "Booking and trial"
+
+msgid "نسبة العربون %"
+msgstr "Deposit %"
+
+msgid "من سعر الروبوت والديزاين — بيدفعها العميل وقت الحجز"
+msgstr "Of the robot and design price — paid by the customer when booking"
+
+msgid "ميعاد التسليم اللي بيتقال للعميل"
+msgstr "Delivery time told to the customer"
+
+msgid "تجربة موس أونلاين"
+msgstr "Online Mouss trial"
+
+msgid "المحل التجريبي (schema)"
+msgstr "Demo shop (schema)"
+
+msgid "التجربة بتتكلم ببيانات المحل ده — اعمله بـ manage.py seed_demo"
+msgstr "The trial talks with this shop's data — create it with manage.py seed_demo"
+
+msgid "مدة التجربة (ثانية)"
+msgstr "Trial length (seconds)"
+
+msgid "أسئلة التجربة"
+msgstr "Trial questions"
+
+msgid "اشتراك موس الأساسي في الشهر (ج.م)"
+msgstr "Mouss Base monthly subscription (EGP)"
+
+msgid "شغل السيستم كله — الإضافات فوقه"
+msgstr "The whole system — add-ons on top"
+
+msgid "ابني روبوتك (إضافات + ديزاين + تجربة)"
+msgstr "Build your robot (add-ons + design + trial)"
+
+msgid "الورشة: شرح الأعطال والأسطى"
+msgstr "Workshop: fault codes and the master technician"
+
+msgid "لايف فيسبوك"
+msgstr "Facebook Live"
+
+msgid "الونس: دردشة عامة وأغاني"
+msgstr "Companion: general chat and songs"
+
+msgid "المفتاح"
+msgstr "Key"
+
+msgid "بيعمل إيه"
+msgstr "What it does"
+
+msgid "في الشهر (ج.م)"
+msgstr "Per month (EGP)"
+
+msgid "🎟️ إضافات موس"
+msgstr "🎟️ Mouss add-ons"
+
+msgid "اسم الديزاين"
+msgstr "Design name"
+
+msgid "وصف قصير"
+msgstr "Short description"
+
+msgid "صورة الديزاين"
+msgstr "Design image"
+
+msgid "صورة الراس لوحدها (للتجربة)"
+msgstr "Head alone (for the trial)"
+
+msgid "PNG بخلفية شفافة — هي اللي بتلف وتتكلم في صفحة التجربة"
+msgstr "Transparent PNG — this is what turns and talks on the trial page"
+
+msgid "زيادة على السعر (ج.م)"
+msgstr "Extra on the price (EGP)"
+
+msgid "ديزاين"
+msgstr "Design"
+
+msgid "🎨 ديزاينات الروبوت"
+msgstr "🎨 Robot designs"
+
+msgid "الورشة"
+msgstr "Workshop"
+
+msgid "الونس"
+msgstr "Companion"
+
+msgid "الاشتراك لحد"
+msgstr "Subscription until"
+
+msgid "بعده الإضافات بتتقفل لوحدها والأساسي بيفضل شغال"
+msgstr "After it the add-ons switch off by themselves and the base keeps working"
+
+msgid "اشتراك روبوت"
+msgstr "Robot subscription"
+
+msgid "🎟️ اشتراكات الروبوتات"
+msgstr "🎟️ Robot subscriptions"
+
+msgid "🧪 تجارب موس"
+msgstr "🧪 Mouss trials"
+
+msgid "سعر الروبوت والديزاين (ج.م)"
+msgstr "Robot and design price (EGP)"
+
+msgid "الاشتراك الشهري (ج.م)"
+msgstr "Monthly subscription (EGP)"
+
+msgid "لايف فيسبوك إضافة مش مفعّلة في باقة موس عندكم — كلّم Mouss Tec يفعّلوها."
+msgstr "Facebook Live is an add-on that isn't enabled in your Mouss plan — contact Mouss Tec to enable it."
+
+msgid "موس الكلاسيك"
+msgstr "Mouss Classic"
+
+msgid "من غير حركة (صورة الراس بتلف كلها)"
+msgstr "No live motion (the whole head image turns)"
+
+msgid "الروبوت الحي في التجربة"
+msgstr "Live robot on the trial page"
+
+msgid "ديزاين متقطّع طبقات: العيون بتنوّر وترمش وتبص والراس بتلف لوحدها — لو اخترته مش محتاج صورة الراس"
+msgstr "A layered design: the eyes light up, blink and look around and the head turns on its own — with it you don't need a head image"
+
+msgid "أسئلة تجرّبها"
+msgstr "Questions to try"
+
+msgid "عندك فلتر زيت N20؟"
+msgstr "Do you have an N20 oil filter?"
+
+msgid "بكام تيل فرامل F30؟"
+msgstr "How much are F30 brake pads?"
+
+msgid "فيه بطارية ٨٠ أمبير؟"
+msgstr "Do you have an 80 Ah battery?"
+
+msgid "قاعدة موتور F30 موجودة؟"
+msgstr "Is an F30 engine mount in stock?"
+
+msgid "سامعك…"
+msgstr "Listening…"
+
+msgid "بيفكّر…"
+msgstr "Thinking…"
+
+msgid "بيرد عليك"
+msgstr "Answering you"

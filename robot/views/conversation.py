@@ -276,6 +276,9 @@ def _answer_voice_as(transcript: str, device, employee, lang: str, caps, unsure,
         coached = _talk_shop(transcript, device, lang) if not unsure else ""
         if coached:
             return "diagnostic", coached, {"ai": True, "workshop": True, "fault": m.group(1).upper()}
+        from .. import entitlements
+        if not entitlements.allows("workshop"):
+            return "diagnostic", entitlements.WORKSHOP_OFF, {"plan_off": "workshop"}
         res = services.lookup_fault_code(m.group(1).upper())
         if res.get("found"):
             reply = f"{res['code']}: {res['description']}."
@@ -425,6 +428,9 @@ def _talk_shop(transcript: str, device, lang: str) -> str:
     """Wiring, a part's place, BMW/MINI upkeep: the shop's repair coach (Repair Atlas's «أسطى
     Mouss Tec», robot/workshop.py) answers it, said aloud — its verified knowledge first. '' when
     the AI is down."""
+    from .. import entitlements
+    if not entitlements.allows("workshop"):       # 🎟️ إضافة «الورشة» مش مفعّلة للمحل ده
+        return entitlements.WORKSHOP_OFF
     facts, turns = memory.thinking_context(device)
     robot_name = (device.wake_name or "موس").strip()
     coached = services.ai_reply(
@@ -488,6 +494,9 @@ def _answer_meant(meant, device, lang: str, via: str, employee=None):
         ans = services.inventory_answer(said, branch=device.branch)
         if ans.get("found") or ans.get("choices"):
             return None                           # a part of the shop's named in it: the shop's answer
+    from .. import entitlements
+    if not entitlements.allows("companion"):      # 🎟️ إضافة «الونس» مش مفعّلة: الكلام العام بيرجع للمحل
+        return "unknown", entitlements.COMPANION_OFF, {"plan_off": "companion"}
     _DONE.done = None
     discussed = _discuss(said, device, lang, employee)
     done, _DONE.done = getattr(_DONE, "done", None), None

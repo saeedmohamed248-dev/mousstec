@@ -18,24 +18,52 @@ def base_url():
     return (getattr(settings, 'PRINT_MARKET_BASE_URL', '') or 'https://mousstec.com').rstrip('/')
 
 
-def amount_for(product, kind, quantity):
-    """المطلوب دفعه أونلاين دلوقتي: الشراء = السعر × الكمية (الاشتراك الشهري = أول شهر)،
-    الحجز = العربون × الكمية، عرض السعر = 0."""
+def quote(product, kind='preorder', quantity=1, design=None, addon_keys=(), settings=None):
+    """💰 حسبة الطلب: {'hardware', 'monthly', 'pay_now'} — نفس الحسبة في الصفحة (JS) وعند الحفظ.
+
+    hardware = سعر الروبوت + زيادة الديزاين (لكل روبوت).
+    monthly  = اشتراك موس الأساسي + الإضافات المختارة (لكل روبوت).
+    pay_now  = الشراء: hardware × الكمية · الحجز: نسبة العربون من hardware (أو عربون ثابت لو مفيش سعر) ·
+               عرض السعر: 0.
+    """
+    from .models import RobotAddon, RobotStoreSettings
+    s = settings or RobotStoreSettings.load()
+    q = max(1, int(quantity or 1))
+    design_extra = (design.price_egp if design is not None else Decimal('0')) or Decimal('0')
+    hardware = (product.price_egp + design_extra) if product.price_egp else Decimal('0')
+    addons = list(RobotAddon.objects.filter(key__in=list(addon_keys), is_active=True))
+    monthly = (product.monthly_egp or Decimal('0')) + sum((a.monthly_egp or Decimal('0')) for a in addons)
     if kind == 'buy' and product.can_buy:
-        return product.price_egp * quantity
-    if kind == 'preorder' and product.deposit_egp:
-        return product.deposit_egp * quantity
-    return Decimal('0')
+        pay_now = hardware * q
+    elif kind == 'preorder' and hardware and s.deposit_percent:
+        pay_now = (hardware * q * Decimal(s.deposit_percent) / 100).quantize(Decimal('1'))
+    elif kind == 'preorder' and product.deposit_egp:
+        pay_now = product.deposit_egp * q
+    else:
+        pay_now = Decimal('0')
+    return {'hardware': hardware, 'monthly': monthly, 'pay_now': pay_now, 'addons': addons}
+
+
+def amount_for(product, kind, quantity, design=None, addon_keys=()):
+    """المطلوب دفعه أونلاين دلوقتي (راجع quote)."""
+    return quote(product, kind, quantity, design, addon_keys)['pay_now']
 
 
 def notify_new_order(order):
     from clients.services.owner_notify import notify_owner
     kind = order.get_kind_display()
+    extra = ''
+    if order.design_id:
+        extra += f'الديزاين: {order.design.name}\n'
+    if order.addons:
+        extra += f'الإضافات: {order.addons}\n'
+    if order.monthly_egp:
+        extra += f'الاشتراك الشهري: {order.monthly_egp} ج.م\n'
     notify_owner(
         f'🤖 طلب روبوت جديد ({kind}) — {order.product.name}',
         (f'{order.full_name} — {order.phone} — {order.email}\n'
          f'{order.company or ""} {order.city or ""} {order.country or ""}\n'
-         f'الكمية: {order.quantity} — المطلوب دفعه: {order.amount_egp} ج.م\n{order.notes}'),
+         f'الكمية: {order.quantity} — المطلوب دفعه: {order.amount_egp} ج.م\n{extra}{order.notes}'),
         path=f'/admin/robot_store/robotorder/{order.pk}/change/',
     )
 
@@ -66,6 +94,9 @@ def confirm_to_customer(order):
     else:
         body = (f'أهلاً {order.full_name}،\n\nحجزك لـ {p.name} اتسجّل. '
                 f'هنكلمك على {order.phone} نأكد التفاصيل.\n')
+    if order.kind != 'quote' and p.status != 'coming_soon':
+        from .models import RobotStoreSettings
+        body += f'\n{RobotStoreSettings.load().delivery_note}\n'
     body += f'\nرقم الطلب: {str(order.code)[:8]}\n{base_url()}{p.get_absolute_url()}\n\n— فريق Mouss Tec'
     _email_customer(order, f'🤖 Mouss Tec Robots — {p.name}', body)
 

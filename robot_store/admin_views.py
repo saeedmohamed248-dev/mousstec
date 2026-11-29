@@ -12,12 +12,13 @@ from django.views.decorators.http import require_POST
 
 from clients.permissions import platform_owner_required
 
-from .forms import CapabilityForm, DesignForm, FAQForm, OrderForm, ProductForm, SettingsForm
-from .models import (DEFAULT_DESIGN, FONT_CHOICES, SECTIONS, RobotCapability, RobotFAQ, RobotImage, RobotOrder,
-                     RobotProduct, RobotStoreSettings)
+from .forms import (AddonForm, CapabilityForm, DesignForm, EntitlementForm, FAQForm, OrderForm, ProductForm,
+                    RobotDesignForm, SettingsForm)
+from .models import (DEFAULT_DESIGN, FONT_CHOICES, SECTIONS, RobotAddon, RobotCapability, RobotDesign,
+                     RobotEntitlement, RobotFAQ, RobotImage, RobotOrder, RobotProduct, RobotStoreSettings, RobotTrial)
 
 BASE = '/superadmin/robots/'
-TABS = ('orders', 'products', 'caps', 'faq', 'settings', 'design')
+TABS = ('orders', 'products', 'plans', 'subs', 'trials', 'caps', 'faq', 'settings', 'design')
 
 
 def _wa_text(o):
@@ -68,6 +69,13 @@ def dashboard(request):
         'faq_new': FAQForm(prefix='fnew'),
         'settings_form': SettingsForm(instance=s), 's': s,
         'design_form': DesignForm(instance=s), **_design_ctx(s),
+        'addons': [(a, AddonForm(instance=a, prefix=f'a{a.pk}')) for a in RobotAddon.objects.all()],
+        'rdesigns': [(d, RobotDesignForm(instance=d, prefix=f'd{d.pk}')) for d in RobotDesign.objects.all()],
+        'rdesign_new': RobotDesignForm(prefix='dnew'),
+        'ents': [(e, EntitlementForm(instance=e, prefix=f'e{e.pk}'))
+                 for e in RobotEntitlement.objects.select_related('tenant').order_by('tenant__name')],
+        'ent_new': EntitlementForm(prefix='enew'),
+        'trials': RobotTrial.objects.select_related('design', 'product')[:200],
     })
 
 
@@ -161,17 +169,23 @@ def product_action(request, pk):
     return redirect(f'{BASE}?tab=products')
 
 
-def _save_inline(request, model, form_cls, prefix_letter, tab):
+def _save_inline(request, model, form_cls, prefix_letter, tab, after=None, deletable=True):
     pk = request.POST.get('pk')
     obj = get_object_or_404(model, pk=pk) if pk else None
-    if obj and request.POST.get('delete'):
+    if obj and request.POST.get('delete') and deletable:
+        if after:
+            after(obj)
         obj.delete()
         messages.success(request, '🗑️ اتمسح.')
         return redirect(f'{BASE}?tab={tab}')
+    if obj is None and not deletable:
+        return redirect(f'{BASE}?tab={tab}')
     prefix = f'{prefix_letter}{obj.pk}' if obj else f'{prefix_letter}new'
-    form = form_cls(request.POST, instance=obj, prefix=prefix)
+    form = form_cls(request.POST, request.FILES, instance=obj, prefix=prefix)
     if form.is_valid():
-        form.save()
+        saved = form.save()
+        if after:
+            after(saved)
         messages.success(request, '✅ اتحفظ.')
     else:
         messages.error(request, '⚠️ ' + ' '.join(str(e) for errs in form.errors.values() for e in errs))
@@ -220,3 +234,27 @@ def design_save(request):
     s.refresh_from_db()
     ctx = {'tab': 'design', 's': s, 'design_form': form, 'kpis': None, **_design_ctx(s)}
     return render(request, 'robot_store/admin/dashboard.html', ctx, status=400)
+
+
+@platform_owner_required
+@require_POST
+def addon_save(request):
+    """الإضافات التلاتة ثابتة (مربوطة بالروبوت) — بيتعدّل اسمها وسعرها ووصفها بس."""
+    return _save_inline(request, RobotAddon, AddonForm, 'a', 'plans', deletable=False)
+
+
+@platform_owner_required
+@require_POST
+def rdesign_save(request):
+    return _save_inline(request, RobotDesign, RobotDesignForm, 'd', 'plans')
+
+
+def _forget_plan(ent):
+    from robot import entitlements
+    entitlements.forget(ent.tenant.schema_name)
+
+
+@platform_owner_required
+@require_POST
+def entitlement_save(request):
+    return _save_inline(request, RobotEntitlement, EntitlementForm, 'e', 'subs', after=_forget_plan)

@@ -188,6 +188,10 @@ def turn(device) -> int:
     st = state(device)
     if not st:
         return 0
+    from . import entitlements
+    if not entitlements.allows("live"):          # 🎟️ الإضافة اتقفلت وهو شغال: يقف
+        stop(device)
+        return 0
     try:
         page_id, token = page()
         if not token:
