@@ -1,0 +1,105 @@
+"""
+🤖 متجر الروبوتات:
+* الصفحة الرئيسية وصفحة الروبوت شغالين عربي وإنجليزي، وأول روبوت (Mouss Tec) متضاف بالمهاجرة.
+* الحجز من غير عربون وطلب عرض السعر بيتسجّلوا من غير دفع، وصاحب المنصة والعميل بيوصلهم إيميل.
+* الشراء/العربون بيروح لـ Paymob، ونتيجة الدفع (موقّعة) بتعلّم الطلب «اتدفع» مرة واحدة، والمبلغ الأقل بيترفض.
+* البيانات الناقصة بترجع الفورم بالأخطاء ومن غير ما يتسجّل طلب.
+"""
+import json
+from decimal import Decimal
+from unittest import mock
+
+from django.core import mail
+from django.test import Client as HttpClient, TestCase, override_settings
+
+from clients.tests.test_printing_customer_flow import _TenantDomainMixin
+from robot_store.models import RobotOrder, RobotProduct
+
+
+@override_settings(OWNER_NOTIFY_SYNC=True, CATALOG_NOTIFY_EMAIL='owner@mousstec.test',
+                   EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class RobotStoreTests(_TenantDomainMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.c = HttpClient()
+        self.bot = RobotProduct.objects.get(slug='mouss-robot')
+        self.form = {'full_name': 'سعيد محمد', 'phone': '01012345678', 'email': 'buyer@example.com',
+                     'city': 'القاهرة', 'quantity': '2'}
+
+    def test_pages_render_ar_and_en(self):
+        r = self.c.get('/robots/')
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn('روبوت Mouss Tec', html)
+        self.assertIn('demo-lines', html)
+        r = self.c.get('/robots/mouss-robot/')
+        self.assertContains(r, 'بيقرا المخزون')
+        self.assertContains(r, 'name="kind"')
+        self.assertNotContains(r, 'value="buy"')          # حجز مسبق ⇒ مفيش «اشتري»
+        self.c.cookies['django_language'] = 'en'
+        self.assertContains(self.c.get('/robots/mouss-robot/'), 'Mouss Tec Robot')
+        self.assertEqual(self.c.get('/robots/not-here/').status_code, 404)
+
+    def test_preorder_without_deposit_and_quote(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.c.post('/robots/mouss-robot/order/', dict(self.form, kind='preorder'))
+        o = RobotOrder.objects.get()
+        self.assertRedirects(r, f'/robots/order/{o.code}/', fetch_redirect_response=False)
+        self.assertEqual((o.kind, o.quantity, o.amount_egp, o.status), ('preorder', 2, Decimal('0'), 'new'))
+        to = [m.to[0] for m in mail.outbox]
+        self.assertIn('owner@mousstec.test', to)
+        self.assertIn('buyer@example.com', to)
+        self.assertContains(self.c.get(r['Location']), 'حجزك اتسجّل')
+
+        # عرض سعر لشركة: اسم الشركة إجباري
+        r = self.c.post('/robots/mouss-robot/order/', dict(self.form, kind='quote', quantity='20'))
+        self.assertEqual(r.status_code, 400)
+        self.assertContains(r, 'اسم الشركة', status_code=400)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.c.post('/robots/mouss-robot/order/', dict(self.form, kind='quote', quantity='20', company='سلسلة X'))
+        self.assertEqual(RobotOrder.objects.filter(kind='quote', quantity=20).count(), 1)
+
+    def test_bad_input_and_buy_not_allowed(self):
+        r = self.c.post('/robots/mouss-robot/order/', dict(self.form, kind='preorder', email='x', phone='12'))
+        self.assertEqual(r.status_code, 400)
+        self.assertContains(r, 'إيميل صحيح', status_code=400)
+        self.assertEqual(self.c.post('/robots/mouss-robot/order/', dict(self.form, kind='buy')).status_code, 404)
+        self.assertFalse(RobotOrder.objects.exists())
+
+    def _paymob_post(self, order_id, cents, merchant_ref=''):
+        body = {'type': 'TRANSACTION', 'obj': {'id': 99, 'success': True, 'amount_cents': cents,
+                                                 'order': {'id': order_id, 'merchant_order_id': merchant_ref}}}
+        with mock.patch('clients.services.paymob.verify_paymob_hmac', return_value=(True, '')), \
+                self.captureOnCommitCallbacks(execute=True):
+            return self.c.post('/payment/paymob/callback/', json.dumps(body), content_type='application/json')
+
+    def test_buy_goes_to_paymob_and_callback_marks_paid_once(self):
+        self.bot.status, self.bot.price_egp = 'available', Decimal('45000')
+        self.bot.save()
+        with mock.patch('billing.services.paymob.create_iframe_url', return_value='https://pay.test/x') as pay:
+            r = self.c.post('/robots/mouss-robot/order/', dict(self.form, kind='buy'))
+        self.assertEqual(r['Location'], 'https://pay.test/x')
+        o = RobotOrder.objects.get()
+        self.assertEqual((o.amount_egp, o.status), (Decimal('90000'), 'awaiting_payment'))
+        self.assertEqual(pay.call_args.kwargs['amount_egp'], Decimal('90000'))
+
+        # المبلغ أقل ⇒ يترفض
+        self.assertEqual(self._paymob_post(777, 100, f'robot_{o.pk}_abc').status_code, 400)
+        o.refresh_from_db()
+        self.assertEqual(o.status, 'awaiting_payment')
+        # المبلغ كامل ⇒ اتدفع، وتاني مرة duplicate
+        self.assertEqual(self._paymob_post(777, 9000000, f'robot_{o.pk}_abc').json()['status'], 'ok')
+        o.refresh_from_db()
+        self.assertEqual((o.status, o.paid_egp, o.paymob_order_id), ('paid', Decimal('90000'), '777'))
+        self.assertEqual(self._paymob_post(777, 9000000, f'robot_{o.pk}_abc').json()['status'], 'duplicate')
+        self.assertContains(self.c.get(f'/robots/order/{o.code}/'), 'دفعتك وصلت')
+
+    def test_gateway_down_keeps_order(self):
+        self.bot.deposit_egp = Decimal('2000')
+        self.bot.save()
+        with mock.patch('billing.services.paymob.create_iframe_url', side_effect=RuntimeError('x')), \
+                self.captureOnCommitCallbacks(execute=True):
+            r = self.c.post('/robots/mouss-robot/order/', dict(self.form, kind='preorder'))
+        o = RobotOrder.objects.get()
+        self.assertEqual((o.amount_egp, o.status), (Decimal('4000'), 'new'))
+        self.assertIn(f'/robots/order/{o.code}/', r['Location'])

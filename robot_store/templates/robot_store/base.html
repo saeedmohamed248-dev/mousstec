@@ -1,0 +1,89 @@
+{% load i18n static %}{% get_current_language as LANG %}<!DOCTYPE html>
+<html lang="{{ LANG }}" dir="{% if LANG|slice:':2' == 'en' %}ltr{% else %}rtl{% endif %}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% trans "روبوتات Mouss Tec" %}{% endblock %}</title>
+<meta name="description" content="{% block meta_description %}{% trans "روبوتات بتتكلم عربي وبتشتغل في المحل: تستقبل العميل، تقرأ المخزون والمبيعات، وترد على الأسئلة. احجز، اشتري، أو اطلب عرض سعر لشركتك." %}{% endblock %}">
+<meta property="og:title" content="{% block og_title %}{% trans "روبوتات Mouss Tec" %}{% endblock %}">
+<meta property="og:type" content="website">
+{% block og_image %}{% endblock %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 🤖 متجر الروبوتات — هوية مستقلة: ألومنيوم بارد + كحلي Mouss Tec + أصفر إشارات صناعي */
+:root{
+  --ink:#1E2A57; --ink-2:#2E3B6B; --steel:#5B6478; --plate:#EEF1F5; --line:#D6DBE4;
+  --white:#FFFFFF; --signal:#FFB800; --ok:#0E9F6E; --bad:#C2410C;
+  --r-lg:22px; --r-md:14px; --r-sm:8px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;background:var(--plate);color:var(--ink);
+     font-size:17px;line-height:1.65;font-weight:400}
+img{max-width:100%;display:block}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+h1,h2,h3{line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,5.2vw,3.6rem)}
+h2{font-size:clamp(1.6rem,3vw,2.25rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.muted{color:var(--steel)}
+
+/* شريط علوي */
+.top{position:sticky;top:0;z-index:20;background:rgba(238,241,245,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:22px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:1.05rem}
+.logo svg{width:30px;height:30px}
+.top nav{display:flex;gap:20px;margin-inline-start:auto;font-size:.95rem}
+.top nav a{text-decoration:none;color:var(--steel)}
+.top nav a:hover{color:var(--ink)}
+.lang{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:4px 12px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--ink)}
+@media(max-width:700px){.top nav a.hide-sm{display:none}}
+
+/* أزرار */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;
+     font:inherit;font-weight:600;text-decoration:none;border:0;cursor:pointer;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn-ink{background:var(--ink);color:var(--white)}
+.btn-ink:hover{background:var(--ink-2)}
+.btn-signal{background:var(--signal);color:var(--ink)}
+.btn-line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+
+/* حالة المنتج */
+.state{display:inline-flex;align-items:center;gap:7px;font-size:.82rem;font-weight:600}
+.state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.state.available{color:var(--ok)} .state.preorder{color:#B7791F} .state.coming_soon{color:var(--steel)}
+
+.foot{border-top:1px solid var(--line);margin-top:96px;padding:32px 0 48px;font-size:.9rem;color:var(--steel)}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
+.foot a{color:var(--steel)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="{% url 'robots:index' %}" aria-label="Mouss Tec Robots">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="20" rx="7" fill="#1E2A57"/><rect x="9" y="14" width="4" height="5" rx="2" fill="#FFB800"/><rect x="19" y="14" width="4" height="5" rx="2" fill="#FFB800"/><rect x="15" y="2" width="2" height="5" fill="#1E2A57"/><circle cx="16" cy="2.5" r="2" fill="#FFB800"/></svg>
+    Mouss Tec Robots
+  </a>
+  <nav>
+    <a href="{% url 'robots:index' %}#catalog">{% trans "الروبوتات" %}</a>
+    <a class="hide-sm" href="{% url 'robots:index' %}#business">{% trans "للشركات" %}</a>
+    <a class="hide-sm" href="{% url 'robots:index' %}#faq">{% trans "أسئلة" %}</a>
+  </nav>
+  <form action="/i18n/setlang/" method="post">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if LANG|slice:':2' == 'en' %}<button class="lang" name="language" value="ar">عربي</button>{% else %}<button class="lang" name="language" value="en">English</button>{% endif %}
+  </form>
+</div></header>
+<main>{% block content %}{% endblock %}</main>
+<footer class="foot"><div class="wrap">
+  <span>© Mouss Tec — {% trans "روبوتات معمولة في مصر" %}</span>
+  <span><a href="https://wa.me/201132852978" rel="noopener">{% trans "واتساب" %} <span dir="ltr">01132852978</span></a> · <a href="/">mousstec.com</a></span>
+</div></footer>
+</body>
+</html>

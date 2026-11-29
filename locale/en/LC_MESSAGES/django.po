@@ -31411,3 +31411,285 @@ msgstr "VIN (optional)"
 
 msgid "17 حرف — بيخلي السعر أدق"
 msgstr "17 characters — makes the quote more accurate"
+
+msgid "روبوتات Mouss Tec"
+msgstr "Mouss Tec Robots"
+
+msgid "الروبوتات"
+msgstr "Robots"
+
+msgid "من صنع Mouss Tec"
+msgstr "Made by Mouss Tec"
+
+msgid "عربون الحجز"
+msgstr "Pre-order deposit"
+
+msgid "عند الطلب"
+msgstr "On request"
+
+msgid "ادفع واشتري"
+msgstr "Pay and buy"
+
+msgid "اشتري"
+msgstr "Buy"
+
+msgid "ادفع العربون واحجز"
+msgstr "Pay deposit and pre-order"
+
+msgid "احجز"
+msgstr "Pre-order"
+
+msgid "من غير دفع دلوقتي — بنكلمك نأكد الحجز والسعر."
+msgstr "No payment now — we will call you to confirm the pre-order and price."
+
+msgid "ابعت طلب عرض السعر"
+msgstr "Send quote request"
+
+msgid "قولنا الكمية والمكان، وبنبعتلك عرض سعر خلال يوم عمل."
+msgstr "Tell us the quantity and location, and we will send a quote within one business day."
+
+msgid "عرض سعر لشركة"
+msgstr "Quote for a company"
+
+msgid "بيوصلك إيميل بتأكيد الطلب. الدفع بالكارت عن طريق Paymob."
+msgstr "You will get an email confirming your order. Card payments go through Paymob."
+
+msgid "عن الروبوت"
+msgstr "About the robot"
+
+msgid "روبوتات تانية"
+msgstr "More robots"
+
+msgid "الدفع أونلاين بالكارت (%(price)s ج.م للروبوت)، وبعدها بنكلمك نرتّب التسليم."
+msgstr "Pay online by card (EGP %(price)s per robot), then we will call you to arrange delivery."
+
+msgid "عربون %(dep)s ج.م للروبوت بالكارت، والباقي وقت الاستلام."
+msgstr "EGP %(dep)s deposit per robot by card, the rest on delivery."
+
+msgid "روبوت بيشتغل في محلك وبيتكلم مع عملائك"
+msgstr "A robot that works in your shop and talks to your customers"
+
+msgid "بيستقبل العميل، بيقرا المخزون والمبيعات من السيستم، وبيرد على الأسئلة بالعربي. اختار الروبوت، واحجزه أو اشتريه، أو اطلب عرض سعر لشركتك."
+msgstr "It greets customers, reads stock and sales from your system, and answers questions in Arabic. Pick a robot, then pre-order it, buy it, or request a quote for your company."
+
+msgid "شوف الروبوتات"
+msgstr "See the robots"
+
+msgid "أهلاً! أول روبوتات Mouss Tec جاية قريب."
+msgstr "Hello! The first Mouss Tec robots are coming soon."
+
+msgid "الفئات"
+msgstr "Categories"
+
+msgid "السعر عند الطلب"
+msgstr "Price on request"
+
+msgid "مفيش روبوتات في الفئة دي لسه."
+msgstr "No robots in this category yet."
+
+msgid "اعرض الكل"
+msgstr "Show all"
+
+msgid "تشتري إزاي"
+msgstr "How to buy"
+
+msgid "للروبوتات اللي لسه بتتصنع: سيب بياناتك (وعربون لو مطلوب) وتبقى من أول اللي يستلموا."
+msgstr "For robots still in production: leave your details (and a deposit if required) and be among the first to receive one."
+
+msgid "الروبوتات المتاحة: ادفع أونلاين بالكارت، وبنكلمك نرتّب التسليم والتركيب."
+msgstr "Available robots: pay online by card, and we will call you to arrange delivery and setup."
+
+msgid "لو محتاج أكتر من روبوت لفروعك أو شركتك: قولنا الكمية وبنبعتلك عرض خلال يوم عمل."
+msgstr "Need several robots for your branches or company? Tell us the quantity and we will send a quote within one business day."
+
+msgid "روبوتات لفروعك كلها"
+msgstr "Robots for all your branches"
+
+msgid "سلاسل محلات، مطاعم، معارض، مستشفيات — بنظبط الروبوت على شغلك ونربطه بسيستم Mouss Tec أو بالسيستم بتاعك."
+msgstr "Retail chains, restaurants, showrooms, hospitals — we set the robot up for your work and connect it to Mouss Tec or your own system."
+
+msgid "سعر خاص للكميات"
+msgstr "Volume pricing"
+
+msgid "تركيب وتدريب للموظفين"
+msgstr "Installation and staff training"
+
+msgid "صيانة ودعم بعد البيع"
+msgstr "Maintenance and after-sales support"
+
+msgid "أسئلة"
+msgstr "Questions"
+
+msgid "الروبوت بيتكلم عربي؟"
+msgstr "Does the robot speak Arabic?"
+
+msgid "أيوه، روبوتات Mouss Tec بتفهم وبترد بالعربي المصري والفصحى، وفيه إنجليزي كمان."
+msgstr "Yes, Mouss Tec robots understand and reply in Egyptian and Modern Standard Arabic, and English too."
+
+msgid "بيتربط بسيستم المحل إزاي؟"
+msgstr "How does it connect to my shop system?"
+
+msgid "لو شغال على Mouss Tec الروبوت بيقرا المخزون والأسعار والمبيعات مباشرة. لو عندك سيستم تاني، اطلب عرض سعر وبنشوف الربط."
+msgstr "If you run Mouss Tec, the robot reads stock, prices and sales directly. If you use another system, request a quote and we will look at the integration."
+
+msgid "إيه اللي بيحصل بعد ما أحجز؟"
+msgstr "What happens after I pre-order?"
+
+msgid "بيوصلك إيميل بتأكيد الحجز، وفريقنا بيكلمك يأكد التفاصيل وميعاد التسليم."
+msgstr "You get an email confirming the pre-order, and our team calls you to confirm the details and delivery date."
+
+msgid "بتوصلوا فين؟"
+msgstr "Where do you deliver?"
+
+msgid "كل محافظات مصر، والخليج (السعودية والإمارات) بالتنسيق."
+msgstr "All of Egypt, and the Gulf (Saudi Arabia and the UAE) by arrangement."
+
+msgid "طلبك وصل"
+msgstr "Order received"
+
+msgid "الدفع ماتمّش. طلبك متسجّل — جرّب تاني أو هنكلمك نكمّل."
+msgstr "The payment did not go through. Your order is saved — try again or we will call you to finish it."
+
+msgid "دفعتك وصلت"
+msgstr "Payment received"
+
+msgid "طلب عرض السعر وصل"
+msgstr "Quote request received"
+
+msgid "مستنيين تأكيد الدفع"
+msgstr "Waiting for payment confirmation"
+
+msgid "حجزك اتسجّل"
+msgstr "Pre-order saved"
+
+msgid "هنبعتلك عرض السعر على الإيميل خلال يوم عمل."
+msgstr "We will email you the quote within one business day."
+
+msgid "لو دفعت، التأكيد هيوصلك على الإيميل خلال دقايق."
+msgstr "If you paid, the confirmation will reach your email within minutes."
+
+msgid "هنكلمك على رقمك نأكد التفاصيل وميعاد التسليم."
+msgstr "We will call you to confirm the details and delivery date."
+
+msgid "الروبوت"
+msgstr "Robot"
+
+msgid "رجوع للروبوتات"
+msgstr "Back to robots"
+
+msgid "روبوتات بتتكلم عربي وبتشتغل في المحل: تستقبل العميل، تقرأ المخزون والمبيعات، وترد على الأسئلة. احجز، اشتري، أو اطلب عرض سعر لشركتك."
+msgstr "Robots that speak Arabic and work in your shop: greeting customers, reading stock and sales, and answering questions. Pre-order, buy, or request a quote for your company."
+
+msgid "روبوتات معمولة في مصر"
+msgstr "Robots made in Egypt"
+
+msgid "متاح للشراء"
+msgstr "Available"
+
+msgid "حجز مسبق"
+msgstr "Pre-order"
+
+msgid "للمحلات والبيع"
+msgstr "For shops and retail"
+
+msgid "خدمة العملاء والاستقبال"
+msgstr "Customer service and reception"
+
+msgid "تعليمي"
+msgstr "Educational"
+
+msgid "للبيت"
+msgstr "For the home"
+
+msgid "صناعي"
+msgstr "Industrial"
+
+msgid "الاسم بالإنجليزي"
+msgstr "Name (English)"
+
+msgid "جملة تعريفية بالإنجليزي"
+msgstr "Tagline (English)"
+
+msgid "الوصف بالإنجليزي"
+msgstr "Description (English)"
+
+msgid "الفئة"
+msgstr "Category"
+
+msgid "فاضي = «اطلب سعر»"
+msgstr "Empty = \"request a price\""
+
+msgid "عربون الحجز (ج.م)"
+msgstr "Pre-order deposit (EGP)"
+
+msgid "فاضي = الحجز من غير دفع، وبنتواصل مع العميل"
+msgstr "Empty = pre-order without payment; we contact the customer"
+
+msgid "الصورة الرئيسية"
+msgstr "Main image"
+
+msgid "فيديو (يوتيوب)"
+msgstr "Video (YouTube)"
+
+msgid "سطر لكل مواصفة بالشكل: الاسم: القيمة"
+msgstr "One spec per line: Name: Value"
+
+msgid "المواصفات بالإنجليزي"
+msgstr "Specs (English)"
+
+msgid "سطر لكل ميزة"
+msgstr "One feature per line"
+
+msgid "المميزات بالإنجليزي"
+msgstr "Features (English)"
+
+msgid "جمل العرض"
+msgstr "Demo lines"
+
+msgid "اللي الروبوت بيقوله في العرض — سطر لكل جملة"
+msgstr "What the robot says in the demo — one sentence per line"
+
+msgid "جمل العرض بالإنجليزي"
+msgstr "Demo lines (English)"
+
+msgid "مميّز في أول الصفحة"
+msgstr "Featured at the top"
+
+msgid "روبوت"
+msgstr "Robot"
+
+msgid "🤖 الروبوتات"
+msgstr "🤖 Robots"
+
+msgid "حجز"
+msgstr "Pre-order"
+
+msgid "اتدفع"
+msgstr "Paid"
+
+msgid "اتواصلنا"
+msgstr "Contacted"
+
+msgid "اتقفلت بيعة"
+msgstr "Sale closed"
+
+msgid "المطلوب دفعه (ج.م)"
+msgstr "Amount due (EGP)"
+
+msgid "المدفوع (ج.م)"
+msgstr "Paid (EGP)"
+
+msgid "طلب روبوت"
+msgstr "Robot order"
+
+msgid "📦 طلبات الروبوتات"
+msgstr "📦 Robot orders"
+
+msgid "اكتب رقم موبايل صحيح."
+msgstr "Enter a valid mobile number."
+
+msgid "اكتب إيميل صحيح — هنبعتلك عليه تأكيد الطلب."
+msgstr "Enter a valid email — we will send your order confirmation there."
+
+msgid "اكتب اسم الشركة."
+msgstr "Enter the company name."
