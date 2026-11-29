@@ -607,6 +607,9 @@ def seller_submit_offer(request, request_code):
         level='info', icon='fa-tags',
         action_url=f'/marketplace/request/{svc_request.request_code}/', action_label='شوف العروض',
     )
+    # 📧 العميل يوصله العرض على الإيميل كمان — مش بس إشعار جوه لوحته
+    from clients.services.offer_email import email_customer_new_offer
+    email_customer_new_offer(offer)
     return redirect('/marketplace/seller/requests/?sent=1')
 
 

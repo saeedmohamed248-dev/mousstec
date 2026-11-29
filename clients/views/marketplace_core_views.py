@@ -1106,6 +1106,10 @@ def marketplace_submit_offer(request, request_code):
     # Update offers count
     ServiceRequest.objects.filter(pk=svc_request.pk).update(offers_count=F('offers_count') + 1)
 
+    # 📧 العميل يوصله العرض على الإيميل كمان — مش بس إشعار جوه لوحته
+    from clients.services.offer_email import email_customer_new_offer
+    email_customer_new_offer(offer)
+
     # 🐛 [FIX]: العميل ماكانش بيعرف إن فيه عرض جديد إلا لو فتح الطلب بنفسه.
     _notify_customer(
         svc_request.customer,

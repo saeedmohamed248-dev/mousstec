@@ -388,6 +388,39 @@ class MarketSellerTests(_TenantDomainMixin, TestCase):
         seller.refresh_from_db()
         self.assertEqual(str(seller.market_rating), '4.00')
 
+    def test_new_offer_emails_customer(self):
+        """📧 العرض الجديد بيوصل للعميل على الإيميل (مش بس إشعار جوه لوحته)."""
+        from django.core import mail
+        c, *_ = self._join()
+        self._approve(MarketSeller.objects.get())
+        cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='سارة أحمد', sector='printing',
+                                                  is_verified=True, phone='+20' + _phone()[1:], email='sara@example.com')
+        req = ServiceRequest.objects.create(customer=cust, sector='printing', title='طباعة كتاب أنشطة',
+                                            description='A4 ألوان', status='open', is_approved=True,
+                                            expires_at=timezone.now() + timedelta(days=3))
+        with self.captureOnCommitCallbacks(execute=True):
+            c.post(f'/marketplace/seller/requests/{req.request_code}/offer/',
+                   {'price': '2750', 'description': 'كوشيه ١٥٠ جم وغلاف ٣٠٠ سلوفان', 'estimated_days': '4'})
+        self.assertEqual(len(mail.outbox), 1)
+        m = mail.outbox[0]
+        self.assertEqual(m.to, ['sara@example.com'])
+        self.assertIn('طباعة كتاب أنشطة', m.subject)
+        html = m.alternatives[0][0]
+        for s in ('2750', 'كوشيه ١٥٠ جم', f'/marketplace/request/{req.request_code}/', 'سارة'):
+            self.assertIn(s, html)
+        self.assertNotIn(MarketSeller.objects.get().phone, html)   # تواصل الشركة مايظهرش قبل القبول
+
+        # عميل من غير إيميل: مفيش إيميل ومفيش error
+        cust.email = None
+        cust.save(update_fields=['email'])
+        req2 = ServiceRequest.objects.create(customer=cust, sector='printing', title='فلاير', description='x',
+                                             status='open', is_approved=True,
+                                             expires_at=timezone.now() + timedelta(days=3))
+        with self.captureOnCommitCallbacks(execute=True):
+            r = c.post(f'/marketplace/seller/requests/{req2.request_code}/offer/', {'price': '100', 'description': 'x'})
+        self.assertIn('sent=1', r['Location'])
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_offer_must_have_exactly_one_provider(self):
         from django.db import IntegrityError, transaction
         cust = MarketplaceCustomer.objects.create(customer_type='individual', full_name='ع', sector='printing',
