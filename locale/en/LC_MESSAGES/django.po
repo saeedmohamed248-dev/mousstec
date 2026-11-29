@@ -32286,16 +32286,16 @@ msgid "جرّبه قبل ما تحجز"
 msgstr "Try it before you book"
 
 msgid "سعر الروبوت"
-msgstr "Talk to Mouss with your voice from your laptop or phone — the same brain, with the add-ons and design you picked. %(q)s questions in %(m)s seconds, free."
-
-msgid "العربون دلوقتي"
 msgstr "Robot price"
 
-msgid "من غير دفع"
+msgid "العربون دلوقتي"
 msgstr "Deposit now"
 
-msgid "كلّم موس بصوتك من اللاب أو الموبايل — نفس المخ، بالإضافات والديزاين اللي اخترتهم. %(q)s أسئلة في %(m)s ثانية، ببلاش."
+msgid "من غير دفع"
 msgstr "No payment"
+
+msgid "كلّم موس بصوتك من اللاب أو الموبايل — نفس المخ، بالإضافات والديزاين اللي اخترتهم. %(q)s أسئلة في %(m)s ثانية، ببلاش."
+msgstr "Talk to Mouss with your voice from your laptop or phone — the same brain, with the add-ons and design you picked. %(q)s questions in %(m)s seconds, free."
 
 msgid "الإضافات والديزاينات"
 msgstr "Add-ons and designs"
