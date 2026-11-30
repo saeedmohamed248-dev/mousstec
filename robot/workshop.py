@@ -267,7 +267,7 @@ def in_turns(text: str, device=None, at_once: int = AT_ONCE) -> str:
     if rest and rest[-1].rstrip(" ؟?") in ("أكمّلك", "أكملك", "اكملك"):
         rest = rest[:-1]                          # its own «أكمّلك؟» at the end: one is enough
     if not rest:
-        return " ".join(head)
+        return text                               # two sentences and its own «أكمّلك؟»: as it is
     if device is not None:
         try:
             from django.core.cache import cache
