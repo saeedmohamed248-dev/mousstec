@@ -50,6 +50,13 @@ class RobotStoreTests(_TenantDomainMixin, TestCase):
         self.assertIn('Pre-order Mouss', en)
         self.assertEqual(self.c.get('/robots/not-here/').status_code, 404)
 
+    def test_shared_link_shows_the_robots_image(self):
+        """🐛 لينك /robots/ على فيسبوك كان بيطلع بصورة «برنامج حسابات وأسواق» العامة."""
+        for url in ('/robots/', '/robots/mouss/'):
+            html = self.c.get(url).content.decode()
+            self.assertIn('og-robots', html, url)
+            self.assertNotIn('og-default', html, url)
+
     def test_compare_only_between_robots_with_features(self):
         RobotProduct.objects.filter(slug='mouss-seller').update(is_active=True)
         html = self.c.get('/robots/').content.decode()

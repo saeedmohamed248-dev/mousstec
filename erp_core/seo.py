@@ -55,6 +55,8 @@ KEEP_QUERY = ('page',)
 
 # صورة المشاركة حسب القسم (أول تطابق)
 OG_IMAGES = (
+    # 🐛 [FIX]: لينك /robots/ على فيسبوك كان بيطلع بصورة «برنامج حسابات وأسواق» العامة.
+    ('/robots', 'seo/og-robots.jpg'),
     ('/marketplace/print-market', 'seo/og-print-market.jpg'),
     ('/marketplace/catalog/automotive', 'seo/og-automotive.jpg'),
     ('/marketplace/automotive', 'seo/og-automotive.jpg'),
