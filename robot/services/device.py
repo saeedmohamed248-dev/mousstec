@@ -81,6 +81,62 @@ def record_motor_currents(device, currents: dict) -> list:
     return alerts
 
 
+# What the Mega last said about its switches (via the bridge's telemetry), kept
+# in `motor_health` under this key so no migration is needed: the e-stop button
+# (pressed/released) and the last end-stop a motor reached.
+HW_STATE_KEY = "_hw"
+ESTOP_MESSAGE = "🛑 زرار الطوارئ في الروبوت مضغوط — المواتير كلها واقفة لحد ما يتساب."
+
+
+def hardware_state(device) -> dict:
+    return dict((device.motor_health or {}).get(HW_STATE_KEY) or {})
+
+
+def estop_pressed(device) -> bool:
+    return bool(hardware_state(device).get("estop"))
+
+
+def record_hardware_state(device, *, estop=None, limit=None):
+    """🛑 زرار الطوارئ ونهاية المشوار من الميجا → صفحة الروبوت + تنبيه لصاحب المحل.
+
+    🐛 [FIX — دورة ناقصة]: الميجا كانت بتبلّغ البريدج، والبريدج يكتبها في اللوج بتاعه بس.
+    السيرفر مكانش يعرف إن الزرار مضغوط، فأوامر الحركة بتتبعت وتترفض من غير ما حد يعرف ليه.
+    Returns the alert raised (pressed just now), else None.
+    """
+    from ..models import RobotAlert
+
+    if estop is None and not limit:
+        return None
+    health = dict(device.motor_health or {})
+    hw = dict(health.get(HW_STATE_KEY) or {})
+    now = timezone.now()
+    alert = None
+    if estop is not None:
+        pressed = bool(estop)
+        if pressed and not hw.get("estop"):
+            hw["estop_at"] = now.isoformat()
+            alert = RobotAlert.objects.create(device=device, kind="motor_fault", message=ESTOP_MESSAGE)
+        hw["estop"] = pressed
+    if limit:
+        actuator, _sep, direction = str(limit).strip().lower().partition(":")
+        if direction != "stop" and direction in MOTOR_DIRECTIONS.get(actuator, ()):
+            hw["limit"] = f"{actuator}:{direction}"
+            hw["limit_at"] = now.isoformat()
+    health[HW_STATE_KEY] = hw
+    device.motor_health = health
+    device.save(update_fields=["motor_health"])
+    return alert
+
+
+def stop_all_motors(device, *, issued_by=None) -> list:
+    """🛑 «وقّف كل المواتير» من الداشبورد: أمر stop لكل جزء (الميجا بتقفل الريليهين بتوعه)."""
+    from ..models import MotorCommandLog
+
+    return [MotorCommandLog.objects.create(device=device, actuator=a, direction="stop",
+                                           duration_ms=0, issued_by=issued_by)
+            for a in MOTOR_DIRECTIONS]
+
+
 def motor_runtime_ms(device, *, days: int = 30) -> dict:
     """Total commanded run time per actuator (ms) — wear counter for the page."""
     from django.db.models import Sum
@@ -241,6 +297,8 @@ def look_at(device, offset: float, *, issued_by=None):
     # 🐛 [FIX]: «nan» من الكاميرا كان بيعدّي من الـ clamp كـ 1.0 (min(1.0, nan) = 1.0)
     # والراس تلف لفة كاملة يمين.
     if math.isnan(offset):
+        return None
+    if estop_pressed(device):     # the Mega refuses every move while it's held
         return None
     offset = max(-1.0, min(1.0, offset))
     if abs(offset) < HEAD_DEAD_ZONE:  # already looking at them

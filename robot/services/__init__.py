@@ -45,6 +45,7 @@ from .device import (  # noqa: F401
     head_flipped, is_after_hours, look_at, motor_runtime_ms, note_device_seen,
     raise_after_hours_alert, raise_low_battery_alert, raise_offline_alerts,
     record_motor_currents, take_camera_commands, validate_motor_command,
+    ESTOP_MESSAGE, HW_STATE_KEY, estop_pressed, hardware_state, record_hardware_state, stop_all_motors,
 )
 from .ai import (  # noqa: F401
     GATEWAY_IF_UNDER_S, REPLY_BUDGET_S, REPLY_TIMEOUT_S, ai_reply, invented_price,

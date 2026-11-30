@@ -10,6 +10,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.core import mail
+from django.core.cache import cache
 from django.test import Client as HttpClient, TestCase, override_settings
 
 from clients.tests.test_printing_customer_flow import _TenantDomainMixin
@@ -21,6 +22,7 @@ from robot_store.models import RobotOrder, RobotProduct, RobotStoreSettings
 class RobotStoreTests(_TenantDomainMixin, TestCase):
     def setUp(self):
         super().setUp()
+        cache.clear()                     # حد الطلبات لكل IP عدّاده في الكاش
         self.c = HttpClient()
         self.bot = RobotProduct.objects.get(slug='mouss')
         self.form = {'full_name': 'سعيد محمد', 'phone': '01012345678', 'email': 'buyer@example.com',
@@ -181,3 +183,64 @@ class RobotStoreTests(_TenantDomainMixin, TestCase):
         o = RobotOrder.objects.get()
         self.assertEqual((o.amount_egp, o.status), (Decimal('4000'), 'new'))
         self.assertIn(f'/robots/order/{o.code}/', r['Location'])
+
+    # ── مراجعة ٢٠٢٦-١٢: صفحة البيع ──
+    def test_deposit_shown_is_the_deposit_charged(self):
+        """🐛 الصفحة كانت بتكتب «عربون 2,000» والحساب بياخد نسبة العربون من السعر (5%)."""
+        self.bot.price_egp, self.bot.deposit_egp = Decimal('60000'), Decimal('2000')
+        self.bot.save()
+        html = self.c.get('/robots/mouss/').content.decode()
+        self.assertIn('3,000', html)                       # 5% × 60,000
+        self.assertNotIn('عربون 2,000', html)
+        with mock.patch('billing.services.paymob.create_iframe_url', return_value='https://pay.test/d') as pay:
+            self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder', quantity='1'))
+        self.assertEqual(pay.call_args.kwargs['amount_egp'], Decimal('3000'))
+
+    def test_double_submit_makes_one_order(self):
+        """🐛 دبل كليك / رجوع من صفحة الدفع كان بيعمل طلبين وإشعارين."""
+        self.bot.deposit_egp = Decimal('2000')
+        self.bot.save()
+        with mock.patch('billing.services.paymob.create_iframe_url', return_value='https://pay.test/x') as pay, \
+                self.captureOnCommitCallbacks(execute=True):
+            first = self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder'))
+            again = self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder'))
+        self.assertEqual(RobotOrder.objects.count(), 1)
+        self.assertEqual((first['Location'], again['Location']), ('https://pay.test/x', 'https://pay.test/x'))
+        self.assertEqual(pay.call_count, 2)                     # نفس الطلب، صفحة دفع جديدة
+        self.assertEqual(sum('طلب روبوت جديد' in m.subject for m in mail.outbox), 1)
+        # كمية مختلفة = طلب تاني فعلاً
+        with mock.patch('billing.services.paymob.create_iframe_url', return_value='https://pay.test/y'):
+            self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder', quantity='3'))
+        self.assertEqual(RobotOrder.objects.count(), 2)
+
+    def test_retry_payment_from_the_order_page(self):
+        """🐛 «الدفع ماتمّش — جرّب تاني» ومفيش زرار يجرّب بيه."""
+        self.bot.deposit_egp = Decimal('2000')
+        self.bot.save()
+        with mock.patch('billing.services.paymob.create_iframe_url', return_value='https://pay.test/1'):
+            self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder'))
+        o = RobotOrder.objects.get()
+        page = self.c.get(f'/robots/order/{o.code}/?payment=failed')
+        self.assertContains(page, f'/robots/order/{o.code}/pay/')
+        self.assertContains(page, 'ادفع 4,000 ج.م دلوقتي')
+        with mock.patch('billing.services.paymob.create_iframe_url', return_value='https://pay.test/2') as pay:
+            r = self.c.post(f'/robots/order/{o.code}/pay/')
+        self.assertEqual(r['Location'], 'https://pay.test/2')
+        self.assertEqual(pay.call_args.kwargs['amount_egp'], Decimal('4000'))
+        RobotOrder.objects.filter(pk=o.pk).update(status='paid')
+        self.assertNotContains(self.c.get(f'/robots/order/{o.code}/'), f'/robots/order/{o.code}/pay/')
+        with mock.patch('billing.services.paymob.create_iframe_url') as pay:
+            self.c.post(f'/robots/order/{o.code}/pay/')
+        pay.assert_not_called()                                 # اتدفع خلاص
+
+    def test_bots_and_floods_are_stopped(self):
+        """🔒 الفورم عام: خانة مخفية للبوتات وحد لكل IP — من غيرهم الموقع يبعت إيميلات لأي حد."""
+        r = self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder', website='http://spam'))
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(RobotOrder.objects.exists())
+        with mock.patch('robot_store.views.ORDERS_PER_IP_HOUR', 1), self.captureOnCommitCallbacks(execute=True):
+            self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder', email='a@example.com'))
+            r = self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder', email='b@example.com'))
+        self.assertEqual(r.status_code, 429)
+        self.assertEqual(RobotOrder.objects.count(), 1)
+        self.assertFalse(any('b@example.com' in m.to for m in mail.outbox))

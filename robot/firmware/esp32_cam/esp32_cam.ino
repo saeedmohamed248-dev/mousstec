@@ -172,18 +172,57 @@ void takeNewToken(const char* t) {
 // power every time, for ever. Now every boot is counted until the camera has
 // run 20 s (bootSurvived): two boots in a row that died before that are a
 // weak supply too.
+// 🐛 [FIX]: «ريستارتين قبل 20 ثانية» بتحصل كمان وانت بترفع السكتش (ترفع، تدوس RST، تدوسه
+// تاني) — والكاميرا كانت بتقلب على الباور الواطي للأبد ومفيش أي طريقة ترجّعها غير إنك تمسح
+// الفلاش كله؛ والهوائي الصغير على 8.5 dBm بيقطع مع الراوتر. دلوقتي:
+//   * براون أوت حقيقي (rst = BROWNOUT): واطي لحد ما تكتب w في الـ Serial Monitor (زي البريدج).
+//   * مجرد ريستارتين بدري: واطي، ولو الكاميرا اشتغلت بعدها 10 دقايق متصلة بالسيرفر من غير مشاكل
+//     بترجع تجرّب الباور العادي من أول ريستارت جاي (lowPowerSettled).
+bool txLow = false, txLowHard = false;
+
 bool wifiLowPower() {
   Preferences prefs;
   prefs.begin("cam", false);
   bool low = prefs.getBool("txlow", false);
+  bool hard = prefs.getBool("txhard", false);      // older firmware: not known → may recover
   uint8_t died = prefs.getUChar("died", 0);        // boots that never reached 20 s
-  if (!low && (esp_reset_reason() == ESP_RST_BROWNOUT || died >= 2)) {
+  if (esp_reset_reason() == ESP_RST_BROWNOUT && !hard) {
+    low = hard = true;
+    prefs.putBool("txlow", true);
+    prefs.putBool("txhard", true);
+  } else if (!low && died >= 2) {
     low = true;
     prefs.putBool("txlow", true);
+    prefs.putBool("txhard", false);
   }
   if (died < 250) prefs.putUChar("died", died + 1);
   prefs.end();
+  txLow = low;
+  txLowHard = low && hard;
   return low;
+}
+
+void clearLowPower() {
+  Preferences prefs;
+  prefs.begin("cam", false);
+  prefs.putBool("txlow", false);
+  prefs.putBool("txhard", false);
+  prefs.putUChar("died", 0);
+  prefs.end();
+}
+
+// Low power picked only from two early restarts, and the camera has now been
+// live for 10 minutes: the supply is fine — full power again from the next boot.
+void lowPowerSettled(bool live) {
+  static unsigned long liveSince = 0;
+  static bool done = false;
+  if (done || !txLow || txLowHard) return;
+  if (!live) { liveSince = 0; return; }
+  if (!liveSince) liveSince = millis() | 1;
+  if (millis() - liveSince < 600000UL) return;
+  clearLowPower();
+  done = true;
+  Serial.println("[CAM] 10 min stable: Wi-Fi goes back to 13 dBm from the next restart");
 }
 
 // The camera has run long enough to call this boot a good one.
@@ -244,7 +283,11 @@ bool initCamera() {
   // Live frames are VGA (640x480, ~20 KB): half the upload of SVGA, which a
   // 4G link can push several times a second. Part scans switch to SVGA for
   // the detail a part number needs (captureScan).
-  c.frame_size = FRAMESIZE_VGA;
+  // 🐛 [FIX]: الكاميرا كانت بتبدأ على VGA، والبافرات بتتحجز على مقاس أول دقة. مسح القطعة
+  // بيقلب لـ SVGA (أكبر) فالصورة كانت بتطلع مقطوعة أو بايظة («FB-OVF» / «NO-EOI» في اللوج)
+  // والسيرفر مش بيعرف القطعة. دلوقتي بتبدأ على أكبر دقة بنستعملها وبعدين تنزل لـ VGA —
+  // نفس طريقة مثال CameraWebServer بتاع Espressif.
+  c.frame_size = psramFound() ? FRAMESIZE_SVGA : FRAMESIZE_VGA;
   c.jpeg_quality = 14;
   // AI-Thinker has 4 MB PSRAM: two buffers + "latest" so every capture is a
   // fresh frame (a stale frame would enroll/recognize whoever stood there
@@ -252,7 +295,14 @@ bool initCamera() {
   c.fb_count = psramFound() ? 2 : 1;
   c.fb_location = psramFound() ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
   c.grab_mode = CAMERA_GRAB_LATEST;
-  return esp_camera_init(&c) == ESP_OK;
+  if (esp_camera_init(&c) != ESP_OK) return false;
+  sensor_t* s = esp_camera_sensor_get();
+  if (s && c.frame_size != FRAMESIZE_VGA) {
+    s->set_framesize(s, FRAMESIZE_VGA);            // live view; scans go up to SVGA
+    camera_fb_t* f = esp_camera_fb_get();          // the first frame is still SVGA
+    if (f) esp_camera_fb_return(f);
+  }
+  return true;
 }
 
 void noteServer(int code);
@@ -424,6 +474,7 @@ void pushLiveFrame(bool motion) {
                   sumMs / 20, sumBytes / 20 / 1024, failed, code);
     sumMs = sumBytes = 0; frames = failed = 0;
   }
+  lowPowerSettled(code == 200);
   if (code == 200) handleFrameReply(resp);
 }
 
@@ -750,8 +801,38 @@ void setup() {
 unsigned long lastFaceCheck = 0;
 unsigned long lastEnrollShot = 0;
 
+// Bench commands typed in the Serial Monitor (115200, "New Line") — like the bridge's:
+//   q → status: Wi-Fi + signal, server, radio power, camera, SD card, photos waiting
+//   w → forget the low radio power (after fixing the 5 V supply) and restart
+//   s → one part-scan picture to /scan/ now (checks the SVGA capture end to end)
+void camSerial() {
+  if (!Serial.available()) return;
+  String line = Serial.readStringUntil('\n');
+  line.trim();
+  if (line == "q") {
+    Serial.printf("[CAM] Wi-Fi %s (signal %d dBm), server %s, radio %s, camera %s, PSRAM %s\n",
+                  WiFi.status() == WL_CONNECTED ? "connected" : "DOWN", (int) WiFi.RSSI(),
+                  serverUp ? "reachable" : "UNREACHABLE",
+                  !txLow ? "13 dBm" : txLowHard ? "8.5 dBm (a brownout happened: fix the 5V, then w)"
+                                                : "8.5 dBm (early restarts; back to 13 dBm after 10 stable min)",
+                  cameraOk ? "ok" : "NOT STARTED", psramFound() ? "yes" : "NO");
+    Serial.printf("[CAM] SD %s, %d photos waiting, key: %s\n", sdOk ? "ready" : "none", keptPhotos,
+                  robotToken == ROBOT_TOKEN ? "the one flashed" : "handed over by the server");
+  } else if (line == "w") {
+    clearLowPower();
+    Serial.println("[CAM] Wi-Fi back to 13 dBm, restarting");
+    delay(200);
+    ESP.restart();
+  } else if (line == "s") {
+    if (cameraOk) captureScan("purpose=lookup");
+  } else if (line.length()) {
+    Serial.println("[CAM] type q (status), w (full Wi-Fi power again) or s (test scan)");
+  }
+}
+
 void loop() {
   bootSurvived();
+  camSerial();
   // 🐛 [FIX]: a camera that didn't start (a ribbon not seated, the supply
   // dipping at power-on) stayed dead until someone pressed reset. Tried again.
   if (!cameraOk) {

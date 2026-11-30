@@ -127,7 +127,7 @@
       <p class="kind">{{ p.get_form_factor_display }}</p>
       <div class="pricebox">
         {% if p.price_egp %}<div><small>{% if p.is_monthly %}{% trans "الاشتراك الشهري" %}{% else %}{% trans "السعر" %}{% endif %}</small><b>{{ p.price_egp|money }} {% trans "ج.م" %}</b></div>{% endif %}
-        {% if p.deposit_egp and p.status != 'available' %}<div><small>{% trans "عربون الحجز" %}</small><b>{{ p.deposit_egp|money }} {% trans "ج.م" %}</b></div>{% endif %}
+        {% if deposit_now and p.status != 'available' %}<div><small>{% trans "عربون الحجز" %}</small><b>{{ deposit_now|money }} {% trans "ج.م" %}</b></div>{% endif %}
         {% if not p.price_egp and not p.deposit_egp %}<div><small>{% trans "السعر" %}</small><b>{% if p.status == 'coming_soon' %}{% trans "هيتعلن قريب" %}{% else %}{% trans "عند الطلب" %}{% endif %}</b></div>{% endif %}
       </div>
 
@@ -142,8 +142,8 @@
             data-btn="{% if not pay_online %}{% trans 'اطلب الشراء' %}{% elif p.is_monthly %}{% trans 'ادفع أول شهر واشترك' %}{% else %}{% trans 'ادفع واشتري' %}{% endif %}"
             data-hint="{% if not pay_online %}{% trans 'بنكلمك نأكد الطلب والدفع والتسليم.' %}{% elif p.is_monthly %}{% trans 'أول شهر بالكارت أونلاين، وبنكلمك نشغّله على سيستمك.' %}{% else %}{% trans 'الدفع أونلاين بالكارت، وبعدها بنكلمك نرتّب التسليم.' %}{% endif %}"><label for="k-buy">{% if p.is_monthly %}{% trans "اشترك" %}{% else %}{% trans "اشتري" %}{% endif %}</label>{% endif %}
           <input type="radio" name="kind" id="k-pre" value="preorder" {% if mode == 'preorder' or not mode and not p.can_buy %}checked{% endif %}
-            data-btn="{% if p.deposit_egp and pay_online %}{% trans 'ادفع العربون واحجز' %}{% elif p.status == 'coming_soon' %}{% trans 'سجّل اهتمامي' %}{% else %}{% trans 'احجز' %}{% endif %}"
-            data-hint="{% if p.deposit_egp and pay_online %}{% blocktrans with dep=p.deposit_egp|money %}عربون {{ dep }} ج.م للروبوت بالكارت، والباقي وقت الاستلام.{% endblocktrans %}{% elif p.status == 'coming_soon' %}{% trans 'من غير دفع — نبلغك أول ما ينزل.' %}{% else %}{% trans 'من غير دفع دلوقتي — بنكلمك نأكد الحجز والسعر.' %}{% endif %}"><label for="k-pre">{% if p.status == 'coming_soon' and not p.deposit_egp %}{% trans "سجّل اهتمامك" %}{% else %}{% trans "احجز" %}{% endif %}</label>
+            data-btn="{% if deposit_now and pay_online %}{% trans 'ادفع العربون واحجز' %}{% elif p.status == 'coming_soon' %}{% trans 'سجّل اهتمامي' %}{% else %}{% trans 'احجز' %}{% endif %}"
+            data-hint="{% if deposit_now and pay_online %}{% blocktrans with dep=deposit_now|money %}عربون {{ dep }} ج.م للروبوت بالكارت، والباقي وقت الاستلام.{% endblocktrans %}{% elif p.status == 'coming_soon' %}{% trans 'من غير دفع — نبلغك أول ما ينزل.' %}{% else %}{% trans 'من غير دفع دلوقتي — بنكلمك نأكد الحجز والسعر.' %}{% endif %}"><label for="k-pre">{% if p.status == 'coming_soon' and not deposit_now %}{% trans "سجّل اهتمامك" %}{% else %}{% trans "احجز" %}{% endif %}</label>
           <input type="radio" name="kind" id="k-quote" value="quote" {% if mode == 'quote' %}checked{% endif %}
             data-btn="{% trans 'ابعت طلب عرض السعر' %}" data-hint="{% trans 'قولنا الكمية والمكان، وبنبعتلك عرض سعر.' %}"><label for="k-quote">{% trans "عرض سعر لشركة" %}</label>
         </div>
@@ -157,6 +157,8 @@
           <label>{% trans "الكمية" %}<input name="quantity" type="number" min="1" max="10000" value="{{ qty|default:1 }}"></label>
           <label class="wide">{% trans "ملاحظات (اختياري)" %}<textarea name="notes" rows="2" maxlength="2000">{{ form.notes }}</textarea></label>
         </div>
+        {# 🤖 خانة مخفية: الإنسان مبيشوفهاش، والبوت اللي بيملا كل الخانات بيتكشف #}
+        <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
         <button class="btn btn-ink" id="go" type="submit">{% trans "ابعت" %}</button>
         <p class="safe">{% trans "بيوصلك إيميل بتأكيد الطلب." %}{% if pay_online %} {% trans "الدفع بالكارت عن طريق Paymob." %}{% endif %}</p>
       </form>
@@ -206,6 +208,8 @@
     });
   }
   f.addEventListener('change',sync); sync();
+  // 🐛 دبل كليك كان بيبعت الطلب مرتين — الزرار بيتقفل أول ما الفورم يتبعت
+  f.addEventListener('submit',function(){ setTimeout(function(){ go.disabled=true; go.setAttribute('aria-busy','true'); },0); });
   var img=document.getElementById('galimg');
   document.querySelectorAll('.thumbs button').forEach(function(b){
     b.addEventListener('click',function(){ if(img) img.src=b.dataset.src;

@@ -16,6 +16,11 @@
     <a href="{% url 'robot_ui:face_enrollment' device.pk %}" class="ms-auto text-xs bg-cyan-600/80 hover:bg-cyan-500 text-white font-bold px-3 py-2 rounded-lg">🧑‍💼 {% trans "تسجيل بصمات الموظفين" %}</a>
   </div>
 
+  {# ---- 🛑 زرار الطوارئ / نهاية المشوار (من الميجا عن طريق البريدج) ---- #}
+  {% if hw.estop %}
+  <div role="alert" class="bg-rose-950/60 border border-rose-700 rounded-2xl p-4 text-rose-200 text-sm font-bold">🛑 {% trans "زرار الطوارئ في الروبوت مضغوط — المواتير كلها واقفة ومش هتتحرك لحد ما الزرار يتساب." %}</div>
+  {% endif %}
+
   {# ---- Health telemetry (رؤية شاملة) ---- #}
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
     <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 text-center">
@@ -81,6 +86,10 @@
     {# ---- Controls ---- #}
     <section class="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 space-y-4">
       <h2 class="text-sm font-black text-slate-200"><i class="fas fa-gamepad text-fuchsia-400"></i> {% trans "التحكّم في الحركة" %}</h2>
+      <form method="post">{% csrf_token %}
+        <button name="action" value="stop_all" class="w-full bg-rose-600 hover:bg-rose-500 text-white text-sm font-black px-4 py-2 rounded-lg">🛑 {% trans "وقّف كل المواتير" %}</button>
+      </form>
+      {% if hw.limit %}<p class="text-[11px] text-slate-400">⛔ {% trans "آخر نهاية مشوار وصلها موتور" %}: <span dir="ltr">{{ hw.limit }}</span></p>{% endif %}
 
       {% comment %} Reusable move button: pass actuator/direction/label/dur. {% endcomment %}
       <div>

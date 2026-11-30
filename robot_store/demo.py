@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 from django.core.cache import cache
 from django.core.mail import send_mail
+from django.db.models import F
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -25,13 +26,16 @@ from .models import RobotAddon, RobotDesign, RobotProduct, RobotStoreSettings, R
 logger = logging.getLogger('mouss_tec_core')
 SESSION = 'robot_trial'
 CODES_PER_HOUR = 3            # لكل إيميل
+CODES_PER_IP_HOUR = 6         # 🐛 [FIX]: من غيره IP واحد يبعت أكواد لإيميلات ناس كتير (٣ لكل إيميل)
+CODE_TRIES = 5                # 🐛 [FIX]: الكود ٦ أرقام ومكانش ليه حد محاولات — بعد ٥ غلط بيتلغي
 TRIALS_PER_IP_DAY = 3
 DEVICE_UID = 'web-demo'
 
 
 def _ip(request):
-    return (request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip()
-            or request.META.get('REMOTE_ADDR') or None)
+    # 🐛 [FIX]: كانت بتاخد أي نص في X-Forwarded-For زي ما هو — مش IP سليم = عمود inet بيقع.
+    from erp_core.client_ip import client_ip
+    return client_ip(request)
 
 
 def _hit(key, limit, ttl):
@@ -88,10 +92,13 @@ def try_code(request):
     email = (request.POST.get('email') or '').strip().lower()[:254]
     if '@' not in email or '.' not in email.split('@')[-1]:
         return JsonResponse({'error': 'اكتب إيميل صحيح.'}, status=400)
-    if _hit(f'robot:trial:code:{email}:{int(time.time() // 3600)}', CODES_PER_HOUR, 3700):
+    hour = int(time.time() // 3600)
+    if (_hit(f'robot:trial:code:{email}:{hour}', CODES_PER_HOUR, 3700)
+            or _hit(f'robot:trial:codeip:{_ip(request) or "none"}:{hour}', CODES_PER_IP_HOUR, 3700)):
         return JsonResponse({'error': 'طلبت كود كتير — استنى ساعة.'}, status=429)
     code = f'{secrets.randbelow(1000000):06d}'
     cache.set(f'robot:trial:otp:{email}', code, 600)
+    cache.delete(f'robot:trial:tries:{email}')
     try:
         send_mail('🤖 كود تجربة موس', f'كود تجربة موس: {code}\nصالح 10 دقايق.\n\n— Mouss Tec', None, [email])
     except Exception:
@@ -109,6 +116,8 @@ def try_start(request):
     code = (request.POST.get('code') or '').strip()
     expected = cache.get(f'robot:trial:otp:{email}')
     if not expected or not secrets.compare_digest(str(expected), code):
+        if expected and _hit(f'robot:trial:tries:{email}', CODE_TRIES - 1, 600):
+            cache.delete(f'robot:trial:otp:{email}')   # محاولات كتير: الكود ده اتحرق
         return JsonResponse({'error': 'الكود غلط أو خلص — اطلب كود جديد.'}, status=400)
     cache.delete(f'robot:trial:otp:{email}')
     since = timezone.now() - timedelta(hours=24)
@@ -169,7 +178,8 @@ def try_ask(request):
     except Exception:
         logger.exception('[ROBOTS] demo brain failed')
         return JsonResponse({'reply': 'معلش، المخ مشغول ثانية — قول تاني.', 'seconds': secs, 'questions': qs})
-    RobotTrial.objects.filter(pk=trial.pk).update(questions=trial.questions + 1)
+    # 🐛 [FIX]: «questions + 1» من النسخة اللي في الذاكرة — سؤالين في نفس اللحظة كانوا بيتعدّوا واحد.
+    RobotTrial.objects.filter(pk=trial.pk).update(questions=F('questions') + 1)
     return JsonResponse({'reply': reply, 'seconds': secs, 'questions': qs - 1})
 
 

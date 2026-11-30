@@ -132,7 +132,7 @@ int fails = 0;
 void reset() {
   send("<all:stop:0>"); run(5);
   for (int i = 0; i < 80; i++) pinInput[i] = LOW;   // switches free, e-stop released
-  run(5);
+  run(200);                                          // every motor braked to rest
   Serial1.out.clear();
 }
 
@@ -190,6 +190,19 @@ int main() {
   // From rest there's no wait.
   reset();
   send("<arm_left:down:400>"); run(2); CHECK(on(3), "from rest starts at once");
+  // A move that JUST ended on its timer still coasts: the other way waits out
+  // the rest of the brake time (head-follow sends left/right back to back).
+  reset(); run(300);
+  send("<head:left:300>"); run(310);
+  CHECK(!on(0), "left move over on its timer");
+  unsigned long t1 = fakeNow;
+  send("<head:right:400>"); run(2);
+  CHECK(!on(0) && !on(1), "a motor stopped 10 ms ago is braked before reversing");
+  run(150); CHECK(on(1), "reverses once the brake time is over");
+  CHECK(lastOn(1, t1) - t1 < 150, "waits only what's left of the brake");
+  // Long after a stop there's no wait.
+  reset(); run(300);
+  send("<head:left:300>"); run(2); CHECK(on(0), "a motor at rest long enough starts at once");
 
   // End-stops: refuse a move into a pressed switch; stop a running one at it.
   reset();
@@ -223,6 +236,9 @@ int main() {
   for (int ch = 0; ch < 8; ch++) CHECK(!on(ch), "e-stop cuts every relay");
   CHECK(Serial1.out.find("<estop:on:0>") != std::string::npos, "e-stop reported");
   send("<arm_left:up:500>"); run(300); CHECK(!on(2), "moves refused while the e-stop is held");
+  // Still pressed: said again, so a bridge that restarted meanwhile learns it.
+  Serial1.out.clear(); run(2100);
+  CHECK(Serial1.out.find("<estop:on:0>") != std::string::npos, "e-stop state repeated while held");
   pinInput[36] = LOW; run(2);
   CHECK(Serial1.out.find("<estop:off:0>") != std::string::npos, "release reported");
   send("<arm_left:up:500>"); run(5); CHECK(on(2), "moves again after release");

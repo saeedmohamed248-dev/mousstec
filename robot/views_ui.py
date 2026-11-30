@@ -392,10 +392,17 @@ def device_control(request, pk):
                 )
             except ValueError:
                 return redirect("robot_ui:device_control", pk=device.pk)
+            if direction != "stop" and services.estop_pressed(device):
+                # الصفحة بتعرض «زرار الطوارئ مضغوط» فوق — الحركة مش هتتنفّذ، فمتتسجّلش.
+                return redirect("robot_ui:device_control", pk=device.pk)
             MotorCommandLog.objects.create(
                 device=device, actuator=actuator, direction=direction,
                 duration_ms=duration_ms, issued_by=user,
             )
+        elif action == "stop_all":
+            # 🛑 وقف كل المواتير مرة واحدة (مكانش فيه غير «قف» لكل جزء لوحده).
+            from . import services
+            services.stop_all_motors(device, issued_by=user)
         elif action in ("stream_start", "stream_stop"):
             # Raise/lower the camera's push rate while a viewer is watching, so
             # the MJPEG is smooth on demand without pushing hard all day. The
@@ -450,7 +457,9 @@ def device_control(request, pk):
         "recent_snapshots": device.snapshots.order_by("-created_at")[:12],
         "recent_commands": device.commands.order_by("-created_at")[:15],
         "recent_motion": device.alerts.order_by("-created_at")[:10],
-        "motor_health": device.motor_health or {},
+        # «_hw» (الطوارئ ونهاية المشوار) مش موتور — بيتعرض لوحده فوق.
+        "motor_health": {k: v for k, v in (device.motor_health or {}).items() if not k.startswith("_")},
+        "hw": services.hardware_state(device),
         "motor_runtime": _safe_runtime(device),
         # Owner/admin may page staff.
         "can_page": _user_role(request) in ("owner", "admin"),

@@ -32548,3 +32548,18 @@ msgstr "Sentence in Gemini's voice"
 
 msgid "🔊 بنك صوت Gemini (الروبوت)"
 msgstr "🔊 Gemini voice bank (robot)"
+
+msgid "زرار الطوارئ في الروبوت مضغوط — المواتير كلها واقفة ومش هتتحرك لحد ما الزرار يتساب."
+msgstr "The robot's emergency-stop button is pressed — every motor is stopped and won't move until it's released."
+
+msgid "وقّف كل المواتير"
+msgstr "Stop all motors"
+
+msgid "آخر نهاية مشوار وصلها موتور"
+msgstr "Last end-stop a motor reached"
+
+msgid "طلبات كتير من نفس الجهاز — استنى شوية أو كلّمنا واتساب."
+msgstr "Too many orders from this device — wait a little or message us on WhatsApp."
+
+msgid "ادفع %(amount)s ج.م دلوقتي"
+msgstr "Pay EGP %(amount)s now"

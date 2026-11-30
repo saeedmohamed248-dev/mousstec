@@ -93,7 +93,8 @@ def brain_update(request):
 def telemetry(request):
     """Device reports its health (battery/temp/disk/wifi) for the live view.
 
-    Body: any of `battery_percent`, `cpu_temp`, `free_disk_mb`, `wifi_rssi`.
+    Body: any of `battery_percent`, `cpu_temp`, `free_disk_mb`, `wifi_rssi`,
+    `motor_current` {actuator: amps}, `estop` (bool), `limit` ("head:left").
     Raises a low-battery alert (deduped) when the battery drops below 15%.
     """
     device, err = views._device_or_401(request)
@@ -124,6 +125,15 @@ def telemetry(request):
 
     if device.battery_percent is not None and device.battery_percent < 15:
         services.raise_low_battery_alert(device, device.battery_percent)
+
+    # The Mega's e-stop button and end-stops (bridge 2.7+): shown on the robot's
+    # page, an alert when the button is pressed, and moves refused while it's held.
+    estop = request.data.get("estop")
+    if estop is not None:
+        estop = str(estop).strip().lower() in ("1", "true", "yes", "on")
+    limit = request.data.get("limit")
+    services.record_hardware_state(device, estop=estop,
+                                   limit=limit if isinstance(limit, str) else None)
 
     # Per-motor current (amps) from the Mega's current sensors → predictive
     # maintenance: stall and wear alerts before a motor dies.

@@ -82,7 +82,7 @@ const char* WIFI_SSID   = "YOUR_WIFI";
 const char* WIFI_PASS   = "YOUR_PASS";
 const char* API_BASE    = "https://YOUR-WORKSHOP.mousstec.com/api/robot/v1";  // the shop's server
 const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token as brain.ini's on the PC
-const char* FIRMWARE_VERSION = "2.6.0";
+const char* FIRMWARE_VERSION = "2.7.0";
 
 // ---- Fitted hardware (match what's on YOUR robot) ----
 // «مخ موس» on the shop's PC listens, talks and takes the dashboard's commands («say», paging…).
@@ -195,6 +195,14 @@ SemaphoreHandle_t megaLock;
 // Highest current seen per motor since the last telemetry post (amps).
 volatile float maxCurrent[4] = {0, 0, 0, 0};
 const char* MOTOR_NAMES[4] = {"head", "arm_left", "arm_right", "track"};
+// 🐛 [FIX — دورة ناقصة]: زرار الطوارئ ونهايات المشوار كانوا بيتكتبوا في لوج البريدج بس.
+// السيرفر والداشبورد مكانوش يعرفوا، فصاحب المحل يدوس «لف الراس» والروبوت ميتحركش من غير
+// أي سبب ظاهر. دلوقتي بيروحوا مع الـ telemetry، والطوارئ بتتبعت فوراً أول ما تتغير.
+const char* LIMIT_NAMES[8] = {"head:left", "head:right", "arm_left:up", "arm_left:down",
+                              "arm_right:up", "arm_right:down", "track:forward", "track:backward"};
+volatile int lastLimit = -1;          // end-stop reached since the last telemetry (-1 none)
+volatile int8_t estopState = -1;      // -1 never reported (no button fitted), 0 released, 1 pressed
+volatile bool estopChanged = false;
 
 // ---------------- Mega link ----------------
 void megaSend(const char* frame) {
@@ -212,7 +220,18 @@ void handleMegaLine(const String& line) {
   float amps = line.substring(p2 + 1).toFloat();
   // End-stop / e-stop / stall events: in the log, so the shop can tell a
   // motor that "doesn't move" from one that's at its end or stopped by hand.
-  if (kind == "limit" || kind == "estop" || kind == "fault") Serial.printf("[MEGA] %s\n", line.c_str());
+  // The Mega repeats a held e-stop every 2 s: logged (and sent) only on a change.
+  if (kind == "estop") {
+    int8_t v = name == "on" ? 1 : 0;
+    if (v != estopState) { estopState = v; estopChanged = true; Serial.printf("[MEGA] %s\n", line.c_str()); }
+    return;
+  }
+  if (kind == "limit" || kind == "fault") Serial.printf("[MEGA] %s\n", line.c_str());
+  if (kind == "limit") {
+    String full = name + ":" + line.substring(p2 + 1);
+    for (int i = 0; i < 8; i++) if (full == LIMIT_NAMES[i]) lastLimit = i;
+    return;
+  }
   if (kind != "cur" && kind != "fault") return;
   for (int i = 0; i < 4; i++) {
     if (name == MOTOR_NAMES[i] && amps > maxCurrent[i]) maxCurrent[i] = amps;
@@ -1461,6 +1480,9 @@ void sendTelemetry() {
   doc["cpu_temp"] = temperatureRead();
   doc["wifi_rssi"] = WiFi.RSSI();
   if (sdReady) doc["free_disk_mb"] = (int)((SD.totalBytes() - SD.usedBytes()) / (1024 * 1024));
+  if (estopState >= 0) doc["estop"] = estopState == 1;
+  int lim = lastLimit;
+  if (lim >= 0) { doc["limit"] = LIMIT_NAMES[lim]; lastLimit = -1; }
   JsonObject cur = doc.createNestedObject("motor_current");
   for (int i = 0; i < 4; i++) {
     float amps = maxCurrent[i];           // plain copy: JSON can't take volatile
@@ -1994,7 +2016,11 @@ void loop() {
 #if !BRAIN_ON_PC                       // the PC takes the commands and does the talking
   if (now - lastCmdPoll   > 1500)        { pollCommands();                  lastCmdPoll   = now; }
 #endif
-  if (now - lastTelemetry > 15000)       { sendTelemetry();                 lastTelemetry = now; }
+  if (now - lastTelemetry > 15000 || estopChanged) {
+    estopChanged = false;                // the e-stop goes up at once, not 15 s later
+    sendTelemetry();
+    lastTelemetry = now;
+  }
 #if !BRAIN_ON_PC
   if (now - lastCatchUp   > 1500)        { catchUp();                       lastCatchUp   = now; }
   voiceLoop();
