@@ -30,7 +30,7 @@
 | `print_market` | public (مشتركة للمنصة) | 10 |
 | `printing` | جوه schema كل شركة | 35 |
 | `repair_atlas` | جوه schema كل شركة | 5 |
-| `robot` | جوه schema كل شركة | 24 |
+| `robot` | جوه schema كل شركة | 25 |
 | `robot_store` | public (مشتركة للمنصة) | 10 |
 | `smart_diagnostics` | جوه schema كل شركة | 7 |
 | `social_ads` | public (مشتركة للمنصة) | 5 |
@@ -376,6 +376,7 @@
 | `RobotSyncEvent` | `robot_robotsyncevent` | — |
 | `RobotTeacherUsage` | `robot_robotteacherusage` | — |
 | `RobotUnderstanding` | `robot_robotunderstanding` | — |
+| `RobotVoice` | `robot_robotvoice` | — |
 | `RobotVoiceInteraction` | `robot_robotvoiceinteraction` | hr.Employee |
 
 ### `robot_store` — public (مشتركة للمنصة)

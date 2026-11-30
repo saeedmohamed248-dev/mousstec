@@ -32533,3 +32533,18 @@ msgstr "Every AI call from Mouss (understanding, the brain with tools, the works
 
 msgid "افتحها"
 msgstr "Open it"
+
+msgid "الجملة"
+msgstr "Sentence"
+
+msgid "الصوت"
+msgstr "Voice"
+
+msgid "اتقالت كام مرة"
+msgstr "Times said"
+
+msgid "جملة بصوت Gemini"
+msgstr "Sentence in Gemini's voice"
+
+msgid "🔊 بنك صوت Gemini (الروبوت)"
+msgstr "🔊 Gemini voice bank (robot)"

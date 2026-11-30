@@ -89,3 +89,21 @@ def refresh_website_replies():
         except Exception as e:
             logger.error("[ROBOT TASK] website read failed for '%s': %s", tenant.schema_name, e)
     return f"Robot website replies drafted: {total}"
+
+
+@shared_task(name='robot.tasks.revoice_pending', ignore_result=True)
+@skip_if_disabled('robot')
+def revoice_pending():
+    """«🔊 بنك صوت Gemini»: what Azure's Shakir said while Gemini was busy, said again by Gemini and
+    kept (robot/voices.py) — so Shakir never says it twice."""
+    from django_tenants.utils import schema_context, get_tenant_model
+    from robot import voices
+
+    total = 0
+    for tenant in get_tenant_model().objects.exclude(schema_name='public'):
+        try:
+            with schema_context(tenant.schema_name):
+                total += voices.revoice_pending()
+        except Exception as e:
+            logger.error("[ROBOT TASK] revoice failed for '%s': %s", tenant.schema_name, e)
+    return f"Robot sentences revoiced: {total}"
