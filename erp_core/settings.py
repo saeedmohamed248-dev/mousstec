@@ -637,9 +637,9 @@ TOGETHER_LLM_MODEL = env.str('TOGETHER_LLM_MODEL', 'meta-llama/Llama-3.3-70B-Ins
 AI_COST_USD_PER_MTOK = {
     'together': env.float('AI_COST_TOGETHER_USD_PER_MTOK', default=0.88),
     'gemini': env.float('AI_COST_GEMINI_USD_PER_MTOK', default=0.30),
-}
+}   # جيميناي بسعر كل موديل (داخل/خارج): clients/services/ai_cost.py — يتغيّر بـ AI_COST_GEMINI_MODELS هنا لو حبيت
 AI_COST_USD_PER_IMAGE = env.float('AI_COST_USD_PER_IMAGE', default=0.04)
-AI_COST_USD_TO_EGP = env.float('AI_COST_USD_TO_EGP', default=50.0)
+AI_COST_USD_TO_EGP = env.float('AI_COST_USD_TO_EGP', default=55.0)
 # ⚠️ FLUX.1-schnell-Free was retired from serverless tier in 2026-05.
 # Default = paid serverless `FLUX.1-schnell` (~$0.003/img). Override per-env.
 # 🎨 Default = FLUX.1-dev (28 steps, ~$0.025/img) — cinema-quality details + accurate

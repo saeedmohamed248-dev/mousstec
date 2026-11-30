@@ -262,6 +262,21 @@ def _models_in_order() -> list:
     return awake + [m for m in models if m not in awake]
 
 
+def note_usage(what: str, model: str, data) -> None:
+    """🧾 نداء جيميناي اتحسب على المحل (clients/services/ai_cost.py) — صفحة «تكلفة الذكاء الاصطناعي»
+    وتبويب الاشتراكات في متجر الروبوتات. الموديل الحقيقي من modelVersion (الـ latest بيتغيّر). مايوقفش الروبوت أبداً."""
+    try:
+        meta = (data or {}).get("usageMetadata") or {}
+        if not meta:
+            return
+        from clients.services.ai_cost import record
+        record("gemini", str((data or {}).get("modelVersion") or model), meta.get("promptTokenCount"),
+               int(meta.get("candidatesTokenCount") or 0) + int(meta.get("thoughtsTokenCount") or 0),
+               caller=f"robot:{(what or 'stt').lower()}", cached=meta.get("cachedContentTokenCount"))
+    except Exception:  # noqa: BLE001
+        logger.debug("robot: usage not recorded", exc_info=True)
+
+
 def gemini_generate(parts: list, *, what: str = "STT", strict: bool = False,
                     tools: Optional[list] = None, sources: Optional[list] = None,
                     timeout: float = 0, budget: float = 0, prefer: str = "", json_out: bool = False) -> str:
@@ -352,11 +367,13 @@ def gemini_generate(parts: list, *, what: str = "STT", strict: bool = False,
             failed.append(f"{model} {resp.status_code}")
             continue
         try:
-            candidate = resp.json()["candidates"][0]
+            data = resp.json()
+            candidate = data["candidates"][0]
             reply_parts = candidate["content"]["parts"]
         except (ValueError, KeyError, IndexError, TypeError):
             logger.warning("robot %s: unexpected reply from %s: %s", what, model, resp.text[:200])
             continue
+        note_usage(what, model, data)
         _last_ok["model"] = model
         _model_rest.pop(model, None)
         health.note("gemini", True, detail=model)
@@ -617,7 +634,9 @@ def _gemini_pcm(text: str, rate: int) -> Optional[bytes]:
                 _GEMINI_TTS_BUSY_S if resp.status_code == 429 else _GEMINI_TTS_REST_S)
         return None
     try:
-        found = resp.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
+        data = resp.json()
+        note_usage("tts", model, data)
+        found = data["candidates"][0]["content"]["parts"][0]["inlineData"]
         sound = base64.b64decode(found["data"])
     except (ValueError, KeyError, IndexError, TypeError):
         logger.warning("robot TTS: Gemini voice gave no sound, using Azure: %s", resp.text[:200])

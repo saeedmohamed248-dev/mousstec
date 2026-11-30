@@ -145,8 +145,13 @@ def _ask(url: str, key: str, model: str, messages: list, *, json_out: bool, time
         return ""
     _note(True)
     try:
-        return resp.json()["choices"][0]["message"]["content"] or ""
-    except (ValueError, KeyError, IndexError, TypeError):
+        data = resp.json()
+        usage = data.get("usage") or {}
+        from clients.services.ai_cost import record      # 🧾 الاحتياطي كمان بيتحسب على المحل
+        record("openai" if "openai.com" in url else "together", model, usage.get("prompt_tokens"),
+               usage.get("completion_tokens"), caller="robot:backup")
+        return data["choices"][0]["message"]["content"] or ""
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         return ""
 
 

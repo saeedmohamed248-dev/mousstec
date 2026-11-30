@@ -21,12 +21,21 @@ from robot_store.management.commands import setup_robot_store as cmd
 from robot_store.models import RobotDesign, RobotImage, RobotProduct, RobotStoreSettings
 
 
+def _seeded():
+    """موس والديزاين الكلاسيك (من المهاجرات) — ولو اختبار قبلنا مسح الجداول (flush) بنرجّعهم."""
+    p = RobotProduct.objects.filter(slug='mouss').first() or RobotProduct.objects.create(
+        slug='mouss', name='موس', tagline='روبوت المحل', description='.', has_builder=True, is_active=True)
+    d = (RobotDesign.objects.filter(name='موس الكلاسيك').first()
+         or RobotDesign.objects.create(name='موس الكلاسيك', rig='mouss-classic', sort_order=1))
+    return p, d
+
+
 class LiveRobotPageTests(_TenantDomainMixin, TestCase):
     def setUp(self):
         super().setUp()
         cache.clear()
         self.c = HttpClient()
-        self.classic = RobotDesign.objects.get(name='موس الكلاسيك')
+        _p, self.classic = _seeded()
 
     def test_classic_design_is_a_live_robot(self):
         self.assertEqual(self.classic.rig, 'mouss-classic')            # المهاجرة ربطته
@@ -61,6 +70,7 @@ class SetupCommandTests(ERPTenantTestCase):
     """المحل التجريبي هنا هو schema الاختبار نفسه (عشان مانعملش schema جديدة في الاختبار)."""
 
     def setUp(self):
+        _seeded()
         self.media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.media, True)
         s = RobotStoreSettings.load()

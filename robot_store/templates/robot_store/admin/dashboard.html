@@ -125,6 +125,16 @@
   </form>
 
   {% elif tab == 'subs' %}
+  <div class="panel">
+    <h3>🧾 {% blocktrans with m=robot_cost.month %}موس كلّف كام في الذكاء الاصطناعي ({{ m }}){% endblocktrans %}</h3>
+    {% if robot_cost.rows %}
+    <p class="hint" style="margin-top:0">{% blocktrans with t=robot_cost.total|money q=robot_cost.questions %}الإجمالي {{ t }} ج.م على {{ q }} سؤال.{% endblocktrans %}{% if robot_cost.per_question %} {% blocktrans with p=robot_cost.per_question %}السؤال الواحد بـ {{ p }} ج.م في المتوسط — سعّر الاشتراك فوق ده بمكسبك.{% endblocktrans %}{% endif %}</p>
+    <table><thead><tr><th>{% trans "المحل" %}</th><th>{% trans "أسئلة" %}</th><th>{% trans "نداءات" %}</th><th>{% trans "التكلفة (ج.م)" %}</th><th>{% trans "السؤال بكام" %}</th></tr></thead><tbody>
+    {% for r in robot_cost.rows %}<tr><td>{{ r.name }}{% if r.sub %} <span class="muted">🎟️</span>{% endif %}</td><td>{{ r.questions }}</td><td>{{ r.calls }}</td><td><b>{{ r.egp|money }}</b></td><td>{% if r.per_question %}{{ r.per_question|money }}{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="muted">{% trans "موس مااتكلمش مع حد الشهر ده لسه — أول ما يرد على أي سؤال تكلفته هتظهر هنا." %}</p>{% endif %}
+    <p class="hint">{% trans "كل نداء للذكاء الاصطناعي من موس (الفهم، المخ بأدوات، الورشة، الصوت لو جيميناي) بيتسجّل على المحل بتاعه. 🎟️ = عنده اشتراك. التفاصيل لكل الشركات في «تكلفة الذكاء الاصطناعي»." %} <a href="/superadmin/ai-usage/">{% trans "افتحها" %}</a></p>
+  </div>
   <p class="hint">{% trans "لكل محل اشترى موس: الإضافات المفعّلة عنده. المحل اللي مالوش صف هنا كل حاجة مفتوحة عنده (زي محلك). لما الاشتراك يعدّي تاريخه الإضافات بتتقفل لوحدها والأساسي بيفضل شغال." %}</p>
   {% for e, form in ents %}
   <form class="panel" method="post" action="{% url 'robots_admin_subs' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ e.pk }}">

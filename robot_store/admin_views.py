@@ -76,7 +76,27 @@ def dashboard(request):
                  for e in RobotEntitlement.objects.select_related('tenant').order_by('tenant__name')],
         'ent_new': EntitlementForm(prefix='enew'),
         'trials': RobotTrial.objects.select_related('design', 'product')[:200],
+        'robot_cost': _robot_cost() if tab == 'subs' else None,
     })
+
+
+def _robot_cost():
+    """🧾 موس كلّف كام الشهر ده لكل محل (clients/services/ai_cost.py) — الأغلى الأول."""
+    from django.utils import timezone
+
+    from clients.models import Client
+    from clients.services import ai_cost
+
+    today = timezone.localdate()
+    rows = ai_cost.robot_month(today.year, today.month)
+    names = dict(Client.objects.filter(pk__in=rows.keys()).values_list('pk', 'name'))
+    subs = set(RobotEntitlement.objects.filter(tenant_id__in=rows.keys()).values_list('tenant_id', flat=True))
+    out = [{'name': names.get(pk, '—'), 'sub': pk in subs, **r} for pk, r in rows.items()]
+    out.sort(key=lambda r: r['egp'], reverse=True)
+    total = sum((r['egp'] for r in out), Decimal('0'))
+    questions = sum(r['questions'] for r in out)
+    return {'rows': out[:100], 'month': today.strftime('%Y-%m'), 'total': total, 'questions': questions,
+            'per_question': (total / questions).quantize(Decimal('0.01')) if questions else None}
 
 
 def _design_ctx(s):
