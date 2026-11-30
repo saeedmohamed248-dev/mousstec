@@ -82,8 +82,8 @@ def device_for_token(token, ip: Optional[str] = None):
     device = RobotDevice.objects.filter(api_token=hashed, is_active=True).first()
     old_key = False
     if not device:
-        # Its key was just rotated on its page: the old one works till the brain takes the new
-        # one (robot/tokenmove.py) — the robot's computer is sealed inside it.
+        # Its key was just rotated on its page: the old one works till every part of the robot
+        # (brain, bridge, camera) took the new one (robot/tokenmove.py) — they're sealed inside it.
         from .tokenmove import device_for_old
         device, old_key = device_for_old(hashed), True
     if not device:

@@ -238,6 +238,72 @@ _BLOCK = re.compile(r"```.*?(?:```|$)", re.S)
 _MARKS = re.compile(r"[*#_`>|]+|^\s*[-•]\s*", re.M)
 
 
+# A long answer said two sentences at a time, then «أكمّلك؟» — the rest kept for «أيوه / كمّل».
+# 🐛 [FIX]: من لوج المحل: Gemini بيتجاهل «من 2 لـ 4 جمل» في الـ prompt — رد شرح فك الكنوب كان ~20 ثانية
+# كلام (300 KB صوت) على خط 4G، والزبون استنى 18–25 ثانية. دلوقتي القطع في الكود مش في الـ prompt.
+AT_ONCE = 2
+MORE_Q = "أكمّلك؟"
+MORE_S = 10 * 60
+_SENTENCE = re.compile(r"[^.؟?!]+[.؟?!]*")
+_GO_ON = re.compile(r"^(?:(?:اه|ايوه|ايوا|اكيد|ماشي|تمام|يلا|طب|اوك|ok|yes)\s*)*"
+                    r"(?:كمل|كملي|كمّل|اكمل|كمل يا \S+|وبعدين|وبعد كده|ايه تاني|قول|قولي|اه كمل|ايوه كمل)?"
+                    r"\s*[؟?!.]*$")
+
+
+def _more_key(device) -> str:
+    return f"robot:more:{getattr(device, 'pk', device)}"
+
+
+def sentences(text: str) -> list:
+    return [x.strip() for x in _SENTENCE.findall(text or "") if x.strip(" .،")]
+
+
+def in_turns(text: str, device=None, at_once: int = AT_ONCE) -> str:
+    """The first `at_once` sentences of `text` (+ «أكمّلك؟» when there's more, kept for `device`)."""
+    parts = sentences(text)
+    if len(parts) <= at_once:
+        return text
+    head, rest = parts[:at_once], parts[at_once:]
+    if rest and rest[-1].rstrip(" ؟?") in ("أكمّلك", "أكملك", "اكملك"):
+        rest = rest[:-1]                          # its own «أكمّلك؟» at the end: one is enough
+    if not rest:
+        return text                               # two sentences and its own «أكمّلك؟»: as it is
+    if device is not None:
+        try:
+            from django.core.cache import cache
+            cache.set(_more_key(device), " ".join(rest), MORE_S)
+        except Exception:
+            pass
+    said = " ".join(head)
+    return said if said.rstrip().endswith(("؟", "?")) else f"{said} {MORE_Q}"
+
+
+def go_on(transcript: str, device) -> str:
+    """«أيوه / كمّل» after «أكمّلك؟»: the next sentences ('' when that's not what was said)."""
+    from django.core.cache import cache
+    from .wakename import normalize
+
+    t = normalize(transcript or "").strip()
+    if not t or not _GO_ON.match(t):
+        return ""
+    try:
+        rest = cache.get(_more_key(device))
+        if not rest:
+            return ""
+        cache.delete(_more_key(device))
+    except Exception:
+        return ""
+    return in_turns(rest, device)
+
+
+def forget_more(device) -> None:
+    try:
+        from django.core.cache import cache
+        cache.delete(_more_key(device))
+    except Exception:
+        pass
+
+
 def spoken(text: str, longest: int = LONGEST) -> str:
     """`text` as it can be said: no code blocks, no markdown, cut at a sentence end."""
     said = _MARKS.sub(" ", _BLOCK.sub(" ", text or ""))

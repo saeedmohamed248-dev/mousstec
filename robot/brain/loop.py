@@ -672,7 +672,7 @@ class Brain:
             else:                                # no Whisper here (or a slow one): the server listens
                 t_heard, text = t0, ""
                 # No words here to tell whose it is: a conversation that's on, or the wake model's «يا موس».
-                talking = said < self._talking_until
+                talking = said < self._talking_until and not getattr(self.media, "kind", "")   # 🐛 the speakers
                 if not talking and woke is None:
                     woke = self._wake(utt.samples)
                 answer = self._ask(wav=wavs.ulaw_wav(wavs.louder(utt.samples)), caps=self._caps(),
@@ -844,9 +844,9 @@ class Brain:
 
     # ---- the live socket (live.py)
     def _unheard_to_server(self, utt, said: float) -> bool:
-        """Nothing these ears made of it, said in a conversation, long enough to be
-        words (not a cough): the server hears its recording instead."""
-        return bool(self.online and self.cfg.teach and said < self._talking_until
+        """Nothing these ears made of it, said in a conversation, long enough to be words: the server
+        hears it. 🐛 [FIX]: not while the Quran/music plays — it was the speakers, sent up as a question."""
+        return bool(self.online and self.cfg.teach and said < self._talking_until and not getattr(self.media, "kind", "")
                     and utt.speech_ms >= LIVE_TEACH_AFTER_MS)
 
     def _hears_here(self) -> bool:

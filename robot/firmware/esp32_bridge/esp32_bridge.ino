@@ -82,7 +82,7 @@ const char* WIFI_SSID   = "YOUR_WIFI";
 const char* WIFI_PASS   = "YOUR_PASS";
 const char* API_BASE    = "https://YOUR-WORKSHOP.mousstec.com/api/robot/v1";  // the shop's server
 const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token as brain.ini's on the PC
-const char* FIRMWARE_VERSION = "2.5.0";
+const char* FIRMWARE_VERSION = "2.6.0";
 
 // ---- Fitted hardware (match what's on YOUR robot) ----
 // «مخ موس» on the shop's PC listens, talks and takes the dashboard's commands («say», paging…).
@@ -290,6 +290,11 @@ void connectWifi() {
 WiFiClientSecure apiTls;
 HTTPClient api;
 
+// The robot's key: ROBOT_TOKEN above, until «تدوير توكن الجهاز» on the robot's page — then the
+// server hands the new one over in a heartbeat's answer and it's kept in flash (NVS), so nobody
+// has to open the robot to re-flash this board (robot/tokenmove.py). See loadToken().
+String robotToken = ROBOT_TOKEN;
+
 void apiBegin(const String& path, uint16_t timeoutMs) {
   String url = String(API_BASE) + path;
   api.setReuse(true);
@@ -299,7 +304,7 @@ void apiBegin(const String& path, uint16_t timeoutMs) {
   apiTls.setHandshakeTimeout(15);
   if (url.startsWith("https://")) { apiTls.setInsecure(); api.begin(apiTls, url); }
   else api.begin(url);
-  api.addHeader("X-Robot-Token", ROBOT_TOKEN);
+  api.addHeader("X-Robot-Token", robotToken);
   api.setTimeout(timeoutMs);
 }
 
@@ -756,6 +761,18 @@ bool motorFrameOk(const char* f) {
     else if (!(isalnum((unsigned char) c) || c == '_')) return false;
   }
   return colons == 2;
+}
+
+// A key handed over by the server: what RobotDevice.issue_token makes (letters and digits),
+// nothing that could break a header or a line. Anything else is ignored.
+bool tokenLooksValid(const char* t) {
+  size_t n = strlen(t);
+  if (n < 20 || n > 128) return false;
+  for (size_t i = 0; i < n; i++) {
+    char c = t[i];
+    if (!(isalnum((unsigned char) c) || c == '_' || c == '-')) return false;
+  }
+  return true;
 }
 
 // ==== end host-testable ====
@@ -1327,6 +1344,38 @@ void voiceLoop() {
   if (!paused || rms < vadStartLevel()) micNoise = 0.97f * micNoise + 0.03f * rms;
 }
 
+// ---------------- The robot's key ----------------
+// 🐛 [FIX]: التوكن كان محروق في الفيرموير بس. «تدوير توكن الجهاز» من الصفحة كان بيقفل البوردة
+// (من غير موتورات) لحد ما حد يفتح الروبوت ويبرمجها تاني. دلوقتي السيرفر بيبعت الجديد في رد
+// الـ heartbeat، والبوردة بتحفظه في الفلاش وتشتغل بيه — حتى بعد ما تتطفي وتشتغل.
+// The kept key goes with the ROBOT_TOKEN it replaced: re-flashing the same sketch (a firmware
+// update) keeps it; flashing a DIFFERENT ROBOT_TOKEN (typed in by hand) wins and it's forgotten.
+void loadToken() {
+  Preferences prefs;
+  prefs.begin("bridge", false);
+  String kept = prefs.getString("tok", ""), from = prefs.getString("tokfrom", "");
+  if (kept.length() && from == ROBOT_TOKEN && tokenLooksValid(kept.c_str())) {
+    robotToken = kept;
+    Serial.println("[KEY] using the key the server handed over (kept in flash)");
+  } else if (kept.length()) {
+    prefs.remove("tok");
+    prefs.remove("tokfrom");
+    Serial.println("[KEY] flashed with another key: the one kept in flash is forgotten");
+  }
+  prefs.end();
+}
+
+void takeNewToken(const char* t) {
+  if (!t || !tokenLooksValid(t) || robotToken == t) return;
+  Preferences prefs;
+  prefs.begin("bridge", false);
+  bool ok = prefs.putString("tok", t) > 0 && prefs.putString("tokfrom", ROBOT_TOKEN) > 0;
+  prefs.end();
+  robotToken = t;      // used from the next request on, even if the flash write failed
+  Serial.printf("[KEY] the robot's key was changed on its page: switched to the new one%s\n",
+                ok ? " (kept in flash)" : " — NOT saved in flash, it's lost at the next restart");
+}
+
 // ---------------- Heartbeat / motor bridge / commands ----------------
 void sendHeartbeat() {
   StaticJsonDocument<128> doc;
@@ -1339,10 +1388,12 @@ void sendHeartbeat() {
   if (code != 200) return;
   // The fast voice is used only once the server says it can take it, so a
   // board flashed before the server is updated keeps talking the old way.
-  StaticJsonDocument<64> want;
+  StaticJsonDocument<96> want;
   want["voice"]["ulaw"] = true;
-  StaticJsonDocument<128> r;
+  want["new_token"] = true;            // «تدوير توكن الجهاز»: the new key (robot/tokenmove.py)
+  StaticJsonDocument<256> r;
   if (deserializeJson(r, resp, DeserializationOption::Filter(want))) return;
+  takeNewToken(r["new_token"].as<const char*>());
   bool ulaw = r["voice"]["ulaw"] | false;
   if (ulaw == serverUlaw) return;
   serverUlaw = ulaw;
@@ -1700,6 +1751,7 @@ void setup() {
   delay(300);
   Serial.printf("\n[BOOT] Mouss Tec bridge %s\n", FIRMWARE_VERSION);
   Serial.printf("[BOOT] last reset: %s\n", lastResetReason());
+  loadToken();
   Serial2.begin(115200, SERIAL_8N1, MEGA_RX, MEGA_TX);
   megaLock = xSemaphoreCreateMutex();
   xTaskCreatePinnedToCore(megaTask, "mega", 4096, NULL, 2, NULL, 0);
@@ -1892,6 +1944,8 @@ void serialCommands() {
                   WiFi.status() == WL_CONNECTED ? "connected" : "DOWN",
                   serverUp ? "reachable" : "UNREACHABLE", forceOffline ? " (o: test mode)" : "",
                   wallClock() ? "set" : "not set yet");
+    Serial.printf("[KEY] %s\n", robotToken == ROBOT_TOKEN ? "the one flashed in ROBOT_TOKEN"
+                                                          : "handed over by the server (kept in flash)");
     Serial.printf("[SD] %s, %d clips waiting, voice clips %s\n", sdReady ? "ready" : "NOT FOUND",
                   queuedClips, sdReady && SD.exists("/voice/saved.wav") ? "on the card" : "missing");
   } else if (line == "o") {

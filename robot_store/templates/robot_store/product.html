@@ -1,9 +1,9 @@
-{% extends "robot_store/base.html" %}{% load i18n robot_store_tags %}
+{% extends "robot_store/base.html" %}{% load i18n static robot_store_tags %}
 {% block title %}{{ p|tr:'name' }} — {{ s|tr:'seo_title' }}{% endblock %}
 {% block og_title %}{{ p|tr:'name' }}{% endblock %}
 {% block meta_description %}{{ p|tr:'tagline' }}{% endblock %}
 {% block og_description %}{{ p|tr:'tagline' }}{% endblock %}
-{% block og_image %}{% if p.hero_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ p.hero_image.url }}">{% elif s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% endif %}{% endblock %}
+{% block og_image %}{% if p.hero_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ p.hero_image.url }}">{% elif s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% else %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'seo/og-robots.jpg' %}">{% endif %}{% endblock %}
 {% block head %}
 <style>
 .pg{padding:36px 0 0}

@@ -114,6 +114,12 @@ def _answer_voice(transcript: str, device, employee=None, lang: str = "ar", caps
 def _answer_voice_as(transcript: str, device, employee, lang: str, caps, unsure, via: str):
     low = transcript.lower()
 
+    # --- «أيوه / كمّل» after «أكمّلك؟»: the rest of the long answer (robot/workshop.in_turns)
+    more = workshop.go_on(transcript, device)
+    if more:
+        return "chat", more, {"chat": ["more"]}
+    workshop.forget_more(device)                  # anything else: a new question, the rest dropped
+
     # --- Answer to «أسجلها على أنهي فرع؟» --------------------------------
     pending = entries.pending_for(device)
     if pending is not None:
@@ -437,7 +443,7 @@ def _talk_shop(transcript: str, device, lang: str) -> str:
         transcript, lang, facts=facts, history=turns, branch=getattr(device.branch, "name", "") or "",
         robot=robot_name, longest=workshop.LONGEST,
         system=workshop.system_prompt(transcript, memory.car(device), robot=robot_name, shop=services.shop_name()))
-    return workshop.spoken(coached) if coached else ""
+    return workshop.in_turns(workshop.spoken(coached), device) if coached else ""
 
 
 _DONE = __import__("threading").local()          # a command `_discuss` ran, for its caller
@@ -458,12 +464,12 @@ def _discuss(transcript: str, device, lang: str, employee=None) -> str:
         _DONE.done = done                          # (intent, reply, payload) — media played too
         return done[1]
     if said:
-        return workshop.spoken(said, longest=workshop.DISCUSS_LONGEST)
+        return workshop.in_turns(workshop.spoken(said, longest=workshop.DISCUSS_LONGEST), device)
     said = services.ai_reply(
         transcript, lang, facts=facts, history=turns, branch=getattr(device.branch, "name", "") or "",
         robot=robot_name, longest=workshop.DISCUSS_LONGEST,
         system=workshop.discussion_prompt(robot=robot_name, shop=services.shop_name()))
-    return workshop.spoken(said, longest=workshop.DISCUSS_LONGEST) if said else ""
+    return workshop.in_turns(workshop.spoken(said, longest=workshop.DISCUSS_LONGEST), device) if said else ""
 
 
 CHAT_PART_WORDS = 6                 # a chat sentence this short naming a part is about the part

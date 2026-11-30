@@ -185,6 +185,17 @@ class RobotInEveryBranchTests(ERPTenantTestCase):
         self.assertContains(page, "رقم الفرع الرئيسي: 01125157767.")
         self.assertNotContains(page, "فرع الفرع")
 
+    def test_an_address_saved_with_branch_twice_is_said_without_it(self):
+        # The shop's log: «عنوان فرع الفرع الرئيسي: …» — saved before the page stopped writing it so.
+        from robot import replies as shop
+        RobotReply.objects.create(topic="address", branch=self.main, questions="عنوانكم",
+                                  answer="عنوان فرع الفرع الرئيسي: مدينة نصر الحي العاشر.")
+        said = [r["answer"] for r in shop.for_branch(self.main) if r["topic"] == "address"]
+        self.assertEqual(said, ["عنوان الفرع الرئيسي: مدينة نصر الحي العاشر."])
+        self.assertEqual(shop.as_said("رقم فرع فرع المعادي: 01125157767"),
+                         "رقم فرع المعادي: 0 1 1 2 5 1 5 7 7 6 7")
+        self.assertEqual(shop.as_said("فرع الفرعون"), "فرع الفرعون")    # a word that starts so: left alone
+
 
 class ServerEarsTests(ERPTenantTestCase):
     """The third log: Whisper took 14 s a sentence on the shop's computer, so the server

@@ -119,6 +119,49 @@ const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token a
 #define HREF_GPIO_NUM 23
 #define PCLK_GPIO_NUM 22
 
+// ---- The robot's key ----
+// 🐛 [FIX]: التوكن كان محروق في الفيرموير بس، و«تدوير توكن الجهاز» من الصفحة كان بيقفل الكاميرا
+// لحد ما حد يفتح الروبوت ويبرمجها تاني. دلوقتي رد /camera/frame/ بيجيب الجديد (robot/tokenmove.py)
+// والكاميرا بتحفظه في الفلاش وتشتغل بيه. Kept with the ROBOT_TOKEN it replaced: re-flashing the
+// same sketch keeps it; flashing a DIFFERENT ROBOT_TOKEN (typed in by hand) wins.
+String robotToken = ROBOT_TOKEN;
+
+bool tokenLooksValid(const char* t) {
+  size_t n = strlen(t);
+  if (n < 20 || n > 128) return false;
+  for (size_t i = 0; i < n; i++) {
+    char c = t[i];
+    if (!(isalnum((unsigned char) c) || c == '_' || c == '-')) return false;
+  }
+  return true;
+}
+
+void loadToken() {
+  Preferences prefs;
+  prefs.begin("cam", false);
+  String kept = prefs.getString("tok", ""), from = prefs.getString("tokfrom", "");
+  if (kept.length() && from == ROBOT_TOKEN && tokenLooksValid(kept.c_str())) {
+    robotToken = kept;
+    Serial.println("[KEY] using the key the server handed over (kept in flash)");
+  } else if (kept.length()) {
+    prefs.remove("tok");
+    prefs.remove("tokfrom");
+    Serial.println("[KEY] flashed with another key: the one kept in flash is forgotten");
+  }
+  prefs.end();
+}
+
+void takeNewToken(const char* t) {
+  if (!t || !tokenLooksValid(t) || robotToken == t) return;
+  Preferences prefs;
+  prefs.begin("cam", false);
+  bool ok = prefs.putString("tok", t) > 0 && prefs.putString("tokfrom", ROBOT_TOKEN) > 0;
+  prefs.end();
+  robotToken = t;
+  Serial.printf("[KEY] the robot's key was changed on its page: switched to the new one%s\n",
+                ok ? " (kept in flash)" : " — NOT saved in flash, it's lost at the next restart");
+}
+
 // A weak 5 V browns the board out the moment the radio transmits at full
 // power: it restarted over and over and never reached the server (the shop's
 // first boot: "Brownout detector was triggered"). After one brownout the
@@ -251,7 +294,7 @@ int postImage(const String& endpoint, const uint8_t* jpg, size_t jpgLen,
   memcpy(body + o, tail.c_str(), tail.length());
 
   beginApi(String(API_BASE) + endpoint);
-  api.addHeader("X-Robot-Token", ROBOT_TOKEN);
+  api.addHeader("X-Robot-Token", robotToken);
   api.addHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
   api.setTimeout(8000);
   BufStream bs(body, total);
@@ -302,6 +345,8 @@ int hhmm(const char* s) { return atoi(s) * 60 + (strchr(s, ':') ? atoi(strchr(s,
 void handleFrameReply(const String& resp) {
   DynamicJsonDocument doc(3072);
   if (deserializeJson(doc, resp)) return;
+
+  takeNewToken(doc["new_token"].as<const char*>());   // «تدوير توكن الجهاز» on the robot's page
 
   long v = doc["push_interval_ms"] | 0;
   if (v >= 100 && v <= 5000) framePushMs = (unsigned long) v;
@@ -473,7 +518,7 @@ void trackFaceHead(float faceCenterX /* 0..1, 0.5 = centered */) {
   float offset = (faceCenterX - 0.5f) * 2.0f;   // → [-1,1]
   if (fabs(offset) < 0.12f) return;             // already looking at them
   beginApi(String(API_BASE) + "/look/");
-  api.addHeader("X-Robot-Token", ROBOT_TOKEN);
+  api.addHeader("X-Robot-Token", robotToken);
   api.addHeader("Content-Type", "application/x-www-form-urlencoded");
   int code = api.POST("offset=" + String(offset, 3));
   if (code > 0) api.getString();
@@ -663,7 +708,7 @@ void reportOutage() {
                 ",\"to\":" + String((unsigned long) (outageTo ? outageTo : wallClock())) +
                 ",\"photos\":" + String(outagePhotos) + "}}]}";
   beginApi(String(API_BASE) + "/sync/push/");
-  api.addHeader("X-Robot-Token", ROBOT_TOKEN);
+  api.addHeader("X-Robot-Token", robotToken);
   api.addHeader("Content-Type", "application/json");
   int code = api.POST(body);
   if (code > 0) api.getString();
@@ -688,6 +733,7 @@ void catchUp() {
 
 void setup() {
   Serial.begin(115200);
+  loadToken();
 #if HAS_PRESENCE_SENSOR
   pinMode(PRESENCE_PIN, INPUT);
 #endif

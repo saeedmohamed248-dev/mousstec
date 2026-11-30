@@ -15044,8 +15044,17 @@ msgstr "Other spellings (comma separated) — if the robot doesn't hear its name
 msgid "يرد بس لما يتنادى باسمه (لو شلتها هيرد على أي كلام يسمعه)"
 msgstr "Reply only when called by name (if unticked it replies to anything it hears)"
 
-msgid "تدوير توكن الجهاز (يتطلب إعادة ضبط الفيرموير)"
-msgstr "Rotate the device token (requires reconfiguring the firmware)"
+msgid "تدوير توكن الجهاز"
+msgstr "Rotate the device token"
+
+msgid "واقطع القديم فوراً"
+msgstr "and cut the old one off now"
+
+msgid "— لو التوكن اتسرّب أو الكمبيوتر القديم اتشال: القديم بيقف دلوقتي، والجديد يتحط بإيدك في brain.ini وفي البريدج والكاميرا."
+msgstr "— if the token leaked or the old computer was taken out: the old one stops now, and the new one is put in brain.ini, the bridge and the camera by hand."
+
+msgid "أجزاء الروبوت لسه بتنقل للتوكن الجديد — القديم بيقف لوحده بعد ساعة من آخر مرة اتستعمل."
+msgstr "The robot's parts are still moving to the new token — the old one stops by itself an hour after it was last used."
 
 msgid "التوكن"
 msgstr "Token"
@@ -19401,11 +19410,11 @@ msgstr "The robot's brain for the branch computer"
 msgid "نزّل المخ بالمفتاح"
 msgstr "Download the brain with its key"
 
-msgid "الملف فيه مفتاح الروبوت، وبيتنزّل مرة واحدة بس: متبعتوش لحد ومترفعوش على النت. لو ضاع، علّم على «تدوير توكن الجهاز» واحفظ، وهيظهر تاني (والكمبيوتر القديم بيقف)."
-msgstr "The file holds the robot's key and downloads only once: don't send it to anyone or upload it. If it's lost, tick “rotate device token” and save to get it again (the old computer stops working)."
+msgid "الملف فيه مفتاح الروبوت، وبيتنزّل مرة واحدة بس: متبعتوش لحد ومترفعوش على النت. لو ضاع، علّم على «تدوير توكن الجهاز» واحفظ، وهيظهر تاني (ولو عايز الكمبيوتر القديم يقف علّم كمان على «واقطع القديم فوراً»)."
+msgstr "The file holds the robot's key and downloads only once: don't send it to anyone or upload it. If it's lost, tick “rotate device token” and save to get it again (to stop the old computer too, also tick “and cut the old one off now”)."
 
-msgid "عشان تنزّل المخ بالمفتاح لكمبيوتر جديد: علّم على «تدوير توكن الجهاز» فوق واحفظ (الكمبيوتر القديم للروبوت ده بيقف)."
-msgstr "To download the brain with its key for a new computer: tick “rotate device token” above and save (this robot's old computer stops working)."
+msgid "عشان تنزّل المخ بالمفتاح لكمبيوتر جديد: علّم على «تدوير توكن الجهاز» فوق واحفظ (ولو عايز الكمبيوتر القديم يقف علّم كمان على «واقطع القديم فوراً»)."
+msgstr "To download the brain with its key for a new computer: tick “rotate device token” above and save (to stop this robot's old computer, also tick “and cut the old one off now”)."
 
 msgid "فك الملف في فولدر ثابت على كمبيوتر الفرع، مثلاً"
 msgstr "Unzip it into a fixed folder on the branch computer, e.g."
@@ -31206,8 +31215,8 @@ msgstr "Restart the brain"
 msgid "لسه مفيش لوج — بيوصل مع نبضة الروبوت كل ٣٠ ثانية (مخ موس 0.9.26 أو أحدث)."
 msgstr "No log yet — it arrives with the robot's heartbeat every 30 seconds (brain 0.9.26 or newer)."
 
-msgid "— «مخ موس» على الكمبيوتر بياخد التوكن الجديد لوحده؛ بوردات الـ ESP32 بتتبرمج بيه."
-msgstr "— the «Mouss brain» on the PC picks up the new token by itself; the ESP32 boards are re-flashed with it."
+msgid "— كل أجزاء الروبوت («مخ موس» والبريدج والكاميرا) بتاخد التوكن الجديد لوحدها، والقديم بيقف بعد ما آخر جزء ينقل (أول ساعة من غير ما حد يستعمله)."
+msgstr "— every part of the robot (the «Mouss brain», the bridge and the camera) picks up the new token by itself; the old one stops once the last part has moved (after an hour nobody uses it)."
 
 msgid "ملف الشغل (اختياري)"
 msgstr "Artwork file (optional)"
