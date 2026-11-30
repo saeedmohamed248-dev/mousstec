@@ -637,18 +637,7 @@ TOGETHER_LLM_MODEL = env.str('TOGETHER_LLM_MODEL', 'meta-llama/Llama-3.3-70B-Ins
 AI_COST_USD_PER_MTOK = {
     'together': env.float('AI_COST_TOGETHER_USD_PER_MTOK', default=0.88),
     'gemini': env.float('AI_COST_GEMINI_USD_PER_MTOK', default=0.30),
-    'openai': env.float('AI_COST_OPENAI_USD_PER_MTOK', default=0.30),
-}
-# جيميناي بسعر كل موديل: (جزء من اسم الموديل، دولار للمليون توكن داخل، دولار للمليون خارج) — أول واحد يطابق.
-# أسعار جوجل العادية من يناير 2027 (الافتتاحي لحد آخر 2026 نصّها). التوكنز اللي جت من الكاش بـ AI_COST_CACHED_RATIO من السعر.
-AI_COST_GEMINI_MODELS = (
-    ('tts', env.float('AI_COST_GEMINI_TTS_IN', default=1.00), env.float('AI_COST_GEMINI_TTS_OUT', default=18.00)),
-    ('2.5-flash-lite', 0.10, 0.40),
-    ('flash-lite', env.float('AI_COST_GEMINI_LITE_IN', default=0.30), env.float('AI_COST_GEMINI_LITE_OUT', default=2.50)),
-    ('2.5-flash', 0.30, 2.50),
-    ('flash', env.float('AI_COST_GEMINI_FLASH_IN', default=1.50), env.float('AI_COST_GEMINI_FLASH_OUT', default=7.50)),
-)
-AI_COST_CACHED_RATIO = env.float('AI_COST_CACHED_RATIO', default=0.1)
+}   # جيميناي بسعر كل موديل (داخل/خارج): clients/services/ai_cost.py — يتغيّر بـ AI_COST_GEMINI_MODELS هنا لو حبيت
 AI_COST_USD_PER_IMAGE = env.float('AI_COST_USD_PER_IMAGE', default=0.04)
 AI_COST_USD_TO_EGP = env.float('AI_COST_USD_TO_EGP', default=55.0)
 # ⚠️ FLUX.1-schnell-Free was retired from serverless tier in 2026-05.

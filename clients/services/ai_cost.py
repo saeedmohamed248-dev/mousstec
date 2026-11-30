@@ -18,6 +18,18 @@ logger = logging.getLogger('mouss_tec_core')
 ROBOT = 'robot:'
 ROBOT_QUESTION = 'robot:understand'     # موس بيفهم كل جملة اتقالتله مرة — يعني عدّاد أسئلة
 
+# جيميناي بسعر كل موديل: (جزء من اسم الموديل، دولار للمليون داخل، دولار للمليون خارج) — أول واحد يطابق.
+# أسعار جوجل العادية من يناير 2027 (الافتتاحي لحد آخر 2026 نصّها). الإعدادات (AI_COST_GEMINI_MODELS) تغطّي عليها.
+GEMINI_MODELS = (
+    ('tts', 1.00, 18.00),
+    ('2.5-flash-lite', 0.10, 0.40),
+    ('flash-lite', 0.30, 2.50),
+    ('2.5-flash', 0.30, 2.50),
+    ('flash', 1.50, 7.50),
+)
+CACHED_RATIO = 0.1                      # التوكنز اللي جت من الكاش بعُشر السعر
+PROVIDER_RATES = {'together': 0.88, 'gemini': 0.30, 'openai': 0.30}   # دولار للمليون (داخل+خارج) لو مفيش موديل
+
 
 def record(provider, model, tokens_in, tokens_out, *, caller, cached=0):
     tokens_in, tokens_out, cached = int(tokens_in or 0), int(tokens_out or 0), int(cached or 0)
@@ -52,13 +64,13 @@ def usd(meta, settings=None) -> float:
     tokens_in, tokens_out = int(meta.get('tokens_in') or 0), int(meta.get('tokens_out') or 0)
     provider, model = meta.get('provider'), str(meta.get('model') or '').lower()
     if provider == 'gemini' and model:
-        for needle, price_in, price_out in getattr(settings, 'AI_COST_GEMINI_MODELS', ()):
+        for needle, price_in, price_out in getattr(settings, 'AI_COST_GEMINI_MODELS', GEMINI_MODELS):
             if needle in model:
                 cached = min(int(meta.get('cached') or 0), tokens_in)
-                ratio = float(getattr(settings, 'AI_COST_CACHED_RATIO', 0.1))
+                ratio = float(getattr(settings, 'AI_COST_CACHED_RATIO', CACHED_RATIO))
                 return ((tokens_in - cached) * price_in + cached * price_in * ratio
                         + tokens_out * price_out) / 1_000_000
-    rate = float(getattr(settings, 'AI_COST_USD_PER_MTOK', {}).get(provider, 0.88))
+    rate = float({**PROVIDER_RATES, **getattr(settings, 'AI_COST_USD_PER_MTOK', {})}.get(provider, 0.88))
     return (tokens_in + tokens_out) / 1_000_000 * rate
 
 

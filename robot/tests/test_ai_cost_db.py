@@ -102,7 +102,8 @@ class PriceTests(ERPTenantTestCase):
         self.assertAlmostEqual(usd({'provider': 'gemini', 'model': 'gemini-flash-lite-latest',
                                     'tokens_in': 1_000_000}, s), 0.30)
         self.assertAlmostEqual(usd({'provider': 'together', 'tokens_in': 500_000, 'tokens_out': 500_000}, s), 0.88)
-        self.assertAlmostEqual(usd({'provider': 'gemini', 'tokens_in': 1_000_000}, s), 0.88)  # من غير موديل: سعر المزوّد
+        self.assertAlmostEqual(usd({'provider': 'gemini', 'tokens_in': 1_000_000}, s), 0.30)  # من غير موديل: سعر المزوّد
+        self.assertAlmostEqual(usd({'provider': 'mystery', 'tokens_in': 1_000_000}, s), 0.88)
 
 
 @override_settings(ALLOWED_HOSTS=['*'], AI_COST_USD_TO_EGP=55.0)
