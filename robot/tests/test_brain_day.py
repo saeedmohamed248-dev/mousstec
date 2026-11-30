@@ -370,6 +370,25 @@ class BrainSoundTests(unittest.TestCase):
         self._brain("يا موس عندك فلتر زيت").handle(self._utt())
         self.server.voice.assert_called_once()
 
+    def test_while_the_quran_plays_what_these_ears_cant_make_out_stays_here(self):
+        # 🐛 the shop's log: «حاضر، هشغّل القرآن», then the Quran from the speakers, heard by the mic in
+        # the conversation's 20 s, nothing understood here — it went up as a question, and the answer
+        # was «مش لاقي ملفات موسيقى».
+        self.server.voice.return_value = server.Answer(wav=b"WAV", reply="أيوه.", transcript="", addressed=True)
+        from robot.brain.vad import Utterance
+        words = Utterance(samples=np.zeros(16000, dtype=np.int16), speech_ms=900, quietest=2, loudest=389,
+                          cut=False)
+        brain = self._brain("")
+        brain.online = True
+        brain._talking_until = time.monotonic() + 20
+        brain.handle(words)
+        self.server.voice.assert_called_once()                   # no Quran: the server hears it, as before
+        self.server.voice.reset_mock()
+        self.player.kind = "quran"
+        brain._talking_until = time.monotonic() + 20
+        brain.handle(words)
+        self.server.voice.assert_not_called()
+
     def test_the_days_own_words_are_dropped_from_the_mic(self):
         brain = self._brain("")
         brain.speak_samples(np.zeros(10, dtype=np.int16), 16000)

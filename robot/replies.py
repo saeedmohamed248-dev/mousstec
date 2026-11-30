@@ -76,12 +76,19 @@ PER_BRANCH = ("address", "phone")
 MOST_QUESTIONS, MOST_CHARS = 30, 500
 
 _PHONE = re.compile(r"(?<!\d)\d{8,}(?!\d)")
+# «عنوان فرع الفرع الرئيسي»، «رقم فرع فرع المعادي»: answers saved before the page stopped writing them so.
+_BRANCH_TWICE = re.compile(r"فرع\s+(ال)?فرع(?=\s|$)")
 
 
 def as_said(answer: str) -> str:
     """The reply as the robot says it: a phone number digit by digit
-    («0 1 0 …» → «صفر واحد صفر …»), never as one big number."""
-    return _PHONE.sub(lambda m: " ".join(m.group()), " ".join((answer or "").split()))
+    («0 1 0 …» → «صفر واحد صفر …»), never as one big number.
+
+    🐛 [FIX]: من لوج المحل: «عنوان فرع الفرع الرئيسي». الصفحة بطّلت تكتبها كده، بس الرد المحفوظ قبل كده
+    فضل يتقال زي ما هو. «فرع الفرع» ← «الفرع» و«فرع فرع» ← «فرع» وقت ما الروبوت بيقوله."""
+    said = " ".join((answer or "").split())
+    said = _BRANCH_TWICE.sub(lambda m: (m.group(1) or "") + "فرع", said)
+    return _PHONE.sub(lambda m: " ".join(m.group()), said)
 
 
 def for_branch(branch) -> list:
