@@ -25,11 +25,12 @@ logger = logging.getLogger('mouss_tec_core')
 @saas_admin_required
 @widget_required('revenue')
 def ai_usage(request):
-    """كل نداء AI نصّي بيتسجّل (inventory.ai_services._log_llm_usage) + الصور المولّدة + أسئلة المستشار.
-    التكلفة تقديرية من أسعار المزوّدين في الإعدادات (AI_COST_*)."""
+    """كل نداء AI نصّي بيتسجّل (clients/services/ai_cost.record) + الصور المولّدة + أسئلة المستشار.
+    التكلفة تقديرية من أسعار المزوّدين والموديلات في الإعدادات (AI_COST_*). موس (الروبوت) ليه عمود لوحده."""
     from collections import defaultdict
     from django.conf import settings as _st
     from clients.models import AILimitTracker
+    from clients.services import ai_cost
     today = timezone.localdate()
     try:
         year, month = (int(x) for x in (request.GET.get('month') or today.strftime('%Y-%m')).split('-'))
@@ -38,7 +39,8 @@ def ai_usage(request):
     rates = getattr(_st, 'AI_COST_USD_PER_MTOK', {})
     img_usd = getattr(_st, 'AI_COST_USD_PER_IMAGE', 0.04)
     fx = Decimal(str(getattr(_st, 'AI_COST_USD_TO_EGP', 50.0)))
-    rows = defaultdict(lambda: {'calls': 0, 'tokens': 0, 'usd': 0.0, 'questions': 0, 'images': 0})
+    rows = defaultdict(lambda: {'calls': 0, 'tokens': 0, 'usd': 0.0, 'questions': 0, 'images': 0,
+                                'robot_usd': 0.0, 'robot_questions': 0})
     qs = (AILimitTracker.objects.filter(used_at__year=year, used_at__month=month,
                                         action_type__in=('llm_text', 'copilot_question', 'ai_generation'))
           .values_list('tenant_id', 'action_type', 'metadata'))
@@ -49,7 +51,11 @@ def ai_usage(request):
             tokens = int(meta.get('tokens_in') or 0) + int(meta.get('tokens_out') or 0)
             r['calls'] += 1
             r['tokens'] += tokens
-            r['usd'] += tokens / 1_000_000 * float(rates.get(meta.get('provider'), 0.88))
+            cost = ai_cost.usd(meta, _st)
+            r['usd'] += cost
+            if str(meta.get('caller') or '').startswith(ai_cost.ROBOT):     # 🤖 موس
+                r['robot_usd'] += cost
+                r['robot_questions'] += meta.get('caller') == ai_cost.ROBOT_QUESTION
         elif action == 'copilot_question':
             r['questions'] += 1
         else:
@@ -62,12 +68,20 @@ def ai_usage(request):
         sub = subs.get(tenant_id)
         price = (sub.locked_monthly_price or sub.plan.monthly_price) if sub and sub.plan_id else None
         cost = (Decimal(str(r['usd'])) * fx).quantize(Decimal('0.01'))
+        robot = (Decimal(str(r['robot_usd'])) * fx).quantize(Decimal('0.01'))
         data.append({'tenant': tenants.get(tenant_id), 'plan': sub.plan if sub else None, 'price': price,
-                     'cost': cost, 'share': (cost / price * 100).quantize(Decimal('0.1')) if price else None, **r})
+                     'cost': cost, 'share': (cost / price * 100).quantize(Decimal('0.1')) if price else None,
+                     'robot_cost': robot,
+                     'robot_per_q': (robot / r['robot_questions']).quantize(Decimal('0.01')) if r['robot_questions'] else None,
+                     **r})
     data.sort(key=lambda d: d['cost'], reverse=True)
     total_cost = sum((d['cost'] for d in data), Decimal('0'))
+    robot_total = sum((d['robot_cost'] for d in data), Decimal('0'))
+    robot_qs = sum(d['robot_questions'] for d in data)
     return render(request, 'clients/saas_admin/ai_usage.html', {
         'rows': data, 'month': f'{year:04d}-{month:02d}', 'total_cost': total_cost,
+        'robot_total': robot_total, 'robot_questions': robot_qs,
+        'robot_per_q': (robot_total / robot_qs).quantize(Decimal('0.01')) if robot_qs else None,
         'total_calls': sum(d['calls'] for d in data), 'total_questions': sum(d['questions'] for d in data),
         'total_images': sum(d['images'] for d in data), 'fx': fx, 'rates': rates, 'img_usd': img_usd,
     })

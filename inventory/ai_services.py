@@ -59,20 +59,8 @@ def _log_llm_usage(caller):
     _usage_local.last = None
     if not usage:
         return
-    try:
-        from django.db import connection
-        from clients.models import AILimitTracker, Client
-        schema = getattr(connection, 'schema_name', 'public')
-        if schema == 'public':
-            return
-        tenant = getattr(connection, 'tenant', None)
-        if not getattr(tenant, 'pk', None):
-            tenant = Client.objects.filter(schema_name=schema).first()
-        if tenant is None:
-            return
-        AILimitTracker.objects.create(tenant=tenant, action_type='llm_text', metadata={**usage, 'caller': caller})
-    except Exception:  # noqa: BLE001 — التسجيل مايبوّظش رد الذكاء الاصطناعي
-        logger.debug("[AI USAGE] log failed", exc_info=True)
+    from clients.services.ai_cost import record
+    record(usage['provider'], usage['model'], usage['tokens_in'], usage['tokens_out'], caller=caller)
 
 
 def _call_together_text(messages, json_mode, max_retries):

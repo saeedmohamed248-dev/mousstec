@@ -20497,8 +20497,8 @@ msgid "الرصيد بيتصرف على تصاميم AI، ولما أسئلة ا
 msgstr "Credit is used for AI designs, and once the monthly advisor questions run out, each credit = %(n)s questions."
 
 #, python-format
-msgid "التقدير: سعر كل مزوّد لكل مليون توكن + سعر الصورة، ودولار = %(fx)s ج.م — بيتغيّروا من الإعدادات (AI_COST_*). الرد الآلي على واتساب وماسنجر وSocial Studio ليهم اشتراكات منفصلة ومش محسوبين هنا."
-msgstr "Estimate: each provider's price per million tokens + the image price, with 1 USD = %(fx)s EGP — change them in settings (AI_COST_*). WhatsApp/Messenger auto-reply and Social Studio have separate subscriptions and are not counted here."
+msgid "التقدير: سعر كل موديل جيميناي (الداخل والخارج) أو سعر المزوّد لكل مليون توكن + سعر الصورة، ودولار = %(fx)s ج.م — بيتغيّروا من الإعدادات (AI_COST_*). الرد الآلي على واتساب وماسنجر وSocial Studio ليهم اشتراكات منفصلة ومش محسوبين هنا."
+msgstr "Estimate: each Gemini model's input and output price, or the provider's price per million tokens, plus the image price, with 1 USD = %(fx)s EGP — change them in settings (AI_COST_*). WhatsApp/Messenger auto-reply and Social Studio have separate subscriptions and are not counted here."
 
 msgid "Mouss Tec بيجمع المبيعات والمخزون والخزائن والحسابات والموظفين والذكاء الاصطناعي — ومعاهم أدوات مخصوصة لمراكز صيانة السيارات ومحلات قطع الغيار والمطابع. كل ميزة هنا شغالة فعلاً في السيستم، واللي جنبها اسم باقة بتبدأ من الباقة دي."
 msgstr "Mouss Tec brings sales, inventory, cash, accounting, staff and AI together — plus dedicated tools for car workshops, spare-parts shops and print shops. Every feature listed here is live in the system; a plan name next to a feature means it starts from that plan."
@@ -32485,3 +32485,42 @@ msgstr "Thinking…"
 
 msgid "بيرد عليك"
 msgstr "Answering you"
+
+msgid "منهم موس (ج.م)"
+msgstr "of which Mouss (EGP)"
+
+msgid "السؤال بـ %(p)s ج.م"
+msgstr "%(p)s EGP a question"
+
+msgid "موس (ج.م)"
+msgstr "Mouss (EGP)"
+
+msgid "السؤال لموس"
+msgstr "Per Mouss question"
+
+msgid "🤖 موس: كل نداء للذكاء الاصطناعي من الروبوت (الفهم، المخ بأدوات، الورشة، الصوت لو جيميناي) بيتحسب على المحل بتاعه. «السؤال» = جملة اتقالت لموس وفهمها. محل «جرّب موس» التجريبي بيبان هنا كمان — ده تمن التجارب أونلاين."
+msgstr "🤖 Mouss: every AI call the robot makes (understanding, the brain with tools, the workshop, the voice if Gemini) is charged to its shop. A “question” is a sentence said to Mouss that it understood. The “Try Mouss” demo shop shows here too — that is what the online trials cost."
+
+msgid "موس كلّف كام في الذكاء الاصطناعي (%(m)s)"
+msgstr "What Mouss cost in AI (%(m)s)"
+
+msgid "الإجمالي %(t)s ج.م على %(q)s سؤال."
+msgstr "Total %(t)s EGP for %(q)s questions."
+
+msgid "السؤال الواحد بـ %(p)s ج.م في المتوسط — سعّر الاشتراك فوق ده بمكسبك."
+msgstr "%(p)s EGP a question on average — price the subscription above that with your margin."
+
+msgid "نداءات"
+msgstr "Calls"
+
+msgid "السؤال بكام"
+msgstr "Per question"
+
+msgid "موس مااتكلمش مع حد الشهر ده لسه — أول ما يرد على أي سؤال تكلفته هتظهر هنا."
+msgstr "Mouss hasn't talked to anyone this month yet — its cost shows here once it answers a question."
+
+msgid "كل نداء للذكاء الاصطناعي من موس (الفهم، المخ بأدوات، الورشة، الصوت لو جيميناي) بيتسجّل على المحل بتاعه. 🎟️ = عنده اشتراك. التفاصيل لكل الشركات في «تكلفة الذكاء الاصطناعي»."
+msgstr "Every AI call from Mouss (understanding, the brain with tools, the workshop, the voice if Gemini) is recorded on its shop. 🎟️ = has a subscription. Details for every company are in “AI cost”."
+
+msgid "افتحها"
+msgstr "Open it"

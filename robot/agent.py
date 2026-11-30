@@ -416,7 +416,9 @@ def _ask(contents: list, system: str, timeout: float) -> Optional[dict]:
             logger.warning("robot agent: %s answered %s: %s", model, resp.status_code, resp.text[:200])
             continue
         try:
-            return resp.json()["candidates"][0]["content"]
+            data = resp.json()
+            audio.note_usage("agent", model, data)
+            return data["candidates"][0]["content"]
         except (ValueError, KeyError, IndexError, TypeError):
             continue
     return None

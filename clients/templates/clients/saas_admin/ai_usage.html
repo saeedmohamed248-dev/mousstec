@@ -54,6 +54,7 @@
         <div class="stat"><b>{{ total_calls|num }}</b><span>{% trans "نداء ذكاء اصطناعي" %}</span></div>
         <div class="stat"><b>{{ total_questions|num }}</b><span>{% trans "سؤال للمستشار" %}</span></div>
         <div class="stat"><b>{{ total_images|num }}</b><span>{% trans "صورة مولّدة" %}</span></div>
+        <div class="stat"><b>{{ robot_total|num:"-2" }}</b><span>🤖 {% trans "منهم موس (ج.م)" %}{% if robot_per_q %} — {% blocktrans with p=robot_per_q %}السؤال بـ {{ p }} ج.م{% endblocktrans %}{% endif %}</span></div>
     </div>
 
     <div class="panel">
@@ -61,7 +62,7 @@
             <thead><tr>
                 <th>{% trans "الشركة" %}</th><th>{% trans "الباقة" %}</th><th>{% trans "الاشتراك/شهر" %}</th>
                 <th>{% trans "أسئلة المستشار" %}</th><th>{% trans "نداءات AI" %}</th><th>{% trans "توكنز" %}</th>
-                <th>{% trans "صور" %}</th><th>{% trans "التكلفة (ج.م)" %}</th><th>{% trans "من الاشتراك" %}</th>
+                <th>{% trans "صور" %}</th><th>🤖 {% trans "موس (ج.م)" %}</th><th>{% trans "السؤال لموس" %}</th><th>{% trans "التكلفة (ج.م)" %}</th><th>{% trans "من الاشتراك" %}</th>
             </tr></thead>
             <tbody>
             {% for r in rows %}
@@ -73,16 +74,19 @@
                     <td>{{ r.calls|num }}</td>
                     <td>{{ r.tokens|num }}</td>
                     <td>{{ r.images|num }}</td>
+                    <td>{% if r.robot_cost %}{{ r.robot_cost|num:"-2" }} <span style="color:#6B6F76">({{ r.robot_questions|num }} {% trans "سؤال" %})</span>{% else %}—{% endif %}</td>
+                    <td>{% if r.robot_per_q %}{{ r.robot_per_q|num:"-2" }}{% else %}—{% endif %}</td>
                     <td><b>{{ r.cost|num:"-2" }}</b></td>
                     <td>{% if r.share is not None %}<span class="{% if r.share > 30 %}warn{% else %}ok{% endif %}">{{ r.share }}%</span>{% else %}—{% endif %}</td>
                 </tr>
             {% empty %}
-                <tr><td colspan="9" style="text-align:center;color:#6B6F76;padding:24px;">{% trans "مفيش استهلاك ذكاء اصطناعي في الشهر ده." %}</td></tr>
+                <tr><td colspan="11" style="text-align:center;color:#6B6F76;padding:24px;">{% trans "مفيش استهلاك ذكاء اصطناعي في الشهر ده." %}</td></tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
-    <p class="hint">{% blocktrans with fx=fx %}التقدير: سعر كل مزوّد لكل مليون توكن + سعر الصورة، ودولار = {{ fx }} ج.م — بيتغيّروا من الإعدادات (AI_COST_*). الرد الآلي على واتساب وماسنجر وSocial Studio ليهم اشتراكات منفصلة ومش محسوبين هنا.{% endblocktrans %}</p>
+    <p class="hint">{% blocktrans with fx=fx %}التقدير: سعر كل موديل جيميناي (الداخل والخارج) أو سعر المزوّد لكل مليون توكن + سعر الصورة، ودولار = {{ fx }} ج.م — بيتغيّروا من الإعدادات (AI_COST_*). الرد الآلي على واتساب وماسنجر وSocial Studio ليهم اشتراكات منفصلة ومش محسوبين هنا.{% endblocktrans %}</p>
+    <p class="hint">{% trans "🤖 موس: كل نداء للذكاء الاصطناعي من الروبوت (الفهم، المخ بأدوات، الورشة، الصوت لو جيميناي) بيتحسب على المحل بتاعه. «السؤال» = جملة اتقالت لموس وفهمها. محل «جرّب موس» التجريبي بيبان هنا كمان — ده تمن التجارب أونلاين." %}</p>
     <p><a class="btn" href="/superadmin/"><i class="fas fa-arrow-right"></i> {% trans "رجوع لـ SaaS Dashboard" %}</a></p>
 </div>
 </body>

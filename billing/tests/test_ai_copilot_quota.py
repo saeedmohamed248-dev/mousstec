@@ -108,7 +108,7 @@ class CopilotQuotaTests(ERPTenantTestCase):
         self.assertContains(r, 'tnt_40')
 
 
-@override_settings(ALLOWED_HOSTS=['*'])
+@override_settings(ALLOWED_HOSTS=['*'], AI_COST_USD_TO_EGP=50.0)
 class AIUsagePageTests(_PublicDomainMixin, TestCase):
 
     def test_cost_per_company_against_its_plan_price(self):
