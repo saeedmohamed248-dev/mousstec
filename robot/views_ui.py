@@ -21,6 +21,7 @@ from datetime import timedelta
 from inventory.views.utils import role_required
 
 from . import replies as shop
+from . import tokenmove
 from . import wakename
 from .brain import replies as matcher
 from .models import (
@@ -254,11 +255,13 @@ def device_profile(request, pk):
         # render, so it can be copied into the firmware — it is never rendered
         # again afterwards.
         if request.POST.get("rotate_token") == "on":
-            from . import tokenmove
             old_hash = device.api_token
             token = device.issue_token()
             _hand_over_token(request, device, token)
-            tokenmove.begin(device, old_hash, token)    # the brain inside takes it by itself
+            if request.POST.get("cut_old_token") == "on":
+                tokenmove.cancel(device)                # leaked, or a computer taken out: stops now
+            else:
+                tokenmove.begin(device, old_hash, token)    # every part inside takes it by itself
         device.save()
         return redirect("robot_ui:device_profile", pk=device.pk)
 
@@ -276,6 +279,7 @@ def device_profile(request, pk):
         "token_hint": "(متخزّن مشفّر — لو ضاع اعمل تدوير)",
         "wake_aliases_text": ", ".join(device.wake_aliases or []),
         "new_token": new_token,
+        "token_moving": tokenmove.moving(device),
         "recent_scans": device.scans.order_by("-created_at")[:15],
         "recent_access": device.access_logs.order_by("-created_at")[:15],
     })

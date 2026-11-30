@@ -164,6 +164,10 @@ def camera_frame(request):
     except Exception:
         enroll = None
     push_ms = device.desired_push_interval_ms()
+    # Its key was rotated on the robot's page: the camera (sealed inside the robot) takes the new
+    # one from here and keeps it in its flash (robot/tokenmove.py).
+    from .. import tokenmove
+    new_token = tokenmove.handover(device, getattr(device, "old_key_used", False))
     if following:                         # a face seen twice in under a second
         push_ms = min(push_ms, headfollow.PUSH_MS)
     return Response({
@@ -174,6 +178,7 @@ def camera_frame(request):
         # For an outage: when the shop is closed the camera keeps a photo
         # every 2 s of motion, open hours one every 30 s.
         "guard": services.guard_window(device),
+        **({"new_token": new_token} if new_token else {}),
     })
 
 

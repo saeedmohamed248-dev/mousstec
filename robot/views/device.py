@@ -33,7 +33,10 @@ def heartbeat(request):
     pagelog.keep(device, request.data.get("log"))
     restart = brain and pagelog.restart_due(device)
     from .. import tokenmove
-    new_token = tokenmove.for_brain(device, getattr(device, "old_key_used", False), brain)
+    # 🐛 [FIX]: the new key went to the brain only: the bridge kept beating with the old one, which
+    # stopped 30 s later — no motors until someone opened the robot to re-flash it. Every part
+    # that beats with an old key is handed it now (robot/tokenmove.py).
+    new_token = tokenmove.handover(device, getattr(device, "old_key_used", False))
     # A part customers were waiting for is back: tell the staff. Checked here
     # (every 30 s) so any way the stock rose — a purchase, a transfer, a count
     # — is seen. An extra: the heartbeat answers regardless.
@@ -50,7 +53,7 @@ def heartbeat(request):
         # µ-law both ways, and /voice/ answering with the spoken reply itself.
         "voice": {"ulaw": True},
         **({"restart": True} if restart else {}),
-        **({"new_token": new_token} if new_token else {}),    # its key rotated: brain.ini rewritten
+        **({"new_token": new_token} if new_token else {}),    # its key rotated: brain.ini / the board's flash
     })
 
 

@@ -64,9 +64,16 @@
     </label>
 
     <label class="flex items-center gap-2 text-sm text-amber-300">
-      <input type="checkbox" name="rotate_token"> {% trans "تدوير توكن الجهاز (يتطلب إعادة ضبط الفيرموير)" %}
-      <span class="text-xs text-slate-400">{% trans "— «مخ موس» على الكمبيوتر بياخد التوكن الجديد لوحده؛ بوردات الـ ESP32 بتتبرمج بيه." %}</span>
+      <input type="checkbox" name="rotate_token"> {% trans "تدوير توكن الجهاز" %}
+      <span class="text-xs text-slate-400">{% trans "— كل أجزاء الروبوت («مخ موس» والبريدج والكاميرا) بتاخد التوكن الجديد لوحدها، والقديم بيقف بعد ما آخر جزء ينقل (أول ساعة من غير ما حد يستعمله)." %}</span>
     </label>
+    <label class="flex items-center gap-2 text-sm text-rose-300 ps-6">
+      <input type="checkbox" name="cut_old_token"> {% trans "واقطع القديم فوراً" %}
+      <span class="text-xs text-slate-400">{% trans "— لو التوكن اتسرّب أو الكمبيوتر القديم اتشال: القديم بيقف دلوقتي، والجديد يتحط بإيدك في brain.ini وفي البريدج والكاميرا." %}</span>
+    </label>
+    {% if token_moving %}
+    <p class="text-xs text-cyan-300">⏳ {% trans "أجزاء الروبوت لسه بتنقل للتوكن الجديد — القديم بيقف لوحده بعد ساعة من آخر مرة اتستعمل." %}</p>
+    {% endif %}
 
     <div class="pt-2 flex items-center gap-3">
       <button class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-lg">{% trans "حفظ" %}</button>
@@ -86,9 +93,9 @@
     <h2 class="text-sm font-black text-slate-200">💻 {% trans "مخ الروبوت لكمبيوتر الفرع" %}</h2>
     {% if brain_with_key %}
     <a href="{% url 'robot_ui:brain_zip' device.pk %}?key=1" class="inline-block bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-4 py-2 rounded-lg">⬇️ {% trans "نزّل المخ بالمفتاح" %} <span dir="ltr">(mouss-brain.zip)</span></a>
-    <p class="text-[11px] text-amber-300">{% trans "الملف فيه مفتاح الروبوت، وبيتنزّل مرة واحدة بس: متبعتوش لحد ومترفعوش على النت. لو ضاع، علّم على «تدوير توكن الجهاز» واحفظ، وهيظهر تاني (والكمبيوتر القديم بيقف)." %}</p>
+    <p class="text-[11px] text-amber-300">{% trans "الملف فيه مفتاح الروبوت، وبيتنزّل مرة واحدة بس: متبعتوش لحد ومترفعوش على النت. لو ضاع، علّم على «تدوير توكن الجهاز» واحفظ، وهيظهر تاني (ولو عايز الكمبيوتر القديم يقف علّم كمان على «واقطع القديم فوراً»)." %}</p>
     {% else %}
-    <p class="text-[11px] text-slate-400">{% trans "عشان تنزّل المخ بالمفتاح لكمبيوتر جديد: علّم على «تدوير توكن الجهاز» فوق واحفظ (الكمبيوتر القديم للروبوت ده بيقف)." %}</p>
+    <p class="text-[11px] text-slate-400">{% trans "عشان تنزّل المخ بالمفتاح لكمبيوتر جديد: علّم على «تدوير توكن الجهاز» فوق واحفظ (ولو عايز الكمبيوتر القديم يقف علّم كمان على «واقطع القديم فوراً»)." %}</p>
     {% endif %}
     <ol class="text-xs text-slate-300 list-decimal ps-5 space-y-1">
       <li>{% trans "فك الملف في فولدر ثابت على كمبيوتر الفرع، مثلاً" %} <code dir="ltr">C:\mouss-brain</code></li>
