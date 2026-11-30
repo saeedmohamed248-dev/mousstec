@@ -672,13 +672,9 @@ class Brain:
             else:                                # no Whisper here (or a slow one): the server listens
                 t_heard, text = t0, ""
                 # No words here to tell whose it is: a conversation that's on, or the wake model's «يا موس».
-                # 🐛 [FIX]: with the Quran on, its sound went up as a follow-up question. Then only «يا موس» counts.
-                talking = said < self._talking_until and not self._media_on()
+                talking = said < self._talking_until and not getattr(self.media, "kind", "")   # 🐛 the speakers
                 if not talking and woke is None:
                     woke = self._wake(utt.samples)
-                if self._media_on() and not (woke and woke[0]):
-                    self.log(f"[EARS] ignored while {self.media.kind} plays (no «يا {self.cfg.name}»)")
-                    return
                 answer = self._ask(wav=wavs.ulaw_wav(wavs.louder(utt.samples)), caps=self._caps(),
                                    said_ago_ms=self._ago(said), fill=bool(woke and woke[0]) or talking and "talk",
                                    **({"talking": True} if talking else {}))
@@ -848,20 +844,10 @@ class Brain:
 
     # ---- the live socket (live.py)
     def _unheard_to_server(self, utt, said: float) -> bool:
-        """Nothing these ears made of it, said in a conversation, long enough to be
-        words (not a cough): the server hears its recording instead.
-
-        🐛 [FIX]: من لوج المحل: «حاضر، هشغّل القرآن» ← القرآن طالع من السماعة والمايك سامعه جوه الـ ٢٠
-        ثانية بتوع المحادثة ← Vosk مفهمش التلاوة ← اتبعتت للسيرفر كأنها سؤال ← «مش لاقي ملفات موسيقى».
-        والقرآن أو المزيكا شغالين، اللي الودان هنا مفهمتهوش بيفضل هنا (زي `_for_me_while_playing`)."""
-        if self._media_on():
-            return False
-        return bool(self.online and self.cfg.teach and said < self._talking_until
+        """Nothing these ears made of it, said in a conversation, long enough to be words: the server
+        hears it. 🐛 [FIX]: not while the Quran/music plays — it was the speakers, sent up as a question."""
+        return bool(self.online and self.cfg.teach and said < self._talking_until and not getattr(self.media, "kind", "")
                     and utt.speech_ms >= LIVE_TEACH_AFTER_MS)
-
-    def _media_on(self) -> bool:
-        """The Quran or music is playing: the mic hears the speakers too."""
-        return bool(self.media is not None and self.media.kind)
 
     def _hears_here(self) -> bool:
         """These ears hear it (the server gets the words), not the server."""
