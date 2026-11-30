@@ -4,7 +4,7 @@ from django.contrib import admin
 
 from .models import (
     MotorCommandLog, ProcurementSignal, RobotAccessLog, RobotAlert, RobotFaceEnrollment,
-    RobotCommand, RobotCustomerFace, RobotDevice, RobotEntry, RobotHeard, RobotHeardFix, RobotPageCall, RobotUnderstanding,
+    RobotCommand, RobotCustomerFace, RobotDevice, RobotEntry, RobotHeard, RobotHeardFix, RobotPageCall, RobotUnderstanding, RobotVoice,
     RobotReply, RobotScanEvent,
     RobotSnapshot, RobotSyncEvent, RobotTeacherUsage, RobotVoiceInteraction,
 )
@@ -165,3 +165,12 @@ class RobotUnderstandingAdmin(admin.ModelAdmin):
     list_filter = ("intent", "source", "device")
     search_fields = ("heard", "teacher_text", "command")
     readonly_fields = ("created_at",)
+
+
+@admin.register(RobotVoice)
+class RobotVoiceAdmin(admin.ModelAdmin):
+    """«🔊 بنك صوت Gemini»: what's said in Gemini's voice without asking it again (robot/voices.py)."""
+    list_display = ("text", "uses", "last_used", "created_at")
+    search_fields = ("text",)
+    exclude = ("pcm",)
+    readonly_fields = ("key", "text", "rate", "uses", "last_used", "created_at")
