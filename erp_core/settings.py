@@ -1061,6 +1061,7 @@ CELERY_TASK_ROUTES = {
     'clients.tasks.wix_sync_one':                       {'queue': 'default'},
     'robot.tasks.fblive_turn':                          {'queue': 'default'},
     'robot.tasks.refresh_website_replies':              {'queue': 'default'},
+    'robot.tasks.revoice_pending':                      {'queue': 'default'},
 }
 
 # 🚀 قائمة كل الـ queues المفعلة في الـ Workers (أضف هنا لتتسق مع celery worker -Q)
@@ -1182,10 +1183,8 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': crontab(hour=4, minute=30),   # 4:30 AM daily — quiet window
     },
     # ── Robot: تنبيه لو روبوت فقد الاتصال (مرة واحدة لكل انقطاع) ──
-    'robot_offline_alerts': {
-        'task': 'robot.tasks.raise_offline_alerts',
-        'schedule': crontab(minute='*/5'),
-    },
+    'robot_offline_alerts': {'task': 'robot.tasks.raise_offline_alerts', 'schedule': crontab(minute='*/5')},
+    'robot_revoice': {'task': 'robot.tasks.revoice_pending', 'schedule': crontab(minute='*/10')},  # بنك صوت Gemini
     # ── Robot: تسجيلات «تعلّم السمع» الأقدم من ROBOT_HEARD_AUDIO_DAYS (الكلام بيفضل) ──
     'robot_prune_heard_audio': {
         'task': 'robot.tasks.prune_heard_audio',

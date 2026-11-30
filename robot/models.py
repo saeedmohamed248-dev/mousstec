@@ -1141,3 +1141,25 @@ class RobotUnderstanding(models.Model):
 
     def __str__(self) -> str:
         return f"🧠 {self.heard[:30]} → {self.command[:30]}"
+
+
+class RobotVoice(models.Model):
+    """«🔊 بنك صوت Gemini»: every sentence Gemini's Egyptian voice said, kept for good — the next
+    time it's said (or Gemini is busy, or down) it's this voice again, not Azure's Shakir. Exported
+    with what the robot learned (manage.py robot_knowledge) so a new robot starts with it."""
+
+    key = models.CharField(max_length=40, unique=True)          # sha1 of the rate and the words
+    text = models.TextField(verbose_name=_("الجملة"))
+    rate = models.PositiveIntegerField(default=16000)
+    pcm = models.BinaryField(verbose_name=_("الصوت"))
+    uses = models.PositiveIntegerField(default=0, verbose_name=_("اتقالت كام مرة"))
+    last_used = models.DateTimeField(auto_now_add=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("جملة بصوت Gemini")
+        verbose_name_plural = _("🔊 بنك صوت Gemini (الروبوت)")
+        ordering = ["-last_used"]
+
+    def __str__(self) -> str:
+        return f"🔊 {self.text[:40]} (×{self.uses})"

@@ -762,12 +762,19 @@ def synthesize_wav(text: str, language: str = "ar", *, rate: int = 16000,
         if providers is not None:
             providers.append("cache")
         return cached
+    from . import voices
+
     # 🐛 [FIX]: Gemini's voice: the whole reply in one request — in pieces it was 3–4 requests a reply,
     # at once, and its few-a-minute limit (429) sent the shop to Azure after two sentences.
-    pieces = [" ".join(text.split())] if _gemini_tts_ready() else _pieces(text)
+    whole = " ".join(text.split())
+    # «🔊 بنك صوت Gemini» (robot/voices.py): said before in Gemini's voice — that voice again, for good.
+    kept = voices.get(whole, rate)
+    pieces = [whole] if kept or _gemini_tts_ready() else _pieces(text)
     # The cache is read and written here, never on the workers (its keys
     # follow the request's tenant).
-    found = {i: cache.get(_tts_cache_key(piece, rate, _PIECE)) for i, piece in enumerate(pieces)}
+    found = ({0: kept} if kept else
+             {i: voices.get(piece, rate) or cache.get(_tts_cache_key(piece, rate, _PIECE))
+              for i, piece in enumerate(pieces)})
     todo = [i for i, pcm in found.items() if not pcm]
     voiced = {}
     if len(todo) == 1:
@@ -783,6 +790,10 @@ def synthesize_wav(text: str, language: str = "ar", *, rate: int = 16000,
             return None
         used.append(provider)
         found[i] = pcm
+        if provider == "gemini":
+            voices.keep(pieces[i], rate, pcm)
+        elif language == "ar":
+            voices.redo(pieces[i], rate)          # Shakir said it: Gemini says it later, kept
         if _keepable(provider):
             cache.set(_tts_cache_key(pieces[i], rate, _PIECE), pcm, _TTS_CACHE_SECONDS)
     if providers is not None:
