@@ -6,6 +6,7 @@
 #            (scripts/test_shards.py) — كل جهاز بـ Postgres وRedis خاصين بيه
 #   e2e      Playwright: الشاشات الأساسية بالعربي والإنجليزي + بيع حقيقي من نقطة البيع
 #   kiosk    اختبارات روبوت الكشك (smart_robot — مشروع FastAPI منفصل بـ pytest)
+#   firmware بناء فيرموير الروبوت (التحديث الأوتوماتيك للبوردات) — مش بيوقف الـ CI لو فشل
 #   ci-ok    حالة واحدة تجمع الكل — هي اللي تتحط «Required» في حماية فرع main
 name: CI
 
@@ -191,6 +192,39 @@ jobs:
       - name: تثبيت (من غير مكتبات مزوّدي الذكاء — الاختبارات على العقل المحلي)
         run: pip install "fastapi>=0.110" "uvicorn>=0.29" "pydantic>=2.6" "pytest>=8.0" "httpx>=0.27"
       - run: pytest -q
+
+  firmware:
+    # 🔧 بيبني فيرموير الروبوت (البريدج + الكاميرا + الميجا) ويطلّع اللي البوردات بتحدّث نفسها منه
+    # (robot/firmware_ota.py). النشر التلقائي (deploy.yml) بياخده للسيرفر. مش بيوقف CI لو فشل:
+    # الموقع بيتنشر عادي، والبوردات بتفضل على اللي عليها لحد ما البناء يتصلّح.
+    name: 🔧 فيرموير الروبوت
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    env:
+      ESP32_CORE: '3.2.0'
+      ESP32_INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    steps:
+      - uses: actions/checkout@v7
+      - name: arduino-cli
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$HOME/.local/bin" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: البوردات والمكتبات
+        run: |
+          # بعض أدوات ESP32 بتتنزل من سيرفرات بتقع ساعات (HTTP 618) — نحاول ٣ مرات قبل ما نستسلم
+          try() { for n in 1 2 3; do "$@" && return 0; echo "::warning::محاولة $n فشلت: $*"; sleep $((n * 20)); done; return 1; }
+          try arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          try arduino-cli core install "esp32:esp32@$ESP32_CORE" arduino:avr --additional-urls "$ESP32_INDEX"
+          try arduino-cli lib install "ArduinoJson@6.21.5"
+      - name: بناء
+        run: python3 scripts/build_robot_firmware.py robot-firmware
+      - uses: actions/upload-artifact@v7
+        with:
+          name: robot-firmware
+          path: robot-firmware/
+          retention-days: 30
 
   ci-ok:
     name: ✅ CI أخضر

@@ -205,16 +205,20 @@ or 2 NC):
 2. **Tell the Mega:** the second NC contact between **Mega pin 36** and **GND**,
    then set `HAS_ESTOP 1` in the sketch. Pressed (or the wire cut) → every relay
    off, every move refused until it's released, and `<estop:on:0>` /
-   `<estop:off:0>` go to the ESP32 (shown in its log as `[MEGA] estop:on:0`).
+   `<estop:off:0>` go to the ESP32 (shown in its log as `[MEGA] estop:on:0`;
+   repeated every 2 s while held). The bridge (2.7+) sends it to the server at
+   once: the robot's page shows a red banner, the owner gets one alert, and
+   moves from the page / voice / head-follow are refused until it's released.
 
 Don't set `HAS_ESTOP 1` without the button: pin 36 with nothing on it reads
 HIGH (pressed) and the robot never moves.
 
 ## 6) Safety interlocks (firmware-enforced)
 - **Exclusive direction** per motor pair (opposite coil forced off first).
-- **Reversal brake**: a motor that's running is braked 150 ms
-  (`REVERSE_DEAD_MS`) before it's driven the other way — straight into
-  reverse it would draw ~2× its stall current and weld the relay contacts.
+- **Reversal brake**: a motor that's running — or whose move ended less than
+  150 ms ago and is still coasting — is braked for what's left of the 150 ms
+  (`REVERSE_DEAD_MS`) before it's driven the other way. Straight into reverse
+  it would draw ~2× its stall current and weld the relay contacts.
 - **E-stop** (§5c) when fitted.
 - **Bad frames are dropped** by the ESP32 (anything not exactly
   `<name:dir:ms>`), and a negative/garbage duration is the 500 ms default.
@@ -250,7 +254,9 @@ Example frames: `<head:left:800>`  `<arm_left:up:700>`  `<track:forward:1500>`
 
 Mega → ESP32: `<cur:head:2.35>` (every 1 s while running), `<fault:arm_left:11.20>`
 (stall — the Mega already cut that motor), `<limit:head:left>` (end-stop reached
-or move refused), `<estop:on:0>` / `<estop:off:0>`.
+or move refused), `<estop:on:0>` / `<estop:off:0>`. The bridge forwards the
+e-stop and the last end-stop in its telemetry (`estop`, `limit`); the robot's
+page has a **🛑 Stop all motors** button.
 
 ## 7) Current sensors — OPTIONAL (set `HAS_CURRENT_SENSORS 1` once fitted)
 
@@ -317,6 +323,30 @@ Connect GPIO0 to GND, press the cam's RST, Upload; when done remove the
 GPIO0 wire and press RST again to run. A "brownout" reset means its 5 V is
 too weak — power it from the XL4015, not the FTDI, once running.
 
+Camera Serial Monitor (115200, "New Line"): `q` status (Wi-Fi signal, server,
+radio power, PSRAM, SD), `w` full Wi-Fi power again after fixing the 5 V, `s`
+one test part-scan. After a real brownout the cam stays at low radio power
+until `w`; if it only went low because it was reset twice early (pressing RST
+while flashing), it goes back to full power by itself after 10 stable minutes.
+Keep **PSRAM enabled** (Tools menu): the camera starts at SVGA so part scans
+fit, then drops to VGA for the live view.
+
+> The bridge's Mega link uses GPIO16/17. Those are the PSRAM pins on
+> **WROVER** ESP32 boards — use a plain **WROOM-32** DevKit (the usual 38-pin
+> board) for the bridge, or the Mega link stays silent.
+
 Before flashing, fill in each sketch's `WIFI_SSID`, `WIFI_PASS`, `API_BASE`
 (your workshop's `https://<workshop>.mousstec.com/api/robot/v1`) and
 `ROBOT_TOKEN` (printed once by `create_robot_device`).
+
+### 📦 After that, the bridge and the camera update themselves
+
+Flash each of them **once** by hand with the settings filled in (bridge 2.8.0+): they're kept
+in the board's flash, and each sketch folder has a `partitions.csv` with two app slots that the
+Arduino IDE uses by itself (the Wi-Fi, key and other settings stay — they live in NVS, which
+doesn't move). From then on, every change merged into `main` is built in CI, copied to the server
+by the automatic deploy, and each board downloads it, checks its MD5 and restarts on it
+(`robot/firmware_ota.py`). If the new one can't reach the server for 5 minutes of Wi-Fi, or
+restarts 3 times, the board goes back to the firmware before by itself. The log says
+`[OTA] …`; `#define AUTO_UPDATE 0` in a sketch keeps that board on what you flash by hand.
+The **Mega** has no Wi-Fi: its sketch still goes in over USB (it rarely changes).

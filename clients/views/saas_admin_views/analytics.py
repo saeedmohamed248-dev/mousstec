@@ -344,13 +344,11 @@ def revenue_intel(request):
     first_of_month = today.replace(day=1)
 
     # ── Helper: "first of month" N months back ──
+    # 🐛 [FIX]: كانت بتظبط الشهر لو نزل تحت ١ بس — «الشهر الجاي» من ديسمبر كان بيطلع شهر ١٣
+    #    وصفحة تحليلات الإيرادات كلها بتقع (500) طول شهر ديسمبر.
     def month_back(d, n):
-        m = d.month - n
-        y = d.year
-        while m <= 0:
-            m += 12
-            y -= 1
-        return _date(y, m, 1)
+        y, m = divmod(d.year * 12 + (d.month - 1) - n, 12)
+        return _date(y, m + 1, 1)
 
     def next_month_start(d):
         return month_back(d, -1)

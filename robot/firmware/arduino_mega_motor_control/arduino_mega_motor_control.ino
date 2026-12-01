@@ -112,7 +112,13 @@ unsigned long offAt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 unsigned long startAt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 unsigned long pendingMs[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 bool relayOn[8] = {false, false, false, false, false, false, false, false};
+// 🐛 [FIX]: الفرملة كانت بتحصل بس لو الموتور «لسه شغال» وقت أمر العكس. لو الحركة خلصت
+// بالتايمر من 20 ms وجه أمر للناحية التانية (الراس وهي بتتبع اللي بيتكلم بتعمل كده كتير)،
+// الموتور كان لسه بيلف بالقصور الذاتي ويتقلب على طول — نفس التيار العالي ونفس لحام النقط.
+// دلوقتي بنفتكر إمتى كل ريليه اتقفل، والعكس بيستنى باقي الـ REVERSE_DEAD_MS.
+unsigned long stoppedAt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 bool estopActive = false;
+unsigned long lastEstopReport = 0;
 
 // ---- Current sensing (ACS712-20A: 100 mV/A, 2.5 V at 0 A) ----
 // One sensor per motor, in series with its common lead. Unfitted sensors read
@@ -147,9 +153,21 @@ void reportLimit(int ch) {
   Serial.print(F("[MEGA] limit ")); Serial.println(CH_NAME[ch]);
 }
 
+unsigned long deadline(unsigned long ms);
+
 void relayWrite(uint8_t idx, bool on) {
   digitalWrite(CH[idx], (on == ACTIVE_LOW) ? LOW : HIGH);
+  if (relayOn[idx] && !on) stoppedAt[idx] = deadline(0);   // the motor still coasts a moment
   relayOn[idx] = on;
+}
+
+// How long a motor whose `ch` coil was just on must stay braked before it may
+// be driven the other way (0 = it's at rest).
+unsigned long brakeLeft(int ch) {
+  if (relayOn[ch]) return REVERSE_DEAD_MS;
+  if (stoppedAt[ch] == 0) return 0;
+  unsigned long since = millis() - stoppedAt[ch];
+  return since < REVERSE_DEAD_MS ? REVERSE_DEAD_MS - since : 0;
 }
 
 void allOff() {
@@ -207,7 +225,9 @@ void energize(int ch, unsigned long durationMs) {
 
 // Energize exactly one channel of a motor pair, forcing the sibling OFF first.
 void driveExclusive(int onCh, int offCh, unsigned long durationMs) {
-  bool reversing = relayOn[offCh];  // the motor is spinning the other way
+  // The motor is spinning the other way — powered, or still coasting from a
+  // move that just ended.
+  unsigned long brakeMs = brakeLeft(offCh);
   relayWrite(offCh, false);         // kill opposite coil (no shoot-through)
   offAt[offCh] = 0;
   startAt[offCh] = 0;
@@ -220,10 +240,10 @@ void driveExclusive(int onCh, int offCh, unsigned long durationMs) {
   }
   if (durationMs == 0) durationMs = DEFAULT_PULSE_MS;
   durationMs = min(durationMs, DEFAULT_PULSE_CAP);
-  if (reversing || startAt[onCh] != 0) {
+  if (brakeMs || startAt[onCh] != 0) {
     // Brake first; the loop starts it once the dead-time is over. A repeat
     // while still waiting keeps the original start (no endless postponing).
-    if (startAt[onCh] == 0) startAt[onCh] = deadline(REVERSE_DEAD_MS);
+    if (startAt[onCh] == 0) startAt[onCh] = deadline(brakeMs);
     pendingMs[onCh] = durationMs;
     return;
   }
@@ -273,12 +293,22 @@ float readAmps(uint8_t m) {
 }
 
 // E-stop pressed → all off at once (and refused while held); report changes.
+// 🐛 [FIX]: الحالة كانت بتتبعت مرة واحدة بس وقت التغيير. البريدج لو اتعمله ريستارت والزرار
+// مضغوط ماكانش يعرف أبداً، والسيرفر يفضل يبعت حركات والروبوت «مش بيتحرك» من غير سبب ظاهر.
+// دلوقتي وهو مضغوط بيتعاد كل ثانيتين.
 void checkEstop() {
   bool now = estopPressed();
-  if (now == estopActive) return;
+  if (now == estopActive) {
+    if (now && millis() - lastEstopReport >= 2000) {
+      Serial1.print(F("<estop:on:0>"));
+      lastEstopReport = millis();
+    }
+    return;
+  }
   estopActive = now;
   if (now) allOff();
   Serial1.print(now ? F("<estop:on:0>") : F("<estop:off:0>"));
+  lastEstopReport = millis();
   Serial.println(now ? F("[MEGA] EMERGENCY STOP") : F("[MEGA] e-stop released"));
 }
 

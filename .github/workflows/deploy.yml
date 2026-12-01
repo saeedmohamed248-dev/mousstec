@@ -1,0 +1,91 @@
+# 🚀 نشر أوتوماتيك — أي دمج في main، وCI أخضر ⇒ السيرفر بيتحدّث لوحده، ومعاه الروبوتات.
+#
+#   1. CI بيخلص أخضر على main (كل الاختبارات + بناء الفيرموير).
+#   2. الفيرموير اللي اتبنى (bridge.bin / cam.bin / manifest.json) بيتنسخ على السيرفر في
+#      robot/firmware/dist/ ← بيدخل في الصورة الجديدة، والبوردات بتحدّث نفسها منه (robot/firmware_ota.py).
+#   3. على السيرفر: bash deploy/deploy.sh — git pull + بناء + مهاجرات + تبديل نسخ الويب واحدة واحدة
+#      من غير ما الموقع يقف، ورجوع تلقائي لو النسخة الجديدة بايظة.
+#   4. «مخ موس» على البي سي بياخد المخ الجديد من السيرفر لوحده (robot/brain/selfupdate.py).
+#
+#   محتاج secrets في الريبو (Settings ⇒ Secrets and variables ⇒ Actions):
+#     DEPLOY_HOST     عنوان السيرفر (IP أو دومين)
+#     DEPLOY_SSH_KEY  مفتاح SSH خاص (private key) — المفتاح العام بتاعه في ~/.ssh/authorized_keys على السيرفر
+#   واختياري: DEPLOY_USER (root)، DEPLOY_PORT (22)، DEPLOY_PATH (/root/mousstec/mousstec)
+#   من غير DEPLOY_HOST الـ workflow بيقول كده ويقف — مفيش حاجة بتتنشر.
+#
+#   تشغيل يدوي: Actions ⇒ «🚀 نشر أوتوماتيك» ⇒ Run workflow (بيستعمل فيرموير آخر CI ناجح على main).
+name: 🚀 نشر أوتوماتيك
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# نشر واحد في نفس الوقت، والجديد بيستنى اللي شغال يخلص (مايتلغيش في النص)
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  actions: read      # تنزيل الفيرموير من الـ CI run
+  contents: read
+
+jobs:
+  deploy:
+    name: 🚀 نشر على السيرفر
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/root/mousstec/mousstec' }}
+    steps:
+      - name: الإعدادات موجودة؟
+        id: cfg
+        run: |
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "::warning::النشر الأوتوماتيك مش متفعّل: ضيف DEPLOY_HOST و DEPLOY_SSH_KEY في Secrets."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: فيرموير الروبوت من الـ CI
+        if: steps.cfg.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID="$(gh run list -R "$GITHUB_REPOSITORY" -w CI -b main -s success -L 1 --json databaseId -q '.[0].databaseId')"
+          fi
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n robot-firmware -D fw \
+            || echo "::warning::مفيش فيرموير المرة دي (بناؤه فشل؟) — الموقع هيتنشر، والبوردات تفضل على اللي عليها."
+          ls -la fw 2>/dev/null || true
+
+      - name: مفتاح SSH
+        if: steps.cfg.outputs.skip != '1'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "SSH=ssh -i $HOME/.ssh/deploy_key -p $DEPLOY_PORT -o BatchMode=yes -o ServerAliveInterval=30" >> "$GITHUB_ENV"
+
+      - name: الفيرموير على السيرفر
+        if: steps.cfg.outputs.skip != '1' && hashFiles('fw/manifest.json') != ''
+        run: |
+          # الملفات بتتنسخ جنب بعض الأول وبعدين بتتبدّل مرة واحدة: السيرفر مايشوفش manifest جديد مع bin قديم
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/robot/firmware/dist.new'"
+          scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" -o BatchMode=yes fw/* "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/robot/firmware/dist.new/"
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH/robot/firmware' && rm -rf dist.old && { [ ! -d dist ] || mv dist dist.old; } && mv dist.new dist && rm -rf dist.old"
+
+      - name: نشر (deploy/deploy.sh)
+        if: steps.cfg.outputs.skip != '1'
+        run: $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && bash deploy/deploy.sh"

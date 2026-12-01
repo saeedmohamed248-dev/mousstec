@@ -38,6 +38,15 @@
 #include <time.h>
 #include <Preferences.h>
 #include <esp_system.h>
+#include <Update.h>
+// CI writes the code's fingerprint here (scripts/build_robot_firmware.py); a build from the
+// Arduino IDE is "dev". The server offers a camera whose build differs the one it ships.
+#if __has_include("build_id.h")
+#include "build_id.h"
+#endif
+#ifndef FW_BUILD
+#define FW_BUILD "dev"
+#endif
 
 // A request body held in RAM, handed to HTTPClient as a stream. POST(buffer,
 // size) writes the whole body in one call and fails with -3 (SEND_PAYLOAD_
@@ -88,6 +97,10 @@ const char* WIFI_SSID   = "YOUR_WIFI";
 const char* WIFI_PASS   = "YOUR_PASS";
 const char* API_BASE    = "https://YOUR-WORKSHOP.mousstec.com/api/robot/v1";  // the shop's server
 const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token as brain.ini's on the PC
+// 📦 Updates itself (robot/firmware_ota.py): after it was flashed ONCE with the settings above, every
+// new camera firmware the server ships is downloaded, checked (MD5) and started by itself — and if
+// it can't reach the server in 5 minutes (or restarts 3 times), it goes back to the one before.
+#define AUTO_UPDATE 1
 
 // PIR / IR presence sensor on GPIO13. Not fitted by default: an unconnected
 // input floats and would report "someone's here" at random (endless face
@@ -119,6 +132,37 @@ const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token a
 #define HREF_GPIO_NUM 23
 #define PCLK_GPIO_NUM 22
 
+// ---- Settings kept in flash ----
+// 📦 The firmware the server ships (built in CI) has the placeholders above, not your Wi-Fi or key.
+// So the values typed in above are kept in flash the first time the camera is flashed with them,
+// and a camera updated over the air keeps using them. Flashing other values by hand wins.
+String cfgSsid, cfgPass, cfgApi, cfgToken;
+
+bool isPlaceholder(const char* v) { return !v || !*v || strstr(v, "YOUR") || strstr(v, "PASTE"); }
+
+void keepSetting(Preferences& prefs, const char* key, const char* v) {
+  if (!(prefs.getString(key, "") == v)) prefs.putString(key, v);
+}
+
+void loadConfig() {
+  Preferences prefs;
+  prefs.begin("cfg", false);
+  if (!isPlaceholder(WIFI_SSID) && !isPlaceholder(API_BASE) && !isPlaceholder(ROBOT_TOKEN)) {
+    keepSetting(prefs, "ssid", WIFI_SSID);
+    keepSetting(prefs, "pass", WIFI_PASS);
+    keepSetting(prefs, "api", API_BASE);
+    keepSetting(prefs, "tok", ROBOT_TOKEN);
+  }
+  cfgSsid = prefs.getString("ssid", WIFI_SSID);
+  cfgPass = prefs.getString("pass", WIFI_PASS);
+  cfgApi = prefs.getString("api", API_BASE);
+  cfgToken = prefs.getString("tok", ROBOT_TOKEN);
+  prefs.end();
+}
+
+bool configSaved() { return !isPlaceholder(cfgSsid.c_str()) && !isPlaceholder(cfgToken.c_str()); }
+// ---- end settings ----
+
 // ---- The robot's key ----
 // 🐛 [FIX]: التوكن كان محروق في الفيرموير بس، و«تدوير توكن الجهاز» من الصفحة كان بيقفل الكاميرا
 // لحد ما حد يفتح الروبوت ويبرمجها تاني. دلوقتي رد /camera/frame/ بيجيب الجديد (robot/tokenmove.py)
@@ -137,10 +181,11 @@ bool tokenLooksValid(const char* t) {
 }
 
 void loadToken() {
+  robotToken = cfgToken;               // the key flashed (kept in flash by loadConfig)
   Preferences prefs;
   prefs.begin("cam", false);
   String kept = prefs.getString("tok", ""), from = prefs.getString("tokfrom", "");
-  if (kept.length() && from == ROBOT_TOKEN && tokenLooksValid(kept.c_str())) {
+  if (kept.length() && from == cfgToken && tokenLooksValid(kept.c_str())) {
     robotToken = kept;
     Serial.println("[KEY] using the key the server handed over (kept in flash)");
   } else if (kept.length()) {
@@ -155,7 +200,7 @@ void takeNewToken(const char* t) {
   if (!t || !tokenLooksValid(t) || robotToken == t) return;
   Preferences prefs;
   prefs.begin("cam", false);
-  bool ok = prefs.putString("tok", t) > 0 && prefs.putString("tokfrom", ROBOT_TOKEN) > 0;
+  bool ok = prefs.putString("tok", t) > 0 && prefs.putString("tokfrom", cfgToken) > 0;
   prefs.end();
   robotToken = t;
   Serial.printf("[KEY] the robot's key was changed on its page: switched to the new one%s\n",
@@ -172,18 +217,57 @@ void takeNewToken(const char* t) {
 // power every time, for ever. Now every boot is counted until the camera has
 // run 20 s (bootSurvived): two boots in a row that died before that are a
 // weak supply too.
+// 🐛 [FIX]: «ريستارتين قبل 20 ثانية» بتحصل كمان وانت بترفع السكتش (ترفع، تدوس RST، تدوسه
+// تاني) — والكاميرا كانت بتقلب على الباور الواطي للأبد ومفيش أي طريقة ترجّعها غير إنك تمسح
+// الفلاش كله؛ والهوائي الصغير على 8.5 dBm بيقطع مع الراوتر. دلوقتي:
+//   * براون أوت حقيقي (rst = BROWNOUT): واطي لحد ما تكتب w في الـ Serial Monitor (زي البريدج).
+//   * مجرد ريستارتين بدري: واطي، ولو الكاميرا اشتغلت بعدها 10 دقايق متصلة بالسيرفر من غير مشاكل
+//     بترجع تجرّب الباور العادي من أول ريستارت جاي (lowPowerSettled).
+bool txLow = false, txLowHard = false;
+
 bool wifiLowPower() {
   Preferences prefs;
   prefs.begin("cam", false);
   bool low = prefs.getBool("txlow", false);
+  bool hard = prefs.getBool("txhard", false);      // older firmware: not known → may recover
   uint8_t died = prefs.getUChar("died", 0);        // boots that never reached 20 s
-  if (!low && (esp_reset_reason() == ESP_RST_BROWNOUT || died >= 2)) {
+  if (esp_reset_reason() == ESP_RST_BROWNOUT && !hard) {
+    low = hard = true;
+    prefs.putBool("txlow", true);
+    prefs.putBool("txhard", true);
+  } else if (!low && died >= 2) {
     low = true;
     prefs.putBool("txlow", true);
+    prefs.putBool("txhard", false);
   }
   if (died < 250) prefs.putUChar("died", died + 1);
   prefs.end();
+  txLow = low;
+  txLowHard = low && hard;
   return low;
+}
+
+void clearLowPower() {
+  Preferences prefs;
+  prefs.begin("cam", false);
+  prefs.putBool("txlow", false);
+  prefs.putBool("txhard", false);
+  prefs.putUChar("died", 0);
+  prefs.end();
+}
+
+// Low power picked only from two early restarts, and the camera has now been
+// live for 10 minutes: the supply is fine — full power again from the next boot.
+void lowPowerSettled(bool live) {
+  static unsigned long liveSince = 0;
+  static bool done = false;
+  if (done || !txLow || txLowHard) return;
+  if (!live) { liveSince = 0; return; }
+  if (!liveSince) liveSince = millis() | 1;
+  if (millis() - liveSince < 600000UL) return;
+  clearLowPower();
+  done = true;
+  Serial.println("[CAM] 10 min stable: Wi-Fi goes back to 13 dBm from the next restart");
 }
 
 // The camera has run long enough to call this boot a good one.
@@ -203,7 +287,7 @@ void connectWifi() {
   bool low = wifiLowPower();
   // Printed before the radio starts: if the log ends here, the board died
   // (brownout) switching the radio on — the 5 V supply, not the Wi-Fi.
-  Serial.printf("[CAM] WiFi \"%s\" (TX %s)", WIFI_SSID,
+  Serial.printf("[CAM] WiFi \"%s\" (TX %s)", cfgSsid.c_str(),
                 low ? "8.5 dBm: low, a brownout happened before" : "13 dBm");
   WiFi.mode(WIFI_STA);
   // Power save makes the radio doze between beacons, adding up to a few
@@ -211,7 +295,7 @@ void connectWifi() {
   // mains power, so it stays awake.
   WiFi.setSleep(false);
   WiFi.setTxPower(low ? WIFI_POWER_8_5dBm : WIFI_POWER_13dBm);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());
   unsigned long t0 = millis();
   while (WiFi.status() != WL_CONNECTED) {
     delay(400);
@@ -244,7 +328,11 @@ bool initCamera() {
   // Live frames are VGA (640x480, ~20 KB): half the upload of SVGA, which a
   // 4G link can push several times a second. Part scans switch to SVGA for
   // the detail a part number needs (captureScan).
-  c.frame_size = FRAMESIZE_VGA;
+  // 🐛 [FIX]: الكاميرا كانت بتبدأ على VGA، والبافرات بتتحجز على مقاس أول دقة. مسح القطعة
+  // بيقلب لـ SVGA (أكبر) فالصورة كانت بتطلع مقطوعة أو بايظة («FB-OVF» / «NO-EOI» في اللوج)
+  // والسيرفر مش بيعرف القطعة. دلوقتي بتبدأ على أكبر دقة بنستعملها وبعدين تنزل لـ VGA —
+  // نفس طريقة مثال CameraWebServer بتاع Espressif.
+  c.frame_size = psramFound() ? FRAMESIZE_SVGA : FRAMESIZE_VGA;
   c.jpeg_quality = 14;
   // AI-Thinker has 4 MB PSRAM: two buffers + "latest" so every capture is a
   // fresh frame (a stale frame would enroll/recognize whoever stood there
@@ -252,7 +340,14 @@ bool initCamera() {
   c.fb_count = psramFound() ? 2 : 1;
   c.fb_location = psramFound() ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
   c.grab_mode = CAMERA_GRAB_LATEST;
-  return esp_camera_init(&c) == ESP_OK;
+  if (esp_camera_init(&c) != ESP_OK) return false;
+  sensor_t* s = esp_camera_sensor_get();
+  if (s && c.frame_size != FRAMESIZE_VGA) {
+    s->set_framesize(s, FRAMESIZE_VGA);            // live view; scans go up to SVGA
+    camera_fb_t* f = esp_camera_fb_get();          // the first frame is still SVGA
+    if (f) esp_camera_fb_return(f);
+  }
+  return true;
 }
 
 void noteServer(int code);
@@ -293,7 +388,7 @@ int postImage(const String& endpoint, const uint8_t* jpg, size_t jpgLen,
   memcpy(body + o, jpg, jpgLen);                 o += jpgLen;
   memcpy(body + o, tail.c_str(), tail.length());
 
-  beginApi(String(API_BASE) + endpoint);
+  beginApi(cfgApi + endpoint);
   api.addHeader("X-Robot-Token", robotToken);
   api.addHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
   api.setTimeout(8000);
@@ -341,12 +436,120 @@ bool guardKnown = false;
 
 int hhmm(const char* s) { return atoi(s) * 60 + (strchr(s, ':') ? atoi(strchr(s, ':') + 1) : 0); }
 
+// ---------------- Updating itself (OTA) ----------------
+// Same as the bridge: a new firmware from the server (robot/firmware_ota.py) goes into the other
+// app slot and starts on trial; it stays once a live frame reaches the server. 5 minutes of Wi-Fi
+// without the server, or 3 restarts first ⇒ back to the firmware before, by itself.
+bool otaTrial = false;
+unsigned long otaNextTry = 0, otaWifiMs = 0, otaLastCheck = 0;
+
+void otaForget(Preferences& prefs) { prefs.remove("trial"); prefs.remove("boots"); }
+
+void otaRollBack(const char* why) {
+  Preferences prefs;
+  prefs.begin("ota", false);
+  uint8_t fails = prefs.getString("bad", "") == FW_BUILD ? prefs.getUChar("badn", 0) : 0;
+  prefs.putString("bad", FW_BUILD);
+  prefs.putUChar("badn", fails + 1);
+  otaForget(prefs);
+  prefs.end();
+  otaTrial = false;
+  Serial.printf("[OTA] firmware %s failed (%s): going back to the one before\n", FW_BUILD, why);
+  if (Update.canRollBack() && Update.rollBack()) { delay(300); ESP.restart(); }
+  Serial.println("[OTA] no firmware before it on this camera: staying on this one");
+}
+
+void otaBoot() {
+  Preferences prefs;
+  prefs.begin("ota", false);
+  String trial = prefs.getString("trial", "");
+  if (trial.length() && trial == FW_BUILD) {
+    uint8_t boots = prefs.getUChar("boots", 0) + 1;
+    prefs.putUChar("boots", boots);
+    prefs.end();
+    otaTrial = true;
+    if (boots > 3) { otaRollBack("it restarted 3 times"); return; }
+    Serial.printf("[OTA] new firmware %s on trial: it stays once the server answers\n", FW_BUILD);
+    return;
+  }
+  if (trial.length()) otaForget(prefs);
+  prefs.end();
+}
+
+void otaConfirm() {
+  if (!otaTrial) return;
+  otaTrial = false;
+  Preferences prefs;
+  prefs.begin("ota", false);
+  otaForget(prefs);
+  if (prefs.getString("bad", "") == FW_BUILD) { prefs.remove("bad"); prefs.remove("badn"); }
+  prefs.end();
+  Serial.printf("[OTA] firmware %s confirmed\n", FW_BUILD);
+}
+
+void otaWatch() {
+  if (!otaTrial) return;
+  unsigned long now = millis();
+  if (otaLastCheck && WiFi.status() == WL_CONNECTED) otaWifiMs += now - otaLastCheck;
+  otaLastCheck = now;
+  if (otaWifiMs > 5UL * 60 * 1000) otaRollBack("no answer from the server in 5 minutes");
+}
+
+bool otaWanted(const String& build) {
+  if (!AUTO_UPDATE || !configSaved() || otaTrial || !build.length() || build == FW_BUILD) return false;
+  if (otaNextTry && (long) (millis() - otaNextTry) < 0) return false;
+  Preferences prefs;
+  prefs.begin("ota", true);
+  bool bad = prefs.getString("bad", "") == build;
+  uint8_t badn = prefs.getUChar("badn", 0);
+  prefs.end();
+  return !(bad && (badn >= 3 || millis() < 3600000UL));
+}
+
+void otaInstall(const String& build, size_t size, const String& md5) {
+  if (!otaWanted(build)) return;
+  otaNextTry = millis() + 3600000UL;
+  Serial.printf("[OTA] new firmware %s (%u KB): downloading...\n", build.c_str(), (unsigned) (size / 1024));
+  beginApi(cfgApi + "/firmware/cam/");
+  api.addHeader("X-Robot-Token", robotToken);
+  api.setTimeout(60000);
+  int code = api.GET();
+  bool ok = false;
+  if (code == 200 && size > 0 && api.getSize() == (int) size) {
+    if (!Update.begin(size)) {
+      Serial.printf("[OTA] no room for it (%s): flash the camera once by hand — the sketch's "
+                    "partitions.csv has two app slots\n", Update.errorString());
+    } else {
+      if (md5.length() == 32) Update.setMD5(md5.c_str());
+      ok = Update.writeStream(*api.getStreamPtr()) == size && Update.end();
+      if (!ok) { Serial.printf("[OTA] failed: %s\n", Update.errorString()); Update.abort(); }
+    }
+  } else {
+    Serial.printf("[OTA] download didn't start (HTTP %d, %d bytes)\n", code, api.getSize());
+  }
+  endApi(false);
+  noteServer(code);
+  if (!ok) return;
+  Preferences prefs;
+  prefs.begin("ota", false);
+  prefs.putString("trial", build);
+  prefs.putUChar("boots", 0);
+  prefs.end();
+  Serial.println("[OTA] installed: restarting on it");
+  delay(300);
+  ESP.restart();
+}
+
 // Act on what the server put in the /camera/frame/ reply.
 void handleFrameReply(const String& resp) {
   DynamicJsonDocument doc(3072);
   if (deserializeJson(doc, resp)) return;
 
   takeNewToken(doc["new_token"].as<const char*>());   // «تدوير توكن الجهاز» on the robot's page
+  JsonObject fw = doc["firmware"];                      // 📦 a newer camera firmware
+  if (!fw.isNull())
+    otaInstall(String((const char*) (fw["build"] | "")), (size_t) (fw["size"] | 0UL),
+               String((const char*) (fw["md5"] | "")));
 
   long v = doc["push_interval_ms"] | 0;
   if (v >= 100 && v <= 5000) framePushMs = (unsigned long) v;
@@ -403,7 +606,7 @@ void pushLiveFrame(bool motion) {
   String resp;
   unsigned long t0 = millis();
   size_t len = fb->len;
-  int code = postJpeg("/camera/frame/", fb, String("motion=") + (motion ? "1" : "0"), resp);
+  int code = postJpeg("/camera/frame/", fb, String("motion=") + (motion ? "1" : "0") + "&fw=" + FW_BUILD, resp);
   esp_camera_fb_return(fb);
   unsigned long took = millis() - t0;
   linkRestMs = took > 400 ? min(took * 3, 10000UL) : 0;   // a quick line: the server's cadence
@@ -424,6 +627,8 @@ void pushLiveFrame(bool motion) {
                   sumMs / 20, sumBytes / 20 / 1024, failed, code);
     sumMs = sumBytes = 0; frames = failed = 0;
   }
+  lowPowerSettled(code == 200);
+  if (code == 200) otaConfirm();          // a firmware on trial reached the server: it stays
   if (code == 200) handleFrameReply(resp);
 }
 
@@ -517,7 +722,7 @@ bool detectMotion() {
 void trackFaceHead(float faceCenterX /* 0..1, 0.5 = centered */) {
   float offset = (faceCenterX - 0.5f) * 2.0f;   // → [-1,1]
   if (fabs(offset) < 0.12f) return;             // already looking at them
-  beginApi(String(API_BASE) + "/look/");
+  beginApi(cfgApi + "/look/");
   api.addHeader("X-Robot-Token", robotToken);
   api.addHeader("Content-Type", "application/x-www-form-urlencoded");
   int code = api.POST("offset=" + String(offset, 3));
@@ -565,7 +770,7 @@ void noteServer(int code) {
 }
 
 void parseApiHost() {
-  String rest = API_BASE;
+  String rest = cfgApi;
   apiPort = rest.startsWith("https://") ? 443 : 80;
   int s = rest.indexOf("://");
   if (s >= 0) rest = rest.substring(s + 3);
@@ -707,7 +912,7 @@ void reportOutage() {
                 "\",\"kind\":\"outage\",\"payload\":{\"from\":" + String((unsigned long) outageFrom) +
                 ",\"to\":" + String((unsigned long) (outageTo ? outageTo : wallClock())) +
                 ",\"photos\":" + String(outagePhotos) + "}}]}";
-  beginApi(String(API_BASE) + "/sync/push/");
+  beginApi(cfgApi + "/sync/push/");
   api.addHeader("X-Robot-Token", robotToken);
   api.addHeader("Content-Type", "application/json");
   int code = api.POST(body);
@@ -733,6 +938,10 @@ void catchUp() {
 
 void setup() {
   Serial.begin(115200);
+  loadConfig();
+  if (!configSaved()) Serial.println("[CAM] no Wi-Fi/key on this camera yet: fill WIFI_SSID, WIFI_PASS, "
+                                     "API_BASE and ROBOT_TOKEN in the sketch and flash it once by hand");
+  otaBoot();
   loadToken();
 #if HAS_PRESENCE_SENSOR
   pinMode(PRESENCE_PIN, INPUT);
@@ -750,8 +959,40 @@ void setup() {
 unsigned long lastFaceCheck = 0;
 unsigned long lastEnrollShot = 0;
 
+// Bench commands typed in the Serial Monitor (115200, "New Line") — like the bridge's:
+//   q → status: Wi-Fi + signal, server, radio power, camera, SD card, photos waiting
+//   w → forget the low radio power (after fixing the 5 V supply) and restart
+//   s → one part-scan picture to /scan/ now (checks the SVGA capture end to end)
+void camSerial() {
+  if (!Serial.available()) return;
+  String line = Serial.readStringUntil('\n');
+  line.trim();
+  if (line == "q") {
+    Serial.printf("[CAM] Wi-Fi %s (signal %d dBm), server %s, radio %s, camera %s, PSRAM %s\n",
+                  WiFi.status() == WL_CONNECTED ? "connected" : "DOWN", (int) WiFi.RSSI(),
+                  serverUp ? "reachable" : "UNREACHABLE",
+                  !txLow ? "13 dBm" : txLowHard ? "8.5 dBm (a brownout happened: fix the 5V, then w)"
+                                                : "8.5 dBm (early restarts; back to 13 dBm after 10 stable min)",
+                  cameraOk ? "ok" : "NOT STARTED", psramFound() ? "yes" : "NO");
+    Serial.printf("[CAM] SD %s, %d photos waiting, key: %s\n", sdOk ? "ready" : "none", keptPhotos,
+                  robotToken == cfgToken ? "the one flashed" : "handed over by the server");
+    Serial.printf("[CAM] firmware build %s%s\n", FW_BUILD, AUTO_UPDATE ? " (updates itself)" : "");
+  } else if (line == "w") {
+    clearLowPower();
+    Serial.println("[CAM] Wi-Fi back to 13 dBm, restarting");
+    delay(200);
+    ESP.restart();
+  } else if (line == "s") {
+    if (cameraOk) captureScan("purpose=lookup");
+  } else if (line.length()) {
+    Serial.println("[CAM] type q (status), w (full Wi-Fi power again) or s (test scan)");
+  }
+}
+
 void loop() {
   bootSurvived();
+  camSerial();
+  otaWatch();
   // 🐛 [FIX]: a camera that didn't start (a ribbon not seated, the supply
   // dipping at power-on) stayed dead until someone pressed reset. Tried again.
   if (!cameraOk) {

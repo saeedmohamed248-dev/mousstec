@@ -12,7 +12,9 @@
 """
 import json
 import re
+from datetime import date
 from decimal import Decimal
+from unittest import mock
 from urllib.parse import urlsplit
 
 from django.contrib.auth.models import User
@@ -83,6 +85,12 @@ class SuperAdminDashboardTests(ERPTenantTestCase):
         self.assertIn('/superadmin/promotions/', links)      # أدوات كانت في البحث بس ومالهاش زرار
         broken = [(h, s) for h in links if (s := self._get(h).status_code) >= 400]
         self.assertEqual(broken, [], f'روابط بايظة في لوحة المشرف: {broken}')
+
+    def test_revenue_page_works_in_every_month(self):
+        """🐛 «الشهر الجاي» من ديسمبر كان بيطلع شهر ١٣ — تحليلات الإيرادات بتقع ٥٠٠ طول ديسمبر."""
+        for day in (date(2026, 12, 15), date(2027, 1, 5), date(2026, 6, 30)):
+            with self.subTest(day=day), mock.patch('django.utils.timezone.localdate', return_value=day):
+                self.assertEqual(self._get('/superadmin/revenue-intel/').status_code, 200)
 
     def test_every_javascript_endpoint_exists(self):
         html = self._get('/superadmin/').content.decode()

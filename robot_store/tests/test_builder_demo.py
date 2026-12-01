@@ -113,6 +113,17 @@ class TrialTests(_TenantDomainMixin, TestCase):
         self.c = other
         self.assertEqual(self._start().status_code, 429)
 
+    def test_wrong_codes_burn_the_code(self):
+        """🔒 الكود ٦ أرقام ومكانش ليه حد محاولات."""
+        self.assertTrue(self.c.post('/robots/try/code/', {'email': 'g@example.com'}).json()['ok'])
+        code = mail.outbox[-1].body.split(': ')[1][:6]
+        wrong = '000000' if code != '000000' else '111111'
+        for _ in range(5):
+            self.assertEqual(self.c.post('/robots/try/start/', {'email': 'g@example.com', 'code': wrong}).status_code, 400)
+        r = self.c.post('/robots/try/start/', {'email': 'g@example.com', 'code': code, 'product': 'mouss'})
+        self.assertEqual(r.status_code, 400)                    # حتى الكود الصح اتحرق
+        self.assertFalse(RobotTrial.objects.exists())
+
     def test_demo_off(self):
         with mock.patch('robot_store.demo._demo_ready', return_value=False):
             self.assertEqual(self.c.post('/robots/try/code/', {'email': 'x@example.com'}).status_code, 503)

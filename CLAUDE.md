@@ -32,7 +32,11 @@
   في مجموعة بيمسح كاش التانية.
 
 ## النشر
-- يدوي على DigitalOcean عن طريق SSH — الخطوات في `docs/DEPLOY_RUNBOOK.md`
+- **أوتوماتيك**: أي دمج في `main` وCI أخضر ⇒ `.github/workflows/deploy.yml` بينسخ فيرموير الروبوت
+  المبني في CI على السيرفر ويشغّل `deploy/deploy.sh` عن طريق SSH (محتاج secrets `DEPLOY_HOST` و
+  `DEPLOY_SSH_KEY`). البريدج والكاميرا بيحدّثوا نفسهم من السيرفر (`robot/firmware_ota.py`)، و«مخ موس»
+  كمان (`robot/brain/selfupdate.py`). الميجا بس محتاجة USB.
+- يدوي (لو الأوتوماتيك مش متفعّل) على DigitalOcean عن طريق SSH — الخطوات في `docs/DEPLOY_RUNBOOK.md`
   — **`bash deploy/deploy.sh`** (pull + بناء + مهاجرات + تبديل نسخ الويب واحدة واحدة من غير ما الموقع يقف،
   ورجوع تلقائي لو النسخة الجديدة بايظة). الطريقة القديمة `docker compose --env-file .env up -d --build`
   بتوقّع الموقع وقت النشر — ماتقترحهاش لصاحب المشروع.

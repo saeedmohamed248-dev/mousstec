@@ -76,13 +76,27 @@ class BufStream : public Stream {
 #include <Preferences.h>
 #include <SPI.h>
 #include <SD.h>
+#include <Update.h>
+// CI writes the code's fingerprint here (scripts/build_robot_firmware.py); a build from the
+// Arduino IDE is "dev". The server offers a board whose build differs the one it ships.
+#if __has_include("build_id.h")
+#include "build_id.h"
+#endif
+#ifndef FW_BUILD
+#define FW_BUILD "dev"
+#endif
 
 // ---------------- Configuration ----------------
 const char* WIFI_SSID   = "YOUR_WIFI";
 const char* WIFI_PASS   = "YOUR_PASS";
 const char* API_BASE    = "https://YOUR-WORKSHOP.mousstec.com/api/robot/v1";  // the shop's server
 const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token as brain.ini's on the PC
-const char* FIRMWARE_VERSION = "2.6.0";
+const char* FIRMWARE_VERSION = "2.8.0";
+// 📦 Updates itself (robot/firmware_ota.py): after this board was flashed ONCE with the settings
+// above, every new bridge firmware the server ships is downloaded, checked (MD5) and started by
+// itself — and if it can't reach the server in 5 minutes (or restarts 3 times), the board goes
+// back to the firmware before. 0 = only by hand from the Arduino IDE.
+#define AUTO_UPDATE        1
 
 // ---- Fitted hardware (match what's on YOUR robot) ----
 // «مخ موس» on the shop's PC listens, talks and takes the dashboard's commands («say», paging…).
@@ -115,6 +129,38 @@ const char* FIRMWARE_VERSION = "2.6.0";
 #undef HAS_MIC
 #define HAS_MIC 0
 #endif
+
+// ---- Settings kept in flash ----
+// 📦 The firmware the server ships (built in CI) has the placeholders above, not your Wi-Fi or key.
+// So the values typed in above are kept in flash the first time the board is flashed with them,
+// and a board updated over the air keeps using them. Flashing other values by hand wins.
+String cfgSsid, cfgPass, cfgApi, cfgToken;
+
+bool isPlaceholder(const char* v) { return !v || !*v || strstr(v, "YOUR") || strstr(v, "PASTE"); }
+
+void keepSetting(Preferences& prefs, const char* key, const char* v) {
+  if (!(prefs.getString(key, "") == v)) prefs.putString(key, v);
+}
+
+void loadConfig() {
+  Preferences prefs;
+  prefs.begin("cfg", false);
+  if (!isPlaceholder(WIFI_SSID) && !isPlaceholder(API_BASE) && !isPlaceholder(ROBOT_TOKEN)) {
+    keepSetting(prefs, "ssid", WIFI_SSID);
+    keepSetting(prefs, "pass", WIFI_PASS);
+    keepSetting(prefs, "api", API_BASE);
+    keepSetting(prefs, "tok", ROBOT_TOKEN);
+  }
+  cfgSsid = prefs.getString("ssid", WIFI_SSID);
+  cfgPass = prefs.getString("pass", WIFI_PASS);
+  cfgApi = prefs.getString("api", API_BASE);
+  cfgToken = prefs.getString("tok", ROBOT_TOKEN);
+  prefs.end();
+}
+
+// The board knows its Wi-Fi and key without the values in the sketch: safe to update over the air.
+bool configSaved() { return !isPlaceholder(cfgSsid.c_str()) && !isPlaceholder(cfgToken.c_str()); }
+// ---- end settings ----
 
 // ---- Serial link to Arduino Mega (UART2) ----
 // ESP32 GPIO17 = TX2 → Mega RX1(19);  ESP32 GPIO16 = RX2 ← Mega TX1(18)
@@ -195,6 +241,14 @@ SemaphoreHandle_t megaLock;
 // Highest current seen per motor since the last telemetry post (amps).
 volatile float maxCurrent[4] = {0, 0, 0, 0};
 const char* MOTOR_NAMES[4] = {"head", "arm_left", "arm_right", "track"};
+// 🐛 [FIX — دورة ناقصة]: زرار الطوارئ ونهايات المشوار كانوا بيتكتبوا في لوج البريدج بس.
+// السيرفر والداشبورد مكانوش يعرفوا، فصاحب المحل يدوس «لف الراس» والروبوت ميتحركش من غير
+// أي سبب ظاهر. دلوقتي بيروحوا مع الـ telemetry، والطوارئ بتتبعت فوراً أول ما تتغير.
+const char* LIMIT_NAMES[8] = {"head:left", "head:right", "arm_left:up", "arm_left:down",
+                              "arm_right:up", "arm_right:down", "track:forward", "track:backward"};
+volatile int lastLimit = -1;          // end-stop reached since the last telemetry (-1 none)
+volatile int8_t estopState = -1;      // -1 never reported (no button fitted), 0 released, 1 pressed
+volatile bool estopChanged = false;
 
 // ---------------- Mega link ----------------
 void megaSend(const char* frame) {
@@ -212,7 +266,18 @@ void handleMegaLine(const String& line) {
   float amps = line.substring(p2 + 1).toFloat();
   // End-stop / e-stop / stall events: in the log, so the shop can tell a
   // motor that "doesn't move" from one that's at its end or stopped by hand.
-  if (kind == "limit" || kind == "estop" || kind == "fault") Serial.printf("[MEGA] %s\n", line.c_str());
+  // The Mega repeats a held e-stop every 2 s: logged (and sent) only on a change.
+  if (kind == "estop") {
+    int8_t v = name == "on" ? 1 : 0;
+    if (v != estopState) { estopState = v; estopChanged = true; Serial.printf("[MEGA] %s\n", line.c_str()); }
+    return;
+  }
+  if (kind == "limit" || kind == "fault") Serial.printf("[MEGA] %s\n", line.c_str());
+  if (kind == "limit") {
+    String full = name + ":" + line.substring(p2 + 1);
+    for (int i = 0; i < 8; i++) if (full == LIMIT_NAMES[i]) lastLimit = i;
+    return;
+  }
   if (kind != "cur" && kind != "fault") return;
   for (int i = 0; i < 4; i++) {
     if (name == MOTOR_NAMES[i] && amps > maxCurrent[i]) maxCurrent[i] = amps;
@@ -259,7 +324,7 @@ void connectWifi() {
   bool low = wifiLowPower();
   // Printed before the radio starts: if the log ends here, the board died
   // (brownout) while switching the radio on, not while connecting.
-  Serial.printf("WiFi \"%s\" (TX %s)", WIFI_SSID,
+  Serial.printf("WiFi \"%s\" (TX %s)", cfgSsid.c_str(),
                 low ? "8.5 dBm: low, a brownout happened before" : "13 dBm");
   WiFi.mode(WIFI_STA);
   // Power save dozes between beacons and adds up to a few hundred ms to
@@ -269,7 +334,7 @@ void connectWifi() {
   WiFi.setSleep(false);
   // Set before begin() so the first probe goes out at this power too.
   WiFi.setTxPower(low ? WIFI_POWER_8_5dBm : WIFI_POWER_13dBm);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());
   unsigned long t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) { delay(400); Serial.print("."); }
   // Clock (UTC) for dating what's recorded offline; it keeps running through
@@ -296,7 +361,7 @@ HTTPClient api;
 String robotToken = ROBOT_TOKEN;
 
 void apiBegin(const String& path, uint16_t timeoutMs) {
-  String url = String(API_BASE) + path;
+  String url = cfgApi + path;
   api.setReuse(true);
   api.setConnectTimeout(8000);
   // The core waits up to 120 s for a TLS handshake; on a weak link that froze
@@ -1351,10 +1416,11 @@ void voiceLoop() {
 // The kept key goes with the ROBOT_TOKEN it replaced: re-flashing the same sketch (a firmware
 // update) keeps it; flashing a DIFFERENT ROBOT_TOKEN (typed in by hand) wins and it's forgotten.
 void loadToken() {
+  robotToken = cfgToken;               // the key flashed (kept in flash by loadConfig)
   Preferences prefs;
   prefs.begin("bridge", false);
   String kept = prefs.getString("tok", ""), from = prefs.getString("tokfrom", "");
-  if (kept.length() && from == ROBOT_TOKEN && tokenLooksValid(kept.c_str())) {
+  if (kept.length() && from == cfgToken && tokenLooksValid(kept.c_str())) {
     robotToken = kept;
     Serial.println("[KEY] using the key the server handed over (kept in flash)");
   } else if (kept.length()) {
@@ -1369,31 +1435,147 @@ void takeNewToken(const char* t) {
   if (!t || !tokenLooksValid(t) || robotToken == t) return;
   Preferences prefs;
   prefs.begin("bridge", false);
-  bool ok = prefs.putString("tok", t) > 0 && prefs.putString("tokfrom", ROBOT_TOKEN) > 0;
+  bool ok = prefs.putString("tok", t) > 0 && prefs.putString("tokfrom", cfgToken) > 0;
   prefs.end();
   robotToken = t;      // used from the next request on, even if the flash write failed
   Serial.printf("[KEY] the robot's key was changed on its page: switched to the new one%s\n",
                 ok ? " (kept in flash)" : " — NOT saved in flash, it's lost at the next restart");
 }
 
+// ---------------- Updating itself (OTA) ----------------
+// A new firmware from the server (robot/firmware_ota.py) is written to the board's other app slot
+// and started on trial: it stays once the server answers it. If it can't reach the server for
+// 5 minutes of Wi-Fi, or restarts 3 times first, the board goes back to the firmware before by
+// itself; a build that failed 3 times is never taken again (the next one the server ships is).
+bool otaTrial = false;
+unsigned long otaNextTry = 0, otaWifiMs = 0, otaLastCheck = 0;
+
+void otaForget(Preferences& prefs) { prefs.remove("trial"); prefs.remove("boots"); }
+
+void otaRollBack(const char* why) {
+  Preferences prefs;
+  prefs.begin("ota", false);
+  uint8_t fails = prefs.getString("bad", "") == FW_BUILD ? prefs.getUChar("badn", 0) : 0;
+  prefs.putString("bad", FW_BUILD);
+  prefs.putUChar("badn", fails + 1);
+  otaForget(prefs);
+  prefs.end();
+  otaTrial = false;
+  Serial.printf("[OTA] firmware %s failed (%s): going back to the one before\n", FW_BUILD, why);
+  if (Update.canRollBack() && Update.rollBack()) { delay(300); ESP.restart(); }
+  Serial.println("[OTA] no firmware before it on this board: staying on this one");
+}
+
+// At boot: a firmware just installed counts its tries.
+void otaBoot() {
+  Preferences prefs;
+  prefs.begin("ota", false);
+  String trial = prefs.getString("trial", "");
+  if (trial.length() && trial == FW_BUILD) {
+    uint8_t boots = prefs.getUChar("boots", 0) + 1;
+    prefs.putUChar("boots", boots);
+    prefs.end();
+    otaTrial = true;
+    if (boots > 3) { otaRollBack("it restarted 3 times"); return; }
+    Serial.printf("[OTA] new firmware %s on trial: it stays once the server answers\n", FW_BUILD);
+    return;
+  }
+  if (trial.length()) otaForget(prefs);   // flashed by hand meanwhile
+  prefs.end();
+}
+
+// The server answered: the new firmware is good.
+void otaConfirm() {
+  if (!otaTrial) return;
+  otaTrial = false;
+  Preferences prefs;
+  prefs.begin("ota", false);
+  otaForget(prefs);
+  if (prefs.getString("bad", "") == FW_BUILD) { prefs.remove("bad"); prefs.remove("badn"); }
+  prefs.end();
+  Serial.printf("[OTA] firmware %s confirmed\n", FW_BUILD);
+}
+
+// From the loop: on trial, 5 minutes of Wi-Fi without the server = back to the one before.
+// (Time without Wi-Fi doesn't count: a router that's off isn't the firmware's fault.)
+void otaWatch() {
+  if (!otaTrial) return;
+  unsigned long now = millis();
+  if (otaLastCheck && WiFi.status() == WL_CONNECTED) otaWifiMs += now - otaLastCheck;
+  otaLastCheck = now;
+  if (otaWifiMs > 5UL * 60 * 1000) otaRollBack("no answer from the server in 5 minutes");
+}
+
+bool otaWanted(const String& build) {
+  if (!AUTO_UPDATE || !configSaved() || otaTrial || !build.length() || build == FW_BUILD) return false;
+  if (otaNextTry && (long) (millis() - otaNextTry) < 0) return false;
+  Preferences prefs;
+  prefs.begin("ota", true);
+  bool bad = prefs.getString("bad", "") == build;
+  uint8_t badn = prefs.getUChar("badn", 0);
+  prefs.end();
+  // Failed before: not again for an hour after a restart, and never after 3 failures.
+  return !(bad && (badn >= 3 || millis() < 3600000UL));
+}
+
+// Download `board`'s firmware from /firmware/<board>/, write it to the other slot, restart on it.
+void otaInstall(const char* board, const String& build, size_t size, const String& md5) {
+  if (!otaWanted(build)) return;
+  otaNextTry = millis() + 3600000UL;      // a failed download: try again in an hour
+  Serial.printf("[OTA] new firmware %s (%u KB): downloading...\n", build.c_str(), (unsigned) (size / 1024));
+  apiBegin(String("/firmware/") + board + "/", 60000);
+  int code = api.GET();
+  bool ok = false;
+  if (code == 200 && size > 0 && api.getSize() == (int) size) {
+    if (!Update.begin(size)) {
+      Serial.printf("[OTA] no room for it (%s): flash the board once by hand — the sketch's "
+                    "partitions.csv has two app slots\n", Update.errorString());
+    } else {
+      if (md5.length() == 32) Update.setMD5(md5.c_str());
+      ok = Update.writeStream(*api.getStreamPtr()) == size && Update.end();
+      if (!ok) { Serial.printf("[OTA] failed: %s\n", Update.errorString()); Update.abort(); }
+    }
+  } else {
+    Serial.printf("[OTA] download didn't start (HTTP %d, %d bytes)\n", code, api.getSize());
+  }
+  apiEnd(false);
+  noteServer(code);
+  if (!ok) return;
+  Preferences prefs;
+  prefs.begin("ota", false);
+  prefs.putString("trial", build);
+  prefs.putUChar("boots", 0);
+  prefs.end();
+  Serial.println("[OTA] installed: restarting on it");
+  delay(300);
+  ESP.restart();
+}
+
 // ---------------- Heartbeat / motor bridge / commands ----------------
 void sendHeartbeat() {
-  StaticJsonDocument<128> doc;
+  StaticJsonDocument<160> doc;
   doc["firmware_version"] = FIRMWARE_VERSION;
+  doc["fw_build"] = FW_BUILD;
   String body; serializeJson(doc, body);
   String resp;
   int code = httpPostJson("/heartbeat/", body, resp);
   Serial.printf("[HB] /heartbeat/ → %d%s\n", code, code == 200 ? " (online)" :
                 code == 401 ? " — wrong ROBOT_TOKEN or API_BASE workshop" : "");
   if (code != 200) return;
+  otaConfirm();                        // a firmware on trial reached the server: it stays
   // The fast voice is used only once the server says it can take it, so a
   // board flashed before the server is updated keeps talking the old way.
-  StaticJsonDocument<96> want;
+  StaticJsonDocument<192> want;
   want["voice"]["ulaw"] = true;
   want["new_token"] = true;            // «تدوير توكن الجهاز»: the new key (robot/tokenmove.py)
-  StaticJsonDocument<256> r;
+  want["firmware"] = true;             // 📦 a newer firmware (robot/firmware_ota.py)
+  StaticJsonDocument<512> r;
   if (deserializeJson(r, resp, DeserializationOption::Filter(want))) return;
   takeNewToken(r["new_token"].as<const char*>());
+  JsonObject fw = r["firmware"];
+  if (!fw.isNull())
+    otaInstall("bridge", String((const char*) (fw["build"] | "")), (size_t) (fw["size"] | 0UL),
+               String((const char*) (fw["md5"] | "")));
   bool ulaw = r["voice"]["ulaw"] | false;
   if (ulaw == serverUlaw) return;
   serverUlaw = ulaw;
@@ -1461,6 +1643,9 @@ void sendTelemetry() {
   doc["cpu_temp"] = temperatureRead();
   doc["wifi_rssi"] = WiFi.RSSI();
   if (sdReady) doc["free_disk_mb"] = (int)((SD.totalBytes() - SD.usedBytes()) / (1024 * 1024));
+  if (estopState >= 0) doc["estop"] = estopState == 1;
+  int lim = lastLimit;
+  if (lim >= 0) { doc["limit"] = LIMIT_NAMES[lim]; lastLimit = -1; }
   JsonObject cur = doc.createNestedObject("motor_current");
   for (int i = 0; i < 4; i++) {
     float amps = maxCurrent[i];           // plain copy: JSON can't take volatile
@@ -1500,7 +1685,7 @@ unsigned long lastOfflineNotice = 0, syncPauseUntil = 0;
 bool voicePackChecked = false;
 
 void parseApiHost() {
-  String rest = API_BASE;
+  String rest = cfgApi;
   apiPort = rest.startsWith("https://") ? 443 : 80;
   int s = rest.indexOf("://");
   if (s >= 0) rest = rest.substring(s + 3);
@@ -1751,6 +1936,11 @@ void setup() {
   delay(300);
   Serial.printf("\n[BOOT] Mouss Tec bridge %s\n", FIRMWARE_VERSION);
   Serial.printf("[BOOT] last reset: %s\n", lastResetReason());
+  Serial.printf("[BOOT] firmware build %s%s\n", FW_BUILD, AUTO_UPDATE ? " (updates itself)" : "");
+  loadConfig();
+  if (!configSaved()) Serial.println("[BOOT] no Wi-Fi/key on this board yet: fill WIFI_SSID, WIFI_PASS, "
+                                     "API_BASE and ROBOT_TOKEN in the sketch and flash it once by hand");
+  otaBoot();
   loadToken();
   Serial2.begin(115200, SERIAL_8N1, MEGA_RX, MEGA_TX);
   megaLock = xSemaphoreCreateMutex();
@@ -1944,7 +2134,7 @@ void serialCommands() {
                   WiFi.status() == WL_CONNECTED ? "connected" : "DOWN",
                   serverUp ? "reachable" : "UNREACHABLE", forceOffline ? " (o: test mode)" : "",
                   wallClock() ? "set" : "not set yet");
-    Serial.printf("[KEY] %s\n", robotToken == ROBOT_TOKEN ? "the one flashed in ROBOT_TOKEN"
+    Serial.printf("[KEY] %s\n", robotToken == cfgToken ? "the one flashed in ROBOT_TOKEN"
                                                           : "handed over by the server (kept in flash)");
     Serial.printf("[SD] %s, %d clips waiting, voice clips %s\n", sdReady ? "ready" : "NOT FOUND",
                   queuedClips, sdReady && SD.exists("/voice/saved.wav") ? "on the card" : "missing");
@@ -1968,6 +2158,7 @@ void serialCommands() {
 
 void loop() {
   serialCommands();
+  otaWatch();
   unsigned long now = millis();
 
   if (WiFi.status() != WL_CONNECTED) {
@@ -1994,7 +2185,11 @@ void loop() {
 #if !BRAIN_ON_PC                       // the PC takes the commands and does the talking
   if (now - lastCmdPoll   > 1500)        { pollCommands();                  lastCmdPoll   = now; }
 #endif
-  if (now - lastTelemetry > 15000)       { sendTelemetry();                 lastTelemetry = now; }
+  if (now - lastTelemetry > 15000 || estopChanged) {
+    estopChanged = false;                // the e-stop goes up at once, not 15 s later
+    sendTelemetry();
+    lastTelemetry = now;
+  }
 #if !BRAIN_ON_PC
   if (now - lastCatchUp   > 1500)        { catchUp();                       lastCatchUp   = now; }
   voiceLoop();

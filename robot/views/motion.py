@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
@@ -36,6 +37,10 @@ def motor(request):
         )
     except ValueError as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    # 🐛 [FIX]: والطوارئ مضغوطة الحركة كانت بتتسجّل «اتبعتت» والميجا بترفضها في صمت.
+    if direction != "stop" and services.estop_pressed(device):
+        return Response({"detail": services.ESTOP_MESSAGE, "estop": True},
+                        status=status.HTTP_409_CONFLICT)
     cmd = views.MotorCommandLog.objects.create(
         device=device, actuator=actuator, direction=direction,
         duration_ms=duration_ms, issued_by=getattr(employee, "user", None),
@@ -59,13 +64,17 @@ def motor_pending(request):
     # ما يرجع يسحب كان بينفّذ القديم كله ورا بعض — راس ودراع بيتحركوا من غير ما
     # حد طالب دلوقتي. القديم ميتبعتش ويفضل acknowledged=False (متنفّذش فعلاً).
     fresh_from = timezone.now() - services.MOTOR_COMMAND_TTL
-    pending = list(device.motor_commands
-                   .filter(acknowledged=False, created_at__gte=fresh_from)
-                   .order_by("created_at")[:20])
+    # 🐛 [FIX]: القراية والتعليم «اتبعت» كانوا خطوتين منفصلتين — طلبين متداخلين (البريدج بيعيد
+    # المحاولة بعد timeout على نت ضعيف) كانوا بياخدوا نفس الحركة، والراس تلف مرتين.
+    with transaction.atomic():
+        pending = list(device.motor_commands
+                       .select_for_update(skip_locked=True)
+                       .filter(acknowledged=False, created_at__gte=fresh_from)
+                       .order_by("created_at")[:20])
+        views.MotorCommandLog.objects.filter(id__in=[c.id for c in pending]).update(
+            acknowledged=True, acknowledged_at=timezone.now(),
+        )
     frames = [{"command_id": c.id, "frame": c.serial_frame()} for c in pending]
-    views.MotorCommandLog.objects.filter(id__in=[c.id for c in pending]).update(
-        acknowledged=True, acknowledged_at=timezone.now(),
-    )
     return Response({"commands": frames})
 
 
@@ -179,7 +188,14 @@ def camera_frame(request):
         # every 2 s of motion, open hours one every 30 s.
         "guard": services.guard_window(device),
         **({"new_token": new_token} if new_token else {}),
+        # 📦 a newer camera firmware (robot/firmware_ota.py), from /firmware/cam/
+        **({"firmware": fw_offer} if (fw_offer := _cam_firmware(request)) else {}),
     })
+
+
+def _cam_firmware(request):
+    from .. import firmware_ota
+    return firmware_ota.offer("cam", request.data.get("fw"))
 
 
 @_robot_endpoint

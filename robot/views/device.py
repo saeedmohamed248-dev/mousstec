@@ -54,7 +54,34 @@ def heartbeat(request):
         "voice": {"ulaw": True},
         **({"restart": True} if restart else {}),
         **({"new_token": new_token} if new_token else {}),    # its key rotated: brain.ini / the board's flash
+        # 📦 a newer bridge firmware (robot/firmware_ota.py): the board downloads it from /firmware/bridge/
+        **({"firmware": fw_offer} if (fw_offer := _firmware_offer("bridge", request, brain)) else {}),
     })
+
+
+def _firmware_offer(board, request, brain=False):
+    if brain:
+        return None
+    from .. import firmware_ota
+    return firmware_ota.offer(board, request.data.get("fw_build"))
+
+
+@_robot_endpoint
+def firmware(request, board):
+    """📦 The bridge / camera firmware this server ships (robot/firmware_ota.py) — to a robot's
+    own key only."""
+    device, err = views._device_or_401(request)
+    if err:
+        return err
+    from django.http import FileResponse
+
+    from .. import firmware_ota
+    path = firmware_ota.bin_path(board)
+    if path is None or not firmware_ota.enabled():
+        return Response({"detail": "no firmware"}, status=status.HTTP_404_NOT_FOUND)
+    resp = FileResponse(open(path, "rb"), content_type="application/octet-stream")
+    resp["Cache-Control"] = "no-store"
+    return resp
 
 
 @_robot_endpoint
@@ -93,7 +120,8 @@ def brain_update(request):
 def telemetry(request):
     """Device reports its health (battery/temp/disk/wifi) for the live view.
 
-    Body: any of `battery_percent`, `cpu_temp`, `free_disk_mb`, `wifi_rssi`.
+    Body: any of `battery_percent`, `cpu_temp`, `free_disk_mb`, `wifi_rssi`,
+    `motor_current` {actuator: amps}, `estop` (bool), `limit` ("head:left").
     Raises a low-battery alert (deduped) when the battery drops below 15%.
     """
     device, err = views._device_or_401(request)
@@ -124,6 +152,15 @@ def telemetry(request):
 
     if device.battery_percent is not None and device.battery_percent < 15:
         services.raise_low_battery_alert(device, device.battery_percent)
+
+    # The Mega's e-stop button and end-stops (bridge 2.7+): shown on the robot's
+    # page, an alert when the button is pressed, and moves refused while it's held.
+    estop = request.data.get("estop")
+    if estop is not None:
+        estop = str(estop).strip().lower() in ("1", "true", "yes", "on")
+    limit = request.data.get("limit")
+    services.record_hardware_state(device, estop=estop,
+                                   limit=limit if isinstance(limit, str) else None)
 
     # Per-motor current (amps) from the Mega's current sensors → predictive
     # maintenance: stall and wear alerts before a motor dies.
