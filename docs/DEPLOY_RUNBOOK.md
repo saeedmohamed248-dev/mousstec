@@ -1,6 +1,29 @@
 # 🔁 دليل النشر اليومي — Mouss Tec
 
 الخطوات اللي بتتعمل بعد دمج أي PR على `main`.
+
+## 🚀 النشر الأوتوماتيك (مرة واحدة وبعدها كله لوحده)
+
+بعد التفعيل: دمج في `main` + CI أخضر ⇒ GitHub بيشغّل `deploy/deploy.sh` على السيرفر لوحده
+(`.github/workflows/deploy.yml`)، وبينسخ فيرموير الروبوت اللي اتبنى في CI، فالبريدج والكاميرا
+بيحدّثوا نفسهم، و«مخ موس» بياخد المخ الجديد. التفعيل:
+
+```bash
+# على جهازك: مفتاح مخصوص للنشر (من غير باسورد)
+ssh-keygen -t ed25519 -N "" -f mousstec_deploy -C "github-deploy"
+# المفتاح العام على السيرفر
+ssh-copy-id -i mousstec_deploy.pub root@IP-السيرفر
+```
+
+وبعدين في GitHub: **Settings ⇒ Secrets and variables ⇒ Actions ⇒ New repository secret**:
+- `DEPLOY_HOST` = IP السيرفر
+- `DEPLOY_SSH_KEY` = محتوى ملف `mousstec_deploy` (المفتاح الخاص كله)
+- اختياري: `DEPLOY_USER` (root)، `DEPLOY_PORT` (22)، `DEPLOY_PATH` (`/root/mousstec/mousstec`)
+
+تجربة: Actions ⇒ «🚀 نشر أوتوماتيك» ⇒ Run workflow. لو حاجة وقعت، النشر بيرجع للنسخة القديمة
+لوحده (زي `deploy.sh`) واللوج في الـ Actions. لوقف تحديث بوردات الروبوت: `ROBOT_FIRMWARE_OTA=0` في `.env`.
+
+النشر اليدوي تحت لسه شغال زي ما هو (لو الأوتوماتيك مش متفعّل، أو عايز تنشر من السيرفر نفسه).
 لإعداد سيرفر جديد من الصفر (Droplet + DNS + أول فرع ومدير) شوف [`DEPLOY_DIGITALOCEAN.md`](DEPLOY_DIGITALOCEAN.md).
 
 > ⚠️ **أهم نقطة:** الكود متنسخ جوه صورة الدوكر نفسها (`COPY . .` في الـ Dockerfile).

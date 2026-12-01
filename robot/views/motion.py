@@ -188,7 +188,14 @@ def camera_frame(request):
         # every 2 s of motion, open hours one every 30 s.
         "guard": services.guard_window(device),
         **({"new_token": new_token} if new_token else {}),
+        # 📦 a newer camera firmware (robot/firmware_ota.py), from /firmware/cam/
+        **({"firmware": fw_offer} if (fw_offer := _cam_firmware(request)) else {}),
     })
+
+
+def _cam_firmware(request):
+    from .. import firmware_ota
+    return firmware_ota.offer("cam", request.data.get("fw"))
 
 
 @_robot_endpoint

@@ -54,7 +54,34 @@ def heartbeat(request):
         "voice": {"ulaw": True},
         **({"restart": True} if restart else {}),
         **({"new_token": new_token} if new_token else {}),    # its key rotated: brain.ini / the board's flash
+        # 📦 a newer bridge firmware (robot/firmware_ota.py): the board downloads it from /firmware/bridge/
+        **({"firmware": fw_offer} if (fw_offer := _firmware_offer("bridge", request, brain)) else {}),
     })
+
+
+def _firmware_offer(board, request, brain=False):
+    if brain:
+        return None
+    from .. import firmware_ota
+    return firmware_ota.offer(board, request.data.get("fw_build"))
+
+
+@_robot_endpoint
+def firmware(request, board):
+    """📦 The bridge / camera firmware this server ships (robot/firmware_ota.py) — to a robot's
+    own key only."""
+    device, err = views._device_or_401(request)
+    if err:
+        return err
+    from django.http import FileResponse
+
+    from .. import firmware_ota
+    path = firmware_ota.bin_path(board)
+    if path is None or not firmware_ota.enabled():
+        return Response({"detail": "no firmware"}, status=status.HTTP_404_NOT_FOUND)
+    resp = FileResponse(open(path, "rb"), content_type="application/octet-stream")
+    resp["Cache-Control"] = "no-store"
+    return resp
 
 
 @_robot_endpoint

@@ -338,3 +338,15 @@ fit, then drops to VGA for the live view.
 Before flashing, fill in each sketch's `WIFI_SSID`, `WIFI_PASS`, `API_BASE`
 (your workshop's `https://<workshop>.mousstec.com/api/robot/v1`) and
 `ROBOT_TOKEN` (printed once by `create_robot_device`).
+
+### 📦 After that, the bridge and the camera update themselves
+
+Flash each of them **once** by hand with the settings filled in (bridge 2.8.0+): they're kept
+in the board's flash, and each sketch folder has a `partitions.csv` with two app slots that the
+Arduino IDE uses by itself (the Wi-Fi, key and other settings stay — they live in NVS, which
+doesn't move). From then on, every change merged into `main` is built in CI, copied to the server
+by the automatic deploy, and each board downloads it, checks its MD5 and restarts on it
+(`robot/firmware_ota.py`). If the new one can't reach the server for 5 minutes of Wi-Fi, or
+restarts 3 times, the board goes back to the firmware before by itself. The log says
+`[OTA] …`; `#define AUTO_UPDATE 0` in a sketch keeps that board on what you flash by hand.
+The **Mega** has no Wi-Fi: its sketch still goes in over USB (it rarely changes).

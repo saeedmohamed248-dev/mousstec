@@ -33,3 +33,7 @@ full_project_code.txt
 
 # «مخ موس»: brain.ini has the robot device token — never commit it
 brain.ini
+
+# 📦 فيرموير البريدج/الكاميرا المبني في CI — النشر التلقائي بيحطه هنا على السيرفر (robot/firmware_ota.py)
+robot/firmware/dist/
+robot/firmware/*/build_id.h

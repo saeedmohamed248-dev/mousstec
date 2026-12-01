@@ -9,7 +9,9 @@ and a fake String, then:
 * a handed-over key is used at once, and still after a restart;
 * re-flashing the SAME sketch (a firmware update) keeps the handed-over key;
 * flashing a DIFFERENT key by hand wins, and the kept one is forgotten;
-* anything that isn't a plain key (too short, a newline, a header) is ignored.
+* anything that isn't a plain key (too short, a newline, a header) is ignored;
+* 📦 a firmware updated over the air (built in CI with the placeholders, not the shop's Wi-Fi or
+  key) keeps the Wi-Fi, server and key the board was flashed with once by hand — and its kept key.
 
 Skipped where no C++ compiler is installed.
 """
@@ -41,6 +43,7 @@ class String {
   const char* c_str() const { return s.c_str(); }
   bool operator==(const char* c) const { return s == c; }
   bool operator==(const String& o) const { return s == o.s; }
+  String operator+(const char* c) const { return String(s + c); }
 };
 
 struct FakeSerial {
@@ -71,7 +74,15 @@ int fails = 0;
 #define CHECK(c, what) do { if (!(c)) { printf("FAIL %s\n", what); fails++; } } while (0)
 
 // A "restart" of a board flashed with `flashed`: globals start again, the flash stays.
-void boot(const char* flashed) { ROBOT_TOKEN = flashed; robotToken = ROBOT_TOKEN; loadToken(); }
+void boot(const char* flashed) {
+  WIFI_SSID = "ShopWifi"; WIFI_PASS = "secret"; API_BASE = "https://shop.mousstec.com/api/robot/v1";
+  ROBOT_TOKEN = flashed; robotToken = ""; loadConfig(); loadToken();
+}
+// A restart on a firmware that came over the air: built with the sketch's placeholders.
+void bootOta() {
+  WIFI_SSID = "YOUR_WIFI"; WIFI_PASS = "YOUR_PASS"; API_BASE = "https://YOUR-WORKSHOP.mousstec.com/api/robot/v1";
+  ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN"; robotToken = ""; loadConfig(); loadToken();
+}
 
 int main() {
   boot(OLD);
@@ -92,6 +103,20 @@ int main() {
   for (const char* b : bad) { takeNewToken(b); CHECK(robotToken == NEW, "a bad key is ignored"); }
   boot(NEW);
   CHECK(robotToken == NEW, "nothing bad was kept");
+  // 📦 Over the air: the placeholders never replace what the board was flashed with.
+  bootOta();
+  CHECK(configSaved(), "an over-the-air firmware still knows the Wi-Fi and key");
+  CHECK(cfgSsid == "ShopWifi" && cfgApi == "https://shop.mousstec.com/api/robot/v1", "…and the shop's server");
+  CHECK(robotToken == NEW, "…and uses the key flashed by hand");
+  takeNewToken(NEW2);
+  bootOta();
+  CHECK(robotToken == NEW2, "a key handed over after an over-the-air update survives the next one");
+  boot(OLD);
+  CHECK(robotToken == OLD, "flashing by hand with another key still wins");
+  // A board never flashed with real settings isn't updated over the air.
+  flash.clear();
+  bootOta();
+  CHECK(!configSaved(), "no settings in flash: not safe to update over the air");
   if (!fails) printf("ALL OK\n");
   return fails ? 1 : 0;
 }
@@ -103,17 +128,21 @@ def _between(src: str, start: str, end: str) -> str:
     return src[i:src.index(end, i)]
 
 
+def _settings(src: str) -> str:
+    return _between(src, "// ---- Settings kept in flash ----", "// ---- end settings ----")
+
+
 def _bridge_code() -> str:
     src = (FIRMWARE / "esp32_bridge" / "esp32_bridge.ino").read_text(encoding="utf-8")
     valid = re.search(r"bool tokenLooksValid\(const char\* t\) \{.*?\n\}\n", src, re.S).group(0)
-    keep = _between(src, "void loadToken() {", "// ---------------- Heartbeat")
-    return "String robotToken;\n" + valid + keep
+    keep = _between(src, "void loadToken() {", "// ---------------- Updating itself")
+    return _settings(src) + "String robotToken;\n" + valid + keep
 
 
 def _cam_code() -> str:
     src = (FIRMWARE / "esp32_cam" / "esp32_cam.ino").read_text(encoding="utf-8")
     code = _between(src, "String robotToken = ROBOT_TOKEN;", "// A weak 5 V")
-    return code.replace("String robotToken = ROBOT_TOKEN;", "String robotToken;")
+    return _settings(src) + code.replace("String robotToken = ROBOT_TOKEN;", "String robotToken;")
 
 
 @unittest.skipUnless(shutil.which("g++"), "no C++ compiler")
@@ -122,7 +151,8 @@ class BoardsKeepTheNewKeyTests(unittest.TestCase):
     def _run(self, code: str):
         with tempfile.TemporaryDirectory() as d:
             src = Path(d) / "t.cpp"
-            src.write_text(FAKE + "const char* ROBOT_TOKEN = \"\";\n" + code + SCENARIOS, encoding="utf-8")
+            src.write_text(FAKE + "const char *WIFI_SSID = \"\", *WIFI_PASS = \"\", *API_BASE = \"\", "
+                           "*ROBOT_TOKEN = \"\";\n" + code + SCENARIOS, encoding="utf-8")
             exe = Path(d) / "t"
             build = subprocess.run(["g++", "-std=c++17", "-Wall", "-o", str(exe), str(src)],
                                    capture_output=True, text=True)
