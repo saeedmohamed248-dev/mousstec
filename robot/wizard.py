@@ -78,6 +78,10 @@ PIN_LOCK_TRIES = 6                 # wrong PINs on one robot, whatever was asked
 PIN_LOCK_S = 15 * 60
 _WALK_IN = frozenset("نقدي نقدى كاش مفيش لا ولا".split())
 _NO = frozenset("لا لأ لاء مش خلاص كفايه كفاية بس no".split())
+# «فيه صنف تاني؟» — «مفيش»: nothing more. 🐛 [FIX]: from the shop's log — «لا لا تمام» was understood
+# as «مفيش», looked up as a part, and «أضيفه صنف جديد؟» made a part called «مفيش».
+_NOTHING = frozenset({"مفيش", "مافيش", "مفيش حاجه", "ولا حاجه", "مفيش تاني", "كده", "بس كده", "كده بس",
+                      "تمام كده", "خلصنا", "لا لا", "لا لا تمام", "لا تمام", "تمام"})
 _MORE = frozenset("اه ايوه ايوا فيه كمان تاني ضيف yes".split())
 _CREDIT = re.compile(r"آجل|اجل|أجل|على الحساب|علي الحساب")
 _CASH = re.compile(r"كاش|نقدي|نقدى|نقد|cash")
@@ -620,6 +624,10 @@ def _on_vendor(text, device, state, employee):
 
 
 def _on_item(text, device, state, employee):
+    if _said(text) in _NOTHING:
+        if state.get("lines"):
+            return _payment_question(device, state)            # «مفيش» after a part: that's all
+        return "القطعة إيه؟ قول اسمها أو رقمها.", {"action": "wizard_item"}
     if state["kind"] == "stock":
         qty, query = _stock_counted(_said(text))
     else:
@@ -746,6 +754,8 @@ def _corrected(text, device, state):
     read back again — or None when nothing's corrected. 🐛 [FIX]: from the shop's log, it was looked
     up as a part («مش لاقي القطعة دي»)."""
     pending = state.get("pending") or {}
+    if pending and state.get("kind") in ("sale", "purchase"):
+        return _line_corrected(text, device, state, pending)
     if state.get("kind") != "stock" or not pending:
         return None
     said = _said(_plain_number(text))
@@ -760,6 +770,37 @@ def _corrected(text, device, state):
     if qty:
         pending["quantity"] = int(qty.group(1))
     return _stock_confirm(device, state, pending)
+
+
+def _line_corrected(text, device, state, pending):
+    """«أضيفها؟» answered with a correction — «العدد 2»، «هو خد حتتين»، «سعر البيع 600».
+
+    🐛 [FIX]: from the shop's log — «الحته ب 600 هو خد حتتين» (understood «العدد 2») was looked up
+    as a part: «مش لاقي «العدد 2» في الأصناف». The count is put right and the line read back. A sale's
+    price is the part's own: said back plainly, never changed by voice (a discount is the cashier
+    screen's), so the robot never claims a price it didn't write.
+    """
+    said = _said(_plain_number(text))
+    qty = _FIX_QTY.search(said)
+    retail = _FIX_RETAIL.search(said) if state["kind"] == "sale" else None
+    cost = _FIX_COST.search(said) if state["kind"] == "purchase" else None
+    if not (qty or retail or cost):
+        return None
+    if qty:
+        n = int(qty.group(1))
+        if not 1 <= n <= MOST_STOCK:
+            return f"العدد لازم يكون من حتة لـ {MOST_STOCK}. كام حتة؟", {"action": "wizard_confirm"}
+        pending["quantity"] = n
+    if cost:
+        pending["price"] = str(Decimal(cost.group(1)).quantize(Decimal("0.01")))
+    _put(device, state)
+    n = pending["quantity"]
+    count = "حتة واحدة" if n == 1 else f"{n} حتت"
+    price = services.spoken_price(Decimal(pending["price"]))
+    if retail and Decimal(retail.group(1)) != Decimal(pending["price"]):
+        return (f"سعر {pending['name']} المتسجل {price} للحتة، وتغيير سعر البيع بالصوت مش متاح — من شاشة "
+                f"الكاشير أو عدّل سعر الصنف. {count}. أضيفها بالسعر ده؟", {"action": "wizard_confirm"})
+    return f"{pending['name']}، الحتة بـ {price}، {count}. أضيفها؟", {"action": "wizard_confirm"}
 
 
 def reads(step: str, text: str) -> bool:
@@ -799,7 +840,7 @@ def _on_confirm(text, device, state, employee):
 
 def _on_more(text, device, state, employee):
     said = _said(text)
-    if _no(text):
+    if _no(text) or said in _NOTHING:
         return _payment_question(device, state)
     if said.split() and all(w in _MORE for w in said.split()):
         state["step"] = "item"

@@ -570,3 +570,63 @@ class SaleSaidShortTests(_WizardFixture):
         # brain-0.9.12's log: «تعملي فاتورة مبيع» was asked «مبيعات ولا مشتريات؟».
         reply, payload = self.say("تعرف تعملي فاتورة مبيع")
         self.assertEqual(payload["action"], "wizard_customer", reply)
+
+
+class FromTheLaptopLogTests(_WizardFixture):
+    """🐛 من لوج تجربة ٢٠٢٦-١٢-٠١: فاتورة «طقم كلاكس» اتلخبطت في ٣ أماكن."""
+
+    def _to_confirm(self):
+        for said in ("اعملي فاتورة مبيعات", "نقدي"):
+            self.say(said)
+        reply, _ = self.say("فلتر زيت")
+        self.assertIn("أضيفها؟", reply)
+
+    def test_the_count_put_right_at_add_it(self):
+        """«هو خد حتتين» → «العدد 2»: كان بيدوّر عليه كصنف («مش لاقي «العدد 2»»)."""
+        self._to_confirm()
+        reply, _ = self.say("العدد 2")
+        self.assertNotIn("مش لاقي", reply)
+        self.assertIn("2 حتت", reply)
+        self.say("أيوه")
+        self.say("لا")
+        reply, _ = self.say("كاش")
+        self.assertIn("بيع 2 فلتر زيت", reply)
+        self.assertIn("900", reply)
+
+    def test_a_sale_price_said_is_never_claimed(self):
+        """«سعر البيع 600» — السعر المتسجل بيتقال بصراحة، ومفيش «عدلت السعر» وهو ماتعدلش."""
+        self._to_confirm()
+        reply, _ = self.say("سعر البيع 300")
+        self.assertIn("مش متاح", reply)
+        self.assertIn("450", reply)
+        self.say("أيوه")
+        self.say("لا")
+        self.say("كاش")
+        self.say("هنا")
+        self.assertEqual(SaleInvoice.objects.get().total_amount, Decimal("450.00"))
+
+    def test_nothing_more_isnt_a_new_part(self):
+        """«لا لا تمام» → «مفيش»: كان بيتدوّر عليه، و«أضيفه صنف جديد؟» كان بيعمل صنف اسمه «مفيش»."""
+        self._to_confirm()
+        self.say("أيوه")
+        reply, _ = self.say("مفيش")
+        self.assertIn("كاش ولا آجل", reply)
+        self.say("الغي")
+        from inventory.models import Product
+        self.say("ضيف 3 فلتر زيت للمخزون")
+        reply, _ = self.say("أيوه")
+        self.assertIn("فيه صنف تاني؟", reply)
+        reply, _ = self.say("مفيش")
+        self.assertNotIn("صنف جديد", reply)
+        self.assertIn("تمام: إضافة للمخزون: 3 فلتر زيت", reply)
+        self.assertFalse(Product.objects.filter(name="مفيش").exists())
+
+    def test_a_price_said_while_the_branch_is_asked_isnt_claimed_either(self):
+        """«بس سعرها 600 مش 800» وهو مستني الفرع: راحت للـ AI وقال «تم تعديل الإجمالي» — كدب."""
+        self._to_confirm()
+        for said in ("أيوه", "لا", "كاش"):
+            self.say(said)
+        reply, payload = self.say("بس سعرها 600 جنيه مش 450")
+        self.assertIn("لسه متسجلتش", reply)
+        self.assertEqual(payload["action"], "entry_ask_branch_again")
+        self.assertFalse(SaleInvoice.objects.exists())

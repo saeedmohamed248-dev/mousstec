@@ -111,6 +111,10 @@ def _answer_voice(transcript: str, device, employee=None, lang: str = "ar", caps
     return intent, reply, payload
 
 
+# A price or a count put right («سعرها 600 مش 800»، «هو خد حتتين») — not any sentence with a number.
+_CHANGE_SAID = re.compile(r"سعر|العدد|الكميه|الكمية|الاجمالي|الإجمالي|اجمالي|إجمالي|حتتين|قطعتين|جنيه")
+
+
 def _answer_voice_as(transcript: str, device, employee, lang: str, caps, unsure, via: str):
     low = transcript.lower()
 
@@ -130,6 +134,13 @@ def _answer_voice_as(transcript: str, device, employee, lang: str, caps, unsure,
         # else is a new question and is answered normally.
         if "فرع" in transcript:
             return ("command", "مش فاهم أنهي فرع. " + entries.branch_question(device),
+                    {"action": "entry_ask_branch_again", "entry_id": pending.pk})
+        # 🐛 [FIX]: from the shop's log — «بس سعرها 600 مش 800» while «أنهي فرع؟» was waiting went to
+        #    the AI, which searched the web and said «تم تعديل الإجمالي» — nothing had changed. A price or
+        #    count said now is read back as it stands, with how to change it.
+        if pending.kind in ("sale", "purchase", "stock", "quote") and _CHANGE_SAID.search(transcript):
+            return ("command", f"لسه متسجلتش، وهي زي ما هي: {pending.summary}. لو فيها حاجة غلط قول «الغي» "
+                               "ونعملها من الأول، أو قول اسم الفرع أسجلها.",
                     {"action": "entry_ask_branch_again", "entry_id": pending.pk})
 
     # --- A sale / purchase / expense asked for step by step (robot/wizard.py)
