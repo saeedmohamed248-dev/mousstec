@@ -18,6 +18,8 @@ from __future__ import annotations
 # everything (added below).
 _MATRIX = {
     "sale":              {"manager", "supervisor", "sales", "cashier"},
+    # A sale line at another price than the part's own (a discount) — said aloud, written on the invoice.
+    "sale_price":        {"manager", "supervisor"},
     "intake":            {"manager", "supervisor", "stock", "purchasing"},
     "stock_take":        {"manager", "supervisor", "stock"},
     "stock_take_apply":  {"manager", "supervisor"},          # approval = senior
@@ -61,6 +63,7 @@ _SUPERUSER_ROLES = {"owner", "admin"}
 # Friendly Arabic label per action for the spoken refusal.
 _ACTION_LABEL = {
     "sale": "إنشاء فاتورة بيع",
+    "sale_price": "تغيير سعر البيع",
     "intake": "إدخال بضاعة",
     "stock_take": "بدء جرد",
     "stock_take_apply": "اعتماد تسوية الجرد",

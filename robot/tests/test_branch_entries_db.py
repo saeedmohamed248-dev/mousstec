@@ -268,3 +268,36 @@ class SaleBranchEndToEndTests(BranchQuestionEndToEndTests):
         response = self._sell(branch_id=self.nasr.pk)
         self.assertEqual(response.status_code, 409)
         self.assertFalse(SaleInvoice.objects.exists())
+
+
+class BranchesSaidAndTreasuriesTests(BranchQuestionEndToEndTests):
+    """🐛 من المحل: الفروع بالإنجليزي مكانتش بتتعرف بالكلام، و«كام في الخزنة» كان من غير اسم الفرع."""
+
+    def test_an_english_branch_name_heard_in_arabic(self):
+        self.maadi.name = "fixit october"
+        self.maadi.save(update_fields=["name"])
+        self._say("سجل مصروف 200 جنيه بنزين")
+        _, reply, payload = self._say("فيكست أكتوبر")
+        self.assertEqual(payload["action"], "entry_done", reply)
+        self.assertEqual(Treasury.objects.get(pk=self.maadi_cash.pk).balance, Decimal("800.00"))
+
+    def test_a_sentence_that_sounds_like_a_branch_isnt_one(self):
+        from robot import entries
+        self.maadi.name = "fixit october"
+        self.maadi.save(update_fields=["name"])
+        self.assertIsNone(entries.match_branch("الكلام ده عن اكتوبر والسعر والعدد",
+                                               entries.all_branches(), None))
+
+    def test_the_treasury_of_the_branch_named_and_of_all(self):
+        Treasury.objects.filter(pk=self.maadi_cash.pk).update(balance=Decimal("750.00"))
+        Treasury.objects.filter(pk=self.nasr_cash.pk).update(balance=Decimal("170.00"))
+        say = lambda text: views._handle_voice(text, self.device, _Manager())   # noqa: E731
+        _, reply, _ = say("كام في الخزنه")
+        self.assertIn("فرع مدينة نصر", reply)                     # the robot's own, said by name
+        self.assertIn("170", reply)
+        _, reply, payload = say("كام في خزنه فرع المعادي")
+        self.assertIn("فرع المعادي", reply)
+        self.assertIn("750", reply)
+        _, reply, payload = say("كل الخزن فيها كام")
+        self.assertIn("920", reply)
+        self.assertEqual(payload["total"], 920.0)

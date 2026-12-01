@@ -129,14 +129,19 @@ class CashTests(VoiceSaleTests):
         self.assertEqual(Inventory.objects.get(product=pump, branch=self.maadi).quantity, 1)
         self.assertEqual(self.till(self.maadi_cash), Decimal("1300.00"))
 
-    def test_not_enough_in_the_named_branch_writes_nothing(self):
+    def test_not_enough_in_the_named_branch_writes_nothing_and_says_where(self):
+        """🐛 من المحل: البيعة كانت بتتلغي والقطعة موجودة في فرع تاني — دلوقتي بيقول فين وبيستنى."""
         self.say("بعت 2 فلتر زيت كاش")
         _, reply, payload = self.say("هنا")                             # مدينة نصر has one
-        self.assertEqual(payload["action"], "entry_failed")
-        self.assertEqual(reply, "المتاح في فرع مدينة نصر 1 بس من فلتر زيت، فمسجلتش البيع.")
+        self.assertEqual(payload["action"], "entry_ask_branch_again")
+        self.assertEqual(reply, "المتاح في فرع مدينة نصر 1 بس من فلتر زيت. في فرع المعادي فيه 5 — "
+                                "قول اسم الفرع أسجلها منه، أو «الغي».")
         self.assertFalse(SaleInvoice.objects.exists())
         self.assertEqual((self.stock(self.nasr), self.till(self.nasr_cash)), (1, Decimal("1000.00")))
-        self.assertEqual(RobotEntry.objects.get().status, "failed")
+        self.assertEqual(RobotEntry.objects.get().status, "pending")
+        _, reply, payload = self.say("المعادي")                         # the branch that has them
+        self.assertEqual(payload["action"], "entry_done", reply)
+        self.assertEqual(self.stock(self.maadi), 3)
 
     def test_retail_price_only(self):
         _, reply, payload = self.say("بعت فلتر زيت بسعر 300 كاش")
@@ -240,8 +245,9 @@ class SeveralPartsTests(VoiceSaleTests):
     def test_one_part_short_sells_nothing(self):
         self.say("بعت 2 فلتر زيت و3 طرمبة مية كاش")
         _, reply, payload = self.say("المعادي")
-        self.assertEqual(payload["action"], "entry_failed")
-        self.assertEqual(reply, "المتاح في فرع المعادي 2 بس من طرمبة مية، فمسجلتش البيع.")
+        self.assertEqual(payload["action"], "entry_ask_branch_again")
+        self.assertEqual(reply, "المتاح في فرع المعادي 2 بس من طرمبة مية. ومش موجودة بالعدد ده في أي فرع "
+                                "تاني. قول «الغي» أو فرع تاني.")
         self.assertFalse(SaleInvoice.objects.exists())
         self.assertEqual((self.held(self.oil), self.held(self.pump)), (5, 2))
         self.assertEqual(self.till(self.maadi_cash), Decimal("1000.00"))

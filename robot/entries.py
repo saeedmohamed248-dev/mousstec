@@ -94,6 +94,67 @@ def _branch_key(name: str) -> str:
     return re.sub(r"^(فرع|الفرع)\s+", "", t).strip()
 
 
+# 🐛 [FIX]: من المحل — الفروع متسجلة بالإنجليزي («fixit new»، «fixit october») والكلام عربي («فيكست
+#    أكتوبر»)، فالفرع ماكانش بيتعرف أبداً ويتسأل تاني. كلمة إنجليزي بتتقري بالعربي (كلمات معروفة،
+#    وإلا حرف بحرف) وبتتقارن تقريبي.
+_SPOKEN_WORDS = {"new": "نيو", "october": "اكتوبر", "oct": "اكتوبر", "fixit": "فيكست", "main": "الرئيسي",
+                 "uae": "الامارات", "emirates": "الامارات", "dubai": "دبي", "city": "سيتي", "mall": "مول",
+                 "nasr": "نصر", "maadi": "المعادي", "zayed": "زايد", "cairo": "القاهره", "giza": "الجيزه",
+                 "alex": "اسكندريه", "alexandria": "اسكندريه", "store": "ستور", "shop": "شوب",
+                 "center": "سنتر", "centre": "سنتر", "branch": "فرع", "hq": "الرئيسي", "west": "ويست",
+                 "east": "ايست", "north": "نورث", "south": "ساوث", "one": "وان", "two": "تو"}
+_LETTERS = [("sh", "ش"), ("th", "ث"), ("ch", "تش"), ("ph", "ف"), ("kh", "خ"), ("gh", "غ"), ("oo", "و"),
+            ("ee", "ي"), ("ou", "و"), ("x", "كس"), ("a", "ا"), ("b", "ب"), ("c", "ك"), ("d", "د"), ("e", "ي"),
+            ("f", "ف"), ("g", "ج"), ("h", "ه"), ("i", "ي"), ("j", "ج"), ("k", "ك"), ("l", "ل"), ("m", "م"),
+            ("n", "ن"), ("o", "و"), ("p", "ب"), ("q", "ق"), ("r", "ر"), ("s", "س"), ("t", "ت"), ("u", "و"),
+            ("v", "ف"), ("w", "و"), ("y", "ي"), ("z", "ز")]
+
+
+def _spoken(word: str) -> str:
+    """A Latin word as it's heard in Arabic: «october» → «اكتوبر»."""
+    if word in _SPOKEN_WORDS:
+        return _SPOKEN_WORDS[word]
+    if not re.fullmatch(r"[a-z]+", word):
+        return word
+    out, i = "", 0
+    while i < len(word):
+        for latin, arabic in _LETTERS:
+            if word.startswith(latin, i):
+                out += arabic
+                i += len(latin)
+                break
+        else:
+            i += 1
+    return out
+
+
+def _sounds_like(a: str, b: str) -> bool:
+    from difflib import SequenceMatcher
+    a, b = re.sub(r"^ال", "", a), re.sub(r"^ال", "", b)
+    return a == b or (min(len(a), len(b)) >= 3 and SequenceMatcher(None, a, b).ratio() >= 0.75)
+
+
+def _heard_branch(t: str, branches: list):
+    """The one branch whose own words (the ones the others don't share) were heard — or None."""
+    heard = [w for w in t.split() if w not in ("فرع", "الفرع")]
+    if not heard or len(heard) > 3:
+        return None                       # a branch is a word or two — not a sentence that has one
+    words = {b.pk: [_spoken(w) for w in _branch_key(b.name).split()] for b in branches}
+    common = set.intersection(*(set(w) for w in words.values())) if len(words) > 1 else set()
+    scores = []
+    for b in branches:
+        own = [w for w in words[b.pk] if w not in common] or words[b.pk]
+        hits = sum(1 for w in own if any(_sounds_like(w, h) for h in heard))
+        if hits:
+            scores.append((hits / len(own), hits, b))
+    if not scores:
+        return None
+    scores.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    if len(scores) > 1 and scores[0][:2] == scores[1][:2]:
+        return None                       # two fit as well: asked again
+    return scores[0][2] if scores[0][0] >= 0.5 else None
+
+
 def match_branch(text: str, branches: list, here):
     """The branch named in `text`, `here` for «هنا», or None.
 
@@ -112,7 +173,7 @@ def match_branch(text: str, branches: list, here):
         key = _branch_key(b.name)
         if key and f" {key} " in padded and len(key) > best_len:
             best, best_len = b, len(key)
-    return best
+    return best or _heard_branch(padded.strip(), branches)
 
 
 def is_cancel(text: str) -> bool:
@@ -508,6 +569,19 @@ def ask(device, *, kind: str, data: dict, summary: str, amount, employee=None, c
     return f"تمام: {summary}. {branch_question(device)}"
 
 
+class StockShort(EntryError):
+    """Not enough pieces on the branch named: the request stays open — another branch can take it."""
+
+
+def _elsewhere(pid, wanted: int, branch) -> str:
+    """«في فرع fixit new فيه 3» — the branches that have the pieces, for the robot to offer."""
+    from inventory.models import Inventory
+
+    rows = (Inventory.objects.filter(product_id=pid, quantity__gte=wanted).exclude(branch=branch)
+            .select_related("branch").order_by("-quantity")[:3])
+    return "، و".join(f"في فرع {talk.branch_said(r.branch.name)} فيه {r.quantity}" for r in rows)
+
+
 def answer(entry, text: str):
     """Handle a reply to the branch question.
 
@@ -527,6 +601,12 @@ def answer(entry, text: str):
         return None
     try:
         said = record(entry, branch)
+    except StockShort as exc:
+        # 🐛 [FIX]: من لوج المحل — «المتاح في الفرع الرئيسي 0، فمسجلتش البيع» والبيعة كلها كانت بتتلغي،
+        #    والقطعة موجودة في فرع تاني. البيعة بتفضل مستنية: قول الفرع اللي فيه القطعة أو «الغي».
+        entry.data = {**entry.data, "short_on": branch.pk}
+        entry.save(update_fields=["data"])
+        return str(exc), {"action": "entry_ask_branch_again", "entry_id": entry.pk, "short": True}
     except EntryError as exc:
         _finish(entry, "failed", branch=branch, message=str(exc))
         return str(exc), {"action": "entry_failed", "entry_id": entry.pk}
@@ -585,7 +665,10 @@ def record(entry, branch):
         invoice = record_sale(
             branch=branch, customer_id=entry.data.get("customer_id"), credit=bool(entry.data.get("credit")),
             lines=[(line["product_id"], int(line["quantity"]), Decimal(str(line["unit_price"])))
-                   for line in lines], walk_in_name=entry.data.get("walk_in_name") or "")
+                   for line in lines], walk_in_name=entry.data.get("walk_in_name") or "",
+            price_note="، ".join(f"سعر {line.get('name', '')} اتغيّر بالصوت من {line['list_price']} لـ "
+                                f"{line['unit_price']}" + (f" ({entry.employee})" if entry.employee_id else "")
+                                for line in lines if line.get("list_price")))
         _finish(entry, "done", branch=branch, sale_invoice=invoice)
     else:
         raise EntryError("النوع ده مش بيتسجل بالصوت.")
@@ -709,7 +792,7 @@ def record_stock(*, branch, lines, employee=None, device=None, reference_id=None
 
 
 def record_sale(*, branch, customer_id, credit: bool, product_id=None, quantity: int = 0,
-                unit_price: Decimal | None = None, lines=None, walk_in_name: str = ""):
+                unit_price: Decimal | None = None, lines=None, walk_in_name: str = "", price_note: str = ""):
     """A posted sale invoice from `branch`, through the ERP's own posting
     (stock out, customer balance, treasury): one part, or `lines` =
     [(product_id, quantity, unit_price)] for several on one invoice.
@@ -751,12 +834,16 @@ def record_sale(*, branch, customer_id, credit: bool, product_id=None, quantity:
                 raise EntryError("صنف من الأصناف اتشال من البرنامج، فمسجلتش البيع.")
             for pid in wanted:
                 if wanted[pid] > held[pid]:
-                    raise EntryError(f"المتاح في فرع {talk.branch_said(branch.name)} {held[pid]} بس من "
-                                     f"{products[pid].name}، فمسجلتش البيع.")
+                    there = _elsewhere(pid, wanted[pid], branch)
+                    raise StockShort(f"المتاح في فرع {talk.branch_said(branch.name)} {held[pid]} بس من "
+                                     f"{products[pid].name}. "
+                                     + (f"{there} — قول اسم الفرع أسجلها منه، أو «الغي»." if there else
+                                        "ومش موجودة بالعدد ده في أي فرع تاني. قول «الغي» أو فرع تاني."))
             sold = [(products[pid], qty, price) for pid, qty, price in lines]
             invoice = services.create_robot_sale_lines(
                 lines=sold, branch=branch, customer=customer,
-                payment="credit" if credit else "cash", post=True, notes="🤖 بيع بالصوت من الروبوت")
+                payment="credit" if credit else "cash", post=True,
+                notes="🤖 بيع بالصوت من الروبوت" + (f" — {price_note}" if price_note else ""))
             if walk_in_name and customer.is_walk_in:
                 # «عميل نقدي» is everyone's: the name said goes on this invoice's notes.
                 invoice.set_walk_in_name(walk_in_name)

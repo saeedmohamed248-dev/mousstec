@@ -593,16 +593,29 @@ class FromTheLaptopLogTests(_WizardFixture):
         self.assertIn("بيع 2 فلتر زيت", reply)
         self.assertIn("900", reply)
 
-    def test_a_sale_price_said_is_never_claimed(self):
-        """«سعر البيع 600» — السعر المتسجل بيتقال بصراحة، ومفيش «عدلت السعر» وهو ماتعدلش."""
+    def test_a_manager_sells_at_another_price_and_its_written(self):
+        """«سعرها 600 مش 800» — المدير (أو المشرف) يقدر، والفاتورة بتقول إن السعر اتغيّر بالصوت."""
         self._to_confirm()
         reply, _ = self.say("سعر البيع 300")
+        self.assertIn("بـ 300 جنيه بدل 450 جنيه", reply)
+        for said in ("أيوه", "لا", "كاش", "هنا"):
+            self.say(said)
+        invoice = SaleInvoice.objects.get()
+        self.assertEqual(invoice.total_amount, Decimal("300.00"))
+        self.assertIn("اتغيّر بالصوت من 450.00 لـ 300.00", invoice.notes)
+
+    def test_a_cashier_hears_the_price_never_a_claim(self):
+        """الكاشير: السعر المتسجل بيتقال بصراحة، ومفيش «عدلت السعر» وهو ماتعدلش."""
+        from hr.models import Employee
+        user, _ = make_employee(username="mona", role="cashier", branch=self.branch, first_name="منى")
+        cashier, _ = Employee.objects.get_or_create(user=user)
+        for said in ("اعملي فاتورة مبيعات", "نقدي", "فلتر زيت"):
+            self.say(said, employee=cashier)
+        reply, _ = self.say("سعر البيع 300", employee=cashier)
         self.assertIn("مش متاح", reply)
         self.assertIn("450", reply)
-        self.say("أيوه")
-        self.say("لا")
-        self.say("كاش")
-        self.say("هنا")
+        for said in ("أيوه", "لا", "كاش", "هنا"):
+            self.say(said, employee=cashier)
         self.assertEqual(SaleInvoice.objects.get().total_amount, Decimal("450.00"))
 
     def test_nothing_more_isnt_a_new_part(self):
