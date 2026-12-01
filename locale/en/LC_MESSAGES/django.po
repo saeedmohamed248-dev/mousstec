@@ -32563,3 +32563,6 @@ msgstr "Too many orders from this device — wait a little or message us on What
 
 msgid "ادفع %(amount)s ج.م دلوقتي"
 msgstr "Pay EGP %(amount)s now"
+
+msgid "روبوت ذكي بيرد على زباينك — بيتكلم مصري، بيعرف المخزن والأسعار، وبيسجّل الحضور."
+msgstr "A smart robot that answers your customers — speaks Egyptian Arabic, knows your stock and prices, and logs attendance."

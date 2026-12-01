@@ -3,7 +3,7 @@
 {% block og_title %}{{ p|tr:'name' }}{% endblock %}
 {% block meta_description %}{{ p|tr:'tagline' }}{% endblock %}
 {% block og_description %}{{ p|tr:'tagline' }}{% endblock %}
-{% block og_image %}{% if p.hero_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ p.hero_image.url }}">{% elif s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% else %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'seo/og-robots.jpg' %}">{% endif %}{% endblock %}
+{% block og_image %}{% if p.hero_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ p.hero_image.url }}">{% elif s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% else %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'seo/og-robots.jpg' %}?v=2">{% endif %}{% endblock %}
 {% block head %}
 <style>
 .pg{padding:36px 0 0}
