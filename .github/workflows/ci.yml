@@ -213,9 +213,11 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: البوردات والمكتبات
         run: |
-          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
-          arduino-cli core install "esp32:esp32@$ESP32_CORE" arduino:avr --additional-urls "$ESP32_INDEX"
-          arduino-cli lib install "ArduinoJson@6.21.5"
+          # بعض أدوات ESP32 بتتنزل من سيرفرات بتقع ساعات (HTTP 618) — نحاول ٣ مرات قبل ما نستسلم
+          try() { for n in 1 2 3; do "$@" && return 0; echo "::warning::محاولة $n فشلت: $*"; sleep $((n * 20)); done; return 1; }
+          try arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          try arduino-cli core install "esp32:esp32@$ESP32_CORE" arduino:avr --additional-urls "$ESP32_INDEX"
+          try arduino-cli lib install "ArduinoJson@6.21.5"
       - name: بناء
         run: python3 scripts/build_robot_firmware.py robot-firmware
       - uses: actions/upload-artifact@v7
