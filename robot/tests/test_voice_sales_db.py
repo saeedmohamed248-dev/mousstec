@@ -265,7 +265,7 @@ class SeveralPartsTests(VoiceSaleTests):
         self.assertEqual(payload["action"], "entry_done", reply)
         self.assertEqual(SaleInvoice.objects.get().branch, self.maadi)
         self.assertEqual((self.held(self.oil), self.held(self.pump)), (3, 0))
-        self.assertEqual(self.till(self.maadi_cash), Decimal("1900.00"))
+        self.assertEqual(self.till(self.maadi_cash), Decimal("2800.00"))   # + 2×450 + 3×300
 
     def test_stock_without_a_waiting_sale_offers_nothing(self):
         entries.ask(self.device, kind="stock", summary="إضافة للمخزون: 1 طرمبة مية", amount=0,
