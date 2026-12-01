@@ -14,7 +14,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
-from django.test import Client as HttpClient, TestCase, override_settings
+from django.test import Client as HttpClient, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from clients.tests.test_printing_customer_flow import _TenantDomainMixin
@@ -168,3 +168,21 @@ class PlansAdminTests(_TenantDomainMixin, TestCase):
         self.assertEqual(entitlements.skills_for(tenant.schema_name),   # اتطبق على طول (الكاش اتمسح)
                          {'workshop': True, 'live': False, 'companion': False})
         self.assertContains(self.c.get('/superadmin/robots/?tab=subs'), tenant.schema_name)
+
+
+class DemoRepliesFitTheWebTests(SimpleTestCase):
+    """🐛 من تجربة الموقع: الزائر اتسأل عن «الرقم السري بتاع صفحة الكاشير» (وفضل يتسأل)، واتقاله
+    «البوردة دي مبتشغّلش صوت»."""
+
+    def test_a_pin_question_becomes_what_the_demo_can_do(self):
+        from robot_store import demo
+        with mock.patch('robot.wizard._end') as end:
+            said = demo._for_the_web('تمام. قولي الرقم السري بتاعك الأول (بتاع صفحة الكاشير)؟', 'dev')
+        end.assert_called_once_with('dev')
+        self.assertEqual(said, demo.DEMO_STAFF_ONLY)
+
+    def test_no_speakers_is_said_for_a_visitor(self):
+        from robot import assistant
+        from robot_store import demo
+        self.assertEqual(demo._for_the_web(assistant.NO_SPEAKERS, 'dev'), demo.DEMO_NO_SOUND)
+        self.assertEqual(demo._for_the_web('عندي فلتر زيت بـ 450', 'dev'), 'عندي فلتر زيت بـ 450')
