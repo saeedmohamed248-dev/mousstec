@@ -124,7 +124,6 @@ class NoThinkingTests(SimpleTestCase):
         """⚡ Not a new TLS handshake to Google before every sentence."""
         import requests
         with mock.patch.object(requests.Session, "post", return_value=self._ok()) as session_post:
-            audio._REAL_POST = requests.post
             audio.gemini_generate([{"text": "x"}])
             audio.gemini_generate([{"text": "y"}])
         self.assertEqual(session_post.call_count, 2)

@@ -229,16 +229,13 @@ _LEVELS = ("minimal", "low")
 # ⚡ One kept-alive connection to Google for every call: a fresh TLS handshake to Google before
 #    each sentence (STT, understanding, the answer, the voice) cost ~0.3–1 s each from Egypt.
 _SESSION = None
-_REAL_POST = None
 
 
 def _post(*args, **kwargs):
     """requests.post over the shared keep-alive session (tests that patch requests.post still see it)."""
-    global _SESSION, _REAL_POST
+    global _SESSION
     import requests
-    if _REAL_POST is None:
-        _REAL_POST = requests.post
-    if requests.post is not _REAL_POST:           # patched: a test is watching the calls
+    if getattr(requests.post, "__module__", "") != "requests.api":   # patched: a test is watching
         return requests.post(*args, **kwargs)
     if _SESSION is None:
         _SESSION = requests.Session()
