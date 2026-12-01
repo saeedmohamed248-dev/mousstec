@@ -1,14 +1,10 @@
 """📶 المخ بيبدّل للهوت سبوت لما السيرفر يقع دقيقة، ويرجع للأساسية لما الاحتياطية تقع."""
 
 import configparser
-import sys
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from brain import wifi  # noqa: E402
+from robot.brain import wifi
 
 
 class Clock:
