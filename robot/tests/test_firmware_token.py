@@ -152,7 +152,7 @@ class BoardsKeepTheNewKeyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             src = Path(d) / "t.cpp"
             src.write_text(FAKE + "const char *WIFI_SSID = \"\", *WIFI_PASS = \"\", *API_BASE = \"\", "
-                           "*ROBOT_TOKEN = \"\";\n" + code + SCENARIOS, encoding="utf-8")
+                           "*ROBOT_TOKEN = \"\", *WIFI_SSID2 = \"YOUR_WIFI2\", *WIFI_PASS2 = \"YOUR_PASS2\";\n" + code + SCENARIOS, encoding="utf-8")
             exe = Path(d) / "t"
             build = subprocess.run(["g++", "-std=c++17", "-Wall", "-o", str(exe), str(src)],
                                    capture_output=True, text=True)
