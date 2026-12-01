@@ -158,7 +158,28 @@ def _brain(schema, text, addons):
         request = SimpleNamespace(data={'transcript': text, 'ptt': '1', 'phone': '1'}, robot_employee=None)
         with entitlements.override({k: k in addons for k in entitlements.SKILLS}):
             body, _listen = views._voice_turn(request, device, None, {'t0': time.monotonic()})
-        return str(body.get('reply') or '')
+        return _for_the_web(str(body.get('reply') or ''), device)
+
+
+# 🐛 [FIX]: من تجربة الموقع — الزائر بيكلّم موس «بصفة زبون» على محل تجريبي، والردود كانت بتاعة الروبوت
+#    اللي في المحل: «قولي الرقم السري بتاعك (بتاع صفحة الكاشير)» (الزائر مالوش رقم، وكان بيعيد السؤال
+#    للأبد — وحالة الفاتورة متشاركة بين كل الزوار)، و«التشغيل محتاج مخ موس على الكمبيوتر — البوردة دي
+#    مبتشغلش صوت» (كلام فني ملوش معنى للزبون). بيتقالوا بكلام التجربة نفسها.
+DEMO_STAFF_ONLY = ('الفواتير والمخزون والمصروفات بالصوت للموظفين بس — كل موظف برقمه السري أو بوشّه. '
+                   'في التجربة دي اسألني عن أي قطعة: موجودة؟ بكام؟ تركب على أنهي عربية؟')
+DEMO_NO_SOUND = ('في المحل بشغّل قرآن وموسيقى هادية وأغاني بالأمر، وبعلّي وأوطّي الصوت — هنا في الموقع '
+                 'مش هقدر أشغّل صوت. جرّب تسألني عن قطعة أو سعر.')
+
+
+def _for_the_web(reply: str, device) -> str:
+    from robot import assistant, wizard
+
+    if 'الرقم السري' in reply:
+        wizard._end(device)                  # nobody's PIN on the web: the invoice isn't started
+        return DEMO_STAFF_ONLY
+    if reply == assistant.NO_SPEAKERS:
+        return DEMO_NO_SOUND
+    return reply
 
 
 @require_POST

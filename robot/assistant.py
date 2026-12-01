@@ -223,7 +223,7 @@ def staff_answer(kind: str, device, employee, text: str = "") -> tuple:
     if kind in ("sales_month", "sales_yesterday"):
         return _sales_of(kind, device)
     if kind == "treasury":
-        return _treasury_answer(device, employee)
+        return _treasury_answer(device, employee, text)
     if kind in ("customer_balance", "vendor_balance"):
         return _balance_answer(kind, _said(text))
     if kind in ("present", "absent"):
@@ -389,21 +389,51 @@ def _sales_of(kind: str, device) -> tuple:
     return reply, {"action": kind, "count": count, "total": float(total)}
 
 
-def _treasury_answer(device, employee) -> tuple:
+_ALL_BRANCHES = re.compile(r"كل\s+(?:ال)?(?:خزن|خزاين|خزائن|فروع)|(?:ال)?فروع\s+كلها|(?:ال)?خزن\s+كلها|الشركه\s+كلها")
+
+
+def _treasury_answer(device, employee, text: str = "") -> tuple:
+    """«كام في الخزنة؟» — the robot's own branch, the branch named («خزنة فرع أكتوبر فيها كام»),
+    or every branch («كل الخزن»).
+
+    🐛 [FIX]: من المحل — كان بيرد بخزنة فرع الروبوت بس ومن غير ما يقول أنهي فرع، فـ«المتاح 170»
+    ماكانش واضح إنه الفرع الرئيسي والفلوس في فرع تاني. دلوقتي اسم الفرع في الرد، والفرع اللي
+    اتقال بيتجاوب عنه، و«كل الخزن» بيجمع كل الفروع."""
     from inventory.services.reporting_service import ReportingService
 
+    from . import entries
+    from .brain import talk
     from .services import spoken_price
 
-    summary = ReportingService.get_treasury_summary(getattr(employee, "user", None), device.branch)
+    user = getattr(employee, "user", None)
+    said = _said(text)
+    if said and _ALL_BRANCHES.search(said):
+        summary = ReportingService.get_treasury_summary(user, None)
+        rows = summary["treasuries_data"]
+        if not rows:
+            return "مفيش خزن شغالة في أي فرع.", {"action": "treasury", "count": 0}
+        per = {}
+        for r in rows:
+            per[r["branch"]] = per.get(r["branch"], 0) + r["balance"]
+        listed = "، ".join(f"فرع {talk.branch_said(b)} {spoken_price(v)}" for b, v in list(per.items())[:6])
+        return (f"{listed}. الإجمالي في كل الفروع {spoken_price(summary['total_treasury_balance'])}.",
+                {"action": "treasury", "count": len(rows), "total": float(summary["total_treasury_balance"])})
+    named = re.search(r"(?:فرع|الفرع)\s+(.+)$", said or "")
+    named = re.sub(r"\s+(?:فيها|فيه|بها|كام|قد ايه).*$", "", named.group(1)) if named else ""
+    branch = (entries.match_branch(said, entries.all_branches(), None) if said else None) \
+        or (entries.match_branch(named, entries.all_branches(), None) if named else None) or device.branch
+    summary = ReportingService.get_treasury_summary(user, branch)
     rows = summary["treasuries_data"]
+    where = f"فرع {talk.branch_said(getattr(branch, 'name', ''))}"
     if not rows:
-        return "الفرع ده مالوش خزنة شغالة.", {"action": "treasury", "count": 0}
+        return f"{where} مالوش خزنة شغالة.", {"action": "treasury", "count": 0}
     if len(rows) == 1:
-        reply = f"{rows[0]['name']} فيها {spoken_price(rows[0]['balance'])}."
+        reply = f"{rows[0]['name']} في {where} فيها {spoken_price(rows[0]['balance'])}."
     else:
         listed = "، ".join(f"{r['name']} فيها {spoken_price(r['balance'])}" for r in rows[:4])
-        reply = f"{listed}. الإجمالي {spoken_price(summary['total_treasury_balance'])}."
-    return reply, {"action": "treasury", "count": len(rows), "total": float(summary["total_treasury_balance"])}
+        reply = f"في {where}: {listed}. الإجمالي {spoken_price(summary['total_treasury_balance'])}."
+    return reply, {"action": "treasury", "count": len(rows), "total": float(summary["total_treasury_balance"]),
+                   "branch": getattr(branch, "name", "")}
 
 
 def _balance_answer(kind: str, said: str) -> tuple:

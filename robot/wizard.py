@@ -78,6 +78,10 @@ PIN_LOCK_TRIES = 6                 # wrong PINs on one robot, whatever was asked
 PIN_LOCK_S = 15 * 60
 _WALK_IN = frozenset("نقدي نقدى كاش مفيش لا ولا".split())
 _NO = frozenset("لا لأ لاء مش خلاص كفايه كفاية بس no".split())
+# «فيه صنف تاني؟» — «مفيش»: nothing more. 🐛 [FIX]: from the shop's log — «لا لا تمام» was understood
+# as «مفيش», looked up as a part, and «أضيفه صنف جديد؟» made a part called «مفيش».
+_NOTHING = frozenset({"مفيش", "مافيش", "مفيش حاجه", "ولا حاجه", "مفيش تاني", "كده", "بس كده", "كده بس",
+                      "تمام كده", "خلصنا", "لا لا", "لا لا تمام", "لا تمام", "تمام"})
 _MORE = frozenset("اه ايوه ايوا فيه كمان تاني ضيف yes".split())
 _CREDIT = re.compile(r"آجل|اجل|أجل|على الحساب|علي الحساب")
 _CASH = re.compile(r"كاش|نقدي|نقدى|نقد|cash")
@@ -620,6 +624,10 @@ def _on_vendor(text, device, state, employee):
 
 
 def _on_item(text, device, state, employee):
+    if _said(text) in _NOTHING:
+        if state.get("lines"):
+            return _payment_question(device, state)            # «مفيش» after a part: that's all
+        return "القطعة إيه؟ قول اسمها أو رقمها.", {"action": "wizard_item"}
     if state["kind"] == "stock":
         qty, query = _stock_counted(_said(text))
     else:
@@ -741,11 +749,13 @@ _FIX_COST = re.compile(r"(?:سعر\s+)?(?:الشرا|الشراء|شرا|الت�
 _FIX_QTY = re.compile(r"(?:العدد|الكميه|عدد)\s+(?:\S+\s+)?(\d+)")
 
 
-def _corrected(text, device, state):
+def _corrected(text, device, state, employee=None):
     """A stock line's figure put right before it's kept («سعر البيع غلط، سعر البيع 1500»): the line
     read back again — or None when nothing's corrected. 🐛 [FIX]: from the shop's log, it was looked
     up as a part («مش لاقي القطعة دي»)."""
     pending = state.get("pending") or {}
+    if pending and state.get("kind") in ("sale", "purchase"):
+        return _line_corrected(text, device, state, pending, employee)
     if state.get("kind") != "stock" or not pending:
         return None
     said = _said(_plain_number(text))
@@ -760,6 +770,53 @@ def _corrected(text, device, state):
     if qty:
         pending["quantity"] = int(qty.group(1))
     return _stock_confirm(device, state, pending)
+
+
+def _line_corrected(text, device, state, pending, employee=None):
+    """«أضيفها؟» answered with a correction — «العدد 2»، «هو خد حتتين»، «سعر البيع 600».
+
+    🐛 [FIX]: from the shop's log — «الحته ب 600 هو خد حتتين» (understood «العدد 2») was looked up
+    as a part: «مش لاقي «العدد 2» في الأصناف». The count is put right and the line read back. A sale's
+    price is the part's own; only a manager or supervisor («sale_price») may sell at another one —
+    said back, and written on the invoice («سعر … اتغيّر بالصوت من … لـ …»). Anyone else hears the
+    part's own price plainly, so the robot never claims a price it didn't write.
+    """
+    said = _said(_plain_number(text))
+    qty = _FIX_QTY.search(said)
+    retail = _FIX_RETAIL.search(said) if state["kind"] == "sale" else None
+    cost = _FIX_COST.search(said) if state["kind"] == "purchase" else None
+    if not (qty or retail or cost):
+        return None
+    if qty:
+        n = int(qty.group(1))
+        if not 1 <= n <= MOST_STOCK:
+            return f"العدد لازم يكون من حتة لـ {MOST_STOCK}. كام حتة؟", {"action": "wizard_confirm"}
+        pending["quantity"] = n
+    if cost:
+        pending["price"] = str(Decimal(cost.group(1)).quantize(Decimal("0.01")))
+    _put(device, state)
+    n = pending["quantity"]
+    count = "حتة واحدة" if n == 1 else f"{n} حتت"
+    price = services.spoken_price(Decimal(pending["price"]))
+    if retail and Decimal(retail.group(1)) != Decimal(pending["price"]) and _may_change_price(employee):
+        new = Decimal(retail.group(1)).quantize(Decimal("0.01"))
+        if new <= 0:
+            return "السعر لازم يكون أكتر من صفر. بكام الحتة؟", {"action": "wizard_confirm"}
+        pending.setdefault("list_price", pending["price"])
+        pending["price"] = str(new)
+        _put(device, state)
+        was = services.spoken_price(Decimal(pending["list_price"]))
+        return (f"{pending['name']}، الحتة بـ {services.spoken_price(new)} بدل {was}، {count}. "
+                f"هتتكتب في الفاتورة إن السعر اتغيّر. أضيفها؟", {"action": "wizard_confirm"})
+    if retail and Decimal(retail.group(1)) != Decimal(pending["price"]):
+        return (f"سعر {pending['name']} المتسجل {price} للحتة، وتغيير سعر البيع بالصوت مش متاح — من شاشة "
+                f"الكاشير أو عدّل سعر الصنف. {count}. أضيفها بالسعر ده؟", {"action": "wizard_confirm"})
+    return f"{pending['name']}، الحتة بـ {price}، {count}. أضيفها؟", {"action": "wizard_confirm"}
+
+
+def _may_change_price(employee) -> bool:
+    from . import permissions
+    return employee is not None and permissions.employee_can(employee, "sale_price")
 
 
 def reads(step: str, text: str) -> bool:
@@ -779,7 +836,7 @@ def reads(step: str, text: str) -> bool:
 
 
 def _on_confirm(text, device, state, employee):
-    fixed = _corrected(text, device, state)
+    fixed = _corrected(text, device, state, employee)
     if fixed is not None:
         return fixed
     if talk.just_yes(text) or _said(text) in ("صح", "مظبوط", "ضيفها", "اضيفها", "ضيف"):
@@ -799,7 +856,7 @@ def _on_confirm(text, device, state, employee):
 
 def _on_more(text, device, state, employee):
     said = _said(text)
-    if _no(text):
+    if _no(text) or said in _NOTHING:
         return _payment_question(device, state)
     if said.split() and all(w in _MORE for w in said.split()):
         state["step"] = "item"
@@ -866,7 +923,9 @@ def _hand_over(device, state, credit: bool):
                + ("آجل" if credit else "كاش"))
     reply = entries.ask(device, kind="sale", summary=summary, amount=total, employee=staff,
                         data={"lines": [{"product_id": line["product_id"], "quantity": line["quantity"],
-                                         "unit_price": line["price"]} for line in lines],
+                                         "unit_price": line["price"], "name": line["name"],
+                                         **({"list_price": line["list_price"]} if line.get("list_price") else {})}
+                                        for line in lines],
                               "customer_id": state.get("customer_id"), "credit": credit,
                               "walk_in_name": state.get("walk_in_name", "")})
     return reply, {"action": "entry_ask_branch", "kind": "sale", "lines": len(lines)}
