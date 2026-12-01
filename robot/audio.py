@@ -221,6 +221,30 @@ def _stt_models() -> list[str]:
 # Models that refused thinking off (a "thinking only" model answers 400):
 # asked without it from then on.
 _THINKING_REQUIRED: set = set()
+# ⚡ Models that refused budget 0 but think lightly («thinkingLevel»: Gemini 3): the lightest level
+#    they took. Full thinking costs seconds before every answer; minimal is near no thinking.
+_THINKING_LEVEL: dict = {}
+_LEVELS = ("minimal", "low")
+
+# ⚡ One kept-alive connection to Google for every call: a fresh TLS handshake to Google before
+#    each sentence (STT, understanding, the answer, the voice) cost ~0.3–1 s each from Egypt.
+_SESSION = None
+_REAL_POST = None
+
+
+def _post(*args, **kwargs):
+    """requests.post over the shared keep-alive session (tests that patch requests.post still see it)."""
+    global _SESSION, _REAL_POST
+    import requests
+    if _REAL_POST is None:
+        _REAL_POST = requests.post
+    if requests.post is not _REAL_POST:           # patched: a test is watching the calls
+        return requests.post(*args, **kwargs)
+    if _SESSION is None:
+        _SESSION = requests.Session()
+        adapter = requests.adapters.HTTPAdapter(pool_connections=4, pool_maxsize=8)
+        _SESSION.mount("https://", adapter)
+    return _SESSION.post(*args, **kwargs)
 
 # Model health, per process. In the shop's logs every sentence went
 # gemini-3.6-flash → 429/503, gemini-flash-latest → 503 or no answer for 15 s,
@@ -234,6 +258,7 @@ _last_ok = {"model": ""}
 
 
 def _forget_model_health():
+    _THINKING_LEVEL.clear()
     _model_rest.clear()
     _last_ok["model"] = ""
 
@@ -325,17 +350,29 @@ def gemini_generate(parts: list, *, what: str = "STT", strict: bool = False,
     if budget:
         # 🐛 [FIX]: موديل مبيقبلش يقفل التفكير بياخد ثواني يفكر قبل الرد، فبيعدّي المهلة القصيرة
         # والرد بيضيع. لما المهلة ضيقة (رد والزبون واقف) هو الأخير.
-        models = [m for m in models if m not in _THINKING_REQUIRED] + [m for m in models if m in _THINKING_REQUIRED]
+        slow = {m for m in _THINKING_REQUIRED if m not in _THINKING_LEVEL}   # (light thinking isn't slow)
+        models = [m for m in models if m not in slow] + [m for m in models if m in slow]
     for model in models:
         if time.monotonic() - started > (budget or _STT_BUDGET):
             break
         url = _GEMINI_URL.format(model=model)
         try:
-            body = payload if model in _THINKING_REQUIRED else fast
-            resp = requests.post(url, params={"key": key}, json=body, timeout=timeout or _STT_TIMEOUT)
+            if model in _THINKING_LEVEL:
+                body = _leveled(payload, _THINKING_LEVEL[model])
+            else:
+                body = payload if model in _THINKING_REQUIRED else fast
+            resp = _post(url, params={"key": key}, json=body, timeout=timeout or _STT_TIMEOUT)
             if resp.status_code == 400 and body is fast and "thinking" in resp.text.lower():
+                # ⚡ مش بيقفل التفكير؟ جرّب أخف مستوى تفكير قبل التفكير الكامل (ثواني قبل كل رد).
                 _THINKING_REQUIRED.add(model)
-                resp = requests.post(url, params={"key": key}, json=payload, timeout=timeout or _STT_TIMEOUT)
+                for level in _LEVELS:
+                    resp = _post(url, params={"key": key}, json=_leveled(payload, level),
+                                 timeout=timeout or _STT_TIMEOUT)
+                    if resp.status_code != 400:
+                        _THINKING_LEVEL[model] = level
+                        break
+                else:
+                    resp = _post(url, params={"key": key}, json=payload, timeout=timeout or _STT_TIMEOUT)
         except requests.ConnectionError as exc:
             # No route to Google at all: the next model won't fare better.
             # (The URL in the message has the key in it: scrubbed, like every log of it here.)
@@ -388,6 +425,11 @@ def gemini_generate(parts: list, *, what: str = "STT", strict: bool = False,
     if strict:
         raise SttUnavailable("every Gemini model failed: " + (", ".join(failed) or "out of time"))
     return ""
+
+
+def _leveled(payload: dict, level: str) -> dict:
+    return {**payload, "generationConfig": {**payload["generationConfig"],
+                                            "thinkingConfig": {"thinkingLevel": level}}}
 
 
 def _grounding_sources(candidate) -> list:
@@ -541,7 +583,7 @@ def _azure_pcm(text: str, rate: int) -> Optional[bytes]:
             f"<voice name='{escape(voice)}'>{escape(text)}</voice></speak>")
     region = os.getenv("ROBOT_AZURE_SPEECH_REGION", "").strip()
     try:
-        resp = requests.post(
+        resp = _post(
             f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1",
             headers={"Ocp-Apim-Subscription-Key": os.getenv("ROBOT_AZURE_SPEECH_KEY", "").strip(),
                      "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": fmt,
@@ -622,7 +664,7 @@ def _gemini_pcm(text: str, rate: int) -> Optional[bytes]:
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
     try:
-        resp = requests.post(_GEMINI_URL.format(model=model), params={"key": gemini_key()}, json=body,
+        resp = _post(_GEMINI_URL.format(model=model), params={"key": gemini_key()}, json=body,
                              timeout=_GEMINI_TTS_TIMEOUT)
     except requests.RequestException as exc:
         logger.warning("robot TTS: Gemini voice failed, using Azure: %s", exc)

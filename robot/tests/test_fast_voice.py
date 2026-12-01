@@ -101,14 +101,34 @@ class NoThinkingTests(SimpleTestCase):
         config = post.call_args.kwargs["json"]["generationConfig"]
         self.assertEqual(config["thinkingConfig"], {"thinkingBudget": 0})
 
-    def test_a_model_that_must_think_is_asked_again_and_remembered(self):
+    def test_a_model_that_must_think_thinks_lightly_and_is_remembered(self):
+        """⚡ Gemini 3 refuses budget 0: the lightest thinkingLevel it takes, not full thinking."""
         refused = mock.Mock(status_code=400, text="Budget 0 is invalid. This model only works in thinking mode.")
         with mock.patch("requests.post", side_effect=[refused, self._ok(), self._ok()]) as post:
             self.assertEqual(audio.gemini_generate([{"text": "x"}]), "تمام")
-            self.assertNotIn("thinkingConfig", post.call_args.kwargs["json"]["generationConfig"])
+            self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["thinkingConfig"],
+                             {"thinkingLevel": "minimal"})
             audio.gemini_generate([{"text": "x"}])
         self.assertEqual(post.call_count, 3)                  # no second refusal
-        self.assertNotIn("thinkingConfig", post.call_args.kwargs["json"]["generationConfig"])
+        self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["thinkingConfig"],
+                         {"thinkingLevel": "minimal"})
+
+    def test_no_light_level_then_full_thinking(self):
+        refused = mock.Mock(status_code=400, text="thinking is required")
+        with mock.patch("requests.post", side_effect=[refused, refused, refused, self._ok()]) as post:
+            self.assertEqual(audio.gemini_generate([{"text": "x"}]), "تمام")
+        self.assertEqual([c.kwargs["json"]["generationConfig"].get("thinkingConfig") for c in post.call_args_list],
+                         [{"thinkingBudget": 0}, {"thinkingLevel": "minimal"}, {"thinkingLevel": "low"}, None])
+
+    def test_one_kept_alive_connection(self):
+        """⚡ Not a new TLS handshake to Google before every sentence."""
+        import requests
+        with mock.patch.object(requests.Session, "post", return_value=self._ok()) as session_post:
+            audio._REAL_POST = requests.post
+            audio.gemini_generate([{"text": "x"}])
+            audio.gemini_generate([{"text": "y"}])
+        self.assertEqual(session_post.call_count, 2)
+        self.assertIsNotNone(audio._SESSION)
 
 
 class ModelHealthTests(SimpleTestCase):
