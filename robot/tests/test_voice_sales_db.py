@@ -252,6 +252,28 @@ class SeveralPartsTests(VoiceSaleTests):
         self.assertEqual((self.held(self.oil), self.held(self.pump)), (5, 2))
         self.assertEqual(self.till(self.maadi_cash), Decimal("1000.00"))
 
+    def test_stock_added_mid_sale_then_the_sale_goes_on(self):
+        """«زوّد المخزون» while a sale waits short: the sale isn't lost — «أيوه» after the stock records it."""
+        self.say("بعت 2 فلتر زيت و3 طرمبة مية كاش")
+        self.say("المعادي")                                            # pump: 2 held, 3 wanted
+        entries.ask(self.device, kind="stock", summary="إضافة للمخزون: 1 طرمبة مية", amount=0,
+                    data={"lines": [{"product_id": self.pump.pk, "name": "طرمبة مية", "quantity": 1}]})
+        _, reply, _ = self.say("المعادي")
+        self.assertIn("أكمّل البيعة اللي كانت مستنية", reply)
+        self.assertFalse(SaleInvoice.objects.exists())
+        _, reply, payload = self.say("أيوه")
+        self.assertEqual(payload["action"], "entry_done", reply)
+        self.assertEqual(SaleInvoice.objects.get().branch, self.maadi)
+        self.assertEqual((self.held(self.oil), self.held(self.pump)), (3, 0))
+        self.assertEqual(self.till(self.maadi_cash), Decimal("1900.00"))
+
+    def test_stock_without_a_waiting_sale_offers_nothing(self):
+        entries.ask(self.device, kind="stock", summary="إضافة للمخزون: 1 طرمبة مية", amount=0,
+                    data={"lines": [{"product_id": self.pump.pk, "name": "طرمبة مية", "quantity": 1}]})
+        _, reply, _ = self.say("المعادي")
+        self.assertNotIn("البيعة", reply)
+        self.assertFalse(RobotEntry.objects.filter(status="pending").exists())
+
     def test_a_part_not_found_is_asked_not_left_out(self):
         _, reply, payload = self.say("بعت فلتر زيت وكاوتش كاش")
         self.assertEqual(payload["action"], "entry_incomplete")

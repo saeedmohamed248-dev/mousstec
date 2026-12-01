@@ -557,6 +557,11 @@ def ask(device, *, kind: str, data: dict, summary: str, amount, employee=None, c
     """Hold a request until a branch is named; returns the spoken question. `confirm`: its place
     is known already (a return's invoice, the robot's own treasuries) — «أيوه» records it."""
     from .models import RobotEntry
+    waiting = pending_for(device)
+    if kind == "stock" and waiting is not None and waiting.kind == "sale" and waiting.data.get("short_on"):
+        # 🐛 [FIX]: «زوّد المخزون» وبيعة مستنية عشان القطعة ناقصة — البيعة كانت بتتلغي وتتقال من الأول.
+        #    دلوقتي بتتشال مع طلب المخزون، وبعد ما المخزون يتسجل الروبوت يعرض يكمّلها.
+        data = {**data, "resume_sale": waiting.pk}
     RobotEntry.objects.filter(device=device, status="pending").update(
         status="cancelled", completed_at=timezone.now(),
         message="اتلغت لما اتطلبت عملية جديدة")
@@ -660,6 +665,7 @@ def record(entry, branch):
         record_stock(branch=branch, lines=entry.data.get("lines") or [], employee=entry.employee,
                      device=entry.device, reference_id=entry.pk)
         _finish(entry, "done", branch=branch)
+        return _resume_sale(entry, branch)
     elif entry.kind == "sale":
         lines = entry.data.get("lines") or [entry.data]        # one part, before several were heard
         invoice = record_sale(
@@ -673,6 +679,23 @@ def record(entry, branch):
     else:
         raise EntryError("النوع ده مش بيتسجل بالصوت.")
     return ""
+
+
+def _resume_sale(stock_entry, branch) -> str:
+    """After a stock add that was asked for mid-sale: open the waiting sale again, on the branch
+    just stocked, so «أيوه» records it. '' when there was none."""
+    from .models import RobotEntry
+
+    sale = RobotEntry.objects.filter(pk=stock_entry.data.get("resume_sale"), kind="sale",
+                                     device=stock_entry.device).first()
+    if sale is None:
+        return ""
+    data = {k: v for k, v in sale.data.items() if k != "short_on"}
+    RobotEntry.objects.create(device=sale.device, kind="sale", employee=sale.employee,
+                              data={**data, "confirm": True, "branch_id": branch.pk},
+                              summary=sale.summary, amount=sale.amount)
+    return (f"تمام، زوّدت المخزون على فرع {talk.branch_said(branch.name)}. "
+            f"أكمّل البيعة اللي كانت مستنية ({sale.summary}) من الفرع ده؟ قول «أيوه» أو «الغي».")
 
 
 # ---------------------------------------------------------------------------
