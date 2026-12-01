@@ -332,6 +332,10 @@ def cmd_run(cfg):
     if not selfupdate.started(Path(__file__).resolve().parent, cfg.home, VERSION,
                               log=lambda line: print(line, flush=True)):
         sys.exit(1)
+    from . import wifi
+    fallback = wifi.from_config(cfg, log=lambda line: print(line, flush=True))
+    if fallback is not None:
+        fallback.start()
     server = _server(cfg)
     ears = _ears(cfg)
     speaker = Speaker(cfg.speaker, cfg.volume)
