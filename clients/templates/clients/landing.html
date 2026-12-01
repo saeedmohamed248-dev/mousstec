@@ -194,6 +194,18 @@
             </a>
 
         </div>
+
+        <!-- 🤖 زرار متجر الروبوتات (/robots/) — ليه لينك ووصف وصورة مشاركة خاصة بيه -->
+        <a href="{% url 'robots:index' %}" class="industry-hero-card" style="max-width:900px; margin:20px auto 8px; border-top:3px solid #FFB800; background:linear-gradient(135deg,#1E2A57,#2E3B6B); color:#fff; display:flex; align-items:center; gap:18px; flex-wrap:wrap;">
+            <div style="font-size:40px;">🤖</div>
+            <div style="flex:1; min-width:220px;">
+                <h3 style="font-size:20px; font-weight:700; margin-bottom:6px;">{% trans "روبوتات Mouss Tec" %}</h3>
+                <p style="font-size:13.5px; line-height:1.7; opacity:.85;">{% trans "روبوت ذكي بيرد على زباينك — بيتكلم مصري، بيعرف المخزن والأسعار، وبيسجّل الحضور." %}</p>
+            </div>
+            <span style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:13.5px; padding:12px 18px; border-radius:12px; background:#FFB800; color:#1E2A57;">
+                {% trans "شوف الروبوتات" %} <i class="fas fa-arrow-left"></i>
+            </span>
+        </a>
     </main>
 
     <!-- ===== 🛍️ السوق المفتوح ===== -->

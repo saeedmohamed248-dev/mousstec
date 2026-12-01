@@ -8,7 +8,11 @@
 <meta property="og:title" content="{% block og_title %}{{ s|tr:'seo_title' }}{% endblock %}">
 <meta property="og:description" content="{% block og_description %}{{ s|tr:'seo_description' }}{% endblock %}">
 <meta property="og:type" content="website">
-{% block og_image %}{% if s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% else %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'seo/og-robots.jpg' %}">{% endif %}<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{% endblock %}
+{# 🐛 [FIX]: فيسبوك كان بيعرض صورة الموقع العامة لـ /robots/ — og:url صريح + ?v= على الصورة يكسر الكاش القديم #}
+<meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+<meta property="og:site_name" content="Mouss Tec">
+<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+{% block og_image %}{% if s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% else %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'seo/og-robots.jpg' %}?v=2">{% endif %}<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="{{ s.font_url }}" rel="stylesheet">
 <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
