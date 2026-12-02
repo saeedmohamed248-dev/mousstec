@@ -136,10 +136,20 @@
         try {
           ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
           if (ctx.state === 'suspended') ctx.resume();
-          var src = ctx.createMediaElementSource(audio), an = ctx.createAnalyser();
-          an.fftSize = 512; buf = new Uint8Array(an.fftSize);
-          src.connect(an); an.connect(ctx.destination); analyser = an;
+          // 🐛 [FIX]: نفس عنصر الصوت بيتوصل مرة واحدة بس (المرة التانية كانت بترمي خطأ).
+          if (!audio._an) {
+            var src = ctx.createMediaElementSource(audio), an = ctx.createAnalyser();
+            an.fftSize = 512; src.connect(an); an.connect(ctx.destination); audio._an = an;
+          }
+          buf = new Uint8Array(audio._an.fftSize); analyser = audio._an;
         } catch (e) { sim = true; }
+      },
+      // 🐛 [FIX]: آيفون: الـ AudioContext لازم يتعمل/يكمّل جوه لمسة، وإلا صوت موس بيعدّي عليه وهو واقف = سكوت.
+      unlock: function () {
+        try {
+          ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+          if (ctx.state === 'suspended') ctx.resume();
+        } catch (e) { /* مفيش Web Audio: الصوت بيشتغل عادي من غير موجة */ }
       },
       simulate: function (on) { sim = !!on; }
     };

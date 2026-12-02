@@ -122,17 +122,36 @@
       bubble('{{ _("أهلاً! أنا موس. اسألني عن أي قطعة أو سعر.")|escapejs }}','bot'); speak('{{ _("أهلاً! أنا موس. اسألني عن أي قطعة أو سعر.")|escapejs }}'); }); };
   {% if active %}startTimer();{% endif %}
   // ── الكلام ──
+  // 🐛 [FIX]: على الآيفون موس مكانش بيطلع صوت: Safari مابيشغّلش صوت إلا جوه لمسة، والرد بيوصل بعدها.
+  //    عنصر صوت واحد بيتفتح مع أول لمسة (صوت فاضي) وكل رد بيتشغّل عليه.
+  var player=new Audio(), unlocked=false;
+  player.setAttribute('playsinline',''); player.onended=function(){state('')};
+  var SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+  function unlock(){
+    if(!rig && rigEl && window.MoussRig) rig=rigEl._rig||window.MoussRig(rigEl);
+    if(rig && rig.unlock) rig.unlock();
+    if(unlocked) return; unlocked=true;
+    try{ player.src=SILENT; var p=player.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
+    if('speechSynthesis' in window){ try{ speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){} }
+  }
+  document.addEventListener('touchend',unlock,{passive:true}); document.addEventListener('click',unlock);
+  function sayInBrowser(t){
+    if(!('speechSynthesis' in window)){ state(''); return; }
+    var u=new SpeechSynthesisUtterance(t); u.lang='ar-EG'; u.onend=function(){state('')};
+    if(rig) rig.simulate(true);
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
   function speak(t){
     state('speaking');
     var f=new FormData(); f.append('text',t);
     fetch('{% url "robots:try_say" %}',{method:'POST',body:f,headers:{'X-CSRFToken':csrf},credentials:'same-origin'}).then(function(r){
-      if(r.status===200) return r.blob().then(function(b){ var a=new Audio(URL.createObjectURL(b)); a.onended=function(){state('')};
-        if(rig) rig.attach(a);
-        a.play().catch(function(){state('')}); });
-      if('speechSynthesis' in window){ var u=new SpeechSynthesisUtterance(t); u.lang='ar-EG'; u.onend=function(){state('')};
-        if(rig) rig.simulate(true);
-        speechSynthesis.speak(u); } else state('');
-    }).catch(function(){state('')});
+      if(r.status!==200){ sayInBrowser(t); return; }
+      return r.blob().then(function(b){
+        player.src=URL.createObjectURL(b);
+        if(rig) rig.attach(player);
+        var p=player.play(); if(p&&p.catch) p.catch(function(){ sayInBrowser(t); });   // ممنوع؟ صوت المتصفح
+      });
+    }).catch(function(){ sayInBrowser(t); });
   }
   function ask(t){
     t=(t||'').trim(); if(!t||busy) return; busy=true; bubble(t,'me'); state('thinking'); err('');
@@ -153,8 +172,9 @@
     else $('mic').onclick=function(){
       var r=new SR(); r.lang='ar-EG'; r.interimResults=false; r.maxAlternatives=1;
       r.onstart=function(){ $('mic').classList.add('on'); state('listening'); };
-      r.onend=function(){ $('mic').classList.remove('on'); if(stage.className==='stage listening') state(''); };
-      r.onerror=function(){ err('{{ _("مسمعتكش — اسمح للمتصفح بالمايك وجرّب تاني.")|escapejs }}'); };
+      // 🐛 [FIX]: مع « live» الشرط القديم عمره ما اتحقق و«سامعك…» كانت بتفضل.
+      r.onend=function(){ $('mic').classList.remove('on'); if(/\blistening\b/.test(stage.className)) state(''); };
+      r.onerror=function(e){ state(''); if(e && e.error==='no-speech') return; err('{{ _("مسمعتكش — اسمح للمتصفح بالمايك وجرّب تاني.")|escapejs }}'); };
       r.onresult=function(e){ ask(e.results[0][0].transcript); };
       r.start();
     };
