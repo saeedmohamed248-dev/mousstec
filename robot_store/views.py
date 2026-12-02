@@ -39,6 +39,7 @@ def index(request):
         's': s, 'featured': featured, 'products': products, 'caps': caps,
         'compare_products': compare, 'show_compare': show_compare,
         'faqs': RobotFAQ.objects.filter(is_active=True) if s.show_faq else [],
+        'demo_on': s.demo_enabled,
     })
 
 
@@ -119,8 +120,10 @@ def order(request, slug):
         errors.append(_('اكتب اسمك.'))
     if len(''.join(c for c in f['phone'] if c.isdigit())) < 8:
         errors.append(_('اكتب رقم موبايل صحيح.'))
-    if '@' not in f['email'] or '.' not in f['email'].split('@')[-1]:
-        errors.append(_('اكتب إيميل صحيح — هنبعتلك عليه تأكيد الطلب.'))
+    # الإيميل اختياري: عميل الإعلانات في مصر بيكتب رقمه بس، وإجبار الإيميل كان بيوقّف طلبات كتير.
+    # لو اتكتب لازم يبقى سليم (عليه بيوصل التأكيد).
+    if f['email'] and ('@' not in f['email'] or '.' not in f['email'].split('@')[-1]):
+        errors.append(_('الإيميل مكتوب غلط — صلّحه أو سيبه فاضي.'))
     if kind == 'quote' and len(f['company']) < 2:
         errors.append(_('اكتب اسم الشركة.'))
     if errors:
@@ -151,7 +154,21 @@ def order(request, slug):
             company=f['company'][:150], country=f['country'][:60], city=f['city'][:80], notes=f['notes'][:2000],
         )
         notify_new_order(o)
+        _ad_lead(request, o)
     return _pay_or_thanks(o, first_time=True)
+
+
+def _ad_lead(request, o):
+    """📣 طلب روبوت جديد ⇒ «Lead» لفيسبوك من السيرفر (مانعات الإعلانات و iOS مابيوقفوهوش)،
+    عشان حملات الروبوت تتحسّن على ناس بتطلب فعلاً مش مجرد زيارات."""
+    try:
+        from clients.services import meta_capi
+        meta_capi.send_contact('Lead', event_id=f'rob-{o.code}', email=o.email, phone=o.phone,
+                               external_id=f'robot-order-{o.pk}', request=request,
+                               source_url=request.build_absolute_uri(o.product.get_absolute_url()))
+    except Exception:
+        import logging
+        logging.getLogger('mouss_tec_core').exception('[META_CAPI] robot Lead failed for %s', o.pk)
 
 
 def _pay_or_thanks(o, *, first_time):
@@ -187,7 +204,11 @@ def order_done(request, code):
     keys = [k for k in o.addons.split(',') if k]
     names = [tr(a, 'name') for a in RobotAddon.objects.filter(key__in=keys)]
     s = RobotStoreSettings.load()
+    wa_text = _('أهلاً، طلبت %(robot)s من موقع Mouss Tec — رقم الطلب %(code)s') % {
+        'robot': tr(o.product, 'name'), 'code': str(o.code)[:8]}
     return render(request, 'robot_store/thanks.html', {
-        's': s, 'o': o, 'addon_names': names,
+        's': s, 'o': o, 'addon_names': names, 'wa_text': wa_text,
         'failed': request.GET.get('payment') == 'failed',
+        # 📣 «Lead» في المتصفح بنفس الـ id اللي السيرفر بعته وقت الطلب ⇒ فيسبوك بيحسبه مرة واحدة
+        'pixel_event': 'Lead', 'pixel_event_id': f'rob-{o.code}',
         'can_pay': (s.online_payment and o.amount_egp > 0 and o.status in ('new', 'awaiting_payment'))})

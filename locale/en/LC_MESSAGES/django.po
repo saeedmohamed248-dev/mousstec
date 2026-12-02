@@ -32614,3 +32614,36 @@ msgstr "Trial emails without a code"
 
 msgid "إيميل في كل سطر — بيجرّب على طول من غير كود ولا بيانات ولا حد في اليوم (لك ولفريقك)."
 msgstr "One email per line — tries right away with no code, no details and no daily limit (you and your team)."
+
+#: robot_store
+msgid "الإيميل مكتوب غلط — صلّحه أو سيبه فاضي."
+msgstr "That email looks wrong — fix it or leave it empty."
+
+#: robot_store
+#, python-format
+msgid "أهلاً، طلبت %(robot)s من موقع Mouss Tec — رقم الطلب %(code)s"
+msgstr "Hi, I ordered %(robot)s on the Mouss Tec website — order number %(code)s"
+
+#: robot_store
+msgid "كلّم موس بصوتك دلوقتي — ببلاش"
+msgstr "Talk to Mouss now — free"
+
+#: robot_store
+msgid "هنكلمك على رقمك نأكد الطلب، ولو كتبت إيميل بيوصلك عليه التأكيد."
+msgstr "We'll call you to confirm the order — add an email to get the confirmation there too."
+
+#: robot_store
+msgid "اشتراك المخ والتحديثات"
+msgstr "Brain & updates subscription"
+
+#: robot_store
+msgid "جرّبه"
+msgstr "Try it"
+
+#: robot_store
+msgid "اطلبه"
+msgstr "Order it"
+
+#: robot_store
+msgid "كمّل معانا على واتساب"
+msgstr "Continue on WhatsApp"

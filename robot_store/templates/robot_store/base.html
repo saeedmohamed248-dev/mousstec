@@ -71,6 +71,8 @@ a.announce:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 {% block head %}{% endblock %}
+{# 📣 Meta Pixel — الإعلانات تقيس الزيارات والطلبات (فاضي لو META_PIXEL_ID مش متظبط) #}
+{% block pixel %}{% include 'clients/_meta_pixel.html' %}{% endblock %}
 </head>
 <body>
 {% with ann=s|tr:'announcement' %}{% if ann %}{% if s.announcement_link %}<a class="announce" href="{{ s.announcement_link }}">{{ ann }}</a>{% else %}<div class="announce">{{ ann }}</div>{% endif %}{% endif %}{% endwith %}

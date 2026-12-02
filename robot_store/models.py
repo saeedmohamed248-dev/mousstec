@@ -458,7 +458,7 @@ class RobotOrder(models.Model):
     status = models.CharField(_("الحالة"), max_length=20, choices=STATUS_CHOICES, default='new', db_index=True)
     full_name = models.CharField(_("الاسم"), max_length=120)
     phone = models.CharField(_("الموبايل"), max_length=30)
-    email = models.EmailField(_("الإيميل"))
+    email = models.EmailField(_("الإيميل"), blank=True)
     company = models.CharField(_("الشركة"), max_length=150, blank=True)
     country = models.CharField(_("الدولة"), max_length=60, blank=True)
     city = models.CharField(_("المدينة"), max_length=80, blank=True)

@@ -129,9 +129,52 @@ class RobotStoreTests(_TenantDomainMixin, TestCase):
 
     def test_bad_input_and_buy_not_allowed(self):
         r = self.c.post('/robots/mouss/order/', dict(self.form, kind='preorder', email='x', phone='12'))
-        self.assertContains(r, 'إيميل صحيح', status_code=400)
+        self.assertContains(r, 'الإيميل مكتوب غلط', status_code=400)
         self.assertEqual(self.c.post('/robots/mouss/order/', dict(self.form, kind='buy')).status_code, 404)
         self.assertFalse(RobotOrder.objects.exists())
+
+    def test_order_without_email_is_accepted(self):
+        """📞 عميل الإعلانات بيكتب رقمه بس — الطلب بيتسجّل من غير إيميل، ومفيش إيميل للعميل بيتبعت لحد."""
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.c.post('/robots/mouss/order/', dict(self.form, kind='quote', company='محل X', email=''))
+        o = RobotOrder.objects.get()
+        self.assertEqual(o.email, '')
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse([m for m in mail.outbox if '' in m.to])
+        page = self.c.get(f'/robots/order/{o.code}/')
+        self.assertContains(page, 'wa.me/')                       # «كمّل معانا على واتساب» برقم الطلب
+        self.assertContains(page, str(o.code)[:8])
+
+    @override_settings(META_PIXEL_ID='1234567890', META_CAPI_TOKEN='tok', META_CAPI_TEST_CODE='')
+    def test_ads_see_robot_leads(self):
+        """📣 الإعلانات بتشوف طلبات الروبوت: Pixel على المتجر، ViewContent على صفحة الروبوت،
+        و Lead بنفس الـ id من المتصفح (صفحة الشكر) ومن السيرفر (Conversions API)."""
+        self.assertContains(self.c.get('/robots/'), "fbq('init', '1234567890')")
+        self.assertContains(self.c.get('/robots/mouss/'), "fbq('track', 'ViewContent')")
+        class _Now:        # الـ thread بيتشغّل فوراً — من غير سباق في الاختبار
+            def __init__(self, target, args=(), daemon=None):
+                self.target, self.args = target, args
+
+            def start(self):
+                self.target(*self.args)
+
+        with mock.patch('clients.services.meta_capi._post') as post, \
+                mock.patch('clients.services.meta_capi.threading.Thread', _Now), \
+                self.captureOnCommitCallbacks(execute=True):
+            self.c.post('/robots/mouss/order/', dict(self.form, kind='quote', company='محل X'))
+        o = RobotOrder.objects.get()
+        sent = [c.args[0] for c in post.call_args_list]
+        self.assertEqual([e['event_name'] for e in sent], ['Lead'])
+        self.assertEqual(sent[0]['event_id'], f'rob-{o.code}')
+        self.assertContains(self.c.get(f'/robots/order/{o.code}/'), f"eventID: 'rob-{o.code}'")
+
+    def test_hero_leads_with_the_live_trial(self):
+        """🎤 زرار البطل الأول «كلّم موس بصوتك» (التجربة)، والحجز تاني اختيار."""
+        RobotStoreSettings.objects.update(demo_enabled=True)
+        RobotProduct.objects.filter(pk=self.bot.pk).update(has_builder=True, is_featured=True)
+        html = self.c.get('/robots/').content.decode()
+        self.assertIn('/robots/try/?product=mouss', html)
+        self.assertLess(html.index('/robots/try/?product=mouss'), html.index('/robots/mouss/#act'))
 
     def _paymob_post(self, order_id, cents, merchant_ref=''):
         body = {'type': 'TRANSACTION', 'obj': {'id': 99, 'success': True, 'amount_cents': cents,
