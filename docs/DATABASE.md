@@ -31,7 +31,7 @@
 | `printing` | جوه schema كل شركة | 35 |
 | `repair_atlas` | جوه schema كل شركة | 5 |
 | `robot` | جوه schema كل شركة | 25 |
-| `robot_store` | public (مشتركة للمنصة) | 10 |
+| `robot_store` | public (مشتركة للمنصة) | 12 |
 | `smart_diagnostics` | جوه schema كل شركة | 7 |
 | `social_ads` | public (مشتركة للمنصة) | 5 |
 
@@ -384,6 +384,7 @@
 | الموديل | الجدول | علاقات بتطبيقات تانية |
 |---|---|---|
 | `RobotAddon` | `robot_store_robotaddon` | — |
+| `RobotAudience` | `robot_store_robotaudience` | — |
 | `RobotCapability` | `robot_store_robotcapability` | — |
 | `RobotDesign` | `robot_store_robotdesign` | — |
 | `RobotEntitlement` | `robot_store_robotentitlement` | clients.Client |
@@ -392,6 +393,7 @@
 | `RobotOrder` | `robot_store_robotorder` | — |
 | `RobotProduct` | `robot_store_robotproduct` | — |
 | `RobotStoreSettings` | `robot_store_robotstoresettings` | — |
+| `RobotTestimonial` | `robot_store_robottestimonial` | — |
 | `RobotTrial` | `robot_store_robottrial` | — |
 
 ### `smart_diagnostics` — جوه schema كل شركة
