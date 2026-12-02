@@ -514,9 +514,55 @@ def finetune_rows():
 
 
 def summary() -> dict:
-    """{"understood", "learned", "at_once"} for «🎓 تعلّم السمع»."""
+    """«🎓 تعلّم السمع»: how much the robot understands on its own now, day by day, and what it learned.
+
+    {"understood", "learned", "at_once", "days": [{"day", "gemini", "learned", "own_pct"}], "own_pct",
+     "recent": [{"key", "step", "heard", "command", "intent", "seen"}]}"""
+    from datetime import timedelta
+
+    from django.db.models import Count, Q
+    from django.db.models.functions import TruncDate
+    from django.utils import timezone
+
     from .models import RobotUnderstanding
 
+    since = timezone.localdate() - timedelta(days=DAYS_SHOWN - 1)
+    by_day = {row["day"]: row for row in (
+        RobotUnderstanding.objects.filter(created_at__date__gte=since)
+        .annotate(day=TruncDate("created_at")).values("day")
+        .annotate(gemini=Count("id", filter=Q(source="gemini")), learned=Count("id", filter=Q(source="learned"))))}
+    days = []
+    for i in range(DAYS_SHOWN):
+        day = since + timedelta(days=i)
+        row = by_day.get(day) or {"gemini": 0, "learned": 0}
+        total = row["gemini"] + row["learned"]
+        days.append({"day": day, "gemini": row["gemini"], "learned": row["learned"],
+                     "own_pct": round(100 * row["learned"] / total) if total else None})
+    week = days[-7:]
+    g, lr = sum(d["gemini"] for d in week), sum(d["learned"] for d in week)
+    learned = learned_meanings()
+    recent = [{"key": k, "step": k.split("|", 1)[0], "heard": k.split("|", 1)[1], "command": e["command"],
+               "intent": e["intent"], "seen": e["seen"]}
+              for k, e in sorted(learned.items(), key=lambda kv: -kv[1]["seen"])[:RECENT_SHOWN]]
     return {"understood": RobotUnderstanding.objects.filter(source="gemini").count(),
-            "learned": len(learned_meanings()),
-            "at_once": RobotUnderstanding.objects.filter(source="learned").count()}
+            "learned": len(learned),
+            "at_once": RobotUnderstanding.objects.filter(source="learned").count(),
+            "days": days, "own_pct": round(100 * lr / (g + lr)) if g + lr else None, "recent": recent}
+
+
+DAYS_SHOWN = 14
+RECENT_SHOWN = 60
+
+
+def forget(key: str) -> int:
+    """🗑️ Something learned wrong, forgotten: Gemini's meanings of it are deleted, so it's asked
+    afresh next time (and learned again only if it's understood the same way twice again)."""
+    from .models import RobotUnderstanding
+
+    step, _sep, said = (key or "").partition("|")
+    if not said:
+        return 0
+    ids = [pk for pk, heard in RobotUnderstanding.objects.filter(step=step).values_list("id", "heard")
+           if _key(step, heard) == key]
+    deleted, _ = RobotUnderstanding.objects.filter(pk__in=ids).delete()
+    return deleted

@@ -32868,3 +32868,34 @@ msgstr "🎯 Headlines per ad"
 #: robot_store
 msgid "💬 آراء عملاء الروبوت"
 msgstr "💬 Robot customer reviews"
+
+#, python-format
+msgid "%(n)s مرة فهم لوحده من اللي اتعلمه، من غير Gemini."
+msgstr "Understood %(n)s times on its own from what it learned, without Gemini."
+
+#, python-format
+msgid "الأسبوع ده فهم <b class=\"text-emerald-300\">%(p)s٪</b> من الكلام لوحده من غير جوجل."
+msgstr "This week it understood <b class=\"text-emerald-300\">%(p)s%%</b> of what was said on its own, without Google."
+
+msgid "الفهم من غير جوجل كل يوم"
+msgstr "Understood without Google, per day"
+
+msgid "الأخضر: نسبة الكلام اللي فهمه لوحده من اللي اتعلمه، كل يوم (آخر ١٤ يوم)."
+msgstr "Green: the share understood on its own from what it learned, per day (last 14 days)."
+
+#, python-format
+msgid "اللي اتعلمه (%(n)s) — امسح أي حاجة اتعلمها غلط"
+msgstr "What it learned (%(n)s) — remove anything learned wrong"
+
+msgid "في خطوة"
+msgstr "at step"
+
+msgid "انساها"
+msgstr "Forget it"
+
+msgid "اتنست: المرة الجاية هيفهمها من جديد."
+msgstr "Forgotten: next time it will be understood afresh."
+
+#, python-format
+msgid "فهم %(n)s جملة بـ Gemini، واتعلم %(l)s منها: اللي اتعلمه بيفهمه على طول من غير Gemini، وأوفلاين كمان."
+msgstr "Understood %(n)s sentences with Gemini and learned %(l)s of them: what it learned is understood at once without Gemini, offline too."
