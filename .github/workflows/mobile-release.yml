@@ -51,7 +51,7 @@ jobs:
       KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
       KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: التأكد من المفاتيح
         run: |
           missing=""
@@ -61,7 +61,7 @@ jobs:
           if [ -n "$missing" ]; then
             echo "::error::ناقص Secrets:$missing — راجع docs/MOBILE_RELEASE.md"; exit 1
           fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -97,7 +97,7 @@ jobs:
           sed 's/^ *//' key.properties.tmp > android/key.properties && rm key.properties.tmp
       - name: بناء AAB موقّع
         run: flutter build appbundle --release --build-number=${{ github.run_number }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mousstec-aab-${{ github.run_number }}
           path: mobile_app/build/app/outputs/bundle/release/app-release.aab
@@ -125,7 +125,7 @@ jobs:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       GS_PLIST: ${{ secrets.FIREBASE_GOOGLE_SERVICE_INFO_PLIST }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: التأكد من المفاتيح
         run: |
           missing=""
