@@ -73,7 +73,7 @@ def next_question(device, state: dict):
         ask = ("item", "تمام، صنف جديد. اسمه إيه؟", "wizard_item")
         state["new"] = True
     elif not pending.get("product_id") and "part_number" not in pending:
-        ask = ("new_number", f"تمام، {pending['name']}. رقم القطعة إيه؟ ولو مش عارفه قول «مفيش».",
+        ask = ("new_number", f"تمام، صنف جديد اسمه {pending['name']}. رقم القطعة إيه؟ ولو مش عارفه قول «مفيش».",
                "wizard_new_number")
     elif not pending.get("product_id") and not pending.get("retail"):
         ask = ("new_price", "سعر البيع كام؟", "wizard_new_price")
