@@ -43,6 +43,7 @@ from django.core.cache import cache
 from . import entries, permissions, services, wakename
 from .brain import talk
 from .brain.arabic_numbers import to_digits
+from .wizard_form import form_of
 from .wizard_names import _ASKING, _clean_name, _new_name, _not_a_name  # noqa: F401
 
 STALE_S = 180                      # a question unanswered this long: forgotten
@@ -173,8 +174,12 @@ def context(device, via: str = "robot") -> dict:
     question = {"pin": "الرقم السري", "confirm": "أسجلها؟ (أيوه أو لا)", "more": "فيه صنف تاني؟",
                 "payment": "كاش ولا آجل؟", "cost": "اشتريت الحتة بكام؟"}.get(step) or _QUESTION.get(step, "")
     pending = state.get("pending") or {}
-    return {"kind": state.get("kind") or "", "step": step, "question": question,
-            "name": str(pending.get("query") or pending.get("name") or "")[:100]}
+    found = {"kind": state.get("kind") or "", "step": step, "question": question,
+             "name": str(pending.get("query") or pending.get("name") or "")[:100]}
+    form = form_of(state)
+    if form:
+        found["form"] = form                          # 📝 Gemini fills it (robot/wizard_form.py)
+    return found
 
 
 def wants_secret(device) -> bool:
