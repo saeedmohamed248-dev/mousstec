@@ -1,0 +1,14 @@
+{% load i18n robot_store_tags %}{% if reviews %}
+{# 💬 آراء أصحاب المحلات — من تبويب «آراء العملاء» في السوبر أدمن #}
+<section class="sec" id="reviews"><div class="wrap">
+  <div class="sec-hd"><h2>{{ s|tr:'reviews_title' }}</h2></div>
+  <div class="revs">{% for r in reviews %}
+    <figure class="rev">
+      {% if r.youtube_id %}<div class="rev-vid"><iframe src="https://www.youtube-nocookie.com/embed/{{ r.youtube_id }}" title="{{ r.name }}" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>{% endif %}
+      <div class="stars" aria-label="{% blocktrans with n=r.rating %}{{ n }} من ٥{% endblocktrans %}">{{ r.stars }}</div>
+      <blockquote>{{ r|tr:'quote' }}</blockquote>
+      <figcaption>{% if r.photo %}<img src="{{ r.photo.url }}" alt="" loading="lazy">{% endif %}<span><b>{{ r.name }}</b>{% with sh=r|tr:'shop' %}{% if sh or r.city %}<br><span class="muted">{{ sh }}{% if sh and r.city %} — {% endif %}{{ r.city }}</span>{% endif %}{% endwith %}</span></figcaption>
+    </figure>{% endfor %}
+  </div>
+</div></section>
+{% endif %}

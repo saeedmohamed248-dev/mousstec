@@ -28,13 +28,24 @@ FONT_WEIGHTS = {'Almarai': '300;400;700;800', 'Tajawal': '300;400;500;700;800'}
 CORNER_CHOICES = [('round', _('مدوّرة')), ('soft', _('مدوّرة شوية')), ('sharp', _('حادة'))]
 CORNER_RADII = {'round': (22, 14, 8, '999px'), 'soft': (12, 8, 6, '10px'), 'sharp': (2, 2, 2, '2px')}
 SECTIONS = [  # المفتاح، الاسم في السوبر أدمن
-    ('lineup', _('الروبوتات')), ('compare', _('جدول المقارنة')), ('howto', _('تشتري إزاي')),
-    ('business', _('قسم الشركات')), ('faq', _('الأسئلة')),
+    ('lineup', _('الروبوتات')), ('video', _('الفيديو')), ('reviews', _('آراء العملاء')),
+    ('calc', _('حاسبة التوفير')), ('trust', _('الضمان والخدمة')), ('compare', _('جدول المقارنة')),
+    ('howto', _('تشتري إزاي')), ('business', _('قسم الشركات')), ('faq', _('الأسئلة')),
 ]
 DEFAULT_DESIGN = {
     'primary_color': '#1E2A57', 'brand_color': '#FFB800', 'bg_color': '#EEF1F5',
     'font': 'Readex Pro', 'corners': 'round', 'section_order': ','.join(k for k, _l in SECTIONS),
 }
+
+
+TRUST_POINTS_AR = 'ضمان: على الروبوت وقطع غياره\nتركيب وتدريب: بنركّبه في محلك ونعلّم فريقك يشتغل عليه\nدعم على واتساب: رد في نفس اليوم\nتحديثات أوتوماتيك: مخ موس بيتحدّث لوحده من غير ما تعمل حاجة'
+TRUST_POINTS_EN = "Warranty: on the robot and its spare parts\nSetup & training: we install it in your shop and train your team\nWhatsApp support: same-day replies\nAutomatic updates: Mouss's brain updates itself"
+
+
+def youtube_id(url):
+    """لينك يوتيوب (عادي / youtu.be / embed / Shorts) ⇒ الـ id، أو '' لو مش يوتيوب."""
+    m = re.search(r'(?:v=|youtu\.be/|embed/|shorts/)([\w-]{11})', url or '')
+    return m.group(1) if m else ''
 
 
 def _hex_rgb(h):
@@ -167,6 +178,32 @@ class RobotStoreSettings(models.Model):
     corners = models.CharField(_("شكل الكروت"), max_length=10, choices=CORNER_CHOICES,
                                default=DEFAULT_DESIGN['corners'])
     section_order = models.CharField(_("ترتيب الأقسام"), max_length=120, default=DEFAULT_DESIGN['section_order'])
+    # 🎯 التحويل (زرار التجربة، فورم الطلب، الموبايل) + الأقسام الجديدة: فيديو، ضمان، حاسبة، آراء
+    hero_trial_first = models.BooleanField(_('زرار التجربة هو الأول في أول الصفحة'), default=True, help_text=_('«كلّم موس بصوتك» يبقى الزرار الأساسي والحجز التاني (لو التجربة أونلاين شغالة)'))
+    hero_trial_cta = models.CharField(_('كلام زرار التجربة'), max_length=80, default='كلّم موس بصوتك دلوقتي — ببلاش')
+    hero_trial_cta_en = models.CharField(max_length=80, blank=True, default='Talk to Mouss now — free')
+    require_email = models.BooleanField(_('الإيميل إجباري في فورم الطلب'), default=False, help_text=_('مقفول = الموبايل كفاية (أحسن لإعلانات فيسبوك) — ولو كتب إيميل بيوصله التأكيد'))
+    show_mobile_bar = models.BooleanField(_('زرار طلب ثابت تحت على الموبايل'), default=True)
+    show_video = models.BooleanField(_('اعرض قسم الفيديو'), default=False)
+    video_title = models.CharField(_('عنوان قسم الفيديو'), max_length=120, default='شوف موس شغال')
+    video_title_en = models.CharField(max_length=120, blank=True, default='See Mouss at work')
+    video_url = models.URLField(_('فيديو يوتيوب للصفحة الرئيسية'), blank=True, help_text=_('لينك يوتيوب عادي أو Shorts'))
+    show_trust = models.BooleanField(_('اعرض قسم الضمان والخدمة'), default=False, help_text=_('راجع النقط تحت (مدة الضمان وغيره) قبل ما تفعّله'))
+    trust_title = models.CharField(_('عنوان قسم الضمان'), max_length=120, default='معاك بعد ما تشتري')
+    trust_title_en = models.CharField(max_length=120, blank=True, default='With you after you buy')
+    trust_points = models.TextField(_('نقط الضمان والخدمة'), blank=True, default=TRUST_POINTS_AR, help_text=_('سطر لكل نقطة: العنوان: الشرح (مثلاً «ضمان سنة: على الروبوت وقطع غياره»)'))
+    trust_points_en = models.TextField(blank=True, default=TRUST_POINTS_EN)
+    show_calc = models.BooleanField(_('اعرض حاسبة التوفير'), default=False)
+    calc_title = models.CharField(_('عنوان الحاسبة'), max_length=120, default='هتوفّر كام مع موس؟')
+    calc_title_en = models.CharField(max_length=120, blank=True, default='How much will Mouss save you?')
+    calc_intro = models.TextField(_('كلام تحت عنوان الحاسبة'), blank=True, default='اكتب مرتب الموظف اللي موس هيشيل عنه الشغل، والحاسبة تقولك الفرق في الشهر والسنة.')
+    calc_intro_en = models.TextField(blank=True, default='Enter the salary of the staff member Mouss takes work off, and see the difference per month and year.')
+    calc_salary = models.PositiveIntegerField(_('المرتب اللي بيظهر في الحاسبة أول ما تفتح (ج.م)'), default=6000)
+    calc_months = models.PositiveSmallIntegerField(_('سعر الروبوت يتقسّم على كام شهر في الحسبة'), default=24)
+    calc_robot_monthly = models.DecimalField(_('تكلفة موس في الشهر للحسبة (ج.م)'), max_digits=10, decimal_places=2, null=True, blank=True, help_text=_('فاضي = اشتراك موس الشهري + سعره مقسوم على الشهور'))
+    show_reviews = models.BooleanField(_('اعرض آراء العملاء'), default=True, help_text=_('القسم بيظهر بس لما يبقى فيه آراء ظاهرة (تبويب «آراء العملاء»)'))
+    reviews_title = models.CharField(_('عنوان آراء العملاء'), max_length=120, default='أصحاب محلات شغّالين بموس')
+    reviews_title_en = models.CharField(max_length=120, blank=True, default='Shop owners working with Mouss')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -214,6 +251,10 @@ class RobotStoreSettings(models.Model):
     def whatsapp_intl(self):
         d = re.sub(r'\D', '', self.whatsapp or '')
         return '2' + d if d.startswith('01') else d
+
+    @property
+    def video_id(self):
+        return youtube_id(self.video_url)
 
 
 class RobotCapability(models.Model):
@@ -307,8 +348,7 @@ class RobotProduct(models.Model):
 
     @property
     def youtube_id(self):
-        m = re.search(r'(?:v=|youtu\.be/|embed/|shorts/)([\w-]{11})', self.video_url or '')
-        return m.group(1) if m else ''
+        return youtube_id(self.video_url)
 
 
 class RobotImage(models.Model):
@@ -337,6 +377,59 @@ class RobotFAQ(models.Model):
 
     def __str__(self):
         return self.question
+
+
+class RobotTestimonial(models.Model):
+    """💬 رأي صاحب محل شغّال بموس — بيظهر في قسم «آراء العملاء»."""
+    name = models.CharField(_('الاسم'), max_length=120)
+    shop = models.CharField(_('المحل'), max_length=150, blank=True)
+    shop_en = models.CharField(max_length=150, blank=True)
+    city = models.CharField(_('المدينة'), max_length=80, blank=True)
+    quote = models.TextField(_('رأيه بكلامه'))
+    quote_en = models.TextField(blank=True)
+    photo = models.ImageField(_('صورته أو صورة المحل'), upload_to='robots/reviews/', blank=True)
+    video_url = models.URLField(_('فيديو يوتيوب (اختياري)'), blank=True)
+    rating = models.PositiveSmallIntegerField(_('التقييم من ٥'), default=5)
+    sort_order = models.PositiveIntegerField(_('الترتيب'), default=0)
+    is_active = models.BooleanField(_('ظاهر'), default=True)
+
+    class Meta:
+        ordering = ['sort_order', 'pk']
+        verbose_name = _("رأي عميل")
+        verbose_name_plural = _("💬 آراء عملاء الروبوت")
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def stars(self):
+        n = max(0, min(5, self.rating or 0))
+        return '★' * n + '☆' * (5 - n)
+
+    @property
+    def youtube_id(self):
+        return youtube_id(self.video_url)
+
+
+class RobotAudience(models.Model):
+    """🎯 عنوان مختلف لكل قطاع: /robots/?for=parts ⇒ عنوان وكلام لأصحاب محلات قطع الغيار.
+
+    كل إعلان بلينكه، والعنوان اللي العميل بيشوفه أول ما يفتح بيكلّمه عن شغله هو."""
+    key = models.SlugField(_('المفتاح في اللينك'), unique=True, help_text=_('اللينك بتاع الإعلان: mousstec.com/robots/?for=المفتاح — حروف إنجليزي وشرط بس'))
+    label = models.CharField(_('اسم القطاع (ليك بس)'), max_length=80)
+    hero_title = models.CharField(_('العنوان'), max_length=160)
+    hero_title_en = models.CharField(max_length=160, blank=True)
+    hero_lede = models.TextField(_('الكلام تحت العنوان'), blank=True)
+    hero_lede_en = models.TextField(blank=True)
+    is_active = models.BooleanField(_('شغال'), default=True)
+
+    class Meta:
+        ordering = ['key']
+        verbose_name = _("عنوان لقطاع")
+        verbose_name_plural = _("🎯 عناوين حسب الإعلان")
+
+    def __str__(self):
+        return self.label
 
 
 ADDON_KEYS = [('workshop', _('الورشة: شرح الأعطال والأسطى')), ('live', _('لايف فيسبوك')),

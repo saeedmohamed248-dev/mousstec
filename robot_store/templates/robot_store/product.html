@@ -162,7 +162,7 @@
         <div class="fields">
           <label class="wide">{% trans "الاسم" %}<input name="full_name" required minlength="3" autocomplete="name" value="{{ form.full_name }}"></label>
           <label>{% trans "الموبايل" %}<input name="phone" required inputmode="tel" autocomplete="tel" dir="ltr" value="{{ form.phone }}"></label>
-          <label>{% trans "الإيميل (اختياري)" %}<input name="email" type="email" autocomplete="email" dir="ltr" value="{{ form.email }}"></label>
+          <label>{% if s.require_email %}{% trans "الإيميل" %}{% else %}{% trans "الإيميل (اختياري)" %}{% endif %}<input name="email" type="email" {% if s.require_email %}required {% endif %}autocomplete="email" dir="ltr" value="{{ form.email }}"></label>
           <label class="wide" data-only="quote">{% trans "اسم الشركة" %}<input name="company" autocomplete="organization" value="{{ form.company }}"></label>
           <label>{% trans "المدينة" %}<input name="city" autocomplete="address-level2" value="{{ form.city }}"></label>
           <label>{% trans "الكمية" %}<input name="quantity" type="number" min="1" max="10000" value="{{ qty|default:1 }}"></label>
@@ -208,10 +208,10 @@
   {% endif %}
 </div></div>
 
-<nav class="mbar" aria-label="{% trans 'اطلب' %}">
+{% if s.show_mobile_bar %}<nav class="mbar" aria-label="{% trans 'اطلب' %}">
   {% if demo_on %}<a class="btn btn-line" href="{% url 'robots:try' %}?product={{ p.slug }}">🎤 {% trans "جرّبه" %}</a>{% endif %}
   <a class="btn btn-ink" href="#act">{% if p.status == 'coming_soon' %}{% trans "سجّل اهتمامك" %}{% elif p.can_buy %}{% trans "اطلبه" %}{% else %}{% trans "احجز" %}{% endif %}</a>
-</nav>
+</nav>{% endif %}
 <script>
 (function(){
   var f=document.getElementById('act'), hint=document.getElementById('hint'), go=document.getElementById('go');

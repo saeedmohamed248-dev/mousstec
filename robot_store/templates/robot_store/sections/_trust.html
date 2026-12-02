@@ -1,0 +1,7 @@
+{% load i18n robot_store_tags %}{% if s.show_trust %}{% with pts=s|tr:'trust_points'|specpairs %}{% if pts %}
+{# 🛡️ الضمان والخدمة — كل نقطة «العنوان: الشرح» من «نصوص وإعدادات الصفحة» #}
+<section class="sec" id="trust"><div class="wrap">
+  <div class="sec-hd"><h2>{{ s|tr:'trust_title' }}</h2></div>
+  <div class="trust">{% for k, v in pts %}<div class="tr-i"><i class="fas fa-circle-check" aria-hidden="true"></i><div>{% if k %}<b>{{ k }}</b>{% endif %}<p class="muted">{{ v }}</p></div></div>{% endfor %}</div>
+</div></section>
+{% endif %}{% endwith %}{% endif %}
