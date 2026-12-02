@@ -43,6 +43,7 @@
 .meter{display:flex;justify-content:space-between;color:var(--steel);font-size:.88rem;margin-top:10px}
 .note{font-size:.85rem;color:var(--steel);margin-top:14px;line-height:1.7}
 .hide{display:none!important}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.info input,.info select,.info textarea{width:100%;padding:11px 12px;border:1px solid var(--line,#d6dae6);border-radius:12px;font:inherit;background:#fff}.info .wide{grid-column:1/-1}@media(max-width:560px){.info{grid-template-columns:1fr}}
 </style>{% endblock %}
 {% block content %}
 <div class="tr" style="--ac:{{ design.accent|default:'#FFB800' }}"><div class="wrap">
@@ -64,6 +65,21 @@
         <div class="msg err">{% trans "التجربة أونلاين مش متاحة دلوقتي." %} {% if s.whatsapp %}<a href="https://wa.me/{{ s.whatsapp_intl }}">{% trans "كلّمنا واتساب" %}</a>{% endif %}</div>
       {% else %}
       <div id="step-email" class="{% if active %}hide{% endif %}">
+        <p style="font-weight:600;margin:0 0 8px">{% trans "عرّفنا بيك قبل التجربة" %}</p>
+        <div class="info">
+          <input id="full_name" autocomplete="name" placeholder="{% trans 'اسمك' %} *">
+          <input id="phone" type="tel" dir="ltr" autocomplete="tel" placeholder="{% trans 'رقم الموبايل' %} *">
+          <input id="shop" autocomplete="organization" placeholder="{% trans 'اسم المحل' %} *">
+          <input id="company" placeholder="{% trans 'الشركة (لو فيه)' %}">
+          <select id="field"><option value="">{% trans "مجالك" %} *</option>
+            <option>{% trans "قطع غيار سيارات" %}</option><option>{% trans "مركز صيانة سيارات" %}</option>
+            <option>{% trans "إلكترونيات وموبايلات" %}</option><option>{% trans "صيدلية" %}</option>
+            <option>{% trans "سوبر ماركت" %}</option><option>{% trans "ملابس" %}</option>
+            <option>{% trans "مطعم أو كافيه" %}</option><option>{% trans "مجال تاني" %}</option></select>
+          <input id="city" placeholder="{% trans 'المدينة' %} *">
+          <input id="address" class="wide" autocomplete="street-address" placeholder="{% trans 'عنوان المحل' %} *">
+          <textarea id="details" class="wide" rows="2" placeholder="{% trans 'عايز موس يعمل إيه في محلك؟ (اختياري)' %}"></textarea>
+        </div>
         <label for="email" style="font-weight:600">{% trans "إيميلك — هنبعتلك عليه كود التجربة" %}</label>
         <div class="field"><input id="email" type="email" dir="ltr" autocomplete="email"><button class="btn btn-ink" id="send">{% trans "ابعت الكود" %}</button></div>
         <div class="field hide" id="code-row"><input id="code" inputmode="numeric" maxlength="6" dir="ltr" placeholder="000000"><button class="btn btn-ink" id="start">{% trans "ابدأ التجربة" %}</button></div>
@@ -113,13 +129,20 @@
   function tick(){ if(secs<=0){done();return} secs--; $('secs').textContent=secs; }
   function startTimer(){ clearInterval(timer); timer=setInterval(tick,1000); }
   // ── الكود ──
-  if($('send')) $('send').onclick=function(){ err(''); post('{% url "robots:try_code" %}',{email:$('email').value}).then(function(j){
+  var INFO=['full_name','phone','company','shop','field','city','address','details'];
+  function begin(j){
+      secs=j.seconds; $('secs').textContent=secs; $('qs').textContent=j.questions;
+      $('step-email').classList.add('hide'); $('step-talk').classList.remove('hide'); startTimer();
+      bubble('{{ _("أهلاً! أنا موس. اسألني عن أي قطعة أو سعر.")|escapejs }}','bot'); speak('{{ _("أهلاً! أنا موس. اسألني عن أي قطعة أو سعر.")|escapejs }}'); }
+  if($('send')) $('send').onclick=function(){ err('');
+    var d={email:$('email').value,product:ctx.product,design:ctx.design,addons:ctx.addons};
+    INFO.forEach(function(k){ d[k]=$(k).value; });
+    post('{% url "robots:try_code" %}',d).then(function(j){
+      if(j.started){ begin(j); return; }               // إيميل تجربة داخلية: من غير كود
       if(j.ok){ $('code-row').classList.remove('hide'); $('code').focus(); } else err(j.error||'…'); }); };
   if($('start')) $('start').onclick=function(){ err(''); post('{% url "robots:try_start" %}',{email:$('email').value,code:$('code').value,product:ctx.product,design:ctx.design,addons:ctx.addons}).then(function(j){
       if(!j.ok){ err(j.error||'…'); return; }
-      secs=j.seconds; $('secs').textContent=secs; $('qs').textContent=j.questions;
-      $('step-email').classList.add('hide'); $('step-talk').classList.remove('hide'); startTimer();
-      bubble('{{ _("أهلاً! أنا موس. اسألني عن أي قطعة أو سعر.")|escapejs }}','bot'); speak('{{ _("أهلاً! أنا موس. اسألني عن أي قطعة أو سعر.")|escapejs }}'); }); };
+      begin(j); }); };
   {% if active %}startTimer();{% endif %}
   // ── الكلام ──
   // 🐛 [FIX]: على الآيفون موس مكانش بيطلع صوت: Safari مابيشغّلش صوت إلا جوه لمسة، والرد بيوصل بعدها.
