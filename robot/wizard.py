@@ -40,7 +40,7 @@ from decimal import Decimal
 
 from django.core.cache import cache
 
-from . import entries, permissions, services, wakename
+from . import entries, permissions, services, wakename, wizard_form
 from .brain import talk
 from .brain.arabic_numbers import to_digits
 from .wizard_form import form_of, next_question
@@ -450,6 +450,12 @@ def answer(text: str, device, employee, via: str = "robot"):
         # مورد؟» was looked up as a vendor's name, and so was «خلاص، مش عايز حاجة». «الغي» stops it
         # anywhere in the sentence — or, when something else is asked for with it, begins that.
         if again in (None, "", state.get("kind")):
+            if state.get("lines") and step != "drop_ok":
+                # 🐛 [FIX]: من لوج المحل — «الغي» (أو كلمة اتسمعت كده) بعد أصناف اتقالها «تمام» كانت بتمسحهم كلهم.
+                state.update(step="drop_ok", back=step)
+                _put(device, state)
+                return (f"عندك {len(state['lines'])} من الأصناف لسه متسجلوش. ألغيهم كلهم؟ "
+                        "قول «أيوه الغي» أو «لا سجلهم».", {"action": "wizard_drop_ok"})
             _end(device)
             return "ماشي، لغيت ومسجلتش حاجة.", {"action": "wizard_cancelled"}
     elif step in _ASKS_A_NAME and _thanks(text):
@@ -506,7 +512,8 @@ def answer(text: str, device, employee, via: str = "robot"):
                "new_price": _on_new_price, "new_cost": _on_new_cost, "stock_qty": _on_stock_qty, "customer": _on_customer, "walk_in_name": _on_walk_in_name,
                "vendor": _on_vendor, "item": _on_item, "choose": _on_choose, "confirm": _on_confirm,
                "cost": _on_cost, "more": _on_more, "payment": _on_payment, "amount": _on_amount,
-               "description": _on_description}.get(step)
+               "description": _on_description, "drop_ok": wizard_form.on_drop_ok,
+               "new_car": wizard_form.on_car, "new_condition": wizard_form.on_condition}.get(step)
     if handler is None:
         _end(device)
         return None
@@ -888,7 +895,11 @@ def _on_confirm(text, device, state, employee):
             return _payment_question(device, state)
         state["step"] = "more"
         _put(device, state)
-        return "تمام. فيه صنف تاني؟", {"action": "wizard_more"}
+        # 🐛 [FIX]: «تمام» هنا كان بيتفهم إنه اتسجل — وهو لسه في القايمة بس، و«الغي» بعدها كانت بتمسح كله.
+        n = len(state["lines"])
+        held = "الصنف ده في القايمة" if n == 1 else f"{n} أصناف في القايمة"
+        return (f"تمام، {held} ولسه متسجلش. فيه صنف تاني؟ ولو خلاص قول «لا» وأسجله.",
+                {"action": "wizard_more"})
     if _no(text):
         state.pop("pending", None)
         state["step"] = "item"
@@ -1052,13 +1063,17 @@ def _stock_confirm(device, state, pending: dict):
     count = "حتة واحدة" if qty == 1 else f"{qty} حتت"
     if not pending.get("product_id"):
         number = f"، رقمه {pending['part_number']}" if pending.get("part_number") else ""
+        car = pending.get("car_model") or ""
+        more = ((f"، بيركب على {car}" if car and car != "—" and car not in pending["name"] else "")
+                + (f"، {wizard_form.CONDITIONS[pending['condition']]}"
+                   if pending.get("condition") in wizard_form.CONDITIONS else ""))
         cost = (f"، والشرا {services.spoken_price(Decimal(pending['cost']))}"
                 if Decimal(pending.get("cost") or 0) > 0 else "")
         # 🐛 [FIX]: from the shop's log — «سعر البيع 1000 جنيه، والشرا 6000» was read back as if fine.
         dearer = (" خلي بالك: الشرا أغلى من البيع. لو فيه غلط قول «سعر البيع» والرقم الصح."
                   if Decimal(pending.get("cost") or 0) > Decimal(pending["retail"]) else "")
         return (f"صنف جديد: {pending['name']}{number}، سعر البيع {services.spoken_price(Decimal(pending['retail']))}"
-                f"{cost}، {count}.{dearer} أسجله؟", {"action": "wizard_confirm"})
+                f"{cost}{more}، {count}.{dearer} أسجله؟", {"action": "wizard_confirm"})
     product = Product.objects.filter(pk=pending["product_id"]).first()
     branch = getattr(device, "branch", None)
     have = (Inventory.objects.filter(product=product, branch=branch).values_list("quantity", flat=True).first()

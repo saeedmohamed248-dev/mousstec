@@ -800,7 +800,9 @@ def record_stock(*, branch, lines, employee=None, device=None, reference_id=None
                         name=(line.get("name") or "")[:200] or "صنف من الروبوت",
                         part_number=number or f"ROBOT-{get_random_string(8).upper()}",
                         retail_price=retail, purchase_price=cost, average_cost=cost,
-                        car_model="—", car_year="—")
+                        # 🚗 العربية والحالة اللي اتقالوا بالصوت (robot/wizard_form.py)
+                        car_model=(line.get("car_model") or "—")[:100], car_year="—",
+                        condition=line.get("condition") if line.get("condition") in ("new", "used", "core") else "new")
                     created = True
             here = (Inventory.objects.select_for_update().filter(product=product, branch=branch)
                     .values_list("quantity", flat=True).first() or 0)
