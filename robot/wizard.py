@@ -274,9 +274,15 @@ def _missed(device, state, reply: str, action: str):
     return reply, {"action": action}
 
 
+_ASKING = frozenset("ايه إيه ايش كام فين امتى إمتى ليه مين هل انت إنت احنا إحنا".split())
+
+
 def _not_a_name(name: str) -> bool:
-    """A sentence, not a name («لا اعملها لي، حطها لي في المخزون…»): never read back to them."""
-    return len(name.split()) > 4
+    """A sentence, not a name («لا اعملها لي، حطها لي في المخزون…»): never read back to them.
+    🐛 [FIX]: من لوج المحل — «ضفت إيه في المخزون من الساعة 5؟» وسط الإضافة بقت صنف جديد اسمه «ايه النواقص»:
+    سؤال (أوله إيه/كام/فين/انت…) مش اسم."""
+    words = name.split()
+    return len(words) > 4 or bool(words and words[0] in _ASKING)
 
 
 # ---------------------------------------------------------------------------
@@ -432,6 +438,13 @@ def answer(text: str, device, employee, via: str = "robot"):
     state = _get(device)
     if not state or state.get("via", "robot") != via:
         return None
+    if state.get("employee_id"):
+        # 🐛 [FIX]: من لوج المحل — الرقم السري كان بيخلص بعد ١٠ دقايق من ما اتقال حتى والموظف شغال
+        #    («ضفت إيه في المخزون؟» بعد ١١ دقيقة إضافة سألت عن الرقم تاني). العشر دقايق من آخر كلمة.
+        try:
+            cache.set(_staff_key(device), state["employee_id"], STAFF_S)
+        except Exception:
+            pass
     step = state.get("step")
     # «فاتورة مبيعات» said again, mid-way (the first try misheard, or another one wanted):
     # begun again — the PIN's wrong tries kept, never a way round them.
@@ -449,6 +462,9 @@ def answer(text: str, device, employee, via: str = "robot"):
     chatted = _small_talk(text, device, state)
     if chatted is not None:
         return chatted
+    said_words = _said(text).split()
+    if step in ("item", "more") and len(said_words) > 2 and said_words[0] in _ASKING:
+        return None          # سؤال وسط الإضافة («ضفت إيه النهارده؟»): بيتجاوب عادي، والإضافة مستنية
     if state.get("kind") == "stock" and state.get("employee_id") and step not in ("new_price", "new_cost"):
         named = _new_name(text)
         pend = state.get("pending") or {}

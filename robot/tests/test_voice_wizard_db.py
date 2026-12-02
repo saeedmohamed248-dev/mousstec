@@ -603,6 +603,14 @@ class NewPartDashboardFromTheLogTests(_WizardFixture):
         pending = wizard._get(self.device)["pending"]
         self.assertEqual((pending["retail"], pending["cost"], pending["quantity"]), ("5000.00", "1500.00", 1))
 
+    def test_a_question_mid_way_isnt_a_new_part_and_the_pin_lasts_while_working(self):
+        self.say("عايزك تضيف منتج جديد في المخزون")
+        self.assertIsNone(wizard.answer("ايه النواقص اللي ضفناها النهارده", self.device, None))
+        self.assertEqual(wizard._get(self.device)["step"], "item")              # still waiting for the name
+        cache.delete(wizard._staff_key(self.device))
+        self.say("تابلوه E60")
+        self.assertIsNotNone(wizard.known_staff(self.device))                # renewed by the work itself
+
     def test_a_question_word_isnt_the_name(self):
         self.say("عايزك تضيف منتج جديد في المخزون")
         reply, payload = self.say("عندك تابلوه E60؟")
