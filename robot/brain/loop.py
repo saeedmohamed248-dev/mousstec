@@ -569,12 +569,8 @@ class Brain:
         to the robot by name counts (no 20 s follow-up window then)."""
         if self.media is None or not self.media.kind:
             return True
-        # 🐛 [FIX]: من لوج المحل — «وقف الصوت» والقرآن شغال كانت بتتجاهل لحد ما يتقال «يا موس» قبلها.
-        #    أوامر الصوت نفسها (وقف/علّي/وطّي) بتتسمع من غير الاسم.
-        cmd = media_command(text)
-        if cmd and cmd.get("do") in ("stop", "volume"):
-            return True
-        return strip_name(self.knowledge.names, text)[0]
+        # 🐛 [FIX]: «وقف الصوت» والقرآن شغال كانت بتتجاهل من غير «يا موس» — وقف/علّي/وطّي بتتسمع من غير الاسم.
+        return (media_command(text) or {}).get("do") in ("stop", "volume") or strip_name(self.knowledge.names, text)[0]
 
     @property
     def server_hears_first(self) -> bool:
