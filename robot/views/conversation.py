@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.utils import timezone
 
 from .. import agent, assistant, entries, enrollment, memory, money, permissions, replies, restock, services, wakename, wizard, workshop
@@ -486,11 +487,61 @@ def _discuss(transcript: str, device, lang: str, employee=None) -> str:
 CHAT_PART_WORDS = 6                 # a chat sentence this short naming a part is about the part
 
 
+# 🧠 «مخ واحد»: الشغل (صنف جديد، مخزون، بيع، شرا، مصروف) بيديره المخ بأدوات (robot/agent_tools.py) — بيسأل
+#    على الناقص ويتناقش ويصلّح، والكود بيعمل مسودة و«أيوه» بتسجّلها. مكينة الخطوات القديمة (wizard) احتياطي
+#    لو المخ مش متاح. AGENT_TASK_S: بعد سؤال من المخ، الإجابة («5000»، «مفيش») بتروحله هو.
+AGENT_TASKS = frozenset({"stock", "sale", "purchase", "expense"})
+AGENT_TASK_S = 180
+
+
+def _agent_task_key(device) -> str:
+    return f"robot:agent_task:{device.pk}"
+
+
+def agent_task_on(device) -> bool:
+    try:
+        return bool(cache.get(_agent_task_key(device)))
+    except Exception:
+        return False
+
+
+def _agent_task(said: str, device, lang: str, employee=None):
+    facts, turns = memory.thinking_context(device)
+    agent.take_done()
+    reply = agent.answer(device, employee, said, lang, history=turns, facts=facts)
+    done = agent.take_done()
+    got = done if done is not None else (("unknown", reply, {"ai": True, "agent_task": True}) if reply else None)
+    if got is not None:
+        try:
+            cache.set(_agent_task_key(device), 1, AGENT_TASK_S)
+        except Exception:
+            pass
+    return got
+
+
+def agent_follow(said: str, device, lang: str, via: str, employee=None, intent: str = ""):
+    """The one brain's turn, when it's its: a task asked for, an answer to its question, or a
+    correction to its draft — (intent, reply, payload), or None for the rules."""
+    if lang != "ar" or not agent.enabled() or wizard.context(device, via) or not (said or "").strip():
+        return None
+    pending = entries.pending_for(device)
+    if pending is not None:
+        if pending.data.get("by") != "agent" or talk.just_yes(said) or entries.is_cancel(said):
+            return None                           # «أيوه»/«الغي» to the draft: entries' own
+        return _agent_task(said, device, lang, employee)      # a correction: drafted again
+    if intent in AGENT_TASKS or (agent_task_on(device) and intent not in ("chatter", "unclear")):
+        return _agent_task(said, device, lang, employee)
+    return None
+
+
 def _answer_meant(meant, device, lang: str, via: str, employee=None):
     """What «🧠 مخ الفهم» understood decides who answers, when it's talk rather than a task: a
     workshop question (wiring, a fault code, upkeep) goes to the repair coach with the system's
     diagnostics; a general subject is discussed. (intent, reply, payload), or None for the rules —
     a task, a part, the car, small talk, or a step that waits on its own answer."""
+    followed = agent_follow(meant.meant or meant.command, device, lang, via, employee, meant.intent)
+    if followed is not None:
+        return followed
     if lang != "ar" or meant.intent not in ("workshop", "chat") or wizard.context(device, via):
         return None
     if entries.pending_for(device) is not None:

@@ -27,12 +27,12 @@ from typing import Optional
 
 logger = logging.getLogger("mouss_tec_core")
 
-STEPS = 4                  # tool rounds before an answer
+STEPS = 5                  # tool rounds before an answer (find the part, draft it, say it)
 ABOUT_MOST = 12            # facts kept about one person (the newest)
 ABOUT_LONGEST = 120
 EMPLOYEE_ABOUT_S = 90 * 24 * 3600
 TIMEOUT_S = 6              # one model, one round
-BUDGET_S = 9               # all of it: the customer is waiting
+BUDGET_S = 11              # all of it: the customer is waiting
 PARTS_SAID = 5
 LONGEST = 450
 
@@ -121,6 +121,10 @@ TOOLS = [{"functionDeclarations": [
                     "المرتجعات، وأسامي الفروع.",
      "parameters": {"type": "object", "properties": {}}},
 ]}]
+# 🧠 «مخ واحد»: أدوات بتعمل مسودات (صنف جديد، مخزون، بيع، شرا، مصروف) — robot/agent_tools.py
+from . import agent_tools  # noqa: E402
+
+TOOLS[0]["functionDeclarations"].extend(agent_tools.DECLARATIONS)
 
 
 def _product(part_number: str):
@@ -349,6 +353,17 @@ def _do(device, employee, command: str) -> dict:
     return {"said": reply}
 
 
+def _draft_waiting(device) -> str:
+    """The draft waiting for «أيوه», for a correction to be drafted again."""
+    from . import entries
+
+    pending = entries.pending_for(device)
+    if pending is None:
+        return ""
+    return (f"\nفيه مسودة مستنية «أيوه»: {pending.summary}. البيانات: "
+            f"{json.dumps({k: v for k, v in pending.data.items() if k not in ('confirm', 'by')}, ensure_ascii=False)[:600]}")
+
+
 def note_caps(caps) -> None:
     """What the robot asking can do (media on «مخ موس»): for `do`."""
     _ACTING.caps = frozenset(caps or ())
@@ -382,6 +397,20 @@ def call(name: str, args: dict, device, employee, who: Optional[dict] = None) ->
             return _find_invoices(device, employee, str(args.get("query") or ""))
         if name == "do":
             return _do(device, employee, str(args.get("command") or ""))
+        if name in agent_tools.NAMES:
+            try:
+                got = agent_tools.call(name, args, device, employee)
+            except agent_tools.NeedsPin:
+                # مش معروف مين: الرقم السري الأول، والجملة نفسها بتتنفذ بعده (robot/wizard.hold)
+                from . import wizard
+                held = wizard.hold(getattr(_ACTING, "said", "") or "", device)
+                if held is None:
+                    return {"error": "الرقم السري مقفول دلوقتي — اتقال غلط كذا مرة."}
+                _ACTING.done = ("command",) + held
+                return {"said": held[0]}
+            if got.get("say"):                  # a draft: read back word for word, «أيوه» records it
+                _ACTING.done = ("command", got["say"], {"action": "entry_confirm", "by": "agent", "tool": name})
+            return got
     except Exception:                       # a tool that broke says so; the answer goes on
         logger.warning("robot agent: tool %s failed", name, exc_info=True)
         return {"error": "failed"}
@@ -437,12 +466,15 @@ def answer(device, employee, said: str, lang: str = "ar", *, history=(), facts: 
     said = (said or "").strip()
     if not said or not enabled():
         return ""
+    _ACTING.said = said
     filled = _shop_and_time()
     branch = getattr(device.branch, "name", "") or ""
     system = PROMPT.format(robot=(getattr(device, "wake_name", "") or "موس").strip(), shop=filled["shop"],
                            now=filled["now"].strip(), branch=f" وانت في فرع {branch}." if branch else "")
     who = None if context else person(device, employee)
     system += _who_said(who)
+    if not context:
+        system += agent_tools.PROMPT + _draft_waiting(device)
     if context:
         system += "\n" + context
     if facts:
