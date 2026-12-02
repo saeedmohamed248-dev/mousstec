@@ -14,6 +14,7 @@ from .. import agent, assistant, entries, enrollment, language, memory, services
 from ..brain import talk
 from robot import views  # 🔌 seams: بتتنادى عن طريق الحزمة عشان الاختبارات تقدر تعمل لها patch
 from ._common import _robot_endpoint
+from . import conversation
 from .conversation import _answer_meant, _is_enrollment_control, _understood
 
 
@@ -214,7 +215,9 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
         #    بيتملى والروبوت بيسأل على الناقص بس (robot/wizard_form.py).
         filled = wizard_form.fill(device, meant.fields, via) if meant is not None and meant.fields else None
         answered = (("command",) + filled if filled is not None
-                    else _answer_meant(meant, device, lang, via, employee) if meant is not None else None)
+                    else _answer_meant(meant, device, lang, via, employee) if meant is not None
+                    # 🧠 إجابة سادة («5000»، «مفيش») على سؤال المخ نفسه: بتروحله هو
+                    else conversation.agent_follow(text, device, lang, via, employee) if lang == "ar" else None)
         if meant is not None:
             text, unsure = meant.command, False
         if answered is not None:

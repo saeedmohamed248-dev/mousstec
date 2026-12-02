@@ -1,0 +1,76 @@
+"""🧠 «مخ واحد» (robot/agent_tools.py): the brain's tools make drafts — checked by the code, read back
+in full, and recorded only by «أيوه» (entries.answer → the system's own rules). From the owner:
+«بيقولي اتسجل وهو متسجلش»، «المفروض يسألني البنود التانية: العربية، جديد ولا استيراد»."""
+
+from decimal import Decimal
+
+from inventory.models import Product, SaleInvoice
+from robot import agent_tools, entries, wizard
+from robot.models import RobotEntry
+from robot.tests.test_voice_wizard_db import _WizardFixture
+
+
+class AgentToolsTests(_WizardFixture):
+
+    def tool(self, _tool, employee="manager", **args):
+        return agent_tools.call(_tool, args, self.device, self.manager if employee == "manager" else employee)
+
+    def yes(self):
+        return entries.answer(entries.pending_for(self.device), "أيوه")
+
+    def test_a_new_part_asks_whats_missing_then_is_drafted_and_recorded_on_yes(self):
+        got = self.tool("draft_new_part", name="تابلوه E60 اسود", retail=5000)
+        self.assertEqual(set(got["missing"]), {"بيركب على أنهي عربية", "جديد ولا استيراد", "العدد"})
+        self.assertIsNone(entries.pending_for(self.device))                    # nothing drafted yet
+        got = self.tool("draft_new_part", name="تابلوه E60 اسود", retail=5000, cost=1500, car_model="E60",
+                        condition="used", quantity=1, part_number="")
+        self.assertIn("صنف جديد: تابلوه E60 اسود، سعر البيع", got["say"])
+        self.assertIn("استيراد", got["say"])
+        self.assertTrue(got["say"].endswith("أسجله؟ قول «أيوه» أو صحّح اللي عايزه."))
+        self.assertFalse(Product.objects.filter(name="تابلوه E60 اسود").exists())   # not before «أيوه»
+        reply, payload = self.yes()
+        self.assertEqual(payload["action"], "entry_done", reply)
+        part = Product.objects.get(name="تابلوه E60 اسود")
+        self.assertEqual((part.condition, part.car_model, part.retail_price), ("used", "E60", Decimal("5000.00")))
+        self.assertEqual(self.stock(part), 1)
+
+    def test_a_correction_drafts_again_in_its_place(self):
+        self.tool("draft_new_part", name="تابلوه", retail=5000, car_model="E60", condition="new", quantity=1)
+        self.tool("draft_new_part", name="تابلوه", retail=6000, car_model="E60", condition="new", quantity=1)
+        self.assertEqual(RobotEntry.objects.filter(status="pending").count(), 1)
+        self.assertEqual(entries.pending_for(self.device).data["lines"][0]["retail"], "6000.00")
+
+    def test_an_existing_number_is_stock_added_not_a_new_part(self):
+        got = self.tool("draft_new_part", name="فلتر", retail=1, car_model="—", condition="new", quantity=1,
+                        part_number="11427953125")
+        self.assertIn("draft_add_stock", got["error"])
+        got = self.tool("draft_add_stock", items=[{"part_number": "11427953125", "quantity": 2}])
+        self.assertIn("أزود حتتين فلتر زيت للمخزون", got["say"])
+        self.yes()
+        self.assertEqual(self.stock(self.oil), 7)
+
+    def test_a_sale_and_its_price_rules(self):
+        got = self.tool("draft_sale", items=[{"part_number": "11427953125", "quantity": 2}])
+        self.assertIn("الإجمالي", got["say"])
+        reply, payload = self.yes()
+        self.assertEqual(payload["action"], "entry_done", reply)
+        self.assertEqual(SaleInvoice.objects.get().total_amount, Decimal("900.00"))
+        self.assertEqual(self.stock(self.oil), 3)
+        got = self.tool("draft_sale", items=[{"part_number": "11427953125", "quantity": 1}], credit=True)
+        self.assertIn("الآجل لازم على عميل متسجل", got["error"])
+
+    def test_an_expense(self):
+        got = self.tool("draft_expense", amount=200, description="بنزين")
+        self.assertIn("مصروف", got["say"])
+        self.yes()
+        self.till.refresh_from_db()
+        self.assertEqual(self.till.balance, Decimal("800.00"))
+
+    def test_nobody_known_asks_the_pin(self):
+        with self.assertRaises(agent_tools.NeedsPin):
+            agent_tools.call("draft_expense", {"amount": 200, "description": "بنزين"}, self.device, None)
+        wizard._end(self.device)
+
+    def test_a_branch_said_that_isnt_there(self):
+        got = self.tool("draft_expense", amount=200, description="بنزين", branch="فرع القمر")
+        self.assertIn("مفيش فرع", got["error"])
