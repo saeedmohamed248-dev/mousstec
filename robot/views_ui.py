@@ -905,7 +905,11 @@ def hearing(request):
     from . import teachers, understand
 
     message = ""
-    if request.method == "POST" and request.POST.get("sentence"):
+    if request.method == "POST" and request.POST.get("forget"):
+        # 🗑️ حاجة اتعلمها غلط: بتتنسي، وGemini بيتسأل عليها تاني
+        understand.forget(request.POST["forget"])
+        message = _("اتنست: المرة الجاية هيفهمها من جديد.")
+    elif request.method == "POST" and request.POST.get("sentence"):
         # A whole sentence turned off: kept as a lesson that's off, so it isn't sent again.
         heard = " ".join(request.POST["sentence"].split())[:120]
         RobotHeardFix.objects.update_or_create(

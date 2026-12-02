@@ -28,9 +28,40 @@
   {# ---- 🧠 What was meant: Gemini understands, the shop's robot learns it (robot/understand.py) ---- #}
   <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4">
     <div class="font-bold text-slate-200">🧠 {% trans "مخ الفهم" %}</div>
-    <div class="text-sm text-slate-300 mt-1">{% blocktrans with n=understanding.understood l=understanding.learned %}فهم {{ n }} جملة، واتعلم {{ l }} منها: بيفهم كل جملة من جديد بالسياق، واللي اتعلمه بيستعمله لو Gemini مردّش أو النت فصل.{% endblocktrans %}</div>
+    <div class="text-sm text-slate-300 mt-1">{% blocktrans with n=understanding.understood l=understanding.learned %}فهم {{ n }} جملة بـ Gemini، واتعلم {{ l }} منها: اللي اتعلمه بيفهمه على طول من غير Gemini، وأوفلاين كمان.{% endblocktrans %}</div>
     {% if understanding.at_once %}
-    <div class="text-xs text-emerald-300 mt-1">{% blocktrans with n=understanding.at_once %}{{ n }} مرة فهم من اللي اتعلمه لما Gemini مردّش.{% endblocktrans %}</div>
+    <div class="text-xs text-emerald-300 mt-1">{% blocktrans with n=understanding.at_once %}{{ n }} مرة فهم لوحده من اللي اتعلمه، من غير Gemini.{% endblocktrans %}</div>
+    {% endif %}
+    {% if understanding.own_pct is not None %}
+    <div class="mt-3 text-sm text-slate-200">{% blocktrans with p=understanding.own_pct %}الأسبوع ده فهم <b class="text-emerald-300">{{ p }}٪</b> من الكلام لوحده من غير جوجل.{% endblocktrans %}</div>
+    {% endif %}
+    {# 📈 كل يوم: قد إيه فهم لوحده (أخضر) وقد إيه سأل جوجل (رمادي) #}
+    <div class="mt-3 flex items-end gap-1 h-24" dir="ltr" aria-label="{% trans 'الفهم من غير جوجل كل يوم' %}">
+      {% for d in understanding.days %}
+      <div class="flex-1 flex flex-col items-center gap-1" title="{{ d.day|date:'m-d' }}: {{ d.learned }} / {{ d.gemini }}">
+        <div class="w-full bg-slate-800 rounded-sm relative overflow-hidden" style="height:72px">
+          <div class="absolute bottom-0 inset-x-0 bg-emerald-500" style="height:{{ d.own_pct|default:0 }}%"></div>
+        </div>
+        <div class="text-[10px] text-slate-500">{{ d.day|date:"d" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-xs text-slate-500 mt-1">{% trans "الأخضر: نسبة الكلام اللي فهمه لوحده من اللي اتعلمه، كل يوم (آخر ١٤ يوم)." %}</div>
+    {% if understanding.recent %}
+    <details class="mt-3">
+      <summary class="cursor-pointer text-sm text-cyan-300">{% blocktrans with n=understanding.learned %}اللي اتعلمه ({{ n }}) — امسح أي حاجة اتعلمها غلط{% endblocktrans %}</summary>
+      <div class="mt-2 max-h-96 overflow-y-auto divide-y divide-slate-800">
+        {% for r in understanding.recent %}
+        <form method="post" class="flex items-center gap-2 py-1.5 text-sm">{% csrf_token %}
+          <input type="hidden" name="forget" value="{{ r.key }}">
+          <div class="flex-1 min-w-0"><span class="text-slate-400">«{{ r.heard }}»</span> ← <span class="text-slate-100">{{ r.command }}</span>
+            {% if r.step %}<span class="text-xs text-slate-500">({% trans "في خطوة" %} {{ r.step }})</span>{% endif %}
+            <span class="text-xs text-slate-500">×{{ r.seen }}</span></div>
+          <button class="text-xs text-rose-300 hover:text-rose-200 border border-rose-900 rounded px-2 py-0.5">{% trans "انساها" %}</button>
+        </form>
+        {% endfor %}
+      </div>
+    </details>
     {% endif %}
   </div>
 
