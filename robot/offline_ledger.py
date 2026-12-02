@@ -208,6 +208,48 @@ def apply_expense(device, payload: dict):
         completed_at=timezone.now())
 
 
+def apply_stock(device, payload: dict):
+    """📦 Pieces added to stock by voice with the net down → the ERP's own stock rule
+    (entries.record_stock: the movement, the average cost, the ledger) — or a review."""
+    from inventory.models import Product
+
+    from .models import RobotEntry
+
+    items = payload.get("items") if isinstance(payload.get("items"), list) else []
+    said = "، ".join(f"{str(i.get('qty'))[:6]} {i.get('name') or i.get('part_number')}" for i in items[:6]
+                     if isinstance(i, dict))
+    summary = f"إضافة للمخزون والنت فاصل: {said}".strip()
+    employee, branch = None, device.branch
+    try:
+        employee = _employee(payload, "intake")
+        branch = _branch(device, payload)
+        lines = []
+        for item in items:
+            if not isinstance(item, dict):
+                raise Review("سطر بايظ.")
+            pn = str(item.get("part_number") or "").strip()
+            product = Product.objects.filter(part_number=pn).first() if pn else None
+            if product is None:
+                raise Review(f"الصنف {pn or '؟'} مش موجود.")
+            try:
+                qty = int(item.get("qty"))
+            except (TypeError, ValueError):
+                raise Review(f"عدد بايظ لـ {product.name}.")
+            lines.append({"product_id": product.pk, "quantity": qty})
+        if not lines:
+            raise Review("مفيش أصناف.")
+        try:
+            entries.record_stock(branch=branch, lines=lines, employee=employee, device=device)
+        except entries.EntryError as exc:
+            raise Review(str(exc))
+    except Review as why:
+        return _review(device, kind="stock", payload=payload, summary=summary, amount=0,
+                       reason=str(why), employee=employee, branch=branch)
+    return RobotEntry.objects.create(
+        device=device, kind="stock", status="done", data=payload, summary=summary[:255],
+        amount=0, branch=branch, employee=employee, completed_at=timezone.now())
+
+
 def staff_for(branch) -> list:
     """Who may use the counter page on this branch's robot, and for what —
     the PIN's hash only (robot/brain/pins.py)."""
@@ -224,6 +266,8 @@ def staff_for(branch) -> list:
         if home and branch is not None and home != branch.pk:
             continue
         can = [a for a in ("sale", "expense", "stock_take") if permissions.employee_can(employee, a)]
+        if permissions.employee_can(employee, "intake"):
+            can.append("stock")                       # 📦 «ضيف … للمخزون» والنت فاصل
         if can:
             out.append({"id": employee.pk, "name": employee.name, "pin": pin.pin_hash, "can": can})
     return out

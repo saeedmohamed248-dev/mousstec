@@ -254,7 +254,8 @@ class UnderstandingTests(ERPTenantTestCase):
         learned = understand.learned_meanings()
         self.assertNotIn("|توينتي يا باشا", learned)
         self.assertIn("|زود تلاته بوجيه", learned)                      # online, at once
-        self.assertEqual(understand.lessons(), [])                      # …but never offline: a stock move
+        # 📦 offline too now: the desk reads it back and waits for «أيوه», the server reviews it on sync
+        self.assertEqual(understand.lessons(), [{"heard": "زود تلاته بوجيه", "means": "ضيف 3 بوجيه للمخزون"}])
 
     def test_two_meanings_for_the_same_words_teach_nothing(self):
         understand._keep(self.device, understand.Meaning("part", "عندك طرمبة بنزين؟"), "عندك طرمبه", "", {})

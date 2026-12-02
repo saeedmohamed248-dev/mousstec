@@ -253,6 +253,9 @@ def apply_offline_events(device, events: list) -> dict:
                 elif kind == "expense":
                     from .. import offline_ledger
                     offline_ledger.apply_expense(device, payload)
+                elif kind == "stock":
+                    from .. import offline_ledger
+                    offline_ledger.apply_stock(device, payload)
                 elif kind == "count":
                     # Counts taken offline land in one stock-take per sync
                     # batch. Like any robot count it only proposes numbers: a

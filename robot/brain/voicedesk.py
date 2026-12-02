@@ -1,4 +1,4 @@
-"""A cash sale and an expense, said to the robot with the net down.
+"""A cash sale, an expense and stock added, said to the robot with the net down.
 
 Offline the books were the counter page's only («النت فاصل… سجّلها من صفحة الكاشير»). The
 same rules, said aloud now (robot/brain/counter.py does the writing, so there's one set):
@@ -41,14 +41,20 @@ WHICH_PART = "مش عارف أنهي قطعة. قول اسمها كامل، أو
 NOT_ENOUGH = "القطعة دي مش متاحة بالعدد ده، فمسجلتش حاجة."
 NO_PRICE_HERE = "القطعة دي سعرها مش متسجل، فمسجلتش حاجة."
 DONE = "تمام، سجلته على الجهاز، وهيترحل للسيستم أول ما النت يرجع."
+STOCK_ADD, TO_STOCK = "أزود", "للمخزون،"
+NEW_PART_NEEDS_NET = "الصنف الجديد محتاج النت علشان يتعمل في السيستم. الأصناف الموجودة بزودها عادي."
 CANCELLED = "ماشي، لغيت ومسجلتش حاجة."
 YES_OR_NO = "أسجله؟ قول أيوه أو الغي."
 EXPENSE, SALE, TOTAL, POUNDS, RECORD_IT = "مصروف", "بيع", "بإجمالي", "جنيه،", "أسجله؟"
 FIXED = [ASK_PIN, WRONG_PIN, PIN_LOCKED, NOT_ALLOWED, CREDIT_NEEDS_NET, SAY_AMOUNT, WHICH_PART, NOT_ENOUGH,
-         NO_PRICE_HERE, DONE, CANCELLED, YES_OR_NO, EXPENSE, SALE, TOTAL, POUNDS, RECORD_IT]
+         NO_PRICE_HERE, DONE, CANCELLED, YES_OR_NO, EXPENSE, SALE, TOTAL, POUNDS, RECORD_IT,
+         STOCK_ADD, TO_STOCK, NEW_PART_NEEDS_NET]
 
 _EXPENSE = re.compile(r"^(?:(?:سجل|سجلي|اكتب|ضيف|اضف)\s+)?(?:مصروف|مصاريف|صرفنا|صرفت)(?:\s+(.+))?$")
 _SALE = re.compile(r"^(?:(?:سجل|سجلي|اعمل|اكتب)\s+)?(?:فاتوره بيع|بعت|بعنا|بيع)\s+(.+)$")
+# 📦 «ضيف 3 فلتر زيت للمخزون»، «زود حتتين بوجيه في المخزون» — والنت فاصل: بيتسجل على الجهاز ويترحل لما يرجع.
+_STOCK = re.compile(r"^(?:(?:ضيف|ضيفلي|زود|زودلي|دخل|دخللي|حط|حطلي|اضف)\s+)(.+?)\s+(?:لل|في ال|علي ال|ف ال|ال)?مخزون$")
+_NEW_PART = re.compile(r"(?:^|\s)(?:منتج|صنف)\s+جديد")
 _CREDIT = re.compile(r"(?:^|\s)(?:اجل|علي الحساب|علي حسابه)(?:\s|$)")
 _CASH = re.compile(r"(?:^|\s)(?:كاش|نقدي|نقدا)(?:\s|$)")
 _MONEY = re.compile(r"(\d+)\s*(?:جنيه|جنيها|جنيهات)")
@@ -117,6 +123,15 @@ class VoiceDesk:
             about = " ".join((rest[:money.start()] + " " + rest[money.end():]).split())
             about = re.sub(r"^(?:علي|عشان|في|ل|لل)\s+", "", about).strip() or "مصروف"
             return {"kind": "expense", "amount": int(money.group(1)), "description": about[:200]}
+        m = _STOCK.match(said)
+        if m:
+            rest = m.group(1)
+            if _NEW_PART.search(rest):
+                return _say(NEW_PART_NEEDS_NET)
+            qty, part = self._counted_part(rest)
+            if part is None:
+                return _say(WHICH_PART)
+            return {"kind": "stock", "part": part.part_number, "qty": qty}
         m = _SALE.match(said)
         if not m:
             return None
@@ -137,6 +152,19 @@ class VoiceDesk:
         if part is None:
             return _say(WHICH_PART)
         return {"kind": "sale", "part": part.part_number, "qty": qty}
+
+    def _counted_part(self, rest: str):
+        words, qty = rest.split(), 1
+        if words and words[0].isdigit():
+            qty, words = int(words[0]), words[1:]
+        elif words and words[0] in _COUNTS:
+            qty, words = _COUNTS[words[0]], words[1:]
+        if words and words[0] in ("حته", "حتت", "قطعه", "قطع"):
+            words = words[1:]
+        if not words or not 1 <= qty <= MOST_QTY:
+            return qty, None
+        part, _choices = self.lookup(" ".join(words))
+        return qty, part
 
     # ---- who's asking
     def _known(self):
@@ -175,6 +203,12 @@ class VoiceDesk:
             return _say(NOT_ALLOWED)
         if want["kind"] == "expense":
             said = [EXPENSE] + saynumber.words(want["amount"]) + [POUNDS, RECORD_IT]
+        elif want["kind"] == "stock":
+            part = self.counter.part(want["part"])
+            if part is None:
+                self._step = None
+                return _say(WHICH_PART)
+            said = [STOCK_ADD, pieces(want["qty"])] + part.label_segments + [TO_STOCK, RECORD_IT]
         else:
             part = self.counter.part(want["part"])
             if part is None or not part.active:
@@ -207,12 +241,14 @@ class VoiceDesk:
         want, sess = step["want"], {"who": step["who"], "cart": [], "last": None}
         if want["kind"] == "expense":
             error = self.counter.expense(sess, Decimal(want["amount"]), want["description"])
+        elif want["kind"] == "stock":
+            error = self.counter.stock(sess, want["part"], want["qty"])
         else:
             error = (self.counter.add(sess, want["part"], want["qty"])
                      or self.counter.confirm(sess, "")[1])
         if error:
             self.log(f"[DESK] not recorded: {error}")
-            return _say(NOT_ENOUGH if want["kind"] == "sale" else NOT_ALLOWED)
+            return _say(NOT_ENOUGH if want["kind"] == "sale" else WHICH_PART if want["kind"] == "stock" else NOT_ALLOWED)
         return _say(DONE)
 
     def _open(self):
