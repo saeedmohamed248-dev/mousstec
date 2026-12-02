@@ -1064,15 +1064,16 @@ def _stock_confirm(device, state, pending: dict):
     if not pending.get("product_id"):
         number = f"، رقمه {pending['part_number']}" if pending.get("part_number") else ""
         car = pending.get("car_model") or ""
-        number += (f"، بيركب على {car}" if car and car != "—" else "") + (
-            f"، {wizard_form.CONDITIONS[pending['condition']]}" if pending.get("condition") in wizard_form.CONDITIONS else "")
+        more = ((f"، بيركب على {car}" if car and car != "—" and car not in pending["name"] else "")
+                + (f"، {wizard_form.CONDITIONS[pending['condition']]}"
+                   if pending.get("condition") in wizard_form.CONDITIONS else ""))
         cost = (f"، والشرا {services.spoken_price(Decimal(pending['cost']))}"
                 if Decimal(pending.get("cost") or 0) > 0 else "")
         # 🐛 [FIX]: from the shop's log — «سعر البيع 1000 جنيه، والشرا 6000» was read back as if fine.
         dearer = (" خلي بالك: الشرا أغلى من البيع. لو فيه غلط قول «سعر البيع» والرقم الصح."
                   if Decimal(pending.get("cost") or 0) > Decimal(pending["retail"]) else "")
         return (f"صنف جديد: {pending['name']}{number}، سعر البيع {services.spoken_price(Decimal(pending['retail']))}"
-                f"{cost}، {count}.{dearer} أسجله؟", {"action": "wizard_confirm"})
+                f"{cost}{more}، {count}.{dearer} أسجله؟", {"action": "wizard_confirm"})
     product = Product.objects.filter(pk=pending["product_id"]).first()
     branch = getattr(device, "branch", None)
     have = (Inventory.objects.filter(product=product, branch=branch).values_list("quantity", flat=True).first()

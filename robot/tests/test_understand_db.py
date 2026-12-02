@@ -90,6 +90,8 @@ class UnderstandingTests(ERPTenantTestCase):
         body = self.say("خليه بتمنمية وخمسين", means("answer", "850", needs_context=True))
         self.assertIn("اشتريت الحتة بكام", body["reply"])
         body = self.say("بستمية", means("answer", "600", needs_context=True))
+        self.assertEqual(body["reply"], "جديد ولا استيراد؟")             # (F45 is in the name: the car is known)
+        body = self.say("جديد")
         self.assertIn("هتضيف كام حتة", body["reply"])
         self.say("اتنين", means("answer", "2", needs_context=True))
         body = self.say("ايوه سجله", means("yes", "أيوه", needs_context=True))

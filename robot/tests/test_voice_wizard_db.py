@@ -340,7 +340,7 @@ class StockByVoiceTests(_WizardFixture):
                  ("400", "بتركب على أنهي عربية؟"),
                  ("F30 و G20", "جديد ولا استيراد؟"),
                  ("استيراد", "هتضيف كام حتة؟"),
-                 ("4", "صنف جديد: كويل اشعال، رقمه 12138657273، بيركب على"),
+                 ("4", "صنف جديد: كويل اشعال، رقمه 12138657273، سعر البيع"),
                  ("أيوه", "لسه متسجلش. فيه صنف تاني؟"),
                  ("لا", "إضافة للمخزون: 4 كويل اشعال (صنف جديد)")]
         for said, expected in steps:
@@ -366,6 +366,7 @@ class StockByVoiceTests(_WizardFixture):
         self.assertEqual(payload["action"], "wizard_drop_ok", reply)
         reply, payload = self.say("لا سجلهم")
         self.assertIn("إضافة للمخزون", reply)                           # on to the branch: recorded after it
+        self.say("الغي")                                                # (that entry's branch question)
         wizard._end(self.device)
         self.say("ضيف 2 فلتر زيت للمخزون")
         self.say("أيوه")
@@ -382,7 +383,8 @@ class StockByVoiceTests(_WizardFixture):
 
     def test_no_number_known_its_made_one(self):
         from inventory.models import Product
-        for said in ("صنف جديد", "كويل اشعال", "أيوه", "مفيش", "500", "مش عارف", "حتتين", "أيوه", "لا", "هنا"):
+        for said in ("صنف جديد", "كويل اشعال", "أيوه", "مفيش", "500", "مش عارف", "مفيش", "جديد", "حتتين", "أيوه",
+                     "لا", "هنا"):
             reply, payload = self.say(said)
         self.assertEqual(payload["action"], "entry_done", reply)
         coil = Product.objects.get(name="كويل اشعال")
