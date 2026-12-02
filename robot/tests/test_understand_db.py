@@ -266,7 +266,7 @@ class UnderstandingTests(ERPTenantTestCase):
         self.assertEqual(summary["days"][-1]["learned"], 1)
         (row,) = summary["recent"]
         self.assertEqual((row["heard"], row["command"]), ("عندي فلتر الزيت بتاع الاف تلاتين", "عندك فلتر زيت F30؟"))
-        self.assertEqual(understand.forget(row["key"]), understand.LEARN_SEEN)
+        self.assertEqual(understand.forget(row["key"]), understand.LEARN_SEEN + 1)   # (and the time it was used)
         self.assertEqual(understand.learned_meanings(), {})
         self.asked.clear()
         self.say("عندي فلتر الزيت بتاع الاف تلاتين", means("part", "عندك فلتر زيت F30؟"))
