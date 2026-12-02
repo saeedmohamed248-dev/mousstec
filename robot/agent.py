@@ -370,6 +370,12 @@ def note_caps(caps) -> None:
     _ACTING.done = None
 
 
+def take_plan():
+    """(tool, args) of the draft the last answer made, or None."""
+    plan, _ACTING.plan = getattr(_ACTING, "plan", None), None
+    return plan
+
+
 def take_done():
     """(intent, reply, payload) of a `do` the last answer ran — what the caller answers with — or None."""
     done, _ACTING.done = getattr(_ACTING, "done", None), None
@@ -410,6 +416,7 @@ def call(name: str, args: dict, device, employee, who: Optional[dict] = None) ->
                 return {"said": held[0]}
             if got.get("say"):                  # a draft: read back word for word, «أيوه» records it
                 _ACTING.done = ("command", got["say"], {"action": "entry_confirm", "by": "agent", "tool": name})
+                _ACTING.plan = (name, dict(args))   # 🎓 what this request became (robot/understand.learned_plan)
             return got
     except Exception:                       # a tool that broke says so; the answer goes on
         logger.warning("robot agent: tool %s failed", name, exc_info=True)

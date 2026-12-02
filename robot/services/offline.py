@@ -145,7 +145,27 @@ def offline_catalog(branch, *, limit: int = 20000) -> dict:
         "heard_sentences": _heard_sentences(lessons),
         "heard_trusted": lessons["trusted"],
         "heard_off": lessons.get("off", []),
+        # 🧠 «موديل المعنى» بتاعنا على مخ موس: اللي Gemini فهمه، بيتقارن بالصوت أوفلاين (robot/brain/meaningmodel.py)
+        "meaning_examples": _meaning_examples(),
     }
+
+
+def _meaning_examples() -> list:
+    from .. import understand
+
+    try:
+        rows = understand.examples()
+    except Exception:  # noqa: BLE001
+        logger.warning("robot catalog: no meaning examples", exc_info=True)
+        return []
+    out = []
+    for step, heard, label in rows:
+        if step or label["intent"] not in (understand._OFFLINE | understand._OFFLINE_DESK):
+            continue
+        if any(c.isdigit() for c in heard + label["command"]):
+            continue
+        out.append({"heard": heard[:200], "means": label["command"][:200]})
+    return out[:3000]
 
 
 def _heard_sentences(lessons: dict) -> list:

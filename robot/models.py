@@ -1116,6 +1116,8 @@ class RobotUnderstanding(models.Model):
     SOURCE = [
         ("gemini", "Gemini"),
         ("learned", _("اتعلمها")),
+        ("model", _("موديلنا")),
+        ("plan", _("مسودة اتعلمها")),
     ]
 
     device = models.ForeignKey(

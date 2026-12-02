@@ -74,3 +74,18 @@ class AgentToolsTests(_WizardFixture):
     def test_a_branch_said_that_isnt_there(self):
         got = self.tool("draft_expense", amount=200, description="بنزين", branch="فرع القمر")
         self.assertIn("مفيش فرع", got["error"])
+
+
+class LearnedDraftsTests(_WizardFixture):
+    """🎓 «بيع حتتين فلتر زيت كاش» that became the same draft twice is made again without Gemini."""
+
+    def test_learned_after_twice_the_same_and_never_on_two_drafts(self):
+        from robot import understand
+
+        plan = ("draft_sale", {"items": [{"part_number": "11427953125", "quantity": 2}]})
+        understand.keep_plan(self.device, "بيع حتتين فلتر زيت كاش", *plan)
+        self.assertIsNone(understand.learned_plan("بيع حتتين فلتر زيت كاش"))
+        understand.keep_plan(self.device, "بيع حتتين فلتر زيت كاش", *plan)
+        self.assertEqual(understand.learned_plan("بيع حتتين فلتر زيت كاش"), (plan[0], plan[1]))
+        understand.keep_plan(self.device, "بيع حتتين فلتر زيت كاش", "draft_sale", {"items": []})
+        self.assertIsNone(understand.learned_plan("بيع حتتين فلتر زيت كاش"))    # it meant two things

@@ -326,6 +326,16 @@ def meaning(device, said: str, *, ears: str = "", teacher: str = "", via: str = 
     #    LEARN_SEEN مرات ومافيش مرة اتفهم غير كده ⇒ بيتفهم على طول من غير Gemini (أسرع وببلاش).
     #    كل ما الروبوت يتعلم أكتر، Gemini بيتسأل أقل.
     first = learned_meanings().get(_key(step, heard))
+    if first is None:
+        # 🧠 «موديل المعنى» بتاعنا: جملة شبه اللي اتفهمت قبل كده بالصوت (مش بالحروف) — robot/brain/meaningmodel.py
+        guessed = model_guess(step, heard)
+        if guessed is not None:
+            label, _score = guessed
+            got = Meaning(intent=label["intent"], command=label["command"], meant=label["command"],
+                          source="model", ms=int((time.monotonic() - started) * 1000),
+                          fields=dict(label.get("fields") or {}))
+            _keep(device, got, heard, teacher, waiting)
+            return got
     if first is not None:
         got = Meaning(intent=first["intent"], command=first["command"], meant=first["command"],
                       source="learned", ms=int((time.monotonic() - started) * 1000),
@@ -537,7 +547,8 @@ def summary() -> dict:
     by_day = {row["day"]: row for row in (
         RobotUnderstanding.objects.filter(created_at__date__gte=since)
         .annotate(day=TruncDate("created_at")).values("day")
-        .annotate(gemini=Count("id", filter=Q(source="gemini")), learned=Count("id", filter=Q(source="learned"))))}
+        .annotate(gemini=Count("id", filter=Q(source="gemini")),
+                  learned=Count("id", filter=Q(source__in=("learned", "model", "plan")))))}
     days = []
     for i in range(DAYS_SHOWN):
         day = since + timedelta(days=i)
@@ -553,11 +564,51 @@ def summary() -> dict:
               for k, e in sorted(learned.items(), key=lambda kv: -kv[1]["seen"])[:RECENT_SHOWN]]
     return {"understood": RobotUnderstanding.objects.filter(source="gemini").count(),
             "learned": len(learned),
-            "at_once": RobotUnderstanding.objects.filter(source="learned").count(),
+            "at_once": RobotUnderstanding.objects.filter(source__in=("learned", "model", "plan")).count(),
+            "model_examples": len(our_model()),
             "days": days, "own_pct": round(100 * lr / (g + lr)) if g + lr else None, "recent": recent}
 
 
 DAYS_SHOWN = 14
+MODEL_DAYS = 120          # الموديل بيتبني من فهم Gemini في آخر ٤ شهور
+MODEL_MOST = 6000
+MODEL_REBUILD_S = 600
+_MODEL = {"at": 0.0, "model": None}
+
+
+def examples() -> list:
+    """What Gemini understood that our model learns from: (step, heard, label) — the same rules as
+    learning: a step's answers inside that step, and requests that didn't need what came before."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from .models import RobotUnderstanding
+
+    since = timezone.now() - timedelta(days=MODEL_DAYS)
+    out = []
+    for step, heard, intent, command, context, fields in (
+            RobotUnderstanding.objects.filter(source="gemini", created_at__gte=since).order_by("-created_at")
+            .values_list("step", "heard", "intent", "command", "needs_context", "fields")[:MODEL_MOST]):
+        if (step and intent in _STEP_LEARNABLE) or (not step and not context and intent in _LEARNABLE):
+            out.append((step or "", heard, {"intent": intent, "command": command, "fields": fields or {}}))
+    return out
+
+
+def our_model():
+    from .brain.meaningmodel import MeaningModel
+
+    if _MODEL["model"] is None or time.monotonic() - _MODEL["at"] > MODEL_REBUILD_S:
+        _MODEL.update(model=MeaningModel(examples()), at=time.monotonic())
+    return _MODEL["model"]
+
+
+def model_guess(step: str, heard: str):
+    try:
+        return our_model().predict(step or "", heard)
+    except Exception:  # noqa: BLE001 — the model never stops an answer: Gemini is asked
+        logger.warning("robot: meaning model failed", exc_info=True)
+        return None
 RECENT_SHOWN = 60
 
 
@@ -573,3 +624,55 @@ def forget(key: str) -> int:
            if _key(step, heard) == key]
     deleted, _ = RobotUnderstanding.objects.filter(pk__in=ids).delete()
     return deleted
+
+
+# ---------------------------------------------------------------------------
+# 🎓 Drafts learned: «بيع حتتين فلتر زيت كاش» became the same draft twice ⇒ made without Gemini
+# ---------------------------------------------------------------------------
+
+PLAN_STEP = "agent"
+
+
+def keep_plan(device, said: str, tool: str, args: dict) -> None:
+    from .models import RobotUnderstanding
+
+    try:
+        RobotUnderstanding.objects.create(device=device, step=PLAN_STEP, heard=(said or "")[:255], intent=tool[:20],
+                                          command=tool[:255], fields=args or {}, source="gemini")
+    except Exception:  # noqa: BLE001
+        logger.warning("robot: plan not kept", exc_info=True)
+
+
+def note_plan_used(device, said: str, tool: str, args: dict) -> None:
+    from .models import RobotUnderstanding
+
+    try:
+        RobotUnderstanding.objects.create(device=device, step=PLAN_STEP, heard=(said or "")[:255], intent=tool[:20],
+                                          command=tool[:255], fields=args or {}, source="plan")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def learned_plan(said: str):
+    """(tool, args) a request learned — the same draft from the same words LEARN_SEEN times and
+    never another — or None."""
+    import json as _json
+
+    from .models import RobotUnderstanding
+
+    want = _key(PLAN_STEP, said)
+    seen = {}
+    rows = (RobotUnderstanding.objects.filter(step=PLAN_STEP, source="gemini").order_by("-created_at")
+            .values_list("heard", "command", "fields")[:2000])
+    for heard, tool, args in rows:
+        if _key(PLAN_STEP, heard) != want:
+            continue
+        sig = _json.dumps([tool, args or {}], ensure_ascii=False, sort_keys=True)
+        seen[sig] = seen.get(sig, 0) + 1
+    if len(seen) != 1:
+        return None
+    (sig, count), = seen.items()
+    if count < LEARN_SEEN:
+        return None
+    tool, args = _json.loads(sig)
+    return tool, args
