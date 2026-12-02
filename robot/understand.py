@@ -66,6 +66,9 @@ _LEARNABLE = frozenset({"part", "car", "stock", "sale", "purchase", "cancel", "t
                         "workshop"})
 # …and what «مخ موس» may be taught to understand offline (the rest wait for the server).
 _OFFLINE = frozenset({"part", "car", "thanks", "greeting", "chat"})
+# …the offline desk's requests (robot/brain/voicedesk.py reads each back before «أيوه»), and step answers it knows.
+_OFFLINE_DESK = frozenset({"stock", "sale", "expense"})
+_OFFLINE_ANSWERS = frozenset({"yes", "no", "cancel"})
 # …and, inside a step (the step is in its key), its answers.
 _STEP_LEARNABLE = frozenset({"answer", "yes", "no", "cancel"})
 # Said plainly: the rules read these for sure, no need to ask.
@@ -459,14 +462,22 @@ def lessons() -> list:
     """What «مخ موس» understands offline too ([{"heard", "means"}]): learned with no step waiting,
     a question or the car (never a stock, a sale, money — those wait for the server), and no part
     number in it (a misheard digit is another part)."""
-    out = []
+    # 🎓 بينزل لمخ موس كمان: «ضيف/بعت/مصروف» اللي اتعلمها (مكتب الأوفلاين بيقرا الرقم والصنف تاني
+    #    وبيستنى «أيوه» قبل ما يسجّل، والسيرفر بيراجع لما النت يرجع)، وإجابات أيوه/لا/الغي اللي اتعلمها
+    #    في أي خطوة (نفس المعنى في كل الخطوات بس) — «صقلوا» = «سجله».
+    out, answers = [], {}
     for k, entry in sorted(learned_meanings().items(), key=lambda kv: -kv[1]["seen"]):
         step, heard = k.split("|", 1)
-        if step or entry["intent"] not in _OFFLINE or any(c.isdigit() for c in heard):
+        if any(c.isdigit() for c in heard) or re.search(r"\d{4,}", entry["command"]):
             continue
-        if re.search(r"\d{4,}", entry["command"]):
+        if step:
+            if entry["intent"] in _OFFLINE_ANSWERS:
+                answers.setdefault(heard, set()).add(entry["command"])
             continue
-        out.append({"heard": heard, "means": entry["command"]})
+        if entry["intent"] in _OFFLINE or entry["intent"] in _OFFLINE_DESK:
+            out.append({"heard": heard, "means": entry["command"]})
+    known = {row["heard"] for row in out}
+    out += [{"heard": h, "means": next(iter(m))} for h, m in answers.items() if len(m) == 1 and h not in known]
     return out[:LESSONS_MOST]
 
 

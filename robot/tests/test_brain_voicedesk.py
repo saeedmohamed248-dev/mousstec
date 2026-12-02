@@ -22,7 +22,7 @@ CATALOG = {
     ],
     "staff": [
         {"id": 7, "name": "كريم", "pin": pins.hash_pin("1234", iterations=1000), "can": ["sale", "expense"]},
-        {"id": 8, "name": "سامي", "pin": pins.hash_pin("5678", iterations=1000), "can": ["stock_take"]},
+        {"id": 8, "name": "سامي", "pin": pins.hash_pin("5678", iterations=1000), "can": ["stock_take", "stock"]},
     ],
 }
 
@@ -120,6 +120,24 @@ class VoiceDeskTests(unittest.TestCase):
         self.assertEqual(self.say("1234"), voicedesk.NO_PRICE_HERE)
         self.assertEqual(self.say("بعت سير مكنة كاش"), knowledge.ENTRY_NEEDS_NET)   # 300.50: piastres
         self.assertEqual(self.events("sale"), [])
+
+    # ---- 📦 stock added with the net down
+    def test_stock_added_read_back_then_queued_and_sellable(self):
+        self.assertEqual(self.say("ضيف 2 فلتر زيت للمخزون"), voicedesk.ASK_PIN)
+        self.assertEqual(self.say("5678"), "أزود حتتين فلتر زيت للمخزون، أسجله؟")
+        self.assertEqual(self.events("stock"), [])                       # nothing before «أيوه»
+        self.assertEqual(self.say("أيوه"), voicedesk.DONE)
+        (stock,) = self.events("stock")
+        self.assertEqual((stock["items"], stock["employee_id"]),
+                         ([{"part_number": "11427953125", "name": "فلتر زيت", "qty": 2}], 8))
+        self.assertEqual(self.counter.left(self.counter.part("11427953125")), 5)   # 3 + 2: sold offline too
+
+    def test_stock_needs_the_role_and_a_new_part_needs_the_net(self):
+        self.say("زود حتتين فلتر زيت في المخزون")
+        self.assertEqual(self.say("1234"), voicedesk.NOT_ALLOWED)           # كريم sells, no intake
+        self.assertEqual(self.say("ضيف منتج جديد تابلوه للمخزون"), voicedesk.NEW_PART_NEEDS_NET)
+        self.assertEqual(self.say("ضيف 2 شكمان للمخزون"), voicedesk.WHICH_PART)
+        self.assertEqual(self.events("stock"), [])
 
     # ---- who
     def test_wrong_pins_lock_it_and_a_role_is_a_role(self):
