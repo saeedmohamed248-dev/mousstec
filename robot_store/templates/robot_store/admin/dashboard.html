@@ -29,6 +29,8 @@
     <a href="?tab=trials" class="{% if tab == 'trials' %}on{% endif %}"><i class="fas fa-flask"></i> {% trans "التجارب" %}</a>
     <a href="?tab=caps" class="{% if tab == 'caps' %}on{% endif %}"><i class="fas fa-table-list"></i> {% trans "المميزات والمقارنة" %}</a>
     <a href="?tab=faq" class="{% if tab == 'faq' %}on{% endif %}"><i class="fas fa-circle-question"></i> {% trans "الأسئلة" %}</a>
+    <a href="?tab=reviews" class="{% if tab == 'reviews' %}on{% endif %}"><i class="fas fa-star"></i> {% trans "آراء العملاء" %}</a>
+    <a href="?tab=audiences" class="{% if tab == 'audiences' %}on{% endif %}"><i class="fas fa-bullseye"></i> {% trans "عناوين حسب الإعلان" %}</a>
     <a href="?tab=settings" class="{% if tab == 'settings' %}on{% endif %}"><i class="fas fa-sliders"></i> {% trans "نصوص وإعدادات الصفحة" %}</a>
     <a href="?tab=design" class="{% if tab == 'design' %}on{% endif %}"><i class="fas fa-palette"></i> {% trans "الديزاين" %}</a>
   </nav>
@@ -168,9 +170,15 @@
   {% elif tab == 'trials' %}
   <p class="hint">{% trans "كل اللي جرّبوا موس أونلاين — الإيميل ده عميل مهتم، كلّمه." %}</p>
   <div class="panel" style="padding:0;overflow-x:auto"><table>
-    <tr><th>{% trans "التاريخ" %}</th><th>{% trans "الإيميل" %}</th><th>{% trans "الديزاين" %}</th><th>{% trans "الأسئلة" %}</th></tr>
-    {% for t in trials %}<tr><td><span dir="ltr">{{ t.created_at|date:"Y-m-d H:i" }}</span></td><td dir="ltr" style="text-align:start"><a href="mailto:{{ t.email }}">{{ t.email }}</a></td><td>{{ t.design.name|default:"—" }}</td><td>{{ t.questions }}</td></tr>
-    {% empty %}<tr><td colspan="4" class="muted" style="text-align:center;padding:30px">{% trans "مفيش تجارب لسه." %}</td></tr>{% endfor %}
+    <tr><th>{% trans "التاريخ" %}</th><th>{% trans "الاسم" %}</th><th>{% trans "الموبايل" %}</th><th>{% trans "المحل" %}</th><th>{% trans "المجال" %}</th><th>{% trans "العنوان" %}</th><th>{% trans "الإيميل" %}</th><th>{% trans "الديزاين" %}</th><th>{% trans "الأسئلة" %}</th></tr>
+    {% for t in trials %}<tr><td><span dir="ltr">{{ t.created_at|date:"Y-m-d H:i" }}</span></td>
+      <td>{{ t.full_name|default:"—" }}{% if t.tester %} <span class="muted">({% trans "تجربة داخلية" %})</span>{% endif %}</td>
+      <td>{% if t.phone %}<a href="https://wa.me/{{ t.phone|cut:'+' }}" dir="ltr">{{ t.phone }}</a>{% else %}—{% endif %}</td>
+      <td>{{ t.shop|default:"—" }}{% if t.company and t.company != t.shop %}<br><span class="muted">{{ t.company }}</span>{% endif %}</td>
+      <td>{{ t.field|default:"—" }}</td>
+      <td>{{ t.city }}{% if t.address %} — {{ t.address }}{% endif %}{% if t.details %}<br><span class="muted">{{ t.details }}</span>{% endif %}</td>
+      <td dir="ltr" style="text-align:start"><a href="mailto:{{ t.email }}">{{ t.email }}</a></td><td>{{ t.design.name|default:"—" }}</td><td>{{ t.questions }}</td></tr>
+    {% empty %}<tr><td colspan="9" class="muted" style="text-align:center;padding:30px">{% trans "مفيش تجارب لسه." %}</td></tr>{% endfor %}
   </table></div>
 
   {% elif tab == 'caps' %}
@@ -222,6 +230,41 @@
     <button class="btn btn-sm btn-y"><i class="fas fa-plus"></i> {% trans "ضيف" %}</button>
   </form>
 
+  {% elif tab == 'reviews' %}
+  <p class="hint">{% trans "آراء أصحاب المحلات بتظهر في قسم «آراء العملاء» في المتجر (تقدر تقفله أو تغيّر عنوانه من «نصوص وإعدادات الصفحة»، وترتّبه من «الديزاين»). حط آراء حقيقية بس — بصورة المحل أو فيديو يوتيوب لو عندك." %}</p>
+  {% for r, form in reviews %}
+  <form class="panel" method="post" action="{% url 'robots_admin_reviews' %}" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="pk" value="{{ r.pk }}">
+    <div class="row" style="align-items:flex-start;gap:14px">
+      <div style="width:90px;flex:none">{% if r.photo %}<img src="{{ r.photo.url }}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:50%">{% else %}<span class="muted" style="font-size:40px">👤</span>{% endif %}<div style="color:#E0A100;margin-top:6px">{{ r.stars }}</div></div>
+      <div style="flex:1" class="grid2">{% for fld in form %}<div class="f"{% if fld.field.widget.input_type == 'checkbox' %} style="display:flex;gap:8px;align-items:center"{% endif %}>{% if fld.field.widget.input_type == 'checkbox' %}{{ fld }} {{ fld.label }}{% else %}{{ fld.label_tag }}{{ fld }}{% endif %}</div>{% endfor %}</div>
+    </div>
+    <div class="row"><button class="btn btn-sm">{% trans "حفظ" %}</button><button class="btn btn-sm btn-red" name="delete" value="1" onclick="return confirm('{% trans "تمسح الرأي ده؟" %}')"><i class="fas fa-trash"></i></button></div>
+  </form>
+  {% empty %}<p class="muted">{% trans "مفيش آراء لسه — القسم مش هيظهر في المتجر لحد ما تضيف أول رأي." %}</p>
+  {% endfor %}
+  <form class="panel" method="post" action="{% url 'robots_admin_reviews' %}" enctype="multipart/form-data" style="border-style:dashed">{% csrf_token %}
+    <h3>{% trans "رأي جديد" %}</h3>
+    <div class="grid2">{% for fld in review_new %}<div class="f"{% if fld.field.widget.input_type == 'checkbox' %} style="display:flex;gap:8px;align-items:center"{% endif %}>{% if fld.field.widget.input_type == 'checkbox' %}{{ fld }} {{ fld.label }}{% else %}{{ fld.label_tag }}{{ fld }}{% endif %}</div>{% endfor %}</div>
+    <button class="btn btn-sm btn-y"><i class="fas fa-plus"></i> {% trans "ضيف" %}</button>
+  </form>
+
+  {% elif tab == 'audiences' %}
+  <p class="hint">{% trans "لكل إعلان عنوان يكلّم الناس عن شغلهم. اعمل قطاع (مثلاً المفتاح parts) وحط في الإعلان اللينك اللي تحت كل واحد — اللي يفتحه يشوف العنوان ده بدل العنوان العادي." %}</p>
+  {% for a, form in audiences %}
+  <form class="panel" method="post" action="{% url 'robots_admin_audiences' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ a.pk }}">
+    <h3>{{ a.label }} {% if not a.is_active %}<span class="pill">{% trans "واقف" %}</span>{% endif %}</h3>
+    <p class="hint" style="margin-top:0">{% trans "لينك الإعلان" %}: <a href="{{ site }}?for={{ a.key }}" target="_blank" rel="noopener" dir="ltr">{{ site }}?for={{ a.key }}</a></p>
+    <div class="grid2">{% for fld in form %}<div class="f"{% if fld.field.widget.input_type == 'checkbox' %} style="display:flex;gap:8px;align-items:center"{% endif %}>{% if fld.field.widget.input_type == 'checkbox' %}{{ fld }} {{ fld.label }}{% else %}{{ fld.label_tag }}{{ fld }}{% endif %}{% if fld.help_text %}<div class="help">{{ fld.help_text }}</div>{% endif %}</div>{% endfor %}</div>
+    <div class="row"><button class="btn btn-sm">{% trans "حفظ" %}</button><button class="btn btn-sm btn-red" name="delete" value="1" onclick="return confirm('{% trans "تمسح القطاع ده؟ لينك الإعلان هيرجع للعنوان العادي." %}')"><i class="fas fa-trash"></i></button></div>
+  </form>
+  {% empty %}<p class="muted">{% trans "مفيش قطاعات لسه." %}</p>
+  {% endfor %}
+  <form class="panel" method="post" action="{% url 'robots_admin_audiences' %}" style="border-style:dashed">{% csrf_token %}
+    <h3>{% trans "قطاع جديد" %}</h3>
+    <div class="grid2">{% for fld in audience_new %}<div class="f"{% if fld.field.widget.input_type == 'checkbox' %} style="display:flex;gap:8px;align-items:center"{% endif %}>{% if fld.field.widget.input_type == 'checkbox' %}{{ fld }} {{ fld.label }}{% else %}{{ fld.label_tag }}{{ fld }}{% endif %}{% if fld.help_text %}<div class="help">{{ fld.help_text }}</div>{% endif %}</div>{% endfor %}</div>
+    <button class="btn btn-sm btn-y"><i class="fas fa-plus"></i> {% trans "ضيف" %}</button>
+  </form>
+
   {% elif tab == 'design' %}
   {% include "robot_store/admin/_design.html" %}
 
@@ -230,13 +273,18 @@
     {% with f=settings_form %}
     {% include "robot_store/admin/_settings_group.html" with title=_("شريط الإعلان") names="announcement,announcement_en,announcement_link" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("أول الصفحة") names="hero_title,hero_title_en,hero_lede,hero_lede_en,hero_cta,hero_cta_en,hero_cta2,hero_cta2_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("زرار التجربة وفورم الطلب") names="hero_trial_first,hero_trial_cta,hero_trial_cta_en,require_email,show_mobile_bar" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("الفيديو") names="show_video,video_title,video_title_en,video_url" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("آراء العملاء") names="show_reviews,reviews_title,reviews_title_en" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("حاسبة التوفير") names="show_calc,calc_title,calc_title_en,calc_intro,calc_intro_en,calc_salary,calc_months,calc_robot_monthly" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("الضمان والخدمة") names="show_trust,trust_title,trust_title_en,trust_points,trust_points_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("قسم الروبوتات") names="lineup_title,lineup_title_en,lineup_intro,lineup_intro_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("جدول المقارنة") names="show_compare,compare_title,compare_title_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("تشتري إزاي") names="show_howto,howto_title,howto_title_en,howto_preorder,howto_preorder_en,howto_buy,howto_buy_en,howto_quote,howto_quote_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("قسم الشركات") names="show_business,business_title,business_title_en,business_body,business_body_en,business_points,business_points_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("الأسئلة") names="show_faq,faq_title,faq_title_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("التواصل والدفع") names="whatsapp,contact_email,online_payment,footer_note,footer_note_en" %}
-    {% include "robot_store/admin/_settings_group.html" with title=_("الحجز والتجربة") names="deposit_percent,delivery_note,delivery_note_en,demo_enabled,demo_schema,demo_seconds,demo_questions" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("الحجز والتجربة") names="deposit_percent,delivery_note,delivery_note_en,demo_enabled,demo_schema,demo_seconds,demo_questions,demo_testers" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("جوجل والمشاركة (SEO)") names="seo_title,seo_title_en,seo_description,seo_description_en,og_image" %}
     {% endwith %}
     <div style="position:sticky;bottom:0;background:var(--mt-paper,#F7F4EE);padding:12px 0"><button class="btn btn-y"><i class="fas fa-floppy-disk"></i> {% trans "احفظ نصوص الصفحة" %}</button></div>

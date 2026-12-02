@@ -164,7 +164,8 @@ class RobotStoreDesignTests(_PublicDomainMixin, TestCase):
         self.c.post('/superadmin/robots/design/', {'reset': '1'})
         s = RobotStoreSettings.load()
         self.assertEqual((s.primary_color, s.font, s.corners), ('#1E2A57', 'Readex Pro', 'round'))
-        self.assertEqual(s.sections, ['lineup', 'compare', 'howto', 'business', 'faq'])
+        self.assertEqual(s.sections, ['lineup', 'video', 'reviews', 'calc', 'trust', 'compare', 'howto', 'business',
+                                      'faq'])
 
     def test_unreadable_colours_are_refused(self):
         for kw, msg in (({'primary_color': '#FFE08A'}, 'فاتح'),            # أساسي فاتح
@@ -184,7 +185,8 @@ class RobotStoreDesignTests(_PublicDomainMixin, TestCase):
             f = DesignForm({'primary_color': ink, 'brand_color': brand, 'bg_color': bg, 'font': 'Tajawal',
                             'corners': 'soft', 'section_order': 'compare'}, instance=s)
             self.assertTrue(f.is_valid(), (name, f.errors))
-            self.assertEqual(f.cleaned_data['section_order'], 'compare,lineup,howto,business,faq')
+            self.assertEqual(f.cleaned_data['section_order'],
+                             'compare,lineup,video,reviews,calc,trust,howto,business,faq')
 
     def test_css_values_cannot_break_out(self):
         s = RobotStoreSettings.load()

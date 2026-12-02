@@ -9,7 +9,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import rigs
-from .models import RobotAddon, RobotCapability, RobotDesign, RobotFAQ, RobotOrder, RobotProduct, RobotStoreSettings
+from .models import (RobotAddon, RobotAudience, RobotCapability, RobotDesign, RobotFAQ, RobotOrder, RobotProduct,
+                     RobotStoreSettings, RobotTestimonial)
 from .services import confirm_to_customer, notify_new_order, quote, start_payment
 
 # 🐛 [FIX — أمان]: فورم الطلب عام ومن غير أي حد — أي حد يقدر يبعت مئات الطلبات بإيميلات ناس
@@ -39,7 +40,23 @@ def index(request):
         's': s, 'featured': featured, 'products': products, 'caps': caps,
         'compare_products': compare, 'show_compare': show_compare,
         'faqs': RobotFAQ.objects.filter(is_active=True) if s.show_faq else [],
+        'demo_on': s.demo_enabled,
+        # 🎯 ?for=parts ⇒ عنوان القطاع اللي جه منه الإعلان (من تبويب «عناوين حسب الإعلان»)
+        'aud': RobotAudience.objects.filter(key=(request.GET.get('for') or '').lower()[:50], is_active=True).first(),
+        'reviews': list(RobotTestimonial.objects.filter(is_active=True)) if s.show_reviews else [],
+        'calc_cost': _calc_cost(s, featured) if s.show_calc else 0,
     })
+
+
+def _calc_cost(s, featured):
+    """💰 موس بيكلّف كام في الشهر في حاسبة التوفير: الرقم اللي في الإعدادات، وإلا اشتراكه + سعره ÷ الشهور."""
+    if s.calc_robot_monthly:
+        return int(s.calc_robot_monthly)
+    if featured is None:
+        return 0
+    monthly = featured.monthly_egp or 0
+    hardware = (featured.price_egp or 0) / max(1, s.calc_months or 1)
+    return int(round(monthly + hardware))
 
 
 def _compare_shown(s, products):
@@ -119,14 +136,18 @@ def order(request, slug):
         errors.append(_('اكتب اسمك.'))
     if len(''.join(c for c in f['phone'] if c.isdigit())) < 8:
         errors.append(_('اكتب رقم موبايل صحيح.'))
-    if '@' not in f['email'] or '.' not in f['email'].split('@')[-1]:
-        errors.append(_('اكتب إيميل صحيح — هنبعتلك عليه تأكيد الطلب.'))
+    # الإيميل اختياري: عميل الإعلانات في مصر بيكتب رقمه بس، وإجبار الإيميل كان بيوقّف طلبات كتير.
+    # لو اتكتب لازم يبقى سليم (عليه بيوصل التأكيد).
+    s = RobotStoreSettings.load()
+    if s.require_email and not f['email']:
+        errors.append(_('اكتب إيميلك — هنبعتلك عليه تأكيد الطلب.'))
+    elif f['email'] and ('@' not in f['email'] or '.' not in f['email'].split('@')[-1]):
+        errors.append(_('الإيميل مكتوب غلط — صلّحه أو سيبه فاضي.'))
     if kind == 'quote' and len(f['company']) < 2:
         errors.append(_('اكتب اسم الشركة.'))
     if errors:
         return render(request, 'robot_store/product.html',
                       _product_ctx(request, p, mode=kind, errors=errors, form=f, qty=qty), status=400)
-    s = RobotStoreSettings.load()
     design, keys = _picked(request.POST) if p.has_builder else (None, [])
     q = quote(p, kind, qty, design, keys, settings=s)
     amount = q['pay_now'] if s.online_payment else 0
@@ -151,7 +172,21 @@ def order(request, slug):
             company=f['company'][:150], country=f['country'][:60], city=f['city'][:80], notes=f['notes'][:2000],
         )
         notify_new_order(o)
+        _ad_lead(request, o)
     return _pay_or_thanks(o, first_time=True)
+
+
+def _ad_lead(request, o):
+    """📣 طلب روبوت جديد ⇒ «Lead» لفيسبوك من السيرفر (مانعات الإعلانات و iOS مابيوقفوهوش)،
+    عشان حملات الروبوت تتحسّن على ناس بتطلب فعلاً مش مجرد زيارات."""
+    try:
+        from clients.services import meta_capi
+        meta_capi.send_contact('Lead', event_id=f'rob-{o.code}', email=o.email, phone=o.phone,
+                               external_id=f'robot-order-{o.pk}', request=request,
+                               source_url=request.build_absolute_uri(o.product.get_absolute_url()))
+    except Exception:
+        import logging
+        logging.getLogger('mouss_tec_core').exception('[META_CAPI] robot Lead failed for %s', o.pk)
 
 
 def _pay_or_thanks(o, *, first_time):
@@ -187,7 +222,11 @@ def order_done(request, code):
     keys = [k for k in o.addons.split(',') if k]
     names = [tr(a, 'name') for a in RobotAddon.objects.filter(key__in=keys)]
     s = RobotStoreSettings.load()
+    wa_text = _('أهلاً، طلبت %(robot)s من موقع Mouss Tec — رقم الطلب %(code)s') % {
+        'robot': tr(o.product, 'name'), 'code': str(o.code)[:8]}
     return render(request, 'robot_store/thanks.html', {
-        's': s, 'o': o, 'addon_names': names,
+        's': s, 'o': o, 'addon_names': names, 'wa_text': wa_text,
         'failed': request.GET.get('payment') == 'failed',
+        # 📣 «Lead» في المتصفح بنفس الـ id اللي السيرفر بعته وقت الطلب ⇒ فيسبوك بيحسبه مرة واحدة
+        'pixel_event': 'Lead', 'pixel_event_id': f'rob-{o.code}',
         'can_pay': (s.online_payment and o.amount_egp > 0 and o.status in ('new', 'awaiting_payment'))})

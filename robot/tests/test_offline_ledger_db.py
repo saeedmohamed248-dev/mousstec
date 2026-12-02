@@ -187,6 +187,38 @@ class ExpenseTests(OfflineLedgerTests):
         self.assertEqual(RobotEntry.objects.get().status, "failed")
 
 
+class StockTests(OfflineLedgerTests):
+    """📦 «ضيف 2 فلتر زيت للمخزون» said with the net down → the ERP's own stock rule, once."""
+
+    def stock_event(self, uid="k1", employee=None, items=None):
+        return {"client_uid": uid, "kind": "stock", "payload": {
+            "employee_id": (employee or self.stock_man).pk, "at": 1792836900,
+            "items": items or [{"part_number": "11427953125", "name": "فلتر زيت", "qty": 2}]}}
+
+    def test_added_once(self):
+        self.assertEqual(self.push(self.stock_event())["applied"], 1)
+        self.assertEqual(self.stock(self.oil), 5)
+        self.assertEqual(RobotEntry.objects.get(kind="stock").status, "done")
+        self.assertEqual(self.push(self.stock_event())["skipped_duplicates"], 1)
+        self.assertEqual(self.stock(self.oil), 5)
+        self.assertEqual(self.cash(), Decimal("1000.00"))               # no money moves
+
+    def test_a_role_that_cant_add_or_an_unknown_part_is_kept_for_review(self):
+        self.push(self.stock_event(employee=self.cashier))
+        self.push(self.stock_event(uid="k2", items=[{"part_number": "NOPE", "qty": 1}]))
+        self.assertEqual(list(RobotEntry.objects.filter(kind="stock").values_list("status", flat=True)),
+                         ["failed", "failed"])
+        self.assertEqual(self.stock(self.oil), 3)
+
+    def test_the_catalog_says_who_may_add(self):
+        from robot import offline_ledger
+        RobotStaffPin.objects.create(employee=self.cashier, pin_hash=pins.hash_pin("1234", iterations=1000))
+        RobotStaffPin.objects.create(employee=self.stock_man, pin_hash=pins.hash_pin("5678", iterations=1000))
+        can = {s["id"]: s["can"] for s in offline_ledger.staff_for(self.branch)}
+        self.assertIn("stock", can.get(self.stock_man.pk, []))
+        self.assertNotIn("stock", can.get(self.cashier.pk, []))
+
+
 class StaffTests(OfflineLedgerTests):
 
     def test_the_catalog_carries_who_may_do_what(self):
@@ -194,7 +226,7 @@ class StaffTests(OfflineLedgerTests):
         RobotStaffPin.objects.create(employee=self.stock_man, pin_hash=pins.hash_pin("5678"))
         staff = {s["name"]: s for s in services.offline_catalog(self.branch)["staff"]}
         self.assertEqual(set(staff["كريم"]["can"]), {"sale", "expense"})
-        self.assertEqual(staff["سامي"]["can"], ["stock_take"])
+        self.assertEqual(staff["سامي"]["can"], ["stock_take", "stock"])
         self.assertTrue(pins.check_pin("1234", staff["كريم"]["pin"]))
         self.assertNotIn("1234", str(staff))                                 # the hash only
         self.cashier.user.is_active = False

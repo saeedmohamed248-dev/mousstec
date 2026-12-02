@@ -32563,3 +32563,308 @@ msgstr "Too many orders from this device — wait a little or message us on What
 
 msgid "ادفع %(amount)s ج.م دلوقتي"
 msgstr "Pay EGP %(amount)s now"
+
+msgid "روبوت ذكي بيرد على زباينك — بيتكلم مصري، بيعرف المخزن والأسعار، وبيسجّل الحضور."
+msgstr "A smart robot that answers your customers — speaks Egyptian Arabic, knows your stock and prices, and logs attendance."
+
+msgid "عرّفنا بيك قبل التجربة"
+msgstr "Tell us about you before the trial"
+
+msgid "اسم المحل"
+msgstr "Shop name"
+
+msgid "الشركة (لو فيه)"
+msgstr "Company (if any)"
+
+msgid "مجالك"
+msgstr "Your business"
+
+msgid "مركز صيانة سيارات"
+msgstr "Car service center"
+
+msgid "إلكترونيات وموبايلات"
+msgstr "Electronics & phones"
+
+msgid "صيدلية"
+msgstr "Pharmacy"
+
+msgid "سوبر ماركت"
+msgstr "Supermarket"
+
+msgid "ملابس"
+msgstr "Clothing"
+
+msgid "مطعم أو كافيه"
+msgstr "Restaurant or café"
+
+msgid "مجال تاني"
+msgstr "Something else"
+
+msgid "عنوان المحل"
+msgstr "Shop address"
+
+msgid "عايز موس يعمل إيه في محلك؟ (اختياري)"
+msgstr "What would you like Mouss to do in your shop? (optional)"
+
+msgid "تجربة داخلية"
+msgstr "internal test"
+
+msgid "إيميلات تجربة من غير كود"
+msgstr "Trial emails without a code"
+
+msgid "إيميل في كل سطر — بيجرّب على طول من غير كود ولا بيانات ولا حد في اليوم (لك ولفريقك)."
+msgstr "One email per line — tries right away with no code, no details and no daily limit (you and your team)."
+
+#: robot_store
+msgid "الإيميل مكتوب غلط — صلّحه أو سيبه فاضي."
+msgstr "That email looks wrong — fix it or leave it empty."
+
+#: robot_store
+#, python-format
+msgid "أهلاً، طلبت %(robot)s من موقع Mouss Tec — رقم الطلب %(code)s"
+msgstr "Hi, I ordered %(robot)s on the Mouss Tec website — order number %(code)s"
+
+#: robot_store
+msgid "كلّم موس بصوتك دلوقتي — ببلاش"
+msgstr "Talk to Mouss now — free"
+
+#: robot_store
+msgid "هنكلمك على رقمك نأكد الطلب، ولو كتبت إيميل بيوصلك عليه التأكيد."
+msgstr "We'll call you to confirm the order — add an email to get the confirmation there too."
+
+#: robot_store
+msgid "اشتراك المخ والتحديثات"
+msgstr "Brain & updates subscription"
+
+#: robot_store
+msgid "جرّبه"
+msgstr "Try it"
+
+#: robot_store
+msgid "اطلبه"
+msgstr "Order it"
+
+#: robot_store
+msgid "كمّل معانا على واتساب"
+msgstr "Continue on WhatsApp"
+
+#: robot_store
+#, python-format
+msgid "%(n)s من ٥"
+msgstr "%(n)s out of 5"
+
+#: robot_store
+msgid "«كلّم موس بصوتك» يبقى الزرار الأساسي والحجز التاني (لو التجربة أونلاين شغالة)"
+msgstr "\"Talk to Mouss\" becomes the main button and pre-order the second (when the online trial is on)"
+
+#: robot_store
+msgid "آراء أصحاب المحلات بتظهر في قسم «آراء العملاء» في المتجر (تقدر تقفله أو تغيّر عنوانه من «نصوص وإعدادات الصفحة»، وترتّبه من «الديزاين»). حط آراء حقيقية بس — بصورة المحل أو فيديو يوتيوب لو عندك."
+msgstr "Shop owners' reviews appear in the store's \"Reviews\" section (turn it off or rename it in \"Page texts & settings\", reorder it in \"Design\"). Only add real reviews — with a shop photo or a YouTube video if you have one."
+
+#: robot_store
+msgid "اسم القطاع (ليك بس)"
+msgstr "Sector name (for you only)"
+
+#: robot_store
+msgid "اعرض آراء العملاء"
+msgstr "Show customer reviews"
+
+#: robot_store
+msgid "اعرض حاسبة التوفير"
+msgstr "Show the savings calculator"
+
+#: robot_store
+msgid "اعرض قسم الضمان والخدمة"
+msgstr "Show the warranty & service section"
+
+#: robot_store
+msgid "اعرض قسم الفيديو"
+msgstr "Show the video section"
+
+#: robot_store
+msgid "اكتب إيميلك — هنبعتلك عليه تأكيد الطلب."
+msgstr "Enter your email — we send the order confirmation there."
+
+#: robot_store
+msgid "الإيميل إجباري في فورم الطلب"
+msgstr "Email required on the order form"
+
+#: robot_store
+msgid "التقييم من ٥"
+msgstr "Rating out of 5"
+
+#: robot_store
+msgid "الضمان والخدمة"
+msgstr "Warranty & service"
+
+#: robot_store
+msgid "الفرق في السنة"
+msgstr "Difference per year"
+
+#: robot_store
+msgid "الفرق في الشهر"
+msgstr "Difference per month"
+
+#: robot_store
+msgid "الفيديو"
+msgstr "Video"
+
+#: robot_store
+msgid "القسم بيظهر بس لما يبقى فيه آراء ظاهرة (تبويب «آراء العملاء»)"
+msgstr "The section only appears when there are visible reviews (\"Customer reviews\" tab)"
+
+#: robot_store
+msgid "اللينك بتاع الإعلان: mousstec.com/robots/?for=المفتاح — حروف إنجليزي وشرط بس"
+msgstr "The ad link: mousstec.com/robots/?for=KEY — English letters and dashes only"
+
+#: robot_store
+msgid "المرتب اللي بيظهر في الحاسبة أول ما تفتح (ج.م)"
+msgstr "Salary shown when the calculator opens (EGP)"
+
+#: robot_store
+msgid "المفتاح في اللينك"
+msgstr "Key in the link"
+
+#: robot_store
+msgid "تكلفة موس في الشهر للحسبة (ج.م)"
+msgstr "Mouss monthly cost for the calculator (EGP)"
+
+#: robot_store
+msgid "تمسح الرأي ده؟"
+msgstr "Delete this review?"
+
+#: robot_store
+msgid "تمسح القطاع ده؟ لينك الإعلان هيرجع للعنوان العادي."
+msgstr "Delete this sector? Its ad link will go back to the normal headline."
+
+#: robot_store
+msgid "حاسبة التوفير"
+msgstr "Savings calculator"
+
+#: robot_store
+msgid "رأي جديد"
+msgstr "New review"
+
+#: robot_store
+msgid "رأي عميل"
+msgstr "Customer review"
+
+#: robot_store
+msgid "رأيه بكلامه"
+msgstr "Review in their own words"
+
+#: robot_store
+msgid "راجع النقط تحت (مدة الضمان وغيره) قبل ما تفعّله"
+msgstr "Check the points below (warranty period etc.) before turning it on"
+
+#: robot_store
+msgid "زرار التجربة هو الأول في أول الصفحة"
+msgstr "Trial button first at the top of the page"
+
+#: robot_store
+msgid "زرار التجربة وفورم الطلب"
+msgstr "Trial button & order form"
+
+#: robot_store
+msgid "زرار طلب ثابت تحت على الموبايل"
+msgstr "Sticky order bar on mobile"
+
+#: robot_store
+msgid "سطر لكل نقطة: العنوان: الشرح (مثلاً «ضمان سنة: على الروبوت وقطع غياره»)"
+msgstr "One line per point: Title: details (e.g. \"1-year warranty: on the robot and its parts\")"
+
+#: robot_store
+msgid "سعر الروبوت يتقسّم على كام شهر في الحسبة"
+msgstr "Spread the robot price over how many months in the calculation"
+
+#: robot_store
+msgid "صورته أو صورة المحل"
+msgstr "Their photo or the shop's"
+
+#: robot_store
+msgid "عناوين حسب الإعلان"
+msgstr "Headlines per ad"
+
+#: robot_store
+msgid "عنوان آراء العملاء"
+msgstr "Reviews title"
+
+#: robot_store
+msgid "عنوان الحاسبة"
+msgstr "Calculator title"
+
+#: robot_store
+msgid "عنوان قسم الضمان"
+msgstr "Warranty section title"
+
+#: robot_store
+msgid "عنوان قسم الفيديو"
+msgstr "Video section title"
+
+#: robot_store
+msgid "عنوان لقطاع"
+msgstr "Sector headline"
+
+#: robot_store
+msgid "فاضي = اشتراك موس الشهري + سعره مقسوم على الشهور"
+msgstr "Empty = Mouss monthly subscription + its price divided by the months"
+
+#: robot_store
+msgid "فيديو يوتيوب (اختياري)"
+msgstr "YouTube video (optional)"
+
+#: robot_store
+msgid "فيديو يوتيوب للصفحة الرئيسية"
+msgstr "YouTube video for the main page"
+
+#: robot_store
+msgid "قطاع جديد"
+msgstr "New sector"
+
+#: robot_store
+msgid "كلام تحت عنوان الحاسبة"
+msgstr "Text under the calculator title"
+
+#: robot_store
+msgid "كلام زرار التجربة"
+msgstr "Trial button text"
+
+#: robot_store
+msgid "لكل إعلان عنوان يكلّم الناس عن شغلهم. اعمل قطاع (مثلاً المفتاح parts) وحط في الإعلان اللينك اللي تحت كل واحد — اللي يفتحه يشوف العنوان ده بدل العنوان العادي."
+msgstr "Give each ad a headline about the visitor's own business. Add a sector (e.g. key parts) and use the link under it in the ad — whoever opens it sees that headline instead of the normal one."
+
+#: robot_store
+msgid "لينك يوتيوب عادي أو Shorts"
+msgstr "A normal YouTube or Shorts link"
+
+#: robot_store
+msgid "مرتب الموظف في الشهر (ج.م)"
+msgstr "Staff salary per month (EGP)"
+
+#: robot_store
+msgid "مفيش آراء لسه — القسم مش هيظهر في المتجر لحد ما تضيف أول رأي."
+msgstr "No reviews yet — the section stays hidden until you add the first one."
+
+#: robot_store
+msgid "مفيش قطاعات لسه."
+msgstr "No sectors yet."
+
+#: robot_store
+msgid "مقفول = الموبايل كفاية (أحسن لإعلانات فيسبوك) — ولو كتب إيميل بيوصله التأكيد"
+msgstr "Off = a phone number is enough (better for Facebook ads) — if they add an email, the confirmation goes there"
+
+#: robot_store
+msgid "موس بيكلّفك في الشهر"
+msgstr "Mouss costs you per month"
+
+#: robot_store
+msgid "نقط الضمان والخدمة"
+msgstr "Warranty & service points"
+
+#: robot_store
+msgid "🎯 عناوين حسب الإعلان"
+msgstr "🎯 Headlines per ad"
+
+#: robot_store
+msgid "💬 آراء عملاء الروبوت"
+msgstr "💬 Robot customer reviews"

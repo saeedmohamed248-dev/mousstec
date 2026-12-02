@@ -22,17 +22,27 @@ def key(part_number: str, branch_id=None) -> str:
 
 
 def _items(events) -> Counter:
+    """Sold minus added: 📦 stock added offline («ضيف 3 … للمخزون») is there to sell too."""
     sold = Counter()
     for event in events:
-        if event.get("kind") != "sale":
+        sign = {"sale": 1, "stock": -1}.get(event.get("kind"))
+        if sign is None:
             continue
         payload = event.get("payload") or {}
         for item in payload.get("items") or []:
             try:
-                sold[key(str(item["part_number"]), payload.get("branch_id"))] += int(item["qty"])
+                sold[key(str(item["part_number"]), payload.get("branch_id"))] += sign * int(item["qty"])
             except (KeyError, TypeError, ValueError):
                 continue
     return sold
+
+
+def _merged(*counts) -> Counter:
+    """Added up keeping what's below zero (Counter's «+» drops it — an added part would vanish)."""
+    out = Counter()
+    for c in counts:
+        out.update(c)
+    return out
 
 
 class Ledger:
@@ -56,14 +66,14 @@ class Ledger:
     def sold(self) -> Counter:
         """{key(part_number, branch): qty} sold here that the catalog doesn't show yet."""
         with self._lock:
-            return _items(self.outbox.pending()) + self._sent()
+            return _merged(_items(self.outbox.pending()), self._sent())
 
     def sent(self, events) -> None:
         """The server took these: their parts wait for the next catalog."""
         sold = _items(events)
         if sold:
             with self._lock:
-                self._save(self._sent() + sold)
+                self._save(_merged(self._sent(), sold))
 
     def catalog_fetched(self) -> None:
         """A catalog fetched after the sending has them in its stock."""

@@ -3,8 +3,14 @@ import re
 
 from django import forms
 
-from .models import (SECTIONS, RobotAddon, RobotCapability, RobotDesign, RobotEntitlement, RobotFAQ, RobotOrder,
-                     RobotProduct, RobotStoreSettings, contrast, luminance)
+from .models import (SECTIONS, RobotAddon, RobotAudience, RobotCapability, RobotDesign, RobotEntitlement, RobotFAQ,
+                     RobotOrder, RobotProduct, RobotStoreSettings, RobotTestimonial, contrast, luminance, youtube_id)
+
+
+def _youtube_only(url):
+    if url and not youtube_id(url):
+        raise forms.ValidationError('ده مش لينك يوتيوب — انسخ لينك الفيديو من يوتيوب (عادي أو Shorts).')
+    return url
 
 
 class _Bilingual(forms.ModelForm):
@@ -49,6 +55,15 @@ class SettingsForm(_Bilingual):
     class Meta:
         model = RobotStoreSettings
         exclude = ['updated_at'] + DESIGN_FIELDS
+
+    def clean_video_url(self):
+        return _youtube_only(self.cleaned_data.get('video_url'))
+
+    def clean_calc_months(self):
+        n = self.cleaned_data.get('calc_months') or 0
+        if not 1 <= n <= 120:
+            raise forms.ValidationError('اكتب عدد شهور من ١ لـ ١٢٠.')
+        return n
 
 
 _HEX = re.compile(r'^#[0-9A-Fa-f]{6}$')
@@ -108,6 +123,31 @@ class FAQForm(_Bilingual):
     class Meta:
         model = RobotFAQ
         fields = ['question', 'question_en', 'answer', 'answer_en', 'sort_order', 'is_active']
+
+
+class TestimonialForm(_Bilingual):
+    class Meta:
+        model = RobotTestimonial
+        fields = ['name', 'shop', 'shop_en', 'city', 'quote', 'quote_en', 'photo', 'video_url', 'rating',
+                  'sort_order', 'is_active']
+
+    def clean_rating(self):
+        r = self.cleaned_data.get('rating') or 0
+        if not 1 <= r <= 5:
+            raise forms.ValidationError('التقييم من ١ لـ ٥.')
+        return r
+
+    def clean_video_url(self):
+        return _youtube_only(self.cleaned_data.get('video_url'))
+
+
+class AudienceForm(_Bilingual):
+    class Meta:
+        model = RobotAudience
+        fields = ['key', 'label', 'hero_title', 'hero_title_en', 'hero_lede', 'hero_lede_en', 'is_active']
+
+    def clean_key(self):
+        return (self.cleaned_data.get('key') or '').lower()
 
 
 class OrderForm(forms.ModelForm):

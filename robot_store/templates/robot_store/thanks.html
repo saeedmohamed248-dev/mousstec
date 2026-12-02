@@ -32,6 +32,7 @@
     <button class="btn btn-ink" type="submit">💳 {% blocktrans with amount=o.amount_egp|money %}ادفع {{ amount }} ج.م دلوقتي{% endblocktrans %}</button>
   </form>
   {% endif %}
+  {% if s.whatsapp %}<a class="btn" style="background:#25D366;color:#fff;margin-bottom:10px" href="https://wa.me/{{ s.whatsapp_intl }}?text={{ wa_text|urlencode }}" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "كمّل معانا على واتساب" %}</a><br>{% endif %}
   <a class="btn {% if can_pay %}btn-line{% else %}btn-ink{% endif %}" href="{% url 'robots:index' %}">{% trans "رجوع للروبوتات" %}</a>
 </div></div>
 {% endblock %}

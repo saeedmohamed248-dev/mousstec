@@ -97,6 +97,11 @@ const char* WIFI_SSID   = "YOUR_WIFI";
 const char* WIFI_PASS   = "YOUR_PASS";
 const char* API_BASE    = "https://YOUR-WORKSHOP.mousstec.com/api/robot/v1";  // the shop's server
 const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token as brain.ini's on the PC
+// 📶 A second Wi-Fi (a phone hotspot, a 4G router): when the first one is gone for 20 s the camera
+// moves to this one by itself, and back on the next drop. Leave "YOUR_WIFI2" for none. A phone
+// hotspot needs «Maximize Compatibility» (iPhone) / 2.4 GHz on: the camera can't see 5 GHz.
+const char* WIFI_SSID2  = "YOUR_WIFI2";
+const char* WIFI_PASS2  = "YOUR_PASS2";
 // 📦 Updates itself (robot/firmware_ota.py): after it was flashed ONCE with the settings above, every
 // new camera firmware the server ships is downloaded, checked (MD5) and started by itself — and if
 // it can't reach the server in 5 minutes (or restarts 3 times), it goes back to the one before.
@@ -113,6 +118,21 @@ const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token a
 // they were taken, when the net is back. No card in the slot = skipped.
 #define HAS_SD_CARD 1
 #define MAX_KEPT_PHOTOS 2000        // ~25 KB each
+
+// 🔁 The HEAD MOTOR straight from the camera — no Mega, no bridge. Two inputs of a 5 V relay
+// board: GPIO13 → IN1 (head LEFT), GPIO15 → IN2 (head RIGHT). The camera takes the head's moves
+// from the server (/motor/pending/: the robot page's buttons, head-follow) and pulses the relays
+// with the Mega's safety rules: never both, a 150 ms brake before reversing, every move timed
+// (max 5 s) on its own task so a slow upload can't stretch it. The end-stop switches go IN the
+// +12 V wires (WIRING_PC_AR.md) — they cut the motor even if this board hangs.
+//   1 = fitted · 0 = not · -1 = keep what this camera was set to (the builds that come over the
+//   air are -1, so a camera flashed once with 1 keeps driving the head after every update).
+// With it on, the SD card (GPIO15 is its CMD line) and the PIR (GPIO13) are off.
+#define HEAD_RELAYS      -1
+#define HEAD_LEFT_PIN    13
+#define HEAD_RIGHT_PIN   15
+#define RELAY_ACTIVE_LOW  1          // the usual opto boards: LOW = relay on
+bool headRelays = false;
 
 // ---- AI-Thinker ESP32-CAM pin map (standard) ----
 #define PWDN_GPIO_NUM 32
@@ -136,7 +156,7 @@ const char* ROBOT_TOKEN = "PASTE_DEVICE_TOKEN_FROM_ADMIN";   // the same token a
 // 📦 The firmware the server ships (built in CI) has the placeholders above, not your Wi-Fi or key.
 // So the values typed in above are kept in flash the first time the camera is flashed with them,
 // and a camera updated over the air keeps using them. Flashing other values by hand wins.
-String cfgSsid, cfgPass, cfgApi, cfgToken;
+String cfgSsid, cfgPass, cfgApi, cfgToken, cfgSsid2, cfgPass2;
 
 bool isPlaceholder(const char* v) { return !v || !*v || strstr(v, "YOUR") || strstr(v, "PASTE"); }
 
@@ -157,8 +177,16 @@ void loadConfig() {
   cfgPass = prefs.getString("pass", WIFI_PASS);
   cfgApi = prefs.getString("api", API_BASE);
   cfgToken = prefs.getString("tok", ROBOT_TOKEN);
+  if (!isPlaceholder(WIFI_SSID2)) {        // a second Wi-Fi typed in: kept the same way
+    keepSetting(prefs, "ssid2", WIFI_SSID2);
+    keepSetting(prefs, "pass2", WIFI_PASS2);
+  }
+  cfgSsid2 = prefs.getString("ssid2", WIFI_SSID2);
+  cfgPass2 = prefs.getString("pass2", WIFI_PASS2);
   prefs.end();
 }
+
+bool hasSecondWifi() { return !isPlaceholder(cfgSsid2.c_str()); }
 
 bool configSaved() { return !isPlaceholder(cfgSsid.c_str()) && !isPlaceholder(cfgToken.c_str()); }
 // ---- end settings ----
@@ -263,7 +291,9 @@ void lowPowerSettled(bool live) {
   static bool done = false;
   if (done || !txLow || txLowHard) return;
   if (!live) { liveSince = 0; return; }
-  if (!liveSince) liveSince = millis() | 1;
+  // 🐛 [FIX]: كانت «millis() | 1» — في أي ملّي ثانية زوجي بتطلع ١ في المستقبل، والطرح بيلف لرقم ضخم،
+  //    فالباور كان بيرجع للعادي من أول فريم بدل ١٠ دقايق.
+  if (!liveSince) liveSince = max(millis(), 1UL);
   if (millis() - liveSince < 600000UL) return;
   clearLowPower();
   done = true;
@@ -281,37 +311,76 @@ void bootSurvived() {
   prefs.end();
 }
 
+int wifiNet = 0;                     // 0 = WIFI_SSID, 1 = WIFI_SSID2
+bool wifiLow = false;
+unsigned long wifiLostAt = 0;
+
+void wifiBegin(int net) {
+  wifiNet = (net && hasSecondWifi()) ? 1 : 0;
+  const String& ssid = wifiNet ? cfgSsid2 : cfgSsid;
+  const String& pass = wifiNet ? cfgPass2 : cfgPass;
+  WiFi.disconnect();
+  WiFi.setTxPower(wifiLow ? WIFI_POWER_8_5dBm : WIFI_POWER_13dBm);
+  WiFi.begin(ssid.c_str(), pass.c_str());
+}
+
+bool wifiWait(unsigned long ms) {
+  unsigned long t0 = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < ms) { delay(400); Serial.print("."); }
+  return WiFi.status() == WL_CONNECTED;
+}
+
 void connectWifi() {
   // Clock (UTC) to date photos taken offline; once set it keeps running.
   configTime(0, 0, "pool.ntp.org", "time.google.com");
-  bool low = wifiLowPower();
+  wifiLow = wifiLowPower();
+  bool low = wifiLow;
   // Printed before the radio starts: if the log ends here, the board died
   // (brownout) switching the radio on — the 5 V supply, not the Wi-Fi.
-  Serial.printf("[CAM] WiFi \"%s\" (TX %s)", cfgSsid.c_str(),
+  Serial.printf("[CAM] WiFi \"%s\"%s (TX %s)", cfgSsid.c_str(),
+                hasSecondWifi() ? (String(" or \"") + cfgSsid2 + "\"").c_str() : "",
                 low ? "8.5 dBm: low, a brownout happened before" : "13 dBm");
   WiFi.mode(WIFI_STA);
   // Power save makes the radio doze between beacons, adding up to a few
   // hundred ms to every upload: the live view crawled. The camera is on
   // mains power, so it stays awake.
   WiFi.setSleep(false);
-  WiFi.setTxPower(low ? WIFI_POWER_8_5dBm : WIFI_POWER_13dBm);
-  WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());
-  unsigned long t0 = millis();
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(400);
-    Serial.print(".");
-    // 🐛 [FIX]: with no router (a power cut it's slower to come back from, or
-    // one unplugged at night) the camera restarted every 30 s for ever: no
-    // camera, no photos on the card — exactly when they matter. It goes on
-    // without Wi-Fi now; the loop keeps reconnecting and keeps watching.
-    if (millis() - t0 > 30000) {
-      Serial.println(" no WiFi yet (wrong name/password, or the router is off): watching offline, still trying");
-      return;
-    }
+  // 📶 The first Wi-Fi, then the second one (if set) — 15 s each.
+  // 🐛 [FIX]: with no router (a power cut it's slower to come back from, or
+  // one unplugged at night) the camera restarted every 30 s for ever: no
+  // camera, no photos on the card — exactly when they matter. It goes on
+  // without Wi-Fi now; the loop keeps reconnecting and keeps watching.
+  wifiBegin(0);
+  bool ok = wifiWait(hasSecondWifi() ? 15000 : 30000);
+  if (!ok && hasSecondWifi()) {
+    Serial.printf(" trying \"%s\"", cfgSsid2.c_str());
+    wifiBegin(1);
+    ok = wifiWait(15000);
+  }
+  if (!ok) {
+    Serial.println(" no WiFi yet (wrong name/password, or the router is off): watching offline, still trying");
+    wifiLostAt = millis();
+    return;
   }
   // Some cores put the power back to full on connect: set once more.
   WiFi.setTxPower(low ? WIFI_POWER_8_5dBm : WIFI_POWER_13dBm);
-  Serial.printf(" connected, IP %s (signal %d dBm)\n", WiFi.localIP().toString().c_str(), (int) WiFi.RSSI());
+  Serial.printf(" connected to \"%s\", IP %s (signal %d dBm)\n", (wifiNet ? cfgSsid2 : cfgSsid).c_str(),
+                WiFi.localIP().toString().c_str(), (int) WiFi.RSSI());
+}
+
+// From the loop while Wi-Fi is down: reconnect every 5 s, and after 20 s without it move to the
+// other network (if there's a second one). Back to the first on the next drop of the second.
+void wifiKeepTrying() {
+  static unsigned long lastRetry = 0;
+  if (!wifiLostAt) wifiLostAt = max(millis(), 1UL);
+  if (hasSecondWifi() && millis() - wifiLostAt > 20000) {
+    wifiBegin(1 - wifiNet);
+    Serial.printf("[CAM] Wi-Fi gone 20 s: trying \"%s\"\n", (wifiNet ? cfgSsid2 : cfgSsid).c_str());
+    wifiLostAt = max(millis(), 1UL);
+    lastRetry = millis();
+    return;
+  }
+  if (millis() - lastRetry > 5000) { WiFi.reconnect(); lastRetry = millis(); }
 }
 
 bool initCamera() {
@@ -712,7 +781,7 @@ bool detectMotion() {
     if (fb) esp_camera_fb_return(fb);
   }
 #if HAS_PRESENCE_SENSOR
-  if (digitalRead(PRESENCE_PIN) == HIGH) return true;
+  if (!headRelays && digitalRead(PRESENCE_PIN) == HIGH) return true;
 #endif
   return moved;
 }
@@ -802,6 +871,7 @@ String photoName(const char* name) {
 
 void setupCard() {
 #if HAS_SD_CARD
+  if (headRelays) { Serial.println("[SD] off: GPIO15 drives the head relay"); return; }
   // 1-bit mode: GPIO 2/14/15 only. 4-bit would also use GPIO4 — the flash
   // LED — and light it on every write.
 #if HAS_PRESENCE_SENSOR
@@ -936,7 +1006,114 @@ void catchUp() {
   }
 }
 
+// ---------------- The head motor (HEAD_RELAYS) ----------------
+// Same rules as the Mega's sketch, for one motor on two relays.
+const unsigned long HEAD_DEFAULT_MS = 500, HEAD_MAX_MS = 5000, HEAD_BRAKE_MS = 150;
+portMUX_TYPE headMux = portMUX_INITIALIZER_UNLOCKED;
+int headDir = 0, headPendingDir = 0;              // -1 left, 1 right, 0 still
+unsigned long headOffAt = 0, headStoppedAt = 0, headStartAt = 0, headPendingMs = 0;
+bool headCoasting = false;                         // headStoppedAt is set
+
+void headRelay(int pin, bool on) { digitalWrite(pin, (on == (bool) RELAY_ACTIVE_LOW) ? LOW : HIGH); }
+
+void headAllOff() {                               // both relays off = both leads on −12 V = braked
+  headRelay(HEAD_LEFT_PIN, false);
+  headRelay(HEAD_RIGHT_PIN, false);
+  if (headDir) { headStoppedAt = millis(); headCoasting = true; }   // it still coasts a moment
+  headDir = 0;
+}
+
+void headStart(int dir, unsigned long ms) {
+  headRelay(dir < 0 ? HEAD_RIGHT_PIN : HEAD_LEFT_PIN, false);   // never both
+  headRelay(dir < 0 ? HEAD_LEFT_PIN : HEAD_RIGHT_PIN, true);
+  headDir = dir;
+  headOffAt = millis() + ms;
+}
+
+// dir: -1 left, 1 right, 0 stop. ms 0 = the 500 ms default, capped at 5 s.
+void headMove(int dir, unsigned long ms) {
+  if (!headRelays) return;
+  if (ms == 0) ms = HEAD_DEFAULT_MS;
+  if (ms > HEAD_MAX_MS) ms = HEAD_MAX_MS;
+  portENTER_CRITICAL(&headMux);
+  if (dir == 0) { headPendingDir = 0; headAllOff(); }
+  else if (headDir == dir) headOffAt = millis() + ms;            // same way: just longer
+  else if (headPendingDir == dir) headPendingMs = ms;            // already waiting to go that way
+  else {
+    headPendingDir = 0;
+    headAllOff();
+    unsigned long since = millis() - headStoppedAt;
+    unsigned long wait = (headCoasting && since < HEAD_BRAKE_MS) ? HEAD_BRAKE_MS - since : 0;
+    if (wait) { headPendingDir = dir; headPendingMs = ms; headStartAt = millis() + wait; }
+    else headStart(dir, ms);
+  }
+  portEXIT_CRITICAL(&headMux);
+}
+
+// Starts a move waiting out its brake, ends a move whose time is up.
+void headTick() {
+  portENTER_CRITICAL(&headMux);
+  if (headPendingDir && (long) (millis() - headStartAt) >= 0) {
+    int d = headPendingDir;
+    headPendingDir = 0;
+    headStart(d, headPendingMs);
+  }
+  if (headDir && (long) (millis() - headOffAt) >= 0) headAllOff();
+  portEXIT_CRITICAL(&headMux);
+}
+// ---- end head rules ----
+
+// Own task, every 5 ms: moves end on time even while the loop waits on an upload.
+void headTask(void*) {
+  for (;;) { headTick(); vTaskDelay(pdMS_TO_TICKS(5)); }
+}
+
+// Set at boot, before anything else: the relays start OFF.
+void setupHead() {
+  Preferences prefs;
+  prefs.begin("cfg", false);
+  if (HEAD_RELAYS >= 0 && prefs.getBool("relays", false) != (HEAD_RELAYS == 1)) prefs.putBool("relays", HEAD_RELAYS == 1);
+  headRelays = prefs.getBool("relays", false);
+  prefs.end();
+  if (!headRelays) return;
+  headRelay(HEAD_LEFT_PIN, false);                 // the level first, then the pin becomes an output
+  headRelay(HEAD_RIGHT_PIN, false);
+  pinMode(HEAD_LEFT_PIN, OUTPUT);
+  pinMode(HEAD_RIGHT_PIN, OUTPUT);
+  headAllOff();
+  xTaskCreatePinnedToCore(headTask, "head", 2048, NULL, 2, NULL, 0);
+}
+
+// "<head:left:300>" → a move. Other parts of the robot aren't on this board.
+void headFrame(const char* f) {
+  char part[16], way[12];
+  long ms = 0;
+  if (!f || sscanf(f, "<%15[^:]:%11[^:]:%ld", part, way, &ms) != 3 || !strchr(f, '>') || strcmp(part, "head")) return;
+  int dir = !strcmp(way, "left") ? -1 : !strcmp(way, "right") ? 1 : 0;
+  headMove(dir, ms > 0 ? (unsigned long) ms : 0);
+  Serial.printf("[HEAD] %s\n", f);
+}
+
+// The head's moves from the server, every 300 ms while it's reachable.
+void headPoll() {
+  static unsigned long last = 0;
+  if (!headRelays || millis() - last < 300) return;
+  last = millis();
+  beginApi(cfgApi + "/motor/pending/");
+  api.addHeader("X-Robot-Token", robotToken);
+  api.setTimeout(5000);
+  int code = api.GET();
+  String resp = code > 0 ? api.getString() : "";
+  endApi(code > 0);
+  noteServer(code);
+  if (code != 200) return;
+  DynamicJsonDocument doc(2048);
+  if (deserializeJson(doc, resp)) return;
+  for (JsonObject c : doc["commands"].as<JsonArray>()) headFrame(c["frame"] | "");
+}
+
 void setup() {
+  setupHead();                        // the relays OFF before anything else
   Serial.begin(115200);
   loadConfig();
   if (!configSaved()) Serial.println("[CAM] no Wi-Fi/key on this camera yet: fill WIFI_SSID, WIFI_PASS, "
@@ -947,6 +1124,7 @@ void setup() {
   pinMode(PRESENCE_PIN, INPUT);
 #endif
   Serial.println("\n[CAM] Mouss Tec camera");
+  if (headRelays) Serial.printf("[HEAD] relays on GPIO%d (left) / GPIO%d (right)\n", HEAD_LEFT_PIN, HEAD_RIGHT_PIN);
   connectWifi();
   cameraOk = initCamera();
   if (!cameraOk) { Serial.println("[CAM] init failed: check the ribbon cable and the 5V supply (trying again every 10 s)"); }
@@ -977,6 +1155,8 @@ void camSerial() {
     Serial.printf("[CAM] SD %s, %d photos waiting, key: %s\n", sdOk ? "ready" : "none", keptPhotos,
                   robotToken == cfgToken ? "the one flashed" : "handed over by the server");
     Serial.printf("[CAM] firmware build %s%s\n", FW_BUILD, AUTO_UPDATE ? " (updates itself)" : "");
+    Serial.printf("[CAM] on Wi-Fi \"%s\"%s, head relays %s\n", (wifiNet ? cfgSsid2 : cfgSsid).c_str(),
+                  hasSecondWifi() ? " (2 networks)" : "", headRelays ? "ON (GPIO13 left, GPIO15 right)" : "off");
   } else if (line == "w") {
     clearLowPower();
     Serial.println("[CAM] Wi-Fi back to 13 dBm, restarting");
@@ -984,8 +1164,11 @@ void camSerial() {
     ESP.restart();
   } else if (line == "s") {
     if (cameraOk) captureScan("purpose=lookup");
+  } else if (line.startsWith("<head:")) {        // test the head with no server: <head:left:300>
+    if (headRelays) headFrame(line.c_str());
+    else Serial.println("[HEAD] off: set HEAD_RELAYS 1 and flash it");
   } else if (line.length()) {
-    Serial.println("[CAM] type q (status), w (full Wi-Fi power again) or s (test scan)");
+    Serial.println("[CAM] type q (status), w (full Wi-Fi power again), s (test scan) or <head:left:300>");
   }
 }
 
@@ -1008,22 +1191,34 @@ void loop() {
   // If Wi-Fi dropped, keep trying to reconnect but DON'T stop watching: an
   // unplugged router is exactly when motion photos matter (kept on the card).
   // Reconnect every 5 s: restarting the attempt every 0.5 s never let it finish.
-  static unsigned long lastRetry = 0;
   bool motion = detectMotion();
   if (WiFi.status() != WL_CONNECTED) {
-    if (millis() - lastRetry > 5000) { WiFi.reconnect(); lastRetry = millis(); }
+    wifiKeepTrying();
     noteServer(-1);
     if (motion) keepPhoto();
     delay(50);
     return;
   }
   if (!serverUp) {
+    // 📶 Wi-Fi up but no internet behind it (a 4G router out of credit): after a minute, the other
+    // network — the phone hotspot may have it.
+    if (hasSecondWifi()) {
+      if (!wifiLostAt) wifiLostAt = max(millis(), 1UL);
+      else if (millis() - wifiLostAt > 60000) {
+        wifiBegin(1 - wifiNet);
+        Serial.printf("[CAM] no server for a minute: trying \"%s\"\n", (wifiNet ? cfgSsid2 : cfgSsid).c_str());
+        wifiLostAt = max(millis(), 1UL);
+      }
+    }
     if (motion) keepPhoto();
     // The probe saw the server answer: a live frame confirms it.
     if (probeOk) { probeOk = false; pushLiveFrame(motion); lastFramePush = millis(); }
     delay(50);
     return;
   }
+
+  wifiLostAt = 0;
+  headPoll();                         // the head's moves (HEAD_RELAYS)
 
   // Live frame push (throttled by the server-driven cadence) — never closes.
   // Its reply also carries snapshot/scan commands and the enrollment state.

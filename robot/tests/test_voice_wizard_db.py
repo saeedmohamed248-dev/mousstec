@@ -530,6 +530,93 @@ class StockFromTheLogTests(_WizardFixture):
         self.assertEqual(payload["action"], "wizard_item", reply)
 
 
+class NewPartE60FromTheLogTests(_WizardFixture):
+    """From the shop's log (2026-12-02): «صنف جديد. اسمه إيه؟» ← «شريط تابلوه E60» listed three E60
+    parts («تقصد أنهي؟»); «لا أنا عايز أضيف منتج جديد» began again with «القطعة إيه؟»."""
+
+    def setUp(self):
+        super().setUp()
+        self.e60 = [make_product(name=n, part_number=str(1000 + i), retail_price="100")
+                    for i, n in enumerate(("اسكترا e60", "خرطوم بور E60", "طقم ديانات E60"))]
+        patcher = mock.patch.object(services, "find_product", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(services, "match_part_in_sentence", return_value=(None, self.e60))
+        self.match = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_new_parts_name_is_a_name_not_a_search(self):
+        reply, _ = self.say("عايزك تضيفلي منتج جديد في المخزون")
+        self.assertEqual(reply, "تمام، صنف جديد. اسمه إيه؟")
+        reply, payload = self.say("شريط تابلوه E60")
+        self.assertEqual(payload["action"], "wizard_new_number", reply)
+        self.assertIn("صنف جديد اسمه شريط تابلوه E60", reply)
+        self.match.assert_not_called()
+
+    def test_new_said_at_which_one_takes_the_name_said(self):
+        reply, payload = self.say("ضيف للمخزون شريط تابلوه E60")
+        self.assertEqual(payload["action"], "wizard_choose", reply)
+        reply, payload = self.say("لا أنا عايز أضيف منتج جديد")
+        self.assertEqual(payload["action"], "wizard_new_number", reply)
+        self.assertIn("شريط تابلوه E60", reply)
+
+    def test_which_one_offers_a_new_part(self):
+        reply, payload = self.say("ضيف للمخزون شريط تابلوه E60")
+        self.assertEqual(payload["action"], "wizard_choose", reply)
+        self.assertIn("ولا ده صنف جديد؟", reply)
+
+
+class NewPartDashboardFromTheLogTests(_WizardFixture):
+    """From the shop's log (2026-12-02 17:12–17:20): «حتة واحدة» to «تزود كام حتة؟» was asked again and
+    again until it let the part go; «عدّل الاسم خليه تابلوه E60 اسود» at «أسجله؟» began the part over as
+    «الاسم تابلوه E60 اسود»; «عندك تابلوه E60» became the new part's name."""
+
+    def setUp(self):
+        super().setUp()
+        for name, found in (("find_product", None), ("match_part_in_sentence", (None, []))):
+            patcher = mock.patch.object(services, name, return_value=found)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def to_the_count(self, name="تابلوه E60"):
+        self.say("عايزك تضيف منتج جديد في المخزون")
+        self.say(name)
+        self.say("مفيش")
+        self.say("5000")
+        reply, payload = self.say("1500")
+        self.assertEqual(reply, "وهتضيف كام حتة؟")
+
+    def test_one_piece_said_as_a_piece(self):
+        for said in ("حتة واحدة", "حتة", "قطعة واحدة", "حتتين", "العدد تلاتة"):
+            wizard._end(self.device)
+            self.to_the_count()
+            reply, payload = self.say(said)
+            self.assertEqual(payload["action"], "wizard_confirm", f"{said}: {reply}")
+
+    def test_the_name_put_right_at_the_end_keeps_the_rest(self):
+        self.to_the_count()
+        self.say("حتة واحدة")
+        reply, payload = self.say("عدل الاسم خليه تابلوه E60 اسود")
+        self.assertEqual(payload["action"], "wizard_confirm", reply)
+        self.assertIn("تابلوه E60 اسود", reply)
+        self.assertNotIn("الاسم", reply)
+        pending = wizard._get(self.device)["pending"]
+        self.assertEqual((pending["retail"], pending["cost"], pending["quantity"]), ("5000.00", "1500.00", 1))
+
+    def test_a_question_mid_way_isnt_a_new_part_and_the_pin_lasts_while_working(self):
+        self.say("عايزك تضيف منتج جديد في المخزون")
+        self.assertIsNone(wizard.answer("ايه النواقص اللي ضفناها النهارده", self.device, None))
+        self.assertEqual(wizard._get(self.device)["step"], "item")              # still waiting for the name
+        cache.delete(wizard._staff_key(self.device))
+        self.say("تابلوه E60")
+        self.assertIsNotNone(wizard.known_staff(self.device))                # renewed by the work itself
+
+    def test_a_question_word_isnt_the_name(self):
+        self.say("عايزك تضيف منتج جديد في المخزون")
+        reply, payload = self.say("عندك تابلوه E60؟")
+        self.assertIn("صنف جديد اسمه تابلوه E60.", reply)
+
+
 class NewPartFromTheLogTests(_WizardFixture):
     """From the shop's log (brain-0.9.10): «تعرف تضيفلي في مخزون منتج جديد» looked up «تعرف تضيفلي
     مخزون» as the part; «كيف صمت» to «أضيفه صنف جديد؟» became its name, then «شكرا ليك obama» did."""
@@ -570,3 +657,76 @@ class SaleSaidShortTests(_WizardFixture):
         # brain-0.9.12's log: «تعملي فاتورة مبيع» was asked «مبيعات ولا مشتريات؟».
         reply, payload = self.say("تعرف تعملي فاتورة مبيع")
         self.assertEqual(payload["action"], "wizard_customer", reply)
+
+
+class FromTheLaptopLogTests(_WizardFixture):
+    """🐛 من لوج تجربة ٢٠٢٦-١٢-٠١: فاتورة «طقم كلاكس» اتلخبطت في ٣ أماكن."""
+
+    def _to_confirm(self):
+        for said in ("اعملي فاتورة مبيعات", "نقدي"):
+            self.say(said)
+        reply, _ = self.say("فلتر زيت")
+        self.assertIn("أضيفها؟", reply)
+
+    def test_the_count_put_right_at_add_it(self):
+        """«هو خد حتتين» → «العدد 2»: كان بيدوّر عليه كصنف («مش لاقي «العدد 2»»)."""
+        self._to_confirm()
+        reply, _ = self.say("العدد 2")
+        self.assertNotIn("مش لاقي", reply)
+        self.assertIn("2 حتت", reply)
+        self.say("أيوه")
+        self.say("لا")
+        reply, _ = self.say("كاش")
+        self.assertIn("بيع 2 فلتر زيت", reply)
+        self.assertIn("900", reply)
+
+    def test_a_manager_sells_at_another_price_and_its_written(self):
+        """«سعرها 600 مش 800» — المدير (أو المشرف) يقدر، والفاتورة بتقول إن السعر اتغيّر بالصوت."""
+        self._to_confirm()
+        reply, _ = self.say("سعر البيع 300")
+        self.assertIn("بـ 300 جنيه بدل 450 جنيه", reply)
+        for said in ("أيوه", "لا", "كاش", "هنا"):
+            self.say(said)
+        invoice = SaleInvoice.objects.get()
+        self.assertEqual(invoice.total_amount, Decimal("300.00"))
+        self.assertIn("اتغيّر بالصوت من 450.00 لـ 300.00", invoice.notes)
+
+    def test_a_cashier_hears_the_price_never_a_claim(self):
+        """الكاشير: السعر المتسجل بيتقال بصراحة، ومفيش «عدلت السعر» وهو ماتعدلش."""
+        from hr.models import Employee
+        user, _ = make_employee(username="mona", role="cashier", branch=self.branch, first_name="منى")
+        cashier, _ = Employee.objects.get_or_create(user=user)
+        for said in ("اعملي فاتورة مبيعات", "نقدي", "فلتر زيت"):
+            self.say(said, employee=cashier)
+        reply, _ = self.say("سعر البيع 300", employee=cashier)
+        self.assertIn("مش متاح", reply)
+        self.assertIn("450", reply)
+        for said in ("أيوه", "لا", "كاش", "هنا"):
+            self.say(said, employee=cashier)
+        self.assertEqual(SaleInvoice.objects.get().total_amount, Decimal("450.00"))
+
+    def test_nothing_more_isnt_a_new_part(self):
+        """«لا لا تمام» → «مفيش»: كان بيتدوّر عليه، و«أضيفه صنف جديد؟» كان بيعمل صنف اسمه «مفيش»."""
+        self._to_confirm()
+        self.say("أيوه")
+        reply, _ = self.say("مفيش")
+        self.assertIn("كاش ولا آجل", reply)
+        self.say("الغي")
+        from inventory.models import Product
+        self.say("ضيف 3 فلتر زيت للمخزون")
+        reply, _ = self.say("أيوه")
+        self.assertIn("فيه صنف تاني؟", reply)
+        reply, _ = self.say("مفيش")
+        self.assertNotIn("صنف جديد", reply)
+        self.assertIn("تمام: إضافة للمخزون: 3 فلتر زيت", reply)
+        self.assertFalse(Product.objects.filter(name="مفيش").exists())
+
+    def test_a_price_said_while_the_branch_is_asked_isnt_claimed_either(self):
+        """«بس سعرها 600 مش 800» وهو مستني الفرع: راحت للـ AI وقال «تم تعديل الإجمالي» — كدب."""
+        self._to_confirm()
+        for said in ("أيوه", "لا", "كاش"):
+            self.say(said)
+        reply, payload = self.say("بس سعرها 600 جنيه مش 450")
+        self.assertIn("لسه متسجلتش", reply)
+        self.assertEqual(payload["action"], "entry_ask_branch_again")
+        self.assertFalse(SaleInvoice.objects.exists())

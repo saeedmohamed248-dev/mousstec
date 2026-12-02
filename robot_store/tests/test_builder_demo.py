@@ -14,7 +14,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
-from django.test import Client as HttpClient, TestCase, override_settings
+from django.test import Client as HttpClient, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from clients.tests.test_printing_customer_flow import _TenantDomainMixin
@@ -83,8 +83,11 @@ class TrialTests(_TenantDomainMixin, TestCase):
         p.start()
         self.addCleanup(p.stop)
 
+    INFO = {'full_name': 'أحمد علي', 'phone': '٠١٠ ١٢٣٤ ٥٦٧٨', 'shop': 'محل النور', 'company': '',
+            'field': 'قطع غيار سيارات', 'city': 'القاهرة', 'address': '10 شارع التحرير'}
+
     def _start(self, email='t@example.com', addons='workshop'):
-        self.assertTrue(self.c.post('/robots/try/code/', {'email': email}).json()['ok'])
+        self.assertTrue(self.c.post('/robots/try/code/', {'email': email, **self.INFO}).json()['ok'])
         code = mail.outbox[-1].body.split(': ')[1][:6]
         return self.c.post('/robots/try/start/', {'email': email, 'code': code, 'addons': addons,
                                                   'product': 'mouss'})
@@ -115,7 +118,7 @@ class TrialTests(_TenantDomainMixin, TestCase):
 
     def test_wrong_codes_burn_the_code(self):
         """🔒 الكود ٦ أرقام ومكانش ليه حد محاولات."""
-        self.assertTrue(self.c.post('/robots/try/code/', {'email': 'g@example.com'}).json()['ok'])
+        self.assertTrue(self.c.post('/robots/try/code/', {'email': 'g@example.com', **self.INFO}).json()['ok'])
         code = mail.outbox[-1].body.split(': ')[1][:6]
         wrong = '000000' if code != '000000' else '111111'
         for _ in range(5):
@@ -123,6 +126,28 @@ class TrialTests(_TenantDomainMixin, TestCase):
         r = self.c.post('/robots/try/start/', {'email': 'g@example.com', 'code': code, 'product': 'mouss'})
         self.assertEqual(r.status_code, 400)                    # حتى الكود الصح اتحرق
         self.assertFalse(RobotTrial.objects.exists())
+
+    def test_the_visitors_details_come_first_and_are_kept(self):
+        r = self.c.post('/robots/try/code/', {'email': 'n@example.com', **self.INFO, 'phone': '123'})
+        self.assertEqual((r.status_code, r.json()['error']), (400, 'اكتب رقم موبايل صحيح.'))
+        r = self.c.post('/robots/try/code/', {'email': 'n@example.com', **self.INFO, 'address': ''})
+        self.assertEqual(r.json()['error'], 'اكتب عنوان المحل.')
+        self.assertFalse(mail.outbox)
+        self._start(email='n@example.com')
+        t = RobotTrial.objects.get()
+        self.assertEqual((t.full_name, t.phone, t.shop, t.field, t.city, t.address, t.tester),
+                         ('أحمد علي', '01012345678', 'محل النور', 'قطع غيار سيارات', 'القاهرة', '10 شارع التحرير', False))
+
+    def test_the_owners_email_tries_without_a_code_again_and_again(self):
+        """🧪 إيميل التجربة الداخلية: من غير كود ولا بيانات ولا حد في اليوم، وساعة كاملة."""
+        for _ in range(4):
+            j = self.c.post('/robots/try/code/', {'email': 'SaeedMohamed248@gmail.com '}).json()
+            self.assertTrue(j['started'])
+            self.assertEqual((j['seconds'], j['questions']), (3600, 500))
+        self.assertFalse(mail.outbox)
+        self.assertEqual(RobotTrial.objects.filter(tester=True).count(), 4)
+        self._start(email='v@example.com')                            # مابتاكلش من حد الجهاز للناس
+        self.assertEqual(RobotTrial.objects.filter(tester=False).count(), 1)
 
     def test_demo_off(self):
         with mock.patch('robot_store.demo._demo_ready', return_value=False):
@@ -168,3 +193,21 @@ class PlansAdminTests(_TenantDomainMixin, TestCase):
         self.assertEqual(entitlements.skills_for(tenant.schema_name),   # اتطبق على طول (الكاش اتمسح)
                          {'workshop': True, 'live': False, 'companion': False})
         self.assertContains(self.c.get('/superadmin/robots/?tab=subs'), tenant.schema_name)
+
+
+class DemoRepliesFitTheWebTests(SimpleTestCase):
+    """🐛 من تجربة الموقع: الزائر اتسأل عن «الرقم السري بتاع صفحة الكاشير» (وفضل يتسأل)، واتقاله
+    «البوردة دي مبتشغّلش صوت»."""
+
+    def test_a_pin_question_becomes_what_the_demo_can_do(self):
+        from robot_store import demo
+        with mock.patch('robot.wizard._end') as end:
+            said = demo._for_the_web('تمام. قولي الرقم السري بتاعك الأول (بتاع صفحة الكاشير)؟', 'dev')
+        end.assert_called_once_with('dev')
+        self.assertEqual(said, demo.DEMO_STAFF_ONLY)
+
+    def test_no_speakers_is_said_for_a_visitor(self):
+        from robot import assistant
+        from robot_store import demo
+        self.assertEqual(demo._for_the_web(assistant.NO_SPEAKERS, 'dev'), demo.DEMO_NO_SOUND)
+        self.assertEqual(demo._for_the_web('عندي فلتر زيت بـ 450', 'dev'), 'عندي فلتر زيت بـ 450')

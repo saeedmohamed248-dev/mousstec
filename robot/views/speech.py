@@ -10,7 +10,7 @@ from rest_framework import status
 from rest_framework.response import Response
 
 from .. import audio as audio_svc
-from .. import agent, assistant, entries, enrollment, language, memory, services, teachers, understand, wakename, wizard
+from .. import agent, assistant, entries, enrollment, language, memory, services, teachers, understand, wakename, wizard, wizard_form
 from ..brain import talk
 from robot import views  # 🔌 seams: بتتنادى عن طريق الحزمة عشان الاختبارات تقدر تعمل لها patch
 from ._common import _robot_endpoint
@@ -210,7 +210,11 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
         wizard.keep(device)                       # its question still waits
         intent, reply, payload = "unknown", talk.HEARD_BADLY, {"unresolved": True}
     else:
-        answered = _answer_meant(meant, device, lang, via, employee) if meant is not None else None
+        # 📝 خانات صنف المخزون اللي اتقالت (الاسم/الرقم/الأسعار/العدد — أي واحدة، أو كذا مرة واحدة): الفورم
+        #    بيتملى والروبوت بيسأل على الناقص بس (robot/wizard_form.py).
+        filled = wizard_form.fill(device, meant.fields, via) if meant is not None and meant.fields else None
+        answered = (("command",) + filled if filled is not None
+                    else _answer_meant(meant, device, lang, via, employee) if meant is not None else None)
         if meant is not None:
             text, unsure = meant.command, False
         if answered is not None:

@@ -57,11 +57,19 @@ def _trial(request):
     return RobotTrial.objects.filter(pk=pk).first() if pk else None
 
 
+TESTER_SECONDS, TESTER_QUESTIONS = 3600, 500     # تجربتك انت: ساعة و٥٠٠ سؤال، وتبدأ تاني وقت ما تحب
+
+
+def _limits(trial, s):
+    return (TESTER_SECONDS, TESTER_QUESTIONS) if trial is not None and trial.tester else (s.demo_seconds, s.demo_questions)
+
+
 def _left(trial, s):
     if trial is None or trial.started_at is None:
         return 0, 0
-    secs = max(0, int(s.demo_seconds - (timezone.now() - trial.started_at).total_seconds()))
-    return secs, max(0, s.demo_questions - trial.questions)
+    seconds, questions = _limits(trial, s)
+    secs = max(0, int(seconds - (timezone.now() - trial.started_at).total_seconds()))
+    return secs, max(0, questions - trial.questions)
 
 
 def try_page(request):
@@ -84,6 +92,55 @@ def try_page(request):
     })
 
 
+# 🧾 بيانات اللي بيجرّب قبل التجربة: (الخانة، أقصى طول، لازم؟، الرسالة لو ناقصة)
+DETAILS = (
+    ('full_name', 120, True, 'اكتب اسمك.'),
+    ('phone', 30, True, 'اكتب رقم موبايل صحيح.'),
+    ('company', 150, False, ''),
+    ('shop', 150, True, 'اكتب اسم محلك أو شركتك.'),
+    ('field', 120, True, 'اختار مجالك.'),
+    ('city', 80, True, 'اكتب مدينتك.'),
+    ('address', 250, True, 'اكتب عنوان المحل.'),
+    ('details', 1000, False, ''),
+)
+
+
+def _details(post):
+    """(البيانات، رسالة الخطأ أو '')."""
+    info = {k: ' '.join((post.get(k) or '').split())[:n] for k, n, _req, _msg in DETAILS}
+    if not info['shop'] and info['company']:
+        info['shop'] = info['company']                     # شركة من غير محل: اسم الشركة
+    for k, _n, req, msg in DETAILS:
+        if req and len(info[k]) < 2:
+            return info, msg
+    digits = ''.join(c for c in info['phone'].translate(str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')) if c.isdigit())
+    if not 8 <= len(digits) <= 15:
+        return info, 'اكتب رقم موبايل صحيح.'
+    info['phone'] = ('+' if info['phone'].lstrip().startswith('+') else '') + digits
+    return info, ''
+
+
+def _tester(request, email, s) -> bool:
+    """إيميلات التجربة الداخلية (الإعدادات) أو السوبر أدمن: من غير كود ولا بيانات ولا حد في اليوم."""
+    if getattr(getattr(request, 'user', None), 'is_superuser', False):
+        return True
+    allowed = {line.strip().lower() for line in (s.demo_testers or '').replace(',', '\n').splitlines()}
+    return bool(email) and email in allowed
+
+
+def _begin_trial(request, s, email, info, tester=False):
+    did = str(request.POST.get('design') or '')
+    product = RobotProduct.objects.filter(slug=request.POST.get('product') or 'mouss').first()
+    trial = RobotTrial.objects.create(
+        email=email, ip=_ip(request), started_at=timezone.now(), product=product, tester=tester,
+        design=RobotDesign.objects.filter(pk=did).first() if did.isdigit() else None,
+        **{k: v for k, v in (info or {}).items() if k in {d[0] for d in DETAILS}})
+    keys = [a.key for a in RobotAddon.objects.filter(key__in=(request.POST.get('addons') or '').split(','))]
+    request.session[SESSION] = {'trial': trial.pk, 'addons': keys}
+    seconds, questions = _limits(trial, s)
+    return JsonResponse({'ok': True, 'started': True, 'seconds': seconds, 'questions': questions})
+
+
 @require_POST
 def try_code(request):
     s = RobotStoreSettings.load()
@@ -92,12 +149,18 @@ def try_code(request):
     email = (request.POST.get('email') or '').strip().lower()[:254]
     if '@' not in email or '.' not in email.split('@')[-1]:
         return JsonResponse({'error': 'اكتب إيميل صحيح.'}, status=400)
+    if _tester(request, email, s):
+        return _begin_trial(request, s, email, _details(request.POST)[0], tester=True)
+    info, problem = _details(request.POST)
+    if problem:
+        return JsonResponse({'error': problem}, status=400)
     hour = int(time.time() // 3600)
     if (_hit(f'robot:trial:code:{email}:{hour}', CODES_PER_HOUR, 3700)
             or _hit(f'robot:trial:codeip:{_ip(request) or "none"}:{hour}', CODES_PER_IP_HOUR, 3700)):
         return JsonResponse({'error': 'طلبت كود كتير — استنى ساعة.'}, status=429)
     code = f'{secrets.randbelow(1000000):06d}'
     cache.set(f'robot:trial:otp:{email}', code, 600)
+    cache.set(f'robot:trial:info:{email}', info, 900)
     cache.delete(f'robot:trial:tries:{email}')
     try:
         send_mail('🤖 كود تجربة موس', f'كود تجربة موس: {code}\nصالح 10 دقايق.\n\n— Mouss Tec', None, [email])
@@ -121,19 +184,12 @@ def try_start(request):
         return JsonResponse({'error': 'الكود غلط أو خلص — اطلب كود جديد.'}, status=400)
     cache.delete(f'robot:trial:otp:{email}')
     since = timezone.now() - timedelta(hours=24)
-    if RobotTrial.objects.filter(email=email, started_at__gte=since).exists():
+    if RobotTrial.objects.filter(email=email, started_at__gte=since, tester=False).exists():
         return JsonResponse({'error': 'جرّبت موس النهارده — احجز روبوتك أو ارجع بكرة.'}, status=429)
     ip = _ip(request)
-    if ip and RobotTrial.objects.filter(ip=ip, started_at__gte=since).count() >= TRIALS_PER_IP_DAY:
+    if ip and RobotTrial.objects.filter(ip=ip, started_at__gte=since, tester=False).count() >= TRIALS_PER_IP_DAY:
         return JsonResponse({'error': 'تجارب كتير من نفس الجهاز النهارده.'}, status=429)
-    did = str(request.POST.get('design') or '')
-    product = RobotProduct.objects.filter(slug=request.POST.get('product') or 'mouss').first()
-    trial = RobotTrial.objects.create(
-        email=email, ip=ip, started_at=timezone.now(), product=product,
-        design=RobotDesign.objects.filter(pk=did).first() if did.isdigit() else None)
-    keys = [a.key for a in RobotAddon.objects.filter(key__in=(request.POST.get('addons') or '').split(','))]
-    request.session[SESSION] = {'trial': trial.pk, 'addons': keys}
-    return JsonResponse({'ok': True, 'seconds': s.demo_seconds, 'questions': s.demo_questions})
+    return _begin_trial(request, s, email, cache.get(f'robot:trial:info:{email}') or {})
 
 
 def _brain(schema, text, addons):
@@ -158,7 +214,28 @@ def _brain(schema, text, addons):
         request = SimpleNamespace(data={'transcript': text, 'ptt': '1', 'phone': '1'}, robot_employee=None)
         with entitlements.override({k: k in addons for k in entitlements.SKILLS}):
             body, _listen = views._voice_turn(request, device, None, {'t0': time.monotonic()})
-        return str(body.get('reply') or '')
+        return _for_the_web(str(body.get('reply') or ''), device)
+
+
+# 🐛 [FIX]: من تجربة الموقع — الزائر بيكلّم موس «بصفة زبون» على محل تجريبي، والردود كانت بتاعة الروبوت
+#    اللي في المحل: «قولي الرقم السري بتاعك (بتاع صفحة الكاشير)» (الزائر مالوش رقم، وكان بيعيد السؤال
+#    للأبد — وحالة الفاتورة متشاركة بين كل الزوار)، و«التشغيل محتاج مخ موس على الكمبيوتر — البوردة دي
+#    مبتشغلش صوت» (كلام فني ملوش معنى للزبون). بيتقالوا بكلام التجربة نفسها.
+DEMO_STAFF_ONLY = ('الفواتير والمخزون والمصروفات بالصوت للموظفين بس — كل موظف برقمه السري أو بوشّه. '
+                   'في التجربة دي اسألني عن أي قطعة: موجودة؟ بكام؟ تركب على أنهي عربية؟')
+DEMO_NO_SOUND = ('في المحل بشغّل قرآن وموسيقى هادية وأغاني بالأمر، وبعلّي وأوطّي الصوت — هنا في الموقع '
+                 'مش هقدر أشغّل صوت. جرّب تسألني عن قطعة أو سعر.')
+
+
+def _for_the_web(reply: str, device) -> str:
+    from robot import assistant, wizard
+
+    if 'الرقم السري' in reply:
+        wizard._end(device)                  # nobody's PIN on the web: the invoice isn't started
+        return DEMO_STAFF_ONLY
+    if reply == assistant.NO_SPEAKERS:
+        return DEMO_NO_SOUND
+    return reply
 
 
 @require_POST

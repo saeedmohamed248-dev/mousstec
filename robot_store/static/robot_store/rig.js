@@ -122,6 +122,8 @@
       requestAnimationFrame(frame);
     }
 
+    var MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));   // آيباد الجديد بيقول ماك
     var api = {
       state: function (s) {
         s = s || 'idle';
@@ -133,13 +135,27 @@
       },
       // صوت موس من السيرفر: النور بيمشي مع الموجة الحقيقية
       attach: function (audio) {
+        // 🐛 [FIX]: على الموبايل موس كان بيقول أول جملة وبعدها يسكت: المايك بيوقّف الـ AudioContext
+        //    (آيفون بيعمله «interrupted»)، والصوت اللي متوصّل عليه بيعدّي وهو واقف = سكوت، ومايرجعش غير بلمسة.
+        //    على الموبايل الصوت بيشتغل مباشر من غير Web Audio، والنور بيتحرّك بالمحاكاة.
+        if (MOBILE) { sim = true; return; }
         try {
           ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
           if (ctx.state === 'suspended') ctx.resume();
-          var src = ctx.createMediaElementSource(audio), an = ctx.createAnalyser();
-          an.fftSize = 512; buf = new Uint8Array(an.fftSize);
-          src.connect(an); an.connect(ctx.destination); analyser = an;
+          // 🐛 [FIX]: نفس عنصر الصوت بيتوصل مرة واحدة بس (المرة التانية كانت بترمي خطأ).
+          if (!audio._an) {
+            var src = ctx.createMediaElementSource(audio), an = ctx.createAnalyser();
+            an.fftSize = 512; src.connect(an); an.connect(ctx.destination); audio._an = an;
+          }
+          buf = new Uint8Array(audio._an.fftSize); analyser = audio._an;
         } catch (e) { sim = true; }
+      },
+      // 🐛 [FIX]: آيفون: الـ AudioContext لازم يتعمل/يكمّل جوه لمسة، وإلا صوت موس بيعدّي عليه وهو واقف = سكوت.
+      unlock: function () {
+        try {
+          ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+          if (ctx.state === 'suspended') ctx.resume();
+        } catch (e) { /* مفيش Web Audio: الصوت بيشتغل عادي من غير موجة */ }
       },
       simulate: function (on) { sim = !!on; }
     };

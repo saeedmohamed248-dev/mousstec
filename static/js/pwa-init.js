@@ -122,6 +122,9 @@
         e.preventDefault();
         deferredPrompt = e;
         if (recentlyDismissed()) return;
+        // 🐛 [FIX]: في متجر الروبوت (/robots/) رسالة «ثبّت التطبيق» كانت بتغطي زرار الطلب والواتساب —
+        //    اللي جاي من إعلان لازم يركّز على الطلب. التطبيق للشركات المشتركة مش لزوار المتجر.
+        if (location.pathname.indexOf('/robots/') === 0) return;
         if (window.matchMedia('(display-mode: standalone)').matches) return; // already installed
         const banner = buildToast({
             klass:    'mt-pwa-install',

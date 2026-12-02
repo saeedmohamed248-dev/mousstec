@@ -68,6 +68,37 @@
 .biz li{display:flex;gap:10px} .biz li::before{content:"✓";font-weight:700}
 @media(max-width:780px){.biz{grid-template-columns:1fr;padding:28px}}
 
+/* ── فيديو ── */
+.vid{aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#000}
+.vid iframe{width:100%;height:100%;border:0}
+
+/* ── آراء العملاء ── */
+.revs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.rev{margin:0;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;display:flex;flex-direction:column;gap:12px}
+.rev-vid{aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:#000;margin:-6px -6px 4px}
+.rev-vid iframe{width:100%;height:100%;border:0}
+.rev .stars{color:var(--signal);letter-spacing:2px;font-size:1.05rem}
+.rev blockquote{margin:0;font-size:1.02rem;white-space:pre-line}
+.rev figcaption{display:flex;gap:12px;align-items:center;margin-top:auto;font-size:.92rem}
+.rev figcaption img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}
+
+/* ── حاسبة التوفير ── */
+.calc{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:32px;display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center}
+.calc-in{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.calc-in label{display:flex;flex-direction:column;gap:6px;font-size:.9rem;font-weight:500}
+.calc-in input{font:inherit;font-size:1.1rem;border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 12px;width:100%}
+.calc-out{background:var(--ink);color:var(--white);border-radius:var(--r-md);padding:22px;display:grid;gap:14px}
+.calc-out small{display:block;opacity:.75;font-size:.82rem}.calc-out b{font-size:1.25rem}
+.calc-out .big b{font-size:2rem;color:var(--signal)}
+.calc-out .btn{background:var(--signal);color:var(--ink)}
+@media(max-width:780px){.calc{grid-template-columns:1fr;padding:22px}}
+
+/* ── الضمان والخدمة ── */
+.trust{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.tr-i{display:flex;gap:12px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-md);padding:18px}
+.tr-i>i{color:var(--ok);font-size:1.3rem;margin-top:3px}
+.tr-i b{display:block;margin-bottom:4px}
+
 /* ── أسئلة ── */
 .faq{max-width:760px}
 .faq details{border-bottom:1px solid var(--line);padding:16px 0}
@@ -81,11 +112,18 @@
 {% block content %}
 <section class="hero"><div class="wrap">
   <div>
-    <h1>{{ s|tr:'hero_title' }}</h1>
-    <p class="lede">{{ s|tr:'hero_lede' }}</p>
+    {# 🎯 ?for=<قطاع> ⇒ عنوان الإعلان بتاعه (تبويب «عناوين حسب الإعلان»)، وإلا العنوان العادي #}
+    <h1>{% if aud %}{{ aud|tr:'hero_title' }}{% else %}{{ s|tr:'hero_title' }}{% endif %}</h1>
+    <p class="lede">{% if aud and aud.hero_lede %}{{ aud|tr:'hero_lede' }}{% else %}{{ s|tr:'hero_lede' }}{% endif %}</p>
     <div class="ctas">
+      {# اللي جاي من إعلان مش هيحجز روبوت من أول زيارة — بس هيجرّب يكلّمه. التجربة الأول، والحجز تاني اختيار #}
+      {% if demo_on and s.hero_trial_first and featured and featured.has_builder %}
+      <a class="btn btn-ink" href="{% url 'robots:try' %}?product={{ featured.slug }}">🎤 {{ s|tr:'hero_trial_cta' }}</a>
+      <a class="btn btn-line" href="{{ featured.get_absolute_url }}#act">{{ s|tr:'hero_cta' }}</a>
+      {% else %}
       <a class="btn btn-ink" href="{% if featured %}{{ featured.get_absolute_url }}#act{% else %}#lineup{% endif %}">{{ s|tr:'hero_cta' }}</a>
       {% if show_compare %}<a class="btn btn-line" href="#compare">{{ s|tr:'hero_cta2' }}</a>{% elif featured %}<a class="btn btn-line" href="{{ featured.get_absolute_url }}">{% trans "شوف موس بيعمل إيه" %}</a>{% endif %}
+      {% endif %}
     </div>
   </div>
   {% if featured %}

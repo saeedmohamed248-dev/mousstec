@@ -6,6 +6,14 @@ api_base = https://YOUR-WORKSHOP.mousstec.com/api/robot/v1
 token    = PASTE_DEVICE_TOKEN_FROM_ADMIN
 live     = yes      ; the sound goes up while it's said: answers a second sooner (no = after each sentence)
 
+[wifi]
+; الشبكة الاحتياطية: لو السيرفر مش بيرد دقيقة، الكمبيوتر يبدّل لـ ssid2 (هوت سبوت الموبايل)
+; ويرجع لـ ssid لما الاحتياطية تقع. فاضية = مفيش تبديل. ويندوز: الشبكة لازم تكون اتوصلت مرة قبل كده.
+ssid      =
+password  =
+ssid2     =
+password2 =
+
 [audio]
 mic     =          ; empty = the computer's default. Or a number / part of the name
 speaker =          ;   from: python -m brain devices   (e.g. mic = USB)

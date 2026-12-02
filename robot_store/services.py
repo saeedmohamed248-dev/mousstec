@@ -69,6 +69,9 @@ def notify_new_order(order):
 
 
 def _email_customer(order, subject, body):
+    if not order.email:   # الإيميل اختياري — من غيره بنأكد بالتليفون/واتساب
+        return
+
     def go():
         try:
             send_mail(subject, body, None, [order.email], fail_silently=True)
@@ -155,4 +158,13 @@ def handle_paymob(request, order_id, meta):
                  f'{order.full_name} — {order.phone} — {order.paid_egp} ج.م ({order.get_kind_display()})',
                  path=f'/admin/robot_store/robotorder/{order.pk}/change/')
     confirm_to_customer(order)
+    # 📣 الدفعة وصلت ⇒ «Purchase» بالمبلغ لفيسبوك — ده اللي حملة الروبوت تتحسّن عليه
+    try:
+        from clients.services import meta_capi
+        meta_capi.send_contact('Purchase', event_id=f'rob-pay-{order.code}', email=order.email,
+                               phone=order.phone, external_id=f'robot-order-{order.pk}',
+                               value=order.paid_egp, currency='EGP',
+                               source_url=f'{base_url()}{order.product.get_absolute_url()}')
+    except Exception:
+        logger.exception('[META_CAPI] robot Purchase failed for %s', order.pk)
     return JsonResponse({'status': 'ok'})

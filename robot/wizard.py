@@ -43,6 +43,8 @@ from django.core.cache import cache
 from . import entries, permissions, services, wakename
 from .brain import talk
 from .brain.arabic_numbers import to_digits
+from .wizard_form import form_of, next_question
+from .wizard_names import _ASKING, _clean_name, _new_name, _not_a_name  # noqa: F401
 
 STALE_S = 180                      # a question unanswered this long: forgotten
 ANSWER_S = 60                      # an answer to its question needs no «يا موس» this long
@@ -78,6 +80,10 @@ PIN_LOCK_TRIES = 6                 # wrong PINs on one robot, whatever was asked
 PIN_LOCK_S = 15 * 60
 _WALK_IN = frozenset("نقدي نقدى كاش مفيش لا ولا".split())
 _NO = frozenset("لا لأ لاء مش خلاص كفايه كفاية بس no".split())
+# «فيه صنف تاني؟» — «مفيش»: nothing more. 🐛 [FIX]: from the shop's log — «لا لا تمام» was understood
+# as «مفيش», looked up as a part, and «أضيفه صنف جديد؟» made a part called «مفيش».
+_NOTHING = frozenset({"مفيش", "مافيش", "مفيش حاجه", "ولا حاجه", "مفيش تاني", "كده", "بس كده", "كده بس",
+                      "تمام كده", "خلصنا", "لا لا", "لا لا تمام", "لا تمام", "تمام"})
 _MORE = frozenset("اه ايوه ايوا فيه كمان تاني ضيف yes".split())
 _CREDIT = re.compile(r"آجل|اجل|أجل|على الحساب|علي الحساب")
 _CASH = re.compile(r"كاش|نقدي|نقدى|نقد|cash")
@@ -168,8 +174,12 @@ def context(device, via: str = "robot") -> dict:
     question = {"pin": "الرقم السري", "confirm": "أسجلها؟ (أيوه أو لا)", "more": "فيه صنف تاني؟",
                 "payment": "كاش ولا آجل؟", "cost": "اشتريت الحتة بكام؟"}.get(step) or _QUESTION.get(step, "")
     pending = state.get("pending") or {}
-    return {"kind": state.get("kind") or "", "step": step, "question": question,
-            "name": str(pending.get("query") or pending.get("name") or "")[:100]}
+    found = {"kind": state.get("kind") or "", "step": step, "question": question,
+             "name": str(pending.get("query") or pending.get("name") or "")[:100]}
+    form = form_of(state)
+    if form:
+        found["form"] = form                          # 📝 Gemini fills it (robot/wizard_form.py)
+    return found
 
 
 def wants_secret(device) -> bool:
@@ -269,10 +279,6 @@ def _missed(device, state, reply: str, action: str):
     _put(device, state)
     return reply, {"action": action}
 
-
-def _not_a_name(name: str) -> bool:
-    """A sentence, not a name («لا اعملها لي، حطها لي في المخزون…»): never read back to them."""
-    return len(name.split()) > 4
 
 
 # ---------------------------------------------------------------------------
@@ -428,6 +434,13 @@ def answer(text: str, device, employee, via: str = "robot"):
     state = _get(device)
     if not state or state.get("via", "robot") != via:
         return None
+    if state.get("employee_id"):
+        # 🐛 [FIX]: من لوج المحل — الرقم السري كان بيخلص بعد ١٠ دقايق من ما اتقال حتى والموظف شغال
+        #    («ضفت إيه في المخزون؟» بعد ١١ دقيقة إضافة سألت عن الرقم تاني). العشر دقايق من آخر كلمة.
+        try:
+            cache.set(_staff_key(device), state["employee_id"], STAFF_S)
+        except Exception:
+            pass
     step = state.get("step")
     # «فاتورة مبيعات» said again, mid-way (the first try misheard, or another one wanted):
     # begun again — the PIN's wrong tries kept, never a way round them.
@@ -445,14 +458,37 @@ def answer(text: str, device, employee, via: str = "robot"):
     chatted = _small_talk(text, device, state)
     if chatted is not None:
         return chatted
+    said_words = _said(text).split()
+    if step in ("item", "more") and len(said_words) > 2 and said_words[0] in _ASKING:
+        return None          # سؤال وسط الإضافة («ضفت إيه النهارده؟»): بيتجاوب عادي، والإضافة مستنية
     if state.get("kind") == "stock" and state.get("employee_id") and step not in ("new_price", "new_cost"):
         named = _new_name(text)
+        pend = state.get("pending") or {}
+        if named and step == "confirm" and pend and not pend.get("product_id"):
+            pend["name"] = _as_named(named)[:200]       # «اسمه …» عند «أسجله؟»: الاسم بس اتغيّر
+            return _stock_confirm(device, state, pend)
         if named:                                     # «لا، اكتب منتج جديد اسمه طقم فانوس»
             qty = (state.get("pending") or {}).get("quantity")
             state.update(step="new_number", pending={"product_id": None, "name": named, "quantity": qty})
             _put(device, state)
             return f"تمام، صنف جديد اسمه {named}. رقم القطعة إيه؟ ولو مش عارفه قول «مفيش».", \
                 {"action": "wizard_new_number"}
+    if (state.get("kind") == "stock" and state.get("employee_id") and _NEW.search(_said(text))
+            and step in ("item", "choose", "stock_which", "new_ok")):
+        # 🐛 [FIX]: من لوج المحل — «لا أنا عايز أضيف منتج جديد» في النص كانت بتبدأ من الأول بـ «القطعة إيه؟»،
+        #    والاسم اللي بعدها يتدوّر عليه تاني. دلوقتي: صنف جديد، واسمه بيتسأل (أو بيتاخد لو اتقال قبل كده).
+        named = state.get("query") if step == "choose" else ""
+        state.update(new=True, step="item")
+        state.pop("choices", None)
+        if named:
+            _put(device, state)
+            return _on_item(named, device, state, employee)
+        rest = _stock_rest(_NEW.sub(" ", _said(text)))
+        if rest:
+            _put(device, state)
+            return _on_item(rest, device, state, employee)
+        _put(device, state)
+        return "تمام، صنف جديد. اسمه إيه؟", {"action": "wizard_item"}
     if again == "stock" and state.get("kind") == "stock":
         # «ضيف 3 بوجيه للمخزون» while adding: the next part, not a fresh start (what's heard stays)
         rest = _stock_rest(text)
@@ -620,6 +656,10 @@ def _on_vendor(text, device, state, employee):
 
 
 def _on_item(text, device, state, employee):
+    if _said(text) in _NOTHING:
+        if state.get("lines"):
+            return _payment_question(device, state)            # «مفيش» after a part: that's all
+        return "القطعة إيه؟ قول اسمها أو رقمها.", {"action": "wizard_item"}
     if state["kind"] == "stock":
         qty, query = _stock_counted(_said(text))
     else:
@@ -628,15 +668,19 @@ def _on_item(text, device, state, employee):
         return "القطعة إيه؟ قول اسمها أو رقمها.", {"action": "wizard_item"}
     product = services.find_product(query)
     choices = []
-    if product is None:
+    new_said = state["kind"] == "stock" and state.get("new")
+    if product is None and not new_said:
+        # 🐛 [FIX]: من لوج المحل — «صنف جديد. اسمه إيه؟» ← «شريط تابلوه E60» اتدوّر عليه كقطعة،
+        #    وطلعت ٣ أصناف مالهاش علاقة غير «E60». الاسم بعد «صنف جديد» اسم، مش بحث.
         product, choices = services.match_part_in_sentence(query)
     if product is None and choices:
-        state.update(step="choose", choices=[p.pk for p in choices[:3]], quantity=qty)
+        state.update(step="choose", choices=[p.pk for p in choices[:3]], quantity=qty, query=query[:200])
         _put(device, state)
         listed = "، ".join(f"{talk_ordinal(i)} {p.name}" for i, p in enumerate(choices[:3]))
-        return f"عندي أكتر من صنف: {listed}. تقصد أنهي؟", {"action": "wizard_choose"}
+        more = " ولا ده صنف جديد؟" if state["kind"] == "stock" else ""
+        return f"عندي أكتر من صنف: {listed}. تقصد أنهي؟{more}", {"action": "wizard_choose"}
     if state["kind"] == "stock":
-        query = _as_named(query)                      # «طقم فانوس اف فورتي فايف» is three words: «… F45»
+        query = _as_named(_clean_name(query) or query)  # «طقم فانوس اف فورتي فايف» is three words: «… F45»
     if product is None and state["kind"] == "stock" and state.get("new") and not _not_a_name(query):
         # «صنف جديد» said already: no «أضيفه صنف جديد؟» asked again.
         state.update(step="new_number", pending={"product_id": None, "name": query[:200], "quantity": qty})
@@ -738,19 +782,28 @@ def _on_cost(text, device, state, employee):
 # «سعر البيع 1500»، «الشرا 600»، «العدد 3» to «أسجله؟» (robot/understand.py writes them so).
 _FIX_RETAIL = re.compile(r"(?:سعر\s+)?(?:البيع|بيع)\s+(?:\S+\s+)?(\d+(?:\.\d+)?)")
 _FIX_COST = re.compile(r"(?:سعر\s+)?(?:الشرا|الشراء|شرا|التكلفه)\s+(?:\S+\s+)?(\d+(?:\.\d+)?)")
+_FIX_NAME = re.compile(r"(?:^|\s)(?:ال)?اسم(?:ه|ها)?\s+(?:(?:خليه|خليها|يبقي|يبقى|بقي|بقى|يكون|هو|ل)\s+)*(\S.*)$")
 _FIX_QTY = re.compile(r"(?:العدد|الكميه|عدد)\s+(?:\S+\s+)?(\d+)")
 
 
-def _corrected(text, device, state):
+def _corrected(text, device, state, employee=None):
     """A stock line's figure put right before it's kept («سعر البيع غلط، سعر البيع 1500»): the line
     read back again — or None when nothing's corrected. 🐛 [FIX]: from the shop's log, it was looked
     up as a part («مش لاقي القطعة دي»)."""
     pending = state.get("pending") or {}
+    if pending and state.get("kind") in ("sale", "purchase"):
+        return _line_corrected(text, device, state, pending, employee)
     if state.get("kind") != "stock" or not pending:
         return None
     said = _said(_plain_number(text))
     retail, cost, qty = _FIX_RETAIL.search(said), _FIX_COST.search(said), _FIX_QTY.search(said)
     new = not pending.get("product_id")
+    renamed = _FIX_NAME.search(said) if new else None
+    if renamed and _clean_name(renamed.group(1)):
+        # 🐛 [FIX]: من لوج المحل — «عدّل الاسم خليه تابلوه E60 اسود» عند «أسجله؟» كانت بتبدأ الصنف من الأول
+        #    («صنف جديد اسمه الاسم تابلوه…» ورقم وسعر تاني). الاسم بس بيتغيّر، والباقي زي ما هو.
+        pending["name"] = _as_named(_clean_name(renamed.group(1)))[:200]
+        return _stock_confirm(device, state, pending)
     if not (qty or (new and (retail or cost))):
         return None
     if new and retail:
@@ -760,6 +813,53 @@ def _corrected(text, device, state):
     if qty:
         pending["quantity"] = int(qty.group(1))
     return _stock_confirm(device, state, pending)
+
+
+def _line_corrected(text, device, state, pending, employee=None):
+    """«أضيفها؟» answered with a correction — «العدد 2»، «هو خد حتتين»، «سعر البيع 600».
+
+    🐛 [FIX]: from the shop's log — «الحته ب 600 هو خد حتتين» (understood «العدد 2») was looked up
+    as a part: «مش لاقي «العدد 2» في الأصناف». The count is put right and the line read back. A sale's
+    price is the part's own; only a manager or supervisor («sale_price») may sell at another one —
+    said back, and written on the invoice («سعر … اتغيّر بالصوت من … لـ …»). Anyone else hears the
+    part's own price plainly, so the robot never claims a price it didn't write.
+    """
+    said = _said(_plain_number(text))
+    qty = _FIX_QTY.search(said)
+    retail = _FIX_RETAIL.search(said) if state["kind"] == "sale" else None
+    cost = _FIX_COST.search(said) if state["kind"] == "purchase" else None
+    if not (qty or retail or cost):
+        return None
+    if qty:
+        n = int(qty.group(1))
+        if not 1 <= n <= MOST_STOCK:
+            return f"العدد لازم يكون من حتة لـ {MOST_STOCK}. كام حتة؟", {"action": "wizard_confirm"}
+        pending["quantity"] = n
+    if cost:
+        pending["price"] = str(Decimal(cost.group(1)).quantize(Decimal("0.01")))
+    _put(device, state)
+    n = pending["quantity"]
+    count = "حتة واحدة" if n == 1 else f"{n} حتت"
+    price = services.spoken_price(Decimal(pending["price"]))
+    if retail and Decimal(retail.group(1)) != Decimal(pending["price"]) and _may_change_price(employee):
+        new = Decimal(retail.group(1)).quantize(Decimal("0.01"))
+        if new <= 0:
+            return "السعر لازم يكون أكتر من صفر. بكام الحتة؟", {"action": "wizard_confirm"}
+        pending.setdefault("list_price", pending["price"])
+        pending["price"] = str(new)
+        _put(device, state)
+        was = services.spoken_price(Decimal(pending["list_price"]))
+        return (f"{pending['name']}، الحتة بـ {services.spoken_price(new)} بدل {was}، {count}. "
+                f"هتتكتب في الفاتورة إن السعر اتغيّر. أضيفها؟", {"action": "wizard_confirm"})
+    if retail and Decimal(retail.group(1)) != Decimal(pending["price"]):
+        return (f"سعر {pending['name']} المتسجل {price} للحتة، وتغيير سعر البيع بالصوت مش متاح — من شاشة "
+                f"الكاشير أو عدّل سعر الصنف. {count}. أضيفها بالسعر ده؟", {"action": "wizard_confirm"})
+    return f"{pending['name']}، الحتة بـ {price}، {count}. أضيفها؟", {"action": "wizard_confirm"}
+
+
+def _may_change_price(employee) -> bool:
+    from . import permissions
+    return employee is not None and permissions.employee_can(employee, "sale_price")
 
 
 def reads(step: str, text: str) -> bool:
@@ -779,7 +879,7 @@ def reads(step: str, text: str) -> bool:
 
 
 def _on_confirm(text, device, state, employee):
-    fixed = _corrected(text, device, state)
+    fixed = _corrected(text, device, state, employee)
     if fixed is not None:
         return fixed
     if talk.just_yes(text) or _said(text) in ("صح", "مظبوط", "ضيفها", "اضيفها", "ضيف"):
@@ -799,7 +899,7 @@ def _on_confirm(text, device, state, employee):
 
 def _on_more(text, device, state, employee):
     said = _said(text)
-    if _no(text):
+    if _no(text) or said in _NOTHING:
         return _payment_question(device, state)
     if said.split() and all(w in _MORE for w in said.split()):
         state["step"] = "item"
@@ -866,7 +966,9 @@ def _hand_over(device, state, credit: bool):
                + ("آجل" if credit else "كاش"))
     reply = entries.ask(device, kind="sale", summary=summary, amount=total, employee=staff,
                         data={"lines": [{"product_id": line["product_id"], "quantity": line["quantity"],
-                                         "unit_price": line["price"]} for line in lines],
+                                         "unit_price": line["price"], "name": line["name"],
+                                         **({"list_price": line["list_price"]} if line.get("list_price") else {})}
+                                        for line in lines],
                               "customer_id": state.get("customer_id"), "credit": credit,
                               "walk_in_name": state.get("walk_in_name", "")})
     return reply, {"action": "entry_ask_branch", "kind": "sale", "lines": len(lines)}
@@ -912,9 +1014,18 @@ def _count(text: str):
     if numbers:
         return int(numbers[0])
     words = said.split()
+    # 🐛 [FIX]: من لوج المحل — «حتة واحدة» لـ «تزود كام حتة؟» ماكانتش بتتفهم (التلات مرات لغوا الصنف كله):
+    #    «حتة/قطعة/عدد» قبل العدد بتتشال، و«حتة» لوحدها واحدة.
+    while len(words) > 1 and words[0] in _PIECE_WORDS:
+        words = words[1:]
+    if words in (["حته"], ["قطعه"]):
+        return 1
     if words and (words[0] in entries._COUNT_WORDS or entries.two_of(words[0])):
-        return entries._counted(said + " x")[0]
+        return entries._counted(" ".join(words) + " x")[0]
     return None
+
+
+_PIECE_WORDS = frozenset("حته حتة قطعه قطعة عدد العدد هي هما".split())
 
 
 def _plain_number(said: str) -> str:
@@ -969,17 +1080,6 @@ def _on_stock_qty(text, device, state, employee):
     pending = state["pending"]
     pending["quantity"] = qty
     return _stock_confirm(device, state, pending)
-
-
-# «منتج جديد اسمه طقم فانوس»، «اكتب صنف جديد اسمه …»، «اسمه …»: the new part's name, as said.
-_NEW_NAMED = re.compile(r"(?:(?:منتج|صنف|قطع[ةه])\s+جديد[ةه]?\s+)?(?:اسمه|اسمها|باسم)\s+(.+)$")
-
-
-def _new_name(text: str) -> str:
-    found = _NEW_NAMED.search((text or "").strip())
-    if not found:
-        return ""
-    return found.group(1).strip(" ،,.!؟?:-«»\"")[:200]
 
 
 def _as_named(query: str) -> str:
@@ -1057,9 +1157,7 @@ def _on_new_number(text, device, state, employee):
         if product is not None:                       # it was there all along, under its number
             return _offer(device, state, product, pending.get("quantity"))
     pending["part_number"] = number
-    state["step"] = "new_price"
-    _put(device, state)
-    return "سعر البيع كام؟", {"action": "wizard_new_price"}
+    return next_question(device, state)               # 📝 أول خانة ناقصة (سعر اتقال قبل كده مش بيتسأل تاني)
 
 
 def _on_new_price(text, device, state, employee):
@@ -1067,9 +1165,7 @@ def _on_new_price(text, device, state, employee):
     if price is None or price <= 0:
         return "سعر البيع كام؟ قول المبلغ.", {"action": "wizard_new_price"}
     state["pending"]["retail"] = str(price)
-    state["step"] = "new_cost"
-    _put(device, state)
-    return "واشتريت الحتة بكام؟ ولو مش عارف قول «مش عارف».", {"action": "wizard_new_cost"}
+    return next_question(device, state)
 
 
 def _on_new_cost(text, device, state, employee):
@@ -1079,8 +1175,4 @@ def _on_new_cost(text, device, state, employee):
         return "اشتريت الحتة بكام؟ ولو مش عارف قول «مش عارف».", {"action": "wizard_new_cost"}
     pending = state["pending"]
     pending["cost"] = str(cost or Decimal("0.00"))
-    if not pending.get("quantity"):
-        state["step"] = "stock_qty"
-        _put(device, state)
-        return "وهتضيف كام حتة؟", {"action": "wizard_qty"}
-    return _stock_confirm(device, state, pending)
+    return next_question(device, state)

@@ -129,7 +129,7 @@ def contact_user_data(*, email='', phone='', external_id='', country='EG', reque
 
 
 def send_contact(event_name, *, event_id, email='', phone='', external_id='', country='EG',
-                 request=None, source_url=''):
+                 request=None, source_url='', value=None, currency=None):
     """📣 حدث لعميل في السوق (طلب قطعة / مطبعة اتسجلت) — مش مربوط بشركة (tenant).
 
     نفس الـ event_id اللي بيتبعت من المتصفح ⇒ فيسبوك بيحسبه مرة واحدة. بعد الـ commit وفي thread.
@@ -147,6 +147,8 @@ def send_contact(event_name, *, event_id, email='', phone='', external_id='', co
         }
         if source_url:
             event['event_source_url'] = source_url
+        if value is not None:
+            event['custom_data'] = {'value': float(value), 'currency': currency or 'EGP'}
     except Exception:
         logger.exception('[META_CAPI] could not build %s (%s)', event_name, event_id)
         return False

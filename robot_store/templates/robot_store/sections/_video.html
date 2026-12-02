@@ -1,0 +1,7 @@
+{% load i18n robot_store_tags %}{% if s.show_video and s.video_id %}
+{# 🎬 فيديو موس شغال — من «نصوص وإعدادات الصفحة» ← الفيديو #}
+<section class="sec" id="video"><div class="wrap">
+  <div class="sec-hd"><h2>{{ s|tr:'video_title' }}</h2></div>
+  <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/{{ s.video_id }}" title="{{ s|tr:'video_title' }}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+</div></section>
+{% endif %}

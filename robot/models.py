@@ -1130,6 +1130,8 @@ class RobotUnderstanding(models.Model):
     command = models.CharField(max_length=255, blank=True, verbose_name=_("اللي الروبوت نفّذه"))
     needs_context = models.BooleanField(default=False)
     confidence = models.FloatField(null=True, blank=True)
+    # 📝 خانات الصنف اللي اتقالت في الجملة (الاسم، رقم القطعة، سعر البيع، الشرا، العدد) — الفورم بيتملى منها
+    fields = models.JSONField(default=dict, blank=True)
     source = models.CharField(max_length=10, choices=SOURCE, default="gemini")
     ms = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)

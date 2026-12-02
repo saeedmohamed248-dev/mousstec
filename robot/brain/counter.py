@@ -260,6 +260,24 @@ class Counter:
         self.log(f"[COUNTER] expense {money(amount)} ({description}) on {branch_name} by {sess['who']['name']}")
         return ""
 
+    def stock(self, sess, part_number: str, qty) -> str:
+        """📦 Pieces of a part the ERP has, added to the branch's stock with the net down — to the
+        outbox, written by the server's own stock rule when it's back (robot/offline_ledger.apply_stock)."""
+        if not self.may(sess, "stock"):
+            return "مش مسموحلك تزود مخزون."
+        part = self.part(part_number)
+        qty = _int(str(qty))
+        if part is None or qty is None or not 1 <= qty <= 9999:
+            return "صنف أو عدد بايظ."
+        payload = {"employee_id": sess["who"]["id"], "items": [{"part_number": part.part_number, "name": part.name,
+                                                                "qty": qty}], "at": self.clock()}
+        picked, branch_name = self.branch_of(sess)
+        if picked is not None:
+            payload["branch_id"] = picked
+        self.outbox.add("stock", payload)
+        self.log(f"[COUNTER] stock +{qty} {part.part_number} on {branch_name} by {sess['who']['name']}")
+        return ""
+
     def count(self, sess, part_number: str, counted) -> str:
         if not self.may(sess, "stock_take"):
             return "مش مسموحلك تجرد."
