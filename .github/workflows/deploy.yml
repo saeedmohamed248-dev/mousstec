@@ -17,16 +17,12 @@
 name: 🚀 نشر أوتوماتيك
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
+  # 🐛 [FIX]: كان workflow_run بعد CI — الحدث ده ماوصلش بعد كذا دمج والموقع مااتنشرش.
+  #    دلوقتي CI نفسه بينادي الملف ده كآخر خطوة (job «🚀 نشر» في ci.yml)، والتشغيل اليدوي زي ما هو.
+  workflow_call:
   workflow_dispatch:
 
-# نشر واحد في نفس الوقت، والجديد بيستنى اللي شغال يخلص (مايتلغيش في النص)
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+
 
 permissions:
   actions: read      # تنزيل الفيرموير من الـ CI run
@@ -35,11 +31,13 @@ permissions:
 jobs:
   deploy:
     name: 🚀 نشر على السيرفر
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # نشر واحد في نفس الوقت، والجديد بيستنى اللي شغال يخلص (على مستوى الـ job عشان يشتغل كمان لما CI بينادي الملف)
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
@@ -58,7 +56,8 @@ jobs:
         if: steps.cfg.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
+          # من جوه CI ⇒ فيرموير نفس التشغيل؛ يدوي ⇒ آخر CI ناجح على main
+          RUN_ID: ${{ github.event_name == 'push' && github.run_id || '' }}
         run: |
           if [ -z "$RUN_ID" ]; then
             RUN_ID="$(gh run list -R "$GITHUB_REPOSITORY" -w CI -b main -s success -L 1 --json databaseId -q '.[0].databaseId')"

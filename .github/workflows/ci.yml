@@ -20,7 +20,8 @@ on:
 # دفعة جديدة على نفس الـ PR بتلغي التشغيل القديم (توفير دقائق Actions)
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # على main مابنلغيش: التشغيل فيه النشر، وإلغاؤه في النص يقطع deploy.sh على السيرفر
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -239,3 +240,17 @@ jobs:
           bad = {k: v['result'] for k, v in json.load(sys.stdin).items() if v['result'] != 'success'}
           print('❌', bad) if bad else print('✅ كله أخضر')
           sys.exit(1 if bad else 0)"
+
+  # 🚀 النشر جوه الـ CI نفسه (مش workflow_run): الحدث ده كان أحياناً مابيوصلش بعد الدمج
+  #    (الدمج من الـ API/الموبايل) ⇒ CI أخضر والموقع مااتحدّثش. دلوقتي: push على main + كله أخضر ⇒ نشر.
+  deploy:
+    name: 🚀 نشر
+    needs: [ci-ok, firmware]
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.ci-ok.result == 'success'
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
