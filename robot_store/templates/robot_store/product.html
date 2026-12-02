@@ -4,6 +4,7 @@
 {% block meta_description %}{{ p|tr:'tagline' }}{% endblock %}
 {% block og_description %}{{ p|tr:'tagline' }}{% endblock %}
 {% block og_image %}{% if p.hero_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ p.hero_image.url }}">{% elif s.og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ s.og_image.url }}">{% else %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'seo/og-robots.jpg' %}?v=2">{% endif %}{% endblock %}
+{% block pixel %}{% with pixel_event='ViewContent' %}{% include 'clients/_meta_pixel.html' %}{% endwith %}{% endblock %}
 {% block head %}
 <style>
 .pg{padding:36px 0 0}
@@ -62,6 +63,14 @@
 .specs{width:100%;border-collapse:collapse}
 .specs th,.specs td{text-align:start;padding:11px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .specs th{font-weight:500;color:var(--steel);width:42%;padding-inline-end:16px}
+/* 📱 زرار ثابت تحت على الموبايل — الطلب قريب من صباع العميل وهو بيقلّب */
+.mbar{display:none}
+@media(max-width:760px){
+  .mbar{display:flex;gap:8px;position:fixed;inset-inline:0;bottom:0;z-index:25;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--white);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+  .mbar .btn{flex:1;min-height:46px;padding:0 12px;font-size:.95rem}
+  .pg{padding-bottom:76px}
+  .wa-float{bottom:84px}
+}
 .video{margin-top:56px;aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#000}
 .video iframe{width:100%;height:100%;border:0}
 .more{margin-top:72px}
@@ -127,8 +136,10 @@
       <p class="kind">{{ p.get_form_factor_display }}</p>
       <div class="pricebox">
         {% if p.price_egp %}<div><small>{% if p.is_monthly %}{% trans "الاشتراك الشهري" %}{% else %}{% trans "السعر" %}{% endif %}</small><b>{{ p.price_egp|money }} {% trans "ج.م" %}</b></div>{% endif %}
+        {# الاشتراك الشهري لموس الأساسي (المخ والتحديثات) — كان بيظهر بس جوه «ابني موس»، والعميل مايعرفوش قبل ما يوصل له #}
+        {% if p.monthly_egp and not p.is_monthly %}<div><small>{% trans "اشتراك المخ والتحديثات" %}</small><b>{{ p.monthly_egp|money }} {% trans "ج.م/شهر" %}</b></div>{% endif %}
         {% if deposit_now and p.status != 'available' %}<div><small>{% trans "عربون الحجز" %}</small><b>{{ deposit_now|money }} {% trans "ج.م" %}</b></div>{% endif %}
-        {% if not p.price_egp and not p.deposit_egp %}<div><small>{% trans "السعر" %}</small><b>{% if p.status == 'coming_soon' %}{% trans "هيتعلن قريب" %}{% else %}{% trans "عند الطلب" %}{% endif %}</b></div>{% endif %}
+        {# 🐛 [FIX]: روبوت «متاح» عليه عربون بس من غير سعر كان الصندوق بيطلع فاضي خالص #}{% if not p.price_egp %}{% if p.status == 'available' or not deposit_now %}<div><small>{% trans "السعر" %}</small><b>{% if p.status == 'coming_soon' %}{% trans "هيتعلن قريب" %}{% else %}{% trans "عند الطلب" %}{% endif %}</b></div>{% endif %}{% endif %}
       </div>
 
       {% if p.has_builder %}{% include "robot_store/_builder.html" %}{% endif %}
@@ -151,16 +162,17 @@
         <div class="fields">
           <label class="wide">{% trans "الاسم" %}<input name="full_name" required minlength="3" autocomplete="name" value="{{ form.full_name }}"></label>
           <label>{% trans "الموبايل" %}<input name="phone" required inputmode="tel" autocomplete="tel" dir="ltr" value="{{ form.phone }}"></label>
-          <label>{% trans "الإيميل" %}<input name="email" type="email" required autocomplete="email" dir="ltr" value="{{ form.email }}"></label>
+          <label>{% if s.require_email %}{% trans "الإيميل" %}{% else %}{% trans "الإيميل (اختياري)" %}{% endif %}<input name="email" type="email" {% if s.require_email %}required {% endif %}autocomplete="email" dir="ltr" value="{{ form.email }}"></label>
           <label class="wide" data-only="quote">{% trans "اسم الشركة" %}<input name="company" autocomplete="organization" value="{{ form.company }}"></label>
           <label>{% trans "المدينة" %}<input name="city" autocomplete="address-level2" value="{{ form.city }}"></label>
           <label>{% trans "الكمية" %}<input name="quantity" type="number" min="1" max="10000" value="{{ qty|default:1 }}"></label>
           <label class="wide">{% trans "ملاحظات (اختياري)" %}<textarea name="notes" rows="2" maxlength="2000">{{ form.notes }}</textarea></label>
         </div>
         {# 🤖 خانة مخفية: الإنسان مبيشوفهاش، والبوت اللي بيملا كل الخانات بيتكشف #}
-        <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        {# 🐛 [FIX]: left:-9999px في صفحة RTL بيعمل سكرول أفقي (الصفحة العربي بتتسحب يمين وشمال على الموبايل) — بنخفيها بالقص بدل ما نزقّها برّه #}
+        <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
         <button class="btn btn-ink" id="go" type="submit">{% trans "ابعت" %}</button>
-        <p class="safe">{% trans "بيوصلك إيميل بتأكيد الطلب." %}{% if pay_online %} {% trans "الدفع بالكارت عن طريق Paymob." %}{% endif %}</p>
+        <p class="safe">{% trans "هنكلمك على رقمك نأكد الطلب، ولو كتبت إيميل بيوصلك عليه التأكيد." %}{% if pay_online %} {% trans "الدفع بالكارت عن طريق Paymob." %}{% endif %}</p>
       </form>
     </div>
   </div>
@@ -196,6 +208,10 @@
   {% endif %}
 </div></div>
 
+{% if s.show_mobile_bar %}<nav class="mbar" aria-label="{% trans 'اطلب' %}">
+  {% if demo_on %}<a class="btn btn-line" href="{% url 'robots:try' %}?product={{ p.slug }}">🎤 {% trans "جرّبه" %}</a>{% endif %}
+  <a class="btn btn-ink" href="#act">{% if p.status == 'coming_soon' %}{% trans "سجّل اهتمامك" %}{% elif p.can_buy %}{% trans "اطلبه" %}{% else %}{% trans "احجز" %}{% endif %}</a>
+</nav>{% endif %}
 <script>
 (function(){
   var f=document.getElementById('act'), hint=document.getElementById('hint'), go=document.getElementById('go');

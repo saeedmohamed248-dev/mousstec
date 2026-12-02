@@ -1,6 +1,7 @@
 """🛠️ إدارة متجر الروبوتات من السوبر أدمن (/superadmin/robots/) — لصاحب المنصة بس.
 
-تبويبات: الطلبات · المنتجات · المميزات (جدول المقارنة) · الأسئلة · نصوص وإعدادات الصفحة.
+تبويبات: الطلبات · المنتجات · المميزات (جدول المقارنة) · الأسئلة · آراء العملاء · عناوين حسب الإعلان ·
+نصوص وإعدادات الصفحة (ومعاها الفيديو والضمان والحاسبة وزرار التجربة والإيميل) · الديزاين.
 """
 from decimal import Decimal
 from urllib.parse import quote
@@ -12,13 +13,14 @@ from django.views.decorators.http import require_POST
 
 from clients.permissions import platform_owner_required
 
-from .forms import (AddonForm, CapabilityForm, DesignForm, EntitlementForm, FAQForm, OrderForm, ProductForm,
-                    RobotDesignForm, SettingsForm)
-from .models import (DEFAULT_DESIGN, FONT_CHOICES, SECTIONS, RobotAddon, RobotCapability, RobotDesign,
-                     RobotEntitlement, RobotFAQ, RobotImage, RobotOrder, RobotProduct, RobotStoreSettings, RobotTrial)
+from .forms import (AddonForm, AudienceForm, CapabilityForm, DesignForm, EntitlementForm, FAQForm, OrderForm,
+                    ProductForm, RobotDesignForm, SettingsForm, TestimonialForm)
+from .models import (DEFAULT_DESIGN, FONT_CHOICES, SECTIONS, RobotAddon, RobotAudience, RobotCapability, RobotDesign,
+                     RobotEntitlement, RobotFAQ, RobotImage, RobotOrder, RobotProduct, RobotStoreSettings,
+                     RobotTestimonial, RobotTrial)
 
 BASE = '/superadmin/robots/'
-TABS = ('orders', 'products', 'plans', 'subs', 'trials', 'caps', 'faq', 'settings', 'design')
+TABS = ('orders', 'products', 'plans', 'subs', 'trials', 'caps', 'faq', 'reviews', 'audiences', 'settings', 'design')
 
 
 def _wa_text(o):
@@ -67,6 +69,11 @@ def dashboard(request):
         'cap_new': CapabilityForm(prefix='cnew'),
         'faqs': [(f, FAQForm(instance=f, prefix=f'f{f.pk}')) for f in RobotFAQ.objects.all()],
         'faq_new': FAQForm(prefix='fnew'),
+        'reviews': [(r, TestimonialForm(instance=r, prefix=f'r{r.pk}')) for r in RobotTestimonial.objects.all()],
+        'review_new': TestimonialForm(prefix='rnew'),
+        'audiences': [(a, AudienceForm(instance=a, prefix=f'u{a.pk}')) for a in RobotAudience.objects.all()],
+        'audience_new': AudienceForm(prefix='unew'),
+        'site': request.build_absolute_uri('/robots/'),
         'settings_form': SettingsForm(instance=s), 's': s,
         'design_form': DesignForm(instance=s), **_design_ctx(s),
         'addons': [(a, AddonForm(instance=a, prefix=f'a{a.pk}')) for a in RobotAddon.objects.all()],
@@ -222,6 +229,18 @@ def cap_save(request):
 @require_POST
 def faq_save(request):
     return _save_inline(request, RobotFAQ, FAQForm, 'f', 'faq')
+
+
+@platform_owner_required
+@require_POST
+def review_save(request):
+    return _save_inline(request, RobotTestimonial, TestimonialForm, 'r', 'reviews')
+
+
+@platform_owner_required
+@require_POST
+def audience_save(request):
+    return _save_inline(request, RobotAudience, AudienceForm, 'u', 'audiences')
 
 
 @platform_owner_required
