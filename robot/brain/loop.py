@@ -943,7 +943,7 @@ class Brain:
         so the answer can come from this computer right away."""
         self._learned, self._trusted_now, self._as_heard = False, False, text
         addressed, rest = strip_name(self.knowledge.names, text)
-        said = heardfix.sentence(rest if addressed else text, self.knowledge.heard_sentences)
+        said = heardfix.sentence(rest if addressed else text, self.knowledge.heard_sentences) or self.knowledge.guess_meaning(rest if addressed else text)  # noqa: E501 — 🧠 موديل المعنى
         if said is not None:
             self._learned = True
             key = heardfix.sentence_key(rest if addressed else text)

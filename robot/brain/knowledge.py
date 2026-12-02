@@ -382,6 +382,12 @@ class Knowledge:
         self.heard_sentences = {sentence_key(str(s.get("heard") or "")): str(s.get("means") or "").strip()
                                 for s in catalog.get("heard_sentences") or []
                                 if isinstance(s, dict) and s.get("heard") and str(s.get("means") or "").strip()}
+        # 🧠 «موديل المعنى»: جملة شبه اللي اتفهم قبل كده بالصوت (مش بالحروف) — أوفلاين كمان
+        from .meaningmodel import MeaningModel
+        self.meaning_model = MeaningModel(
+            [("", h, {"intent": "", "command": m}) for h, m in self.heard_sentences.items()]
+            + [("", str(e.get("heard") or ""), {"intent": "", "command": str(e.get("means") or "").strip()})
+               for e in catalog.get("meaning_examples") or [] if isinstance(e, dict) and e.get("means")])
         # The words these ears write right (robot/teachers.trusted_words): a sentence of them needs no teacher.
         # Whole sentences the owner turned off on «🎓 تعلّم السمع»: never answered at once, trusted words or not.
         self.heard_off = frozenset(sentence_key(str(h)) for h in catalog.get("heard_off") or [] if str(h).strip())
@@ -413,6 +419,12 @@ class Knowledge:
             self._choices = [fresh(p) for p in self._choices]
         if getattr(self, "_restock_for", None) is not None:
             self._restock_for = fresh(self._restock_for)
+
+    def guess_meaning(self, text: str):
+        """What a sentence like this one meant before (robot/brain/meaningmodel.py), or None."""
+        model = getattr(self, "meaning_model", None)
+        guessed = model.predict("", text) if model is not None else None
+        return guessed[0]["command"] if guessed else None
 
     @classmethod
     def load(cls, path: Path) -> "Knowledge":

@@ -505,11 +505,29 @@ def agent_task_on(device) -> bool:
         return False
 
 
-def _agent_task(said: str, device, lang: str, employee=None):
+def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False):
+    from .. import agent_tools, understand
+
+    if fresh:
+        # 🎓 طلب كامل اتعمل نفس المسودة مرتين ⇒ بيتعمل على طول من غير جوجل (وبرضه «أيوه» بتسجّل)
+        plan = understand.learned_plan(said)
+        if plan is not None:
+            try:
+                got = agent_tools.call(plan[0], plan[1], device, employee)
+            except agent_tools.NeedsPin:
+                got = {}
+            if got.get("say"):
+                understand.note_plan_used(device, said, *plan)
+                cache.set(_agent_task_key(device), 1, AGENT_TASK_S)
+                return "command", got["say"], {"action": "entry_confirm", "by": "plan", "tool": plan[0]}
     facts, turns = memory.thinking_context(device)
     agent.take_done()
+    agent.take_plan()
     reply = agent.answer(device, employee, said, lang, history=turns, facts=facts)
     done = agent.take_done()
+    plan = agent.take_plan()
+    if fresh and plan is not None:
+        understand.keep_plan(device, said, *plan)
     got = done if done is not None else (("unknown", reply, {"ai": True, "agent_task": True}) if reply else None)
     if got is not None:
         try:
@@ -530,7 +548,7 @@ def agent_follow(said: str, device, lang: str, via: str, employee=None, intent: 
             return None                           # «أيوه»/«الغي» to the draft: entries' own
         return _agent_task(said, device, lang, employee)      # a correction: drafted again
     if intent in AGENT_TASKS or (agent_task_on(device) and intent not in ("chatter", "unclear")):
-        return _agent_task(said, device, lang, employee)
+        return _agent_task(said, device, lang, employee, fresh=not agent_task_on(device))
     return None
 
 

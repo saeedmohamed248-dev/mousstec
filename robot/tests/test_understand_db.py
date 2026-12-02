@@ -31,6 +31,7 @@ def means(intent, command, *, meant="", needs_context=False, confidence=0.9, fie
 class UnderstandingTests(ERPTenantTestCase):
 
     def setUp(self):
+        understand._MODEL["model"] = None
         from hr.models import Employee
 
         cache.clear()
@@ -238,6 +239,18 @@ class UnderstandingTests(ERPTenantTestCase):
         self.assertIn({"heard": "عندي فلتر الزيت بتاع الاف تلاتين", "means": "عندك فلتر زيت F30؟"},
                       catalog["heard_sentences"])
         self.assertEqual(understand.summary()["at_once"], 1)
+
+    def test_our_model_understands_a_sentence_heard_differently_without_gemini(self):
+        """🧠 «تابلوه» as the ears wrote it each time — understood by its sound, not its letters."""
+        self.say("عندك تابلوه اي ستين", means("part", "عندك تابلوه E60؟"))
+        self.say("عندكو طابلوه اي ستين", means("part", "عندك تابلوه E60؟"))
+        understand._MODEL["model"] = None                                # (rebuilt every 10 minutes)
+        self.asked.clear()
+        body = self.say("عندك تبلوه اي ستين", means("part", "WRONG"))
+        self.assertEqual(self.asked, [])
+        self.assertEqual(body["understood"]["by"], "model")
+        self.assertEqual(body["understood"]["command"], "عندك تابلوه E60؟")
+        self.assertEqual(understand.summary()["own_pct"], 33)
 
     def test_a_steps_answer_is_learned_for_that_step_only(self):
         for _ in range(understand.LEARN_SEEN):
