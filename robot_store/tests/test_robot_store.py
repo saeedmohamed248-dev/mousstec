@@ -166,7 +166,8 @@ class RobotStoreTests(_TenantDomainMixin, TestCase):
         sent = [c.args[0] for c in post.call_args_list]
         self.assertEqual([e['event_name'] for e in sent], ['Lead'])
         self.assertEqual(sent[0]['event_id'], f'rob-{o.code}')
-        self.assertContains(self.c.get(f'/robots/order/{o.code}/'), f"eventID: 'rob-{o.code}'")
+        from django.utils.html import escapejs   # القالب بيعدّي الـ id على escapejs («-» ⇒ \u002D)
+        self.assertContains(self.c.get(f'/robots/order/{o.code}/'), f"eventID: '{escapejs(f'rob-{o.code}')}'")
 
     def test_hero_leads_with_the_live_trial(self):
         """🎤 زرار البطل الأول «كلّم موس بصوتك» (التجربة)، والحجز تاني اختيار."""
