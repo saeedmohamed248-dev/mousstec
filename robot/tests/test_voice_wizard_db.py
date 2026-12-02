@@ -530,6 +530,42 @@ class StockFromTheLogTests(_WizardFixture):
         self.assertEqual(payload["action"], "wizard_item", reply)
 
 
+class NewPartE60FromTheLogTests(_WizardFixture):
+    """From the shop's log (2026-12-02): «صنف جديد. اسمه إيه؟» ← «شريط تابلوه E60» listed three E60
+    parts («تقصد أنهي؟»); «لا أنا عايز أضيف منتج جديد» began again with «القطعة إيه؟»."""
+
+    def setUp(self):
+        super().setUp()
+        self.e60 = [make_product(name=n, part_number=str(1000 + i), retail_price="100")
+                    for i, n in enumerate(("اسكترا e60", "خرطوم بور E60", "طقم ديانات E60"))]
+        patcher = mock.patch.object(services, "find_product", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(services, "match_part_in_sentence", return_value=(None, self.e60))
+        self.match = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_new_parts_name_is_a_name_not_a_search(self):
+        reply, _ = self.say("عايزك تضيفلي منتج جديد في المخزون")
+        self.assertEqual(reply, "تمام، صنف جديد. اسمه إيه؟")
+        reply, payload = self.say("شريط تابلوه E60")
+        self.assertEqual(payload["action"], "wizard_new_number", reply)
+        self.assertIn("صنف جديد اسمه شريط تابلوه E60", reply)
+        self.match.assert_not_called()
+
+    def test_new_said_at_which_one_takes_the_name_said(self):
+        reply, payload = self.say("ضيف للمخزون شريط تابلوه E60")
+        self.assertEqual(payload["action"], "wizard_choose", reply)
+        reply, payload = self.say("لا أنا عايز أضيف منتج جديد")
+        self.assertEqual(payload["action"], "wizard_new_number", reply)
+        self.assertIn("شريط تابلوه E60", reply)
+
+    def test_which_one_offers_a_new_part(self):
+        reply, payload = self.say("ضيف للمخزون شريط تابلوه E60")
+        self.assertEqual(payload["action"], "wizard_choose", reply)
+        self.assertIn("ولا ده صنف جديد؟", reply)
+
+
 class NewPartFromTheLogTests(_WizardFixture):
     """From the shop's log (brain-0.9.10): «تعرف تضيفلي في مخزون منتج جديد» looked up «تعرف تضيفلي
     مخزون» as the part; «كيف صمت» to «أضيفه صنف جديد؟» became its name, then «شكرا ليك obama» did."""

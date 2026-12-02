@@ -457,6 +457,22 @@ def answer(text: str, device, employee, via: str = "robot"):
             _put(device, state)
             return f"تمام، صنف جديد اسمه {named}. رقم القطعة إيه؟ ولو مش عارفه قول «مفيش».", \
                 {"action": "wizard_new_number"}
+    if (state.get("kind") == "stock" and state.get("employee_id") and _NEW.search(_said(text))
+            and step in ("item", "choose", "stock_which", "new_ok")):
+        # 🐛 [FIX]: من لوج المحل — «لا أنا عايز أضيف منتج جديد» في النص كانت بتبدأ من الأول بـ «القطعة إيه؟»،
+        #    والاسم اللي بعدها يتدوّر عليه تاني. دلوقتي: صنف جديد، واسمه بيتسأل (أو بيتاخد لو اتقال قبل كده).
+        named = state.get("query") if step == "choose" else ""
+        state.update(new=True, step="item")
+        state.pop("choices", None)
+        if named:
+            _put(device, state)
+            return _on_item(named, device, state, employee)
+        rest = _stock_rest(_NEW.sub(" ", _said(text)))
+        if rest:
+            _put(device, state)
+            return _on_item(rest, device, state, employee)
+        _put(device, state)
+        return "تمام، صنف جديد. اسمه إيه؟", {"action": "wizard_item"}
     if again == "stock" and state.get("kind") == "stock":
         # «ضيف 3 بوجيه للمخزون» while adding: the next part, not a fresh start (what's heard stays)
         rest = _stock_rest(text)
@@ -636,13 +652,17 @@ def _on_item(text, device, state, employee):
         return "القطعة إيه؟ قول اسمها أو رقمها.", {"action": "wizard_item"}
     product = services.find_product(query)
     choices = []
-    if product is None:
+    new_said = state["kind"] == "stock" and state.get("new")
+    if product is None and not new_said:
+        # 🐛 [FIX]: من لوج المحل — «صنف جديد. اسمه إيه؟» ← «شريط تابلوه E60» اتدوّر عليه كقطعة،
+        #    وطلعت ٣ أصناف مالهاش علاقة غير «E60». الاسم بعد «صنف جديد» اسم، مش بحث.
         product, choices = services.match_part_in_sentence(query)
     if product is None and choices:
-        state.update(step="choose", choices=[p.pk for p in choices[:3]], quantity=qty)
+        state.update(step="choose", choices=[p.pk for p in choices[:3]], quantity=qty, query=query[:200])
         _put(device, state)
         listed = "، ".join(f"{talk_ordinal(i)} {p.name}" for i, p in enumerate(choices[:3]))
-        return f"عندي أكتر من صنف: {listed}. تقصد أنهي؟", {"action": "wizard_choose"}
+        more = " ولا ده صنف جديد؟" if state["kind"] == "stock" else ""
+        return f"عندي أكتر من صنف: {listed}. تقصد أنهي؟{more}", {"action": "wizard_choose"}
     if state["kind"] == "stock":
         query = _as_named(query)                      # «طقم فانوس اف فورتي فايف» is three words: «… F45»
     if product is None and state["kind"] == "stock" and state.get("new") and not _not_a_name(query):

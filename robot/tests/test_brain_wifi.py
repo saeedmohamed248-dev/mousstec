@@ -61,3 +61,25 @@ class WifiFallbackTests(unittest.TestCase):
         self.assertIsNone(wifi.from_config(SimpleNamespace(ini=ini, api_base="https://x"), log=lambda *_: None))
         ini.read_string("[wifi]\nssid2 = Saeed (2)\npassword2 = 1\n")
         self.assertIsNotNone(wifi.from_config(SimpleNamespace(ini=ini, api_base="https://x"), log=lambda *_: None))
+
+
+class StopWhileQuranTests(unittest.TestCase):
+    """From the shop's log: «وقف الصوت» with the Quran on was ignored until «يا موس» came first."""
+
+    def setUp(self):
+        from robot.brain import loop
+        self.loop = loop
+        self.fake = SimpleNamespace(media=SimpleNamespace(kind="quran"),
+                                    knowledge=SimpleNamespace(names=("موس",)))
+
+    def heard(self, text):
+        return self.loop.Brain._for_me_while_playing(self.fake, text)
+
+    def test_stop_and_volume_without_the_name(self):
+        self.assertTrue(self.heard("وقف الصوت"))
+        self.assertTrue(self.heard("وقف الصوت يمس وقف الصوت"))
+        self.assertTrue(self.heard("وطي الصوت"))
+
+    def test_anything_else_still_needs_the_name(self):
+        self.assertFalse(self.heard("الصوت"))
+        self.assertFalse(self.heard("أسأل"))
