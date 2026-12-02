@@ -12,8 +12,8 @@ from robot.tests.test_voice_wizard_db import _WizardFixture
 
 class AgentToolsTests(_WizardFixture):
 
-    def tool(self, name, employee="manager", **args):
-        return agent_tools.call(name, args, self.device, self.manager if employee == "manager" else employee)
+    def tool(self, _tool, employee="manager", **args):
+        return agent_tools.call(_tool, args, self.device, self.manager if employee == "manager" else employee)
 
     def yes(self):
         return entries.answer(entries.pending_for(self.device), "أيوه")
