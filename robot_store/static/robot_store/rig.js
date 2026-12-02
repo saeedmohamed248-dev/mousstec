@@ -122,6 +122,8 @@
       requestAnimationFrame(frame);
     }
 
+    var MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));   // آيباد الجديد بيقول ماك
     var api = {
       state: function (s) {
         s = s || 'idle';
@@ -133,6 +135,10 @@
       },
       // صوت موس من السيرفر: النور بيمشي مع الموجة الحقيقية
       attach: function (audio) {
+        // 🐛 [FIX]: على الموبايل موس كان بيقول أول جملة وبعدها يسكت: المايك بيوقّف الـ AudioContext
+        //    (آيفون بيعمله «interrupted»)، والصوت اللي متوصّل عليه بيعدّي وهو واقف = سكوت، ومايرجعش غير بلمسة.
+        //    على الموبايل الصوت بيشتغل مباشر من غير Web Audio، والنور بيتحرّك بالمحاكاة.
+        if (MOBILE) { sim = true; return; }
         try {
           ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
           if (ctx.state === 'suspended') ctx.resume();
