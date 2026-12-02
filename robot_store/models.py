@@ -154,6 +154,9 @@ class RobotStoreSettings(models.Model):
                                    help_text=_("التجربة بتتكلم ببيانات المحل ده — اعمله بـ manage.py seed_demo"))
     demo_seconds = models.PositiveIntegerField(_("مدة التجربة (ثانية)"), default=180)
     demo_questions = models.PositiveIntegerField(_("أسئلة التجربة"), default=10)
+    demo_testers = models.TextField(
+        _("إيميلات تجربة من غير كود"), blank=True, default='saeedmohamed248@gmail.com',
+        help_text=_("إيميل في كل سطر — بيجرّب على طول من غير كود ولا بيانات ولا حد في اليوم (لك ولفريقك)."))
     # 🎨 الديزاين (تبويب «الديزاين» في السوبر أدمن)
     primary_color = models.CharField(_("اللون الأساسي"), max_length=7, default=DEFAULT_DESIGN['primary_color'],
                                      help_text=_("الكلام والأزرار والروبوت"))
@@ -410,6 +413,16 @@ class RobotEntitlement(models.Model):
 class RobotTrial(models.Model):
     """🧪 تجربة موس أونلاين — كل تجربة متسجلة (الإيميل = عميل مهتم)."""
     email = models.EmailField(_("الإيميل"), db_index=True)
+    # 🧾 بيانات اللي بيجرّب — قبل التجربة (عميل مهتم نكلّمه)
+    full_name = models.CharField(_("الاسم"), max_length=120, blank=True)
+    phone = models.CharField(_("الموبايل"), max_length=30, blank=True)
+    company = models.CharField(_("الشركة"), max_length=150, blank=True)
+    shop = models.CharField(_("المحل"), max_length=150, blank=True)
+    field = models.CharField(_("المجال"), max_length=120, blank=True)
+    city = models.CharField(_("المدينة"), max_length=80, blank=True)
+    address = models.CharField(_("العنوان"), max_length=250, blank=True)
+    details = models.TextField(_("تفاصيل"), blank=True)
+    tester = models.BooleanField(_("تجربة داخلية"), default=False)
     product = models.ForeignKey('RobotProduct', on_delete=models.SET_NULL, null=True, blank=True)
     design = models.ForeignKey(RobotDesign, on_delete=models.SET_NULL, null=True, blank=True)
     ip = models.GenericIPAddressField(null=True, blank=True)

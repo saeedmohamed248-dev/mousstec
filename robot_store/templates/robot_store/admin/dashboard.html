@@ -168,9 +168,15 @@
   {% elif tab == 'trials' %}
   <p class="hint">{% trans "كل اللي جرّبوا موس أونلاين — الإيميل ده عميل مهتم، كلّمه." %}</p>
   <div class="panel" style="padding:0;overflow-x:auto"><table>
-    <tr><th>{% trans "التاريخ" %}</th><th>{% trans "الإيميل" %}</th><th>{% trans "الديزاين" %}</th><th>{% trans "الأسئلة" %}</th></tr>
-    {% for t in trials %}<tr><td><span dir="ltr">{{ t.created_at|date:"Y-m-d H:i" }}</span></td><td dir="ltr" style="text-align:start"><a href="mailto:{{ t.email }}">{{ t.email }}</a></td><td>{{ t.design.name|default:"—" }}</td><td>{{ t.questions }}</td></tr>
-    {% empty %}<tr><td colspan="4" class="muted" style="text-align:center;padding:30px">{% trans "مفيش تجارب لسه." %}</td></tr>{% endfor %}
+    <tr><th>{% trans "التاريخ" %}</th><th>{% trans "الاسم" %}</th><th>{% trans "الموبايل" %}</th><th>{% trans "المحل" %}</th><th>{% trans "المجال" %}</th><th>{% trans "العنوان" %}</th><th>{% trans "الإيميل" %}</th><th>{% trans "الديزاين" %}</th><th>{% trans "الأسئلة" %}</th></tr>
+    {% for t in trials %}<tr><td><span dir="ltr">{{ t.created_at|date:"Y-m-d H:i" }}</span></td>
+      <td>{{ t.full_name|default:"—" }}{% if t.tester %} <span class="muted">({% trans "تجربة داخلية" %})</span>{% endif %}</td>
+      <td>{% if t.phone %}<a href="https://wa.me/{{ t.phone|cut:'+' }}" dir="ltr">{{ t.phone }}</a>{% else %}—{% endif %}</td>
+      <td>{{ t.shop|default:"—" }}{% if t.company and t.company != t.shop %}<br><span class="muted">{{ t.company }}</span>{% endif %}</td>
+      <td>{{ t.field|default:"—" }}</td>
+      <td>{{ t.city }}{% if t.address %} — {{ t.address }}{% endif %}{% if t.details %}<br><span class="muted">{{ t.details }}</span>{% endif %}</td>
+      <td dir="ltr" style="text-align:start"><a href="mailto:{{ t.email }}">{{ t.email }}</a></td><td>{{ t.design.name|default:"—" }}</td><td>{{ t.questions }}</td></tr>
+    {% empty %}<tr><td colspan="9" class="muted" style="text-align:center;padding:30px">{% trans "مفيش تجارب لسه." %}</td></tr>{% endfor %}
   </table></div>
 
   {% elif tab == 'caps' %}
@@ -236,7 +242,7 @@
     {% include "robot_store/admin/_settings_group.html" with title=_("قسم الشركات") names="show_business,business_title,business_title_en,business_body,business_body_en,business_points,business_points_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("الأسئلة") names="show_faq,faq_title,faq_title_en" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("التواصل والدفع") names="whatsapp,contact_email,online_payment,footer_note,footer_note_en" %}
-    {% include "robot_store/admin/_settings_group.html" with title=_("الحجز والتجربة") names="deposit_percent,delivery_note,delivery_note_en,demo_enabled,demo_schema,demo_seconds,demo_questions" %}
+    {% include "robot_store/admin/_settings_group.html" with title=_("الحجز والتجربة") names="deposit_percent,delivery_note,delivery_note_en,demo_enabled,demo_schema,demo_seconds,demo_questions,demo_testers" %}
     {% include "robot_store/admin/_settings_group.html" with title=_("جوجل والمشاركة (SEO)") names="seo_title,seo_title_en,seo_description,seo_description_en,og_image" %}
     {% endwith %}
     <div style="position:sticky;bottom:0;background:var(--mt-paper,#F7F4EE);padding:12px 0"><button class="btn btn-y"><i class="fas fa-floppy-disk"></i> {% trans "احفظ نصوص الصفحة" %}</button></div>

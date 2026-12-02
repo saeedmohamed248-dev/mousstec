@@ -32566,3 +32566,51 @@ msgstr "Pay EGP %(amount)s now"
 
 msgid "روبوت ذكي بيرد على زباينك — بيتكلم مصري، بيعرف المخزن والأسعار، وبيسجّل الحضور."
 msgstr "A smart robot that answers your customers — speaks Egyptian Arabic, knows your stock and prices, and logs attendance."
+
+msgid "عرّفنا بيك قبل التجربة"
+msgstr "Tell us about you before the trial"
+
+msgid "اسم المحل"
+msgstr "Shop name"
+
+msgid "الشركة (لو فيه)"
+msgstr "Company (if any)"
+
+msgid "مجالك"
+msgstr "Your business"
+
+msgid "مركز صيانة سيارات"
+msgstr "Car service center"
+
+msgid "إلكترونيات وموبايلات"
+msgstr "Electronics & phones"
+
+msgid "صيدلية"
+msgstr "Pharmacy"
+
+msgid "سوبر ماركت"
+msgstr "Supermarket"
+
+msgid "ملابس"
+msgstr "Clothing"
+
+msgid "مطعم أو كافيه"
+msgstr "Restaurant or café"
+
+msgid "مجال تاني"
+msgstr "Something else"
+
+msgid "عنوان المحل"
+msgstr "Shop address"
+
+msgid "عايز موس يعمل إيه في محلك؟ (اختياري)"
+msgstr "What would you like Mouss to do in your shop? (optional)"
+
+msgid "تجربة داخلية"
+msgstr "internal test"
+
+msgid "إيميلات تجربة من غير كود"
+msgstr "Trial emails without a code"
+
+msgid "إيميل في كل سطر — بيجرّب على طول من غير كود ولا بيانات ولا حد في اليوم (لك ولفريقك)."
+msgstr "One email per line — tries right away with no code, no details and no daily limit (you and your team)."
