@@ -43,6 +43,7 @@ from django.core.cache import cache
 from . import entries, permissions, services, wakename
 from .brain import talk
 from .brain.arabic_numbers import to_digits
+from .wizard_form import form_of, next_question
 from .wizard_names import _ASKING, _clean_name, _new_name, _not_a_name  # noqa: F401
 
 STALE_S = 180                      # a question unanswered this long: forgotten
@@ -173,8 +174,12 @@ def context(device, via: str = "robot") -> dict:
     question = {"pin": "الرقم السري", "confirm": "أسجلها؟ (أيوه أو لا)", "more": "فيه صنف تاني؟",
                 "payment": "كاش ولا آجل؟", "cost": "اشتريت الحتة بكام؟"}.get(step) or _QUESTION.get(step, "")
     pending = state.get("pending") or {}
-    return {"kind": state.get("kind") or "", "step": step, "question": question,
-            "name": str(pending.get("query") or pending.get("name") or "")[:100]}
+    found = {"kind": state.get("kind") or "", "step": step, "question": question,
+             "name": str(pending.get("query") or pending.get("name") or "")[:100]}
+    form = form_of(state)
+    if form:
+        found["form"] = form                          # 📝 Gemini fills it (robot/wizard_form.py)
+    return found
 
 
 def wants_secret(device) -> bool:
@@ -1152,9 +1157,7 @@ def _on_new_number(text, device, state, employee):
         if product is not None:                       # it was there all along, under its number
             return _offer(device, state, product, pending.get("quantity"))
     pending["part_number"] = number
-    state["step"] = "new_price"
-    _put(device, state)
-    return "سعر البيع كام؟", {"action": "wizard_new_price"}
+    return next_question(device, state)               # 📝 أول خانة ناقصة (سعر اتقال قبل كده مش بيتسأل تاني)
 
 
 def _on_new_price(text, device, state, employee):
@@ -1162,9 +1165,7 @@ def _on_new_price(text, device, state, employee):
     if price is None or price <= 0:
         return "سعر البيع كام؟ قول المبلغ.", {"action": "wizard_new_price"}
     state["pending"]["retail"] = str(price)
-    state["step"] = "new_cost"
-    _put(device, state)
-    return "واشتريت الحتة بكام؟ ولو مش عارف قول «مش عارف».", {"action": "wizard_new_cost"}
+    return next_question(device, state)
 
 
 def _on_new_cost(text, device, state, employee):
@@ -1174,8 +1175,4 @@ def _on_new_cost(text, device, state, employee):
         return "اشتريت الحتة بكام؟ ولو مش عارف قول «مش عارف».", {"action": "wizard_new_cost"}
     pending = state["pending"]
     pending["cost"] = str(cost or Decimal("0.00"))
-    if not pending.get("quantity"):
-        state["step"] = "stock_qty"
-        _put(device, state)
-        return "وهتضيف كام حتة؟", {"action": "wizard_qty"}
-    return _stock_confirm(device, state, pending)
+    return next_question(device, state)

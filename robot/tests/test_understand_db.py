@@ -22,8 +22,8 @@ from robot.brain import talk
 from robot.models import RobotDevice, RobotUnderstanding
 
 
-def means(intent, command, *, meant="", needs_context=False, confidence=0.9):
-    return json.dumps({"meant": meant or command, "intent": intent, "command": command,
+def means(intent, command, *, meant="", needs_context=False, confidence=0.9, fields=None):
+    return json.dumps({"meant": meant or command, "intent": intent, "command": command, "fields": fields or {},
                        "needs_context": needs_context, "confidence": confidence}, ensure_ascii=False)
 
 
@@ -188,19 +188,45 @@ class UnderstandingTests(ERPTenantTestCase):
 
     # --- what it learns --------------------------------------------------------
 
-    def test_learned_twice_stands_in_when_gemini_doesnt_answer_and_offline(self):
+    # --- 📝 the new part's form, filled by what's said --------------------------------
+
+    def test_a_new_part_said_all_at_once_goes_straight_to_its_reading(self):
+        body = self.say("عايز أضيف منتج جديد", means("stock", "ضيف منتج جديد للمخزون"))
+        self.assertEqual(body["reply"], "تمام، صنف جديد. اسمه إيه؟")
+        body = self.say("تابلوه اي ستين البيع خمس تلاف والشرا الف وخمسمية مفيش رقم وحتتين",
+                        means("answer", "تابلوه E60", needs_context=True,
+                              fields={"name": "تابلوه E60", "part_number": "", "retail": 5000, "cost": 1500,
+                                      "quantity": 2}))
+        self.assertEqual(body["action"], "wizard_confirm", body["reply"])
+        self.assertIn("صنف جديد: تابلوه E60، سعر البيع", body["reply"])
+        self.assertIn("2 حتت", body["reply"])
+        self.assertEqual(self.asked[-1]["context"]["waiting_for"]["form"]["name"], "")
+
+    def test_the_form_asks_only_whats_missing_and_takes_a_late_correction(self):
+        self.say("عايز أضيف منتج جديد", means("stock", "ضيف منتج جديد للمخزون"))
+        body = self.say("تابلوه اي ستين سعره خمس تلاف", means("answer", "تابلوه E60", needs_context=True,
+                                                             fields={"name": "تابلوه E60", "retail": 5000}))
+        self.assertIn("رقم القطعة إيه؟", body["reply"])
+        self.say("مفيش")
+        body = self.say("مش عارف")                                       # the cost
+        self.assertEqual(body["reply"], "وهتضيف كام حتة؟")
+        self.say("1")
+        body = self.say("عدل الاسم خليه تابلوه اي ستين اسود", means("answer", "الاسم تابلوه E60 اسود",
+                                                                    needs_context=True,
+                                                                    fields={"name": "تابلوه E60 اسود"}))
+        self.assertEqual(body["action"], "wizard_confirm", body["reply"])
+        self.assertIn("تابلوه E60 اسود، سعر البيع", body["reply"])
+        self.assertEqual(self.asked[-1]["context"]["waiting_for"]["form"]["retail"], "5000.00")
+
+    def test_learned_twice_is_understood_without_gemini_and_offline(self):
         for _ in range(understand.LEARN_SEEN):
             self.say("عندي فلتر الزيت بتاع الاف تلاتين", means("part", "عندك فلتر زيت F30؟"))
         self.asked.clear()
-        # «يفهم ذكي مش يحفظ»: understood afresh, with what's going on now — Gemini's asked again…
+        # 🎓 «أي حاجة اتعلمها منحتاجش جوجل فيها تاني»: understood twice the same way — Gemini isn't asked.
         body = self.say("عندي فلتر الزيت بتاع الاف تلاتين", means("part", "عندك فلتر زيت E90؟"))
-        self.assertEqual(len(self.asked), 1)
-        self.assertEqual(body["understood"], {"intent": "part", "command": "عندك فلتر زيت E90؟", "by": "gemini",
-                                              "ms": body["understood"]["ms"]})
-        # …and what it learned stands in only when Gemini doesn't answer.
-        RobotUnderstanding.objects.filter(command="عندك فلتر زيت E90؟").delete()
-        body = self.say("عندي فلتر الزيت بتاع الاف تلاتين", "")
+        self.assertEqual(self.asked, [])
         self.assertEqual(body["understood"]["by"], "learned")
+        self.assertEqual(body["understood"]["command"], "عندك فلتر زيت F30؟")
         self.assertIn("(part · learned)", body["meant"])
         self.assertIn({"heard": "عندي فلتر الزيت بتاع الاف تلاتين", "means": "عندك فلتر زيت F30؟"},
                       understand.lessons())
@@ -208,6 +234,16 @@ class UnderstandingTests(ERPTenantTestCase):
         self.assertIn({"heard": "عندي فلتر الزيت بتاع الاف تلاتين", "means": "عندك فلتر زيت F30؟"},
                       catalog["heard_sentences"])
         self.assertEqual(understand.summary()["at_once"], 1)
+
+    def test_a_steps_answer_is_learned_for_that_step_only(self):
+        for _ in range(understand.LEARN_SEEN):
+            understand._keep(self.device, understand.Meaning("answer", "1", needs_context=True, fields={"quantity": 1}),
+                             "حتى واحده", "", {"step": "stock_qty"})
+        learned = understand.learned_meanings()
+        key = understand._key("stock_qty", "حتى واحده")
+        self.assertEqual((learned[key]["command"], learned[key]["fields"]), ("1", {"quantity": 1}))
+        self.assertNotIn(understand._key("", "حتى واحده"), learned)
+        self.assertEqual(understand.lessons(), [])                      # never offline: a step's answer
 
     def test_never_learned_what_needs_what_came_before_or_money(self):
         for _ in range(3):

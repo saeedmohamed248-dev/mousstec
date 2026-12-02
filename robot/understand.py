@@ -41,7 +41,7 @@ import logging
 import os
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 logger = logging.getLogger("mouss_tec_core")
@@ -66,6 +66,8 @@ _LEARNABLE = frozenset({"part", "car", "stock", "sale", "purchase", "cancel", "t
                         "workshop"})
 # …and what «مخ موس» may be taught to understand offline (the rest wait for the server).
 _OFFLINE = frozenset({"part", "car", "thanks", "greeting", "chat"})
+# …and, inside a step (the step is in its key), its answers.
+_STEP_LEARNABLE = frozenset({"answer", "yes", "no", "cancel"})
 # Said plainly: the rules read these for sure, no need to ask.
 _PLAIN = frozenset("ايوه ايوا اه لا لأ لاء شكرا الغي تمام مفيش جديد".split())
 
@@ -81,7 +83,7 @@ _PROMPT = """\
 - branch_parts: أسماء أصناف عند الفرع (اكتب اسم القطعة زيها لو هي المقصودة).
 
 رجّع JSON بس، بالشكل ده:
-{"meant": "...", "intent": "...", "command": "...", "needs_context": true/false, "confidence": 0.0-1.0}
+{"meant": "...", "intent": "...", "command": "...", "fields": {}, "needs_context": true/false, "confidence": 0.0-1.0}
 
 - meant: الجملة اللي اتقالت فعلاً، مصححة، بالعامية المصرية.
 - intent واحد من: part (سؤال عن قطعة: موجودة؟ بكام؟ فين؟ تركب على إيه؟)، car (العربية أو الموتور بس)،
@@ -118,6 +120,12 @@ _PROMPT = """\
     أو «جديد»، أو «مفيش». لو بيطلب حاجة تانية خالص وهو في خطوة، اكتب طلبه الجديد بالشكل بتاعه.
   • تصحيح وهو بيأكد («أسجله؟»): «سعر البيع <رقم>» أو «سعر الشرا <رقم>» أو «العدد <رقم>».
   • غير كده: meant نفسها.
+- fields: لو waiting_for فيه form (صنف بيتضاف للمخزون — الفورم فيه اللي اتقال لحد دلوقتي): كل خانة الجملة دي
+  قالتها أو صححتها، حتى لو مش هي اللي اتسأل عنها، أو اتقالوا كذا خانة مرة واحدة:
+  {"name": اسم الصنف من غير «عندك/الاسم/اسمه»، "part_number": رقم القطعة (حروف وأرقام بس) أو "" لو قال مفيش رقم،
+   "retail": سعر البيع رقم، "cost": سعر الشرا رقم أو 0 لو قال مش عارف، "quantity": العدد رقم}.
+  «حتة واحدة» = quantity 1. «عدل الاسم خليه X» = name X. «البيع 5000 والشرا 1500» = الاتنين.
+  متكتبش خانة ماتقالتش في الجملة دي. مفيش فورم أو مفيش خانات: {}.
 - needs_context: true لو المعنى معتمد على اللي اتقال قبلها (زي «توينتي» بعد «الموتور إيه؟» أو أي answer).
 - confidence: قد إيه إنت متأكد.
 متألفش أسماء ولا أرقام مش في الكلام. الأسعار والكميات من الكلام بس.
@@ -144,6 +152,7 @@ class Meaning:
     source: str = "gemini"             # gemini: an AI understood it (the row's); learned: what was learned
     ms: int = 0
     model: str = "gemini"              # which AI: gemini, or the backup model when Gemini didn't answer
+    fields: dict = field(default_factory=dict)   # 📝 the form's fields said in it (robot/wizard.fill)
 
 
 def enabled() -> bool:
@@ -250,7 +259,33 @@ def _clean(found: dict) -> Optional[Meaning]:
         confidence = None
     return Meaning(intent=intent, command=command, meant=meant or command,
                    needs_context=bool(found.get("needs_context")) or intent in ("answer", "yes", "no"),
-                   confidence=confidence)
+                   confidence=confidence, fields=clean_fields(found.get("fields")))
+
+
+def clean_fields(raw) -> dict:
+    """The form's fields as the wizard takes them — anything else dropped (never a made-up key)."""
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    name = " ".join(str(raw.get("name") or "").split())[:200]
+    if name:
+        out["name"] = name
+    if "part_number" in raw and raw["part_number"] is not None:
+        out["part_number"] = re.sub(r"[^0-9A-Za-z]", "", str(raw["part_number"])).upper()[:100]
+    for k in ("retail", "cost"):
+        try:
+            v = float(str(raw.get(k)).replace(",", ""))
+        except (TypeError, ValueError):
+            continue
+        if 0 <= v < 10_000_000 and not (k == "retail" and v == 0):
+            out[k] = round(v, 2)
+    try:
+        q = int(float(str(raw.get("quantity"))))
+        if 0 < q <= 9999:
+            out["quantity"] = q
+    except (TypeError, ValueError):
+        pass
+    return out
 
 
 def meaning(device, said: str, *, ears: str = "", teacher: str = "", via: str = "robot") -> Optional[Meaning]:
@@ -277,6 +312,16 @@ def meaning(device, said: str, *, ears: str = "", teacher: str = "", via: str = 
     # learned stands in only when Gemini doesn't answer (and offline, on «مخ موس»).
     hearings = list(dict.fromkeys(h for h in (ears, teacher, said) if h and h.strip()))
     started = time.monotonic()
+    # 🎓 «أي حاجة اتعلمها منحتاجش جوجل فيها تاني»: نفس الكلام في نفس الخطوة اتفهم بنفس المعنى
+    #    LEARN_SEEN مرات ومافيش مرة اتفهم غير كده ⇒ بيتفهم على طول من غير Gemini (أسرع وببلاش).
+    #    كل ما الروبوت يتعلم أكتر، Gemini بيتسأل أقل.
+    first = learned_meanings().get(_key(step, heard))
+    if first is not None:
+        got = Meaning(intent=first["intent"], command=first["command"], meant=first["command"],
+                      source="learned", ms=int((time.monotonic() - started) * 1000),
+                      fields=dict(first.get("fields") or {}))
+        _keep(device, got, heard, teacher, waiting)
+        return got
     try:
         found, by = _ask(device, hearings, waiting)
     except Exception:                       # understanding is a help: never worth the answer itself
@@ -289,7 +334,8 @@ def meaning(device, said: str, *, ears: str = "", teacher: str = "", via: str = 
         learned = learned_meanings().get(_key(step, heard))
         if learned is not None:
             got = Meaning(intent=learned["intent"], command=learned["command"], meant=learned["command"],
-                          source="learned", ms=int((time.monotonic() - started) * 1000))
+                          source="learned", ms=int((time.monotonic() - started) * 1000),
+                          fields=dict(learned.get("fields") or {}))
             _keep(device, got, heard, teacher, waiting)
             return got
         return Meaning(intent="", command="", source="none", ms=int((time.monotonic() - started) * 1000))
@@ -347,7 +393,7 @@ def _keep(device, got: Meaning, heard: str, teacher: str, waiting: dict) -> None
             device=device, heard=heard[:255], teacher_text=(teacher or "")[:255], step=waiting.get("step", "")[:30],
             question=waiting.get("question", "")[:255], intent=got.intent[:30], meant=got.meant[:255],
             command=got.command[:255], needs_context=got.needs_context, confidence=got.confidence,
-            source=got.source, ms=got.ms)
+            fields=got.fields or {}, source=got.source, ms=got.ms)
     except Exception:                       # the lesson's lost, the answer isn't
         logger.warning("robot understand: not kept", exc_info=True)
 
@@ -379,17 +425,21 @@ def learned_meanings() -> dict:
         return found
     since = timezone.now() - timedelta(days=LEARN_FROM_DAYS)
     seen: dict = {}
-    for step, heard, intent, command, context in (rows.filter(created_at__gte=since).order_by("-created_at")
-                                                  .values_list("step", "heard", "intent", "command",
-                                                               "needs_context")[:20 * LESSONS_MOST]):
+    for step, heard, intent, command, context, fields in (
+            rows.filter(created_at__gte=since).order_by("-created_at")
+            .values_list("step", "heard", "intent", "command", "needs_context", "fields")[:20 * LESSONS_MOST]):
         k = _key(step, heard)
-        if len(k.split("|", 1)[1].split()) < 2:
+        # 🎓 إجابة على سؤال خطوة («حتة واحدة» لـ «كام حتة؟») بتتعلم كمان — المفتاح فيه الخطوة نفسها،
+        #    فنفس الكلام في خطوة تانية مش هو.
+        in_step = bool(step) and intent in _STEP_LEARNABLE
+        if len(k.split("|", 1)[1].split()) < 2 and not in_step:
             continue                        # one word: what it means is what was asked before it
         meanings = seen.setdefault(k, {})
-        if context or intent not in _LEARNABLE:
+        if not in_step and (context or intent not in _LEARNABLE):
             meanings[None] = None           # it needed what came before: never learned
             continue
-        entry = meanings.setdefault(command, {"intent": intent, "command": command, "seen": 0})
+        same = json.dumps([command, fields or {}], ensure_ascii=False, sort_keys=True)
+        entry = meanings.setdefault(same, {"intent": intent, "command": command, "fields": fields or {}, "seen": 0})
         entry["seen"] += 1
     found = {}
     for k, meanings in seen.items():
