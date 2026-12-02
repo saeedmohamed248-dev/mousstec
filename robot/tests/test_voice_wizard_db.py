@@ -566,6 +566,49 @@ class NewPartE60FromTheLogTests(_WizardFixture):
         self.assertIn("ولا ده صنف جديد؟", reply)
 
 
+class NewPartDashboardFromTheLogTests(_WizardFixture):
+    """From the shop's log (2026-12-02 17:12–17:20): «حتة واحدة» to «تزود كام حتة؟» was asked again and
+    again until it let the part go; «عدّل الاسم خليه تابلوه E60 اسود» at «أسجله؟» began the part over as
+    «الاسم تابلوه E60 اسود»; «عندك تابلوه E60» became the new part's name."""
+
+    def setUp(self):
+        super().setUp()
+        for name, found in (("find_product", None), ("match_part_in_sentence", (None, []))):
+            patcher = mock.patch.object(services, name, return_value=found)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def to_the_count(self, name="تابلوه E60"):
+        self.say("عايزك تضيف منتج جديد في المخزون")
+        self.say(name)
+        self.say("مفيش")
+        self.say("5000")
+        reply, payload = self.say("1500")
+        self.assertEqual(reply, "وهتضيف كام حتة؟")
+
+    def test_one_piece_said_as_a_piece(self):
+        for said in ("حتة واحدة", "حتة", "قطعة واحدة", "حتتين", "العدد تلاتة"):
+            wizard._end(self.device)
+            self.to_the_count()
+            reply, payload = self.say(said)
+            self.assertEqual(payload["action"], "wizard_confirm", f"{said}: {reply}")
+
+    def test_the_name_put_right_at_the_end_keeps_the_rest(self):
+        self.to_the_count()
+        self.say("حتة واحدة")
+        reply, payload = self.say("عدل الاسم خليه تابلوه E60 اسود")
+        self.assertEqual(payload["action"], "wizard_confirm", reply)
+        self.assertIn("تابلوه E60 اسود", reply)
+        self.assertNotIn("الاسم", reply)
+        pending = wizard._get(self.device)["pending"]
+        self.assertEqual((pending["retail"], pending["cost"], pending["quantity"]), ("5000.00", "1500.00", 1))
+
+    def test_a_question_word_isnt_the_name(self):
+        self.say("عايزك تضيف منتج جديد في المخزون")
+        reply, payload = self.say("عندك تابلوه E60؟")
+        self.assertIn("صنف جديد اسمه تابلوه E60.", reply)
+
+
 class NewPartFromTheLogTests(_WizardFixture):
     """From the shop's log (brain-0.9.10): «تعرف تضيفلي في مخزون منتج جديد» looked up «تعرف تضيفلي
     مخزون» as the part; «كيف صمت» to «أضيفه صنف جديد؟» became its name, then «شكرا ليك obama» did."""

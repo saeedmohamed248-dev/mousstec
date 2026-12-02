@@ -451,6 +451,10 @@ def answer(text: str, device, employee, via: str = "robot"):
         return chatted
     if state.get("kind") == "stock" and state.get("employee_id") and step not in ("new_price", "new_cost"):
         named = _new_name(text)
+        pend = state.get("pending") or {}
+        if named and step == "confirm" and pend and not pend.get("product_id"):
+            pend["name"] = _as_named(named)[:200]       # «اسمه …» عند «أسجله؟»: الاسم بس اتغيّر
+            return _stock_confirm(device, state, pend)
         if named:                                     # «لا، اكتب منتج جديد اسمه طقم فانوس»
             qty = (state.get("pending") or {}).get("quantity")
             state.update(step="new_number", pending={"product_id": None, "name": named, "quantity": qty})
@@ -664,7 +668,7 @@ def _on_item(text, device, state, employee):
         more = " ولا ده صنف جديد؟" if state["kind"] == "stock" else ""
         return f"عندي أكتر من صنف: {listed}. تقصد أنهي؟{more}", {"action": "wizard_choose"}
     if state["kind"] == "stock":
-        query = _as_named(query)                      # «طقم فانوس اف فورتي فايف» is three words: «… F45»
+        query = _as_named(_clean_name(query) or query)  # «طقم فانوس اف فورتي فايف» is three words: «… F45»
     if product is None and state["kind"] == "stock" and state.get("new") and not _not_a_name(query):
         # «صنف جديد» said already: no «أضيفه صنف جديد؟» asked again.
         state.update(step="new_number", pending={"product_id": None, "name": query[:200], "quantity": qty})
@@ -766,6 +770,7 @@ def _on_cost(text, device, state, employee):
 # «سعر البيع 1500»، «الشرا 600»، «العدد 3» to «أسجله؟» (robot/understand.py writes them so).
 _FIX_RETAIL = re.compile(r"(?:سعر\s+)?(?:البيع|بيع)\s+(?:\S+\s+)?(\d+(?:\.\d+)?)")
 _FIX_COST = re.compile(r"(?:سعر\s+)?(?:الشرا|الشراء|شرا|التكلفه)\s+(?:\S+\s+)?(\d+(?:\.\d+)?)")
+_FIX_NAME = re.compile(r"(?:^|\s)(?:ال)?اسم(?:ه|ها)?\s+(?:(?:خليه|خليها|يبقي|يبقى|بقي|بقى|يكون|هو|ل)\s+)*(\S.*)$")
 _FIX_QTY = re.compile(r"(?:العدد|الكميه|عدد)\s+(?:\S+\s+)?(\d+)")
 
 
@@ -781,6 +786,12 @@ def _corrected(text, device, state, employee=None):
     said = _said(_plain_number(text))
     retail, cost, qty = _FIX_RETAIL.search(said), _FIX_COST.search(said), _FIX_QTY.search(said)
     new = not pending.get("product_id")
+    renamed = _FIX_NAME.search(said) if new else None
+    if renamed and _clean_name(renamed.group(1)):
+        # 🐛 [FIX]: من لوج المحل — «عدّل الاسم خليه تابلوه E60 اسود» عند «أسجله؟» كانت بتبدأ الصنف من الأول
+        #    («صنف جديد اسمه الاسم تابلوه…» ورقم وسعر تاني). الاسم بس بيتغيّر، والباقي زي ما هو.
+        pending["name"] = _as_named(_clean_name(renamed.group(1)))[:200]
+        return _stock_confirm(device, state, pending)
     if not (qty or (new and (retail or cost))):
         return None
     if new and retail:
@@ -991,9 +1002,18 @@ def _count(text: str):
     if numbers:
         return int(numbers[0])
     words = said.split()
+    # 🐛 [FIX]: من لوج المحل — «حتة واحدة» لـ «تزود كام حتة؟» ماكانتش بتتفهم (التلات مرات لغوا الصنف كله):
+    #    «حتة/قطعة/عدد» قبل العدد بتتشال، و«حتة» لوحدها واحدة.
+    while len(words) > 1 and words[0] in _PIECE_WORDS:
+        words = words[1:]
+    if words in (["حته"], ["قطعه"]):
+        return 1
     if words and (words[0] in entries._COUNT_WORDS or entries.two_of(words[0])):
-        return entries._counted(said + " x")[0]
+        return entries._counted(" ".join(words) + " x")[0]
     return None
+
+
+_PIECE_WORDS = frozenset("حته حتة قطعه قطعة عدد العدد هي هما".split())
 
 
 def _plain_number(said: str) -> str:
@@ -1058,7 +1078,16 @@ def _new_name(text: str) -> str:
     found = _NEW_NAMED.search((text or "").strip())
     if not found:
         return ""
-    return found.group(1).strip(" ،,.!؟?:-«»\"")[:200]
+    return _clean_name(found.group(1))[:200]
+
+
+# 🐛 [FIX]: من لوج المحل — «تابلوه E60» اتكتب «عندك تابلوه E60؟» (الفهم كتبه سؤال) والصنف الجديد اتسمّى «عندك تابلوه E60».
+_NAME_LEAD = re.compile(r"^(?:(?:هو|هي|عندك|عندكم|عندكو|فيه|في|بتاع|اسمه|اسمها|الاسم)\s+)+")
+
+
+def _clean_name(name: str) -> str:
+    name = (name or "").strip(" ،,.!؟?:-«»\"")
+    return _NAME_LEAD.sub("", name).strip(" ،,.!؟?:-«»\"")
 
 
 def _as_named(query: str) -> str:
