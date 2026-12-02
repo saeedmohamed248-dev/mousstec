@@ -337,9 +337,11 @@ class StockByVoiceTests(_WizardFixture):
                  ("أيوه", "رقم القطعة إيه؟"),
                  ("12138657273", "سعر البيع كام؟"),
                  ("ستمية", "اشتريت الحتة بكام؟"),
-                 ("400", "هتضيف كام حتة؟"),
-                 ("4", "صنف جديد: كويل اشعال، رقمه 12138657273، سعر البيع"),
-                 ("أيوه", "فيه صنف تاني؟"),
+                 ("400", "بتركب على أنهي عربية؟"),
+                 ("F30 و G20", "جديد ولا استيراد؟"),
+                 ("استيراد", "هتضيف كام حتة؟"),
+                 ("4", "صنف جديد: كويل اشعال، رقمه 12138657273، بيركب على"),
+                 ("أيوه", "لسه متسجلش. فيه صنف تاني؟"),
                  ("لا", "إضافة للمخزون: 4 كويل اشعال (صنف جديد)")]
         for said, expected in steps:
             reply, _ = self.say(said)
@@ -350,8 +352,26 @@ class StockByVoiceTests(_WizardFixture):
         coil = Product.objects.get(part_number="12138657273")
         self.assertEqual((coil.name, coil.retail_price, coil.average_cost), ("كويل اشعال", Decimal("600.00"),
                                                                             Decimal("400.00")))
+        self.assertEqual(coil.condition, "used")
+        self.assertIn("F30", coil.car_model)
         self.assertEqual(self.stock(coil), 4)
         self.assertEqual(self._journal().get().journal_type, "opening")   # its first pieces: opening stock
+
+    def test_cancel_with_parts_waiting_asks_first_and_they_can_still_be_recorded(self):
+        """From the shop's log: «سجله» → «تمام. فيه صنف تاني؟» read as recorded; «الغي» then lost it all."""
+        self.say("ضيف 2 فلتر زيت للمخزون")
+        reply, _ = self.say("أيوه")
+        self.assertIn("في القايمة ولسه متسجلش", reply)
+        reply, payload = self.say("الغي")
+        self.assertEqual(payload["action"], "wizard_drop_ok", reply)
+        reply, payload = self.say("لا سجلهم")
+        self.assertIn("إضافة للمخزون", reply)                           # on to the branch: recorded after it
+        wizard._end(self.device)
+        self.say("ضيف 2 فلتر زيت للمخزون")
+        self.say("أيوه")
+        self.say("الغي")
+        reply, payload = self.say("أيوه الغي")
+        self.assertEqual(payload["action"], "wizard_cancelled", reply)
 
     def test_a_new_parts_number_already_there_is_that_part(self):
         self.say("ضيف منتج جديد")
@@ -584,6 +604,8 @@ class NewPartDashboardFromTheLogTests(_WizardFixture):
         self.say("مفيش")
         self.say("5000")
         reply, payload = self.say("1500")
+        self.assertEqual(reply, "جديد ولا استيراد؟")                     # (E60's in the name: not asked)
+        reply, payload = self.say("جديد")
         self.assertEqual(reply, "وهتضيف كام حتة؟")
 
     def test_one_piece_said_as_a_piece(self):

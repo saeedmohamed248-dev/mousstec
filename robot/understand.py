@@ -126,7 +126,9 @@ _PROMPT = """\
 - fields: لو waiting_for فيه form (صنف بيتضاف للمخزون — الفورم فيه اللي اتقال لحد دلوقتي): كل خانة الجملة دي
   قالتها أو صححتها، حتى لو مش هي اللي اتسأل عنها، أو اتقالوا كذا خانة مرة واحدة:
   {"name": اسم الصنف من غير «عندك/الاسم/اسمه»، "part_number": رقم القطعة (حروف وأرقام بس) أو "" لو قال مفيش رقم،
-   "retail": سعر البيع رقم، "cost": سعر الشرا رقم أو 0 لو قال مش عارف، "quantity": العدد رقم}.
+   "retail": سعر البيع رقم، "cost": سعر الشرا رقم أو 0 لو قال مش عارف، "quantity": العدد رقم،
+   "car_model": العربيات اللي بتركب عليها (الشاسيه بحروف كبيرة: "E60 E61")، "condition": "new" لو جديد أو
+   "used" لو استيراد/تقطيع/مستعمل أو "core" لو تالف للتجديد}.
   «حتة واحدة» = quantity 1. «عدل الاسم خليه X» = name X. «البيع 5000 والشرا 1500» = الاتنين.
   متكتبش خانة ماتقالتش في الجملة دي. مفيش فورم أو مفيش خانات: {}.
 - needs_context: true لو المعنى معتمد على اللي اتقال قبلها (زي «توينتي» بعد «الموتور إيه؟» أو أي answer).
@@ -282,6 +284,11 @@ def clean_fields(raw) -> dict:
             continue
         if 0 <= v < 10_000_000 and not (k == "retail" and v == 0):
             out[k] = round(v, 2)
+    car = " ".join(str(raw.get("car_model") or "").split())[:100]
+    if car:
+        out["car_model"] = car
+    if raw.get("condition") in ("new", "used", "core"):
+        out["condition"] = raw["condition"]
     try:
         q = int(float(str(raw.get("quantity"))))
         if 0 < q <= 9999:

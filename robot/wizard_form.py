@@ -15,7 +15,13 @@ from decimal import Decimal
 
 # الخطوات اللي الفورم بيتملى فيها (إضافة صنف للمخزون)
 STEPS = frozenset({"item", "choose", "new_ok", "stock_which", "new_number", "new_price", "new_cost",
-                   "stock_qty", "confirm"})
+                   "new_car", "new_condition", "stock_qty", "confirm"})
+
+# الحالة: زي Product.CONDITION_CHOICES
+CONDITIONS = {"new": "جديد", "used": "استيراد", "core": "تالف للتجديد"}
+_CONDITION_WORDS = (("core", ("تالف", "تالفه", "تجديد", "للتجديد", "كور")),
+                    ("used", ("استيراد", "استراد", "مستورد", "تقطيع", "مستعمل", "استعمال", "امبورت")),
+                    ("new", ("جديد", "جديده", "زيرو", "اوريجينال", "اصلي", "وكاله")))
 
 
 def form_of(state: dict) -> dict:
@@ -24,7 +30,7 @@ def form_of(state: dict) -> dict:
     if state.get("kind") != "stock" or state.get("step") not in STEPS:
         return {}
     form = {"name": pending.get("name") or "", "existing_part": bool(pending.get("product_id"))}
-    for k in ("part_number", "retail", "cost", "quantity"):
+    for k in ("part_number", "retail", "cost", "car_model", "condition", "quantity"):
         if pending.get(k) not in (None, ""):
             form[k] = pending[k]
     return form
@@ -54,6 +60,10 @@ def fill(device, fields: dict, via: str = "robot"):
         for k in ("retail", "cost"):
             if k in fields:
                 pending[k], changed = str(Decimal(str(fields[k])).quantize(Decimal("0.01"))), True
+        if fields.get("car_model"):
+            pending["car_model"], changed = fields["car_model"][:100], True
+        if fields.get("condition") in CONDITIONS:
+            pending["condition"], changed = fields["condition"], True
     if fields.get("quantity"):
         pending["quantity"], changed = int(fields["quantity"]), True
     if not changed:
@@ -79,6 +89,11 @@ def next_question(device, state: dict):
         ask = ("new_price", "سعر البيع كام؟", "wizard_new_price")
     elif not pending.get("product_id") and "cost" not in pending:
         ask = ("new_cost", "واشتريت الحتة بكام؟ ولو مش عارف قول «مش عارف».", "wizard_new_cost")
+    elif not pending.get("product_id") and not pending.get("car_model") and not _car_in_name(pending):
+        ask = ("new_car", "بتركب على أنهي عربية؟ قول الشاسيه زي E60 أو F30، ولو أكتر من واحدة قولهم، "
+                          "ولو مش عارف قول «مفيش».", "wizard_new_car")
+    elif not pending.get("product_id") and pending.get("condition") not in CONDITIONS:
+        ask = ("new_condition", "جديد ولا استيراد؟", "wizard_new_condition")
     elif not pending.get("quantity"):
         ask = ("stock_qty", "وهتضيف كام حتة؟", "wizard_qty")
     if ask is None:
@@ -87,3 +102,54 @@ def next_question(device, state: dict):
     state["step"] = step
     wizard._put(device, state)
     return reply, {"action": action, "form": True}
+
+
+def _car_in_name(pending: dict) -> bool:
+    """«تابلوه E60 اسود»: العربية في الاسم — بتتكتب لوحدها ومش بتتسأل."""
+    from .brain import talk
+
+    models = talk.models_said(pending.get("name") or "")
+    if models:
+        pending["car_model"] = " ".join(dict.fromkeys(models))[:100]
+    return bool(models)
+
+
+def on_car(text, device, state, employee):
+    """«بتركب على أنهي عربية؟»"""
+    from . import wizard
+    from .brain import talk
+
+    said = wizard._said(text)
+    models = talk.models_said(wizard._as_named(said))
+    if models:
+        state["pending"]["car_model"] = " ".join(dict.fromkeys(models))[:100]
+    elif said.split() and said.split()[0] in wizard._NO_NUMBER:
+        state["pending"]["car_model"] = "—"
+    elif said:
+        state["pending"]["car_model"] = wizard._clean_name(text)[:100]      # «بي ام سيريز 5»: as said
+    else:
+        return "بتركب على أنهي عربية؟", {"action": "wizard_new_car"}
+    return next_question(device, state)
+
+
+def on_condition(text, device, state, employee):
+    """«جديد ولا استيراد؟»"""
+    from . import wizard
+
+    words = set(wizard._said(text).split())
+    for value, said in _CONDITION_WORDS:
+        if words & set(said):
+            state["pending"]["condition"] = value
+            return next_question(device, state)
+    return "جديد ولا استيراد؟ ولو تالف للتجديد قول «تالف».", {"action": "wizard_new_condition"}
+
+
+def on_drop_ok(text, device, state, employee):
+    """«عندك N أصناف لسه متسجلوش. ألغيهم كلهم؟» — «لا سجلهم» سجلهم، مش ضاعوا."""
+    from . import wizard
+    from .brain import talk
+
+    if talk.just_yes(text) or set(wizard._said(text).split()) & {"الغي", "الغيهم", "امسح", "امسحهم"}:
+        wizard._end(device)
+        return "ماشي، لغيت ومسجلتش حاجة.", {"action": "wizard_cancelled"}
+    return wizard._payment_question(device, state)

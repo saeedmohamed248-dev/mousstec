@@ -175,7 +175,7 @@ class UnderstandingTests(ERPTenantTestCase):
         # brain-0.9.12's log: «سعر البيع 1000، والشرا 6000 … أسجله؟» — «سعر البيع خطأ، سعر البيع
         # 15,000» was looked up as a part. And the dearer cost was read back as if fine.
         self.say("ضيف منتج جديد اسمه طقم فوانيس للمخزون", means("stock", "ضيف منتج جديد اسمه طقم فوانيس للمخزون"))
-        for said in ("مفيش", "1000", "6000", "2"):
+        for said in ("مفيش", "1000", "6000", "مفيش", "جديد", "2"):
             body = self.say(said)
         self.assertIn("خلي بالك: الشرا أغلى من البيع", body["reply"])
         body = self.say("سعر البيع خطأ، سعر البيع 15,000", means("answer", "سعر البيع 15000", needs_context=True))
@@ -196,7 +196,7 @@ class UnderstandingTests(ERPTenantTestCase):
         body = self.say("تابلوه اي ستين البيع خمس تلاف والشرا الف وخمسمية مفيش رقم وحتتين",
                         means("answer", "تابلوه E60", needs_context=True,
                               fields={"name": "تابلوه E60", "part_number": "", "retail": 5000, "cost": 1500,
-                                      "quantity": 2}))
+                                      "condition": "new", "quantity": 2}))
         self.assertEqual(body["action"], "wizard_confirm", body["reply"])
         self.assertIn("صنف جديد: تابلوه E60، سعر البيع", body["reply"])
         self.assertIn("2 حتت", body["reply"])
@@ -209,6 +209,8 @@ class UnderstandingTests(ERPTenantTestCase):
         self.assertIn("رقم القطعة إيه؟", body["reply"])
         self.say("مفيش")
         body = self.say("مش عارف")                                       # the cost
+        self.assertEqual(body["reply"], "جديد ولا استيراد؟")
+        body = self.say("جديد")
         self.assertEqual(body["reply"], "وهتضيف كام حتة؟")
         self.say("1")
         body = self.say("عدل الاسم خليه تابلوه اي ستين اسود", means("answer", "الاسم تابلوه E60 اسود",
