@@ -409,7 +409,7 @@ def call(name: str, args: dict, device, employee, who: Optional[dict] = None) ->
             except agent_tools.NeedsPin:
                 # مش معروف مين: الرقم السري الأول، والجملة نفسها بتتنفذ بعده (robot/wizard.hold)
                 from . import wizard
-                held = wizard.hold(getattr(_ACTING, "said", "") or "", device)
+                held = wizard.hold(getattr(_ACTING, "said", "") or "", device, agent=True)
                 if held is None:
                     return {"error": "الرقم السري مقفول دلوقتي — اتقال غلط كذا مرة."}
                 _ACTING.done = ("command",) + held

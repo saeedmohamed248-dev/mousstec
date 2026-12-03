@@ -89,3 +89,27 @@ class LearnedDraftsTests(_WizardFixture):
         self.assertEqual(understand.learned_plan("بيع حتتين فلتر زيت كاش"), (plan[0], plan[1]))
         understand.keep_plan(self.device, "بيع حتتين فلتر زيت كاش", "draft_sale", {"items": []})
         self.assertIsNone(understand.learned_plan("بيع حتتين فلتر زيت كاش"))    # it meant two things
+
+
+class OneBrainAndThePinTests(_WizardFixture):
+    """From the shop's log (2026-12-03): «التسعة» while the robot waited for the PIN was answered by the
+    brain as a part («صدر F30 مش موجود…»); after the PIN, «عايزين نسجل منتج جديد» became an item named
+    «عايزين نسجل مورو» in the old steps."""
+
+    def test_the_pin_step_is_finished_first(self):
+        from unittest import mock
+
+        from robot import agent
+        from robot.views import conversation
+
+        wizard.hold("عايزين نسجل منتج جديد", self.device, agent=True)
+        with mock.patch.object(agent, "enabled", return_value=True), \
+                mock.patch.object(agent, "answer", side_effect=AssertionError("asked the brain")):
+            self.assertIsNone(conversation.agent_follow("التسعة", self.device, "ar", "robot", None, "part"))
+
+    def test_after_the_pin_it_goes_back_to_the_brain(self):
+        wizard.hold("عايزين نسجل منتج جديد", self.device, agent=True)
+        state = wizard._get(self.device)
+        reply, payload = wizard._begin(self.device, state, self.manager)
+        self.assertEqual((payload["action"], payload["agent"], payload["replay"]),
+                         ("wizard_replay", True, "عايزين نسجل منتج جديد"))
