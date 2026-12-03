@@ -32,8 +32,10 @@ def current(device=None):
             device = RobotDevice.objects.order_by("id").only("shop_kind", "shop_brands").first()
         except Exception:  # noqa: BLE001
             device = None
-    kind = getattr(device, "shop_kind", "") or "car_parts"
-    brands = (getattr(device, "shop_brands", "") or "").strip()
+    kind = getattr(device, "shop_kind", "")
+    kind = kind if isinstance(kind, str) and kind else "car_parts"
+    brands = getattr(device, "shop_brands", "")
+    brands = brands.strip() if isinstance(brands, str) else ""          # (a test's stand-in robot)
     if kind == "car_parts" and not brands:
         brands = DEFAULT_BRANDS
     return (kind if kind in KINDS else "general"), brands
