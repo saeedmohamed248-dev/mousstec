@@ -244,6 +244,12 @@ def device_profile(request, pk):
             device.wake_aliases = [a.strip() for a in aliases.replace("،", ",").split(",")
                                    if a.strip()][:20]
         device.wake_required = request.POST.get("wake_required") == "on"
+        # 🏪 نوع المحل (robot/shopkind.py)
+        from robot import shopkind
+        if request.POST.get("shop_kind") in shopkind.KINDS:
+            device.shop_kind = request.POST["shop_kind"]
+        if "shop_brands" in request.POST:
+            device.shop_brands = request.POST["shop_brands"].strip()[:120]
         # Optional branch reassignment.
         branch_id = request.POST.get("branch")
         if branch_id:
@@ -278,6 +284,7 @@ def device_profile(request, pk):
         # Only a hash is stored now, so there's no plaintext tail to hint at.
         "token_hint": "(متخزّن مشفّر — لو ضاع اعمل تدوير)",
         "wake_aliases_text": ", ".join(device.wake_aliases or []),
+        "shop_kinds": RobotDevice._meta.get_field("shop_kind").choices,
         "new_token": new_token,
         "token_moving": tokenmove.moving(device),
         "recent_scans": device.scans.order_by("-created_at")[:15],

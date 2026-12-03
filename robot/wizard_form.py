@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from . import shopkind
+
 # الخطوات اللي الفورم بيتملى فيها (إضافة صنف للمخزون)
 STEPS = frozenset({"item", "choose", "new_ok", "stock_which", "new_number", "new_price", "new_cost",
                    "new_car", "new_condition", "stock_qty", "confirm"})
@@ -89,10 +91,12 @@ def next_question(device, state: dict):
         ask = ("new_price", "سعر البيع كام؟", "wizard_new_price")
     elif not pending.get("product_id") and "cost" not in pending:
         ask = ("new_cost", "واشتريت الحتة بكام؟ ولو مش عارف قول «مش عارف».", "wizard_new_cost")
-    elif not pending.get("product_id") and not pending.get("car_model") and not _car_in_name(pending):
+    elif (not pending.get("product_id") and not pending.get("car_model") and shopkind.asks("car_model", device)
+          and not _car_in_name(pending)):
         ask = ("new_car", "بتركب على أنهي عربية؟ قول الشاسيه زي E60 أو F30، ولو أكتر من واحدة قولهم، "
                           "ولو مش عارف قول «مفيش».", "wizard_new_car")
-    elif not pending.get("product_id") and pending.get("condition") not in CONDITIONS:
+    elif (not pending.get("product_id") and pending.get("condition") not in CONDITIONS
+          and shopkind.asks("condition", device)):
         ask = ("new_condition", "جديد ولا استيراد؟", "wizard_new_condition")
     elif not pending.get("quantity"):
         ask = ("stock_qty", "وهتضيف كام حتة؟", "wizard_qty")

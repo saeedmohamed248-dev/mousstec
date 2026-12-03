@@ -44,6 +44,18 @@
     </div>
 
     <div class="border-t border-slate-800 pt-4 space-y-3">
+      <h3 class="text-xs font-black text-cyan-300">🏪 {% trans "نوع المحل" %}</h3>
+      <p class="text-xs text-slate-500">{% trans "الروبوت بيتكلم ويسأل على بنود الصنف حسب نوع المحل (العربية وجديد/استيراد لقطع الغيار بس)." %}</p>
+      <select name="shop_kind" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200">
+        {% for value, label in shop_kinds %}<option value="{{ value }}" {% if device.shop_kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">{% trans "الماركات أو الأصناف (مثلاً: BMW و MINI، أو هيونداي وكيا)" %}</label>
+        <input name="shop_brands" value="{{ device.shop_brands }}" placeholder="BMW و MINI" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200">
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800 pt-4 space-y-3">
       <h3 class="text-xs font-black text-cyan-300">🗣️ {% trans "اسم الروبوت (ينادوه بيه)" %}</h3>
       <div>
         <label class="block text-xs text-slate-400 mb-1">{% trans "الاسم" %}</label>

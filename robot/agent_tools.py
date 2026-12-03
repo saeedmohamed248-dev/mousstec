@@ -180,11 +180,16 @@ def call(name: str, args: dict, device, employee) -> dict:
         if not retail or retail <= 0:
             missing.append("سعر البيع")
         cost = _money(args.get("cost")) or Decimal("0")
+        from . import shopkind
+
         car = " ".join(str(args.get("car_model") or "").split())[:100]
-        if not car:
+        if not car and shopkind.asks("car_model", device):
             missing.append("بيركب على أنهي عربية")
         if args.get("condition") not in CONDITIONS:
-            missing.append("جديد ولا استيراد")
+            if shopkind.asks("condition", device):
+                missing.append("جديد ولا استيراد")
+            else:
+                args = {**args, "condition": "new"}       # (سوبر ماركت، صيدلية…: كله جديد)
         try:
             qty = int(args.get("quantity") or 0)
         except (TypeError, ValueError):
@@ -199,12 +204,13 @@ def call(name: str, args: dict, device, employee) -> dict:
             return {"error": f"الرقم ده بتاع صنف موجود: {existing.name}. استعمل draft_add_stock.",
                     "part_number": existing.part_number}
         line = {"product_id": None, "name": item["name"], "part_number": number, "retail": str(retail),
-                "cost": str(cost), "car_model": car, "condition": args["condition"], "quantity": qty}
+                "cost": str(cost), "car_model": car or "—", "condition": args["condition"], "quantity": qty}
         said = (f"صنف جديد: {item['name']}" + (f"، رقمه {number}" if number else "")
                 + f"، سعر البيع {services.spoken_price(retail)}"
                 + (f"، والشرا {services.spoken_price(cost)}" if cost > 0 else "")
-                + (f"، بيركب على {car}" if car != "—" and car not in item["name"] else "")
-                + f"، {CONDITIONS[args['condition']]}، {_count(qty, '')}".rstrip())
+                + (f"، بيركب على {car}" if car and car != "—" and car not in item["name"] else "")
+                + (f"، {CONDITIONS[args['condition']]}" if shopkind.asks("condition", device) else "")
+                + f"، {_count(qty, '')}".rstrip())
         if cost > retail:
             said += ". خلي بالك: الشرا أغلى من البيع"
         return _draft(device, staff, kind="stock", data={"lines": [line]}, amount=0, branch=branch, say=said,

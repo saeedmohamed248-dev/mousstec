@@ -27,6 +27,8 @@ from __future__ import annotations
 import logging
 import re
 
+from . import shopkind
+
 logger = logging.getLogger("mouss_tec_core")
 
 LONGEST = 700                      # letters said at once: four short sentences, not a lecture
@@ -213,7 +215,7 @@ def system_prompt(text: str, car: dict, *, robot: str = "موس", shop: str = ""
     pins = pinout_facts(text)
     if pins:
         prompt += "\n\n🔌 من خرايط الفيش عندنا (BMW ECU) — أرقام البنات دي معتمدة:\n" + pins
-    return prompt + _VOICE.format(robot=(robot or "موس").strip(), shop=f" «{shop}»" if shop else "")
+    return shopkind.fit(prompt + _VOICE.format(robot=(robot or "موس").strip(), shop=f" «{shop}»" if shop else ""))
 
 
 _DISCUSS = (
@@ -231,7 +233,7 @@ DISCUSS_LONGEST = 600
 
 def discussion_prompt(*, robot: str = "موس", shop: str = "") -> str:
     """The robot talking a general subject through: useful, a few sentences, a question back."""
-    return _DISCUSS.format(robot=(robot or "موس").strip(), shop=f" «{shop}»" if shop else "")
+    return shopkind.fit(_DISCUSS.format(robot=(robot or "موس").strip(), shop=f" «{shop}»" if shop else ""))
 
 
 _BLOCK = re.compile(r"```.*?(?:```|$)", re.S)

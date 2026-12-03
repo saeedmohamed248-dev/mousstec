@@ -32899,3 +32899,27 @@ msgstr "Forgotten: next time it will be understood afresh."
 #, python-format
 msgid "فهم %(n)s جملة بـ Gemini، واتعلم %(l)s منها: اللي اتعلمه بيفهمه على طول من غير Gemini، وأوفلاين كمان."
 msgstr "Understood %(n)s sentences with Gemini and learned %(l)s of them: what it learned is understood at once without Gemini, offline too."
+
+msgid "نوع المحل"
+msgstr "Shop type"
+
+msgid "محل"
+msgstr "Shop"
+
+msgid "الماركات أو الأصناف"
+msgstr "Brands or products"
+
+msgid "مثلاً: BMW و MINI، أو هيونداي وكيا"
+msgstr "e.g. BMW and MINI, or Hyundai and Kia"
+
+msgid "الروبوت بيتكلم ويسأل على بنود الصنف حسب نوع المحل (العربية وجديد/استيراد لقطع الغيار بس)."
+msgstr "The robot talks and asks for item details by shop type (car and new/imported for car parts only)."
+
+msgid "الماركات أو الأصناف (مثلاً: BMW و MINI، أو هيونداي وكيا)"
+msgstr "Brands or products (e.g. BMW and MINI, or Hyundai and Kia)"
+
+msgid "موديلنا"
+msgstr "Our model"
+
+msgid "مسودة اتعلمها"
+msgstr "Learned draft"
