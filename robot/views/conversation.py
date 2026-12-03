@@ -95,7 +95,12 @@ def _answer_voice(transcript: str, device, employee=None, lang: str = "ar", caps
     if payload.get("action") == "wizard_replay":
         # The PIN just said was right: what was asked before it, as that employee.
         staff = wizard.known_staff(device)
-        intent, reply, payload = _answer_voice_as(payload["replay"], device, staff, lang, caps, False, via)
+        # 🐛 [FIX]: من لوج المحل — بعد الرقم السري، الجملة اللي المخ كان شغال عليها («عايزين نسجل منتج جديد»)
+        #    كانت بتروح لمكينة الخطوات القديمة وتبقى صنف اسمه «عايزين نسجل مورو». دلوقتي بترجع للمخ نفسه.
+        agent_turn = (_agent_task(payload["replay"], device, lang, staff, fresh=True)
+                      if payload.get("agent") and lang == "ar" and agent.enabled() else None)
+        intent, reply, payload = (agent_turn if agent_turn is not None
+                                  else _answer_voice_as(payload["replay"], device, staff, lang, caps, False, via))
     if staff is not None and payload.get("action") in assistant.HEADS_UP_AFTER:
         try:                                      # once a day: what's running low, who owes for long
             more = assistant.heads_up(device, staff)
@@ -540,7 +545,9 @@ def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False
 def agent_follow(said: str, device, lang: str, via: str, employee=None, intent: str = ""):
     """The one brain's turn, when it's its: a task asked for, an answer to its question, or a
     correction to its draft — (intent, reply, payload), or None for the rules."""
-    if lang != "ar" or not agent.enabled() or wizard.context(device, via) or not (said or "").strip():
+    # 🐛 [FIX]: من لوج المحل — والروبوت مستني الرقم السري، «التسعة» راحت للمخ واتفهمت سؤال عن قطعة
+    #    («صدر F30 مش موجود…»). أي خطوة مفتوحة (الرقم السري أو مكينة الخطوات) بتخلص الأول.
+    if lang != "ar" or not agent.enabled() or wizard._get(device) or not (said or "").strip():
         return None
     pending = entries.pending_for(device)
     if pending is not None:

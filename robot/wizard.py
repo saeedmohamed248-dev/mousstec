@@ -375,14 +375,14 @@ def known_staff(device):
     return _staff(device, None)
 
 
-def hold(text: str, device, via: str = "robot"):
+def hold(text: str, device, via: str = "robot", agent: bool = False):
     """Something only staff may ask («سجل مصروف 200 بنزين», «بعنا كام النهارده؟»), from someone
     the robot doesn't know: their PIN is asked, and what they said is done once it's right
     (views._answer_voice). None when PINs are locked out here — the refusal stands."""
     if _pin_locked(device):
         return None
     _put(device, {"kind": "ask", "action": "", "lines": [], "step": "pin", "via": via,
-                  "replay": (text or "")[:300]})
+                  "replay": (text or "")[:300], "agent": agent})
     return ("ده للموظفين بس. قولي الرقم السري بتاعك (بتاع صفحة الكاشير)؟",
             {"action": "wizard_pin", "kind": "ask"})
 
@@ -390,7 +390,7 @@ def hold(text: str, device, via: str = "robot"):
 def _begin(device, state: dict, staff):
     if state.get("kind") == "ask":
         cache.delete(_key(device))                    # (not _end: what's said next is no secret)
-        return "", {"action": "wizard_replay", "replay": state.get("replay", "")}
+        return "", {"action": "wizard_replay", "replay": state.get("replay", ""), "agent": bool(state.get("agent"))}
     if not permissions.employee_can(staff, state["action"]):
         _end(device)
         return permissions.denial_message(state["action"]), {"action": "denied"}
