@@ -547,6 +547,60 @@ def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False
     return got
 
 
+def _ready_alone(device, lang: str, via: str) -> bool:
+    """Nothing waiting that only the rules answer: no step open (PIN, the old steps), no draft for «أيوه»."""
+    return (lang == "ar" and agent.enabled() and not wizard._get(device)
+            and entries.pending_for(device) is None)
+
+
+def think_alongside(understanding, said: str, device, lang: str, via: str, employee=None):
+    """⚡ (meant, early): the understanding and the brain at once — the brain's answer (`early`) stands
+    once the understanding says the sentence was for it (early_stands). Before, one waited for the other
+    (~2.5 s more on every answer). Not alone (a step or a draft waiting): the understanding only."""
+    if not _ready_alone(device, lang, via) or not (said or "").strip():
+        return understanding(), None
+    import threading
+
+    from django.db import connection
+
+    tenant, box = getattr(connection, "tenant", None), {}
+
+    def understand_it():
+        try:
+            if tenant is not None:
+                connection.set_tenant(tenant)
+            box["meant"] = understanding()
+        except Exception:  # noqa: BLE001 — the brain's answer stands on its own
+            import logging
+            logging.getLogger("mouss_tec_core").warning("robot: understanding alongside failed", exc_info=True)
+        finally:
+            connection.close()
+
+    worker = threading.Thread(target=understand_it, daemon=True)
+    worker.start()
+    try:
+        early = _agent_task(said, device, lang, employee, fresh=not agent_task_on(device))
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("mouss_tec_core").warning("robot: brain alongside failed", exc_info=True)
+        early = None
+    worker.join(timeout=12)
+    return box.get("meant"), early
+
+
+def early_stands(meant, device) -> bool:
+    """The brain's answer is the answer — unless the understanding says it wasn't for the robot."""
+    return meant.intent not in ("chatter", "unclear", "")
+
+
+def forget_early(device) -> None:
+    """The brain answered shop noise: not said, and what it'd wait on is let go."""
+    try:
+        cache.delete(_agent_task_key(device))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def agent_follow(said: str, device, lang: str, via: str, employee=None, intent: str = ""):
     """The one brain's turn, when it's its: a task asked for, an answer to its question, or a
     correction to its draft — (intent, reply, payload), or None for the rules."""

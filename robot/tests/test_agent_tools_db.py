@@ -136,3 +136,46 @@ class EverythingToTheBrainTests(_WizardFixture):
         self.assertEqual(roles, ["system", "user", "assistant", "tool", "assistant"])
         self.assertEqual(lesson["messages"][2]["tool_calls"][0]["function"]["name"], "find_parts")
         self.assertEqual(lesson["messages"][-1]["content"], "فلتر الزيت موجود، عندي منه 3 بـ 450.")
+
+
+class AlongsideTests(_WizardFixture):
+    """⚡ From the shop's log: 10–17 s an answer — the understanding (~2.5 s) and then the brain. Now at once."""
+
+    def test_the_brain_thinks_while_its_understood(self):
+        import time
+        from unittest import mock
+
+        from robot import agent, understand
+        from robot.views import conversation
+
+        def slow_understanding():
+            time.sleep(0.3)
+            return understand.Meaning("part", "عندك فلتر زيت؟")
+
+        def slow_brain(*a, **kw):
+            time.sleep(0.3)
+            return "unknown", "موجود.", {"ai": True}
+
+        with mock.patch.object(agent, "enabled", return_value=True), \
+                mock.patch.object(conversation, "_agent_task", slow_brain):
+            started = time.monotonic()
+            meant, early = conversation.think_alongside(slow_understanding, "عندك فلتر زيت", self.device, "ar",
+                                                       "robot", None)
+            took = time.monotonic() - started
+        self.assertEqual((meant.intent, early[1]), ("part", "موجود."))
+        self.assertLess(took, 0.55)                                         # together, not 0.6
+        self.assertTrue(conversation.early_stands(meant, self.device))
+        self.assertFalse(conversation.early_stands(understand.Meaning("chatter", ""), self.device))
+
+    def test_a_step_waiting_is_understood_only(self):
+        from unittest import mock
+
+        from robot import agent, understand
+        from robot.views import conversation
+
+        wizard.hold("بعنا كام", self.device)
+        with mock.patch.object(agent, "enabled", return_value=True), \
+                mock.patch.object(conversation, "_agent_task", side_effect=AssertionError("the brain")):
+            meant, early = conversation.think_alongside(lambda: understand.Meaning("answer", "1234"), "1234",
+                                                       self.device, "ar", "robot", None)
+        self.assertIsNone(early)

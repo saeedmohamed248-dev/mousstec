@@ -182,15 +182,23 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
     # and the step waited on — as a sentence the rules read for sure. The rules still do it all.
     meant, said = None, text
     known = str(request.data.get("known") or "")
+    early = None
     if both is not None:
         meant = both[1]
     elif lang == "ar" and not secret and known not in ("learned", "trusted"):
-        meant = understand.meaning(device, text, ears=ears if ears != text else "", teacher=teacher_said, via=via)
+        # ⚡ المخ والفهم مع بعض مش ورا بعض (كان ٢.٥ ثانية فهم وبعدين المخ): الفهم بيفلتر دوشة المحل
+        #    وبيتعلم، والمخ بيبدأ يفكّر في نفس الوقت (conversation.think_alongside).
+        meant, early = conversation.think_alongside(
+            lambda: understand.meaning(device, text, ears=ears if ears != text else "", teacher=teacher_said,
+                                       via=via),
+            text, device, lang, via, employee)
     if meant is not None:
         timing["und_ms"] = meant.ms
     unanswered = meant is not None and not meant.intent
     if unanswered:
         meant = None                              # Gemini didn't answer: the rules alone, said so below
+    if early is not None and meant is not None and not conversation.early_stands(meant, device):
+        conversation.forget_early(device)         # دوشة المحل: رد المخ مش بيتقال
     # 🐛 [FIX]: بعد «اسم العميل إيه؟» الروبوت بيسمع ٢٠ ثانية من غير اسمه، فكان بيلقط كلام الناس في المحل
     # («شلت أنطوان من الشغلانة…») ويرد «معلش مسمعتكش». كلام مش للروبوت — ومن غير اسمه — بيتساب في هدوء.
     # Said with the robot's name, or only inside the follow-up window (robot/wakename.py)? Asked only
@@ -215,6 +223,7 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
         #    بيتملى والروبوت بيسأل على الناقص بس (robot/wizard_form.py).
         filled = wizard_form.fill(device, meant.fields, via) if meant is not None and meant.fields else None
         answered = (("command",) + filled if filled is not None
+                    else early if early is not None and (meant is None or conversation.early_stands(meant, device))
                     else _answer_meant(meant, device, lang, via, employee) if meant is not None
                     # 🧠 إجابة سادة («5000»، «مفيش») على سؤال المخ نفسه: بتروحله هو
                     else conversation.agent_follow(text, device, lang, via, employee) if lang == "ar" else None)
