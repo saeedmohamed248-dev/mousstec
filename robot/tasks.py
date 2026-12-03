@@ -107,3 +107,24 @@ def revoice_pending():
         except Exception as e:
             logger.error("[ROBOT TASK] revoice failed for '%s': %s", tenant.schema_name, e)
     return f"Robot sentences revoiced: {total}"
+
+
+@shared_task(name='robot.tasks.export_training_data')
+@skip_if_disabled('robot')
+def export_training_data():
+    """🌙 «يتدرّب لوحده كل يوم»: كل ليلة كلام كل محل اللي Gemini فهمه بيتكتب ملف تدريب جاهز
+    (MEDIA_ROOT/robot_training/<schema>/understanding.jsonl) — التدريب الليلي لموديلنا المفتوح بياخده من هنا."""
+    from django.conf import settings
+    from django_tenants.utils import get_tenant_model, schema_context
+
+    from robot import understand
+
+    total = 0
+    for tenant in get_tenant_model().objects.exclude(schema_name='public'):
+        try:
+            with schema_context(tenant.schema_name):
+                total += understand.write_training_file(
+                    settings.MEDIA_ROOT / "robot_training" / tenant.schema_name)
+        except Exception as e:
+            logger.error("[ROBOT TASK] training data failed for '%s': %s", tenant.schema_name, e)
+    return f"Robot training lines: {total}"

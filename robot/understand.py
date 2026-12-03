@@ -504,12 +504,12 @@ def dataset_rows():
 
     return (RobotUnderstanding.objects.filter(source="gemini").order_by("created_at")
             .values("heard", "teacher_text", "step", "question", "intent", "meant", "command", "needs_context",
-                    "confidence", "created_at"))
+                    "confidence", "fields", "created_at"))
 
 
 FINETUNE_SYSTEM = ("إنت «مخ الفهم» لروبوت «موس» في محل قطع غيار BMW و MINI في مصر. هتاخد JSON فيه اللي اتسمع "
                    "(hearings) والخطوة اللي الروبوت مستنيها (waiting_for). رجّع JSON بس: "
-                   '{"meant", "intent", "command", "needs_context", "confidence"}.')
+                   '{"meant", "intent", "command", "fields", "needs_context", "confidence"}.')
 FINETUNE_SURE = 0.8
 
 
@@ -523,6 +523,7 @@ def finetune_rows():
         hearings = [h for h in dict.fromkeys([row["heard"], row["teacher_text"]]) if h]
         waiting = {"step": row["step"], "question": row["question"]} if row["step"] else None
         answer = {"meant": row["meant"], "intent": row["intent"], "command": row["command"],
+                  "fields": row.get("fields") or {},
                   "needs_context": bool(row["needs_context"]), "confidence": round(row["confidence"] or 0, 2)}
         yield {"messages": [
             {"role": "system", "content": FINETUNE_SYSTEM},
@@ -572,7 +573,7 @@ def summary() -> dict:
 DAYS_SHOWN = 14
 MODEL_DAYS = 120          # الموديل بيتبني من فهم Gemini في آخر ٤ شهور
 MODEL_MOST = 6000
-MODEL_REBUILD_S = 600
+MODEL_REBUILD_S = 60       # «يتدرّب كل دقيقة»: موديل المعنى بيتبني من جديد كل دقيقة
 _MODEL = {"at": 0.0, "model": None}
 
 
@@ -676,3 +677,19 @@ def learned_plan(said: str):
         return None
     tool, args = _json.loads(sig)
     return tool, args
+
+
+def write_training_file(folder) -> int:
+    """🌙 كل ليلة: كلام المحل كله اللي Gemini فهمه، جاهز لتدريب موديلنا المفتوح (JSONL بشكل محادثات) —
+    `folder/understanding.jsonl` بيتكتب من جديد. عدد السطور."""
+    from pathlib import Path
+
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    tmp, n = folder / "understanding.jsonl.tmp", 0
+    with tmp.open("w", encoding="utf-8") as out:
+        for row in finetune_rows():
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+            n += 1
+    tmp.replace(folder / "understanding.jsonl")
+    return n
