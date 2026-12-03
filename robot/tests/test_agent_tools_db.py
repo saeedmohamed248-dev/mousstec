@@ -113,3 +113,26 @@ class OneBrainAndThePinTests(_WizardFixture):
         reply, payload = wizard._begin(self.device, state, self.manager)
         self.assertEqual((payload["action"], payload["agent"], payload["replay"]),
                          ("wizard_replay", True, "عايزين نسجل منتج جديد"))
+
+
+class EverythingToTheBrainTests(_WizardFixture):
+    """«جوجل هو اللي يتكلم ومعاه أدوات السيستم» — and each conversation a lesson for our own model."""
+
+    def test_a_part_question_goes_to_the_brain_and_is_kept_as_a_lesson(self):
+        from unittest import mock
+
+        from robot import agent, understand
+        from robot.views import conversation
+
+        def answers(device, employee, said, lang, **kw):
+            agent._ACTING.trace = [{"name": "find_parts", "args": {"query": "فلتر زيت"}, "result": "{\"parts\": []}"}]
+            return "فلتر الزيت موجود، عندي منه 3 بـ 450."
+
+        with mock.patch.object(agent, "enabled", return_value=True), mock.patch.object(agent, "answer", answers):
+            got = conversation.agent_follow("عندك فلتر زيت؟", self.device, "ar", "robot", None, "part")
+            self.assertEqual(got[1], "فلتر الزيت موجود، عندي منه 3 بـ 450.")
+        (lesson,) = understand.agent_rows()
+        roles = [m["role"] for m in lesson["messages"]]
+        self.assertEqual(roles, ["system", "user", "assistant", "tool", "assistant"])
+        self.assertEqual(lesson["messages"][2]["tool_calls"][0]["function"]["name"], "find_parts")
+        self.assertEqual(lesson["messages"][-1]["content"], "فلتر الزيت موجود، عندي منه 3 بـ 450.")

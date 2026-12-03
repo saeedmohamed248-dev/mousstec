@@ -496,6 +496,7 @@ CHAT_PART_WORDS = 6                 # a chat sentence this short naming a part i
 #    على الناقص ويتناقش ويصلّح، والكود بيعمل مسودة و«أيوه» بتسجّلها. مكينة الخطوات القديمة (wizard) احتياطي
 #    لو المخ مش متاح. AGENT_TASK_S: بعد سؤال من المخ، الإجابة («5000»، «مفيش») بتروحله هو.
 AGENT_TASKS = frozenset({"stock", "sale", "purchase", "expense"})
+AGENT_SKIPS = frozenset({"yes", "no", "cancel", "chatter", "unclear", "answer", ""})
 AGENT_TASK_S = 180
 
 
@@ -531,6 +532,10 @@ def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False
     reply = agent.answer(device, employee, said, lang, history=turns, facts=facts)
     done = agent.take_done()
     plan = agent.take_plan()
+    said_back = done[1] if done is not None else reply
+    if said_back:
+        # 🎓 المحادثة كلها درس لموديلنا: الكلام، الأدوات اللي اتنادت ونتايجها، والرد (التدريب الليلي)
+        understand.keep_agent_turn(device, said, turns, agent.take_trace(), said_back)
     if fresh and plan is not None:
         understand.keep_plan(device, said, *plan)
     got = done if done is not None else (("unknown", reply, {"ai": True, "agent_task": True}) if reply else None)
@@ -554,7 +559,9 @@ def agent_follow(said: str, device, lang: str, via: str, employee=None, intent: 
         if pending.data.get("by") != "agent" or talk.just_yes(said) or entries.is_cancel(said):
             return None                           # «أيوه»/«الغي» to the draft: entries' own
         return _agent_task(said, device, lang, employee)      # a correction: drafted again
-    if intent in AGENT_TASKS or (agent_task_on(device) and intent not in ("chatter", "unclear")):
+    # 🧠 «جوجل هو اللي يتكلم ومعاه أدوات السيستم»: كل الكلام بيروحله — أسئلة القطع والأسعار والعملاء والتقارير
+    #    والدردشة كمان، مش الشغل بس؛ القوالب القديمة احتياطي لو مردّش. (أيوه/لا/الغي على حاجة مستنية: لأصحابها.)
+    if intent not in AGENT_SKIPS or (agent_task_on(device) and intent not in ("chatter", "unclear")):
         return _agent_task(said, device, lang, employee, fresh=not agent_task_on(device))
     return None
 

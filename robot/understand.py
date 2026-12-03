@@ -694,4 +694,54 @@ def write_training_file(folder) -> int:
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             n += 1
     tmp.replace(folder / "understanding.jsonl")
+    tmp = folder / "agent.jsonl.tmp"                # 🎓 محادثات المخ بأدواته — إزاي يفكّر ويستعمل السيستم
+    with tmp.open("w", encoding="utf-8") as out:
+        for row in agent_rows():
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+            n += 1
+    tmp.replace(folder / "agent.jsonl")
     return n
+
+
+# ---------------------------------------------------------------------------
+# 🎓 The brain's conversations: lessons for our own model (robot/agent.py) — every night in agent.jsonl
+# ---------------------------------------------------------------------------
+
+AGENT_TURN_STEP = "agent_turn"
+
+
+def keep_agent_turn(device, said: str, history, trace: list, reply: str) -> None:
+    from .models import RobotUnderstanding
+
+    try:
+        RobotUnderstanding.objects.create(
+            device=device, step=AGENT_TURN_STEP, heard=(said or "")[:255], intent="agent",
+            command=(reply or "")[:255], source="gemini",
+            fields={"said": (said or "")[:600], "reply": (reply or "")[:1200], "tools": trace[:8],
+                    "history": [[str(s)[:300], str(r)[:300]] for s, r in list(history or [])[-4:]]})
+    except Exception:  # noqa: BLE001 — a lesson never costs the answer
+        logger.warning("robot: agent turn not kept", exc_info=True)
+
+
+def agent_rows():
+    """The brain's conversations as training examples (OpenAI-style tool calls): the said, each tool
+    called with what it gave back, and what the robot said."""
+    from .models import RobotUnderstanding
+
+    for fields in (RobotUnderstanding.objects.filter(step=AGENT_TURN_STEP, source="gemini")
+                   .order_by("created_at").values_list("fields", flat=True).iterator()):
+        if not isinstance(fields, dict) or not fields.get("reply"):
+            continue
+        messages = [{"role": "system", "content": shopkind.fit(
+            "إنت «موس»، روبوت في محل قطع غيار BMW و MINI في مصر، بتتكلم بالعامية المصرية ومعاك أدوات السيستم.")}]
+        for s, r in fields.get("history") or []:
+            messages += [{"role": "user", "content": s}, {"role": "assistant", "content": r}]
+        messages.append({"role": "user", "content": fields.get("said") or ""})
+        for i, tool in enumerate(fields.get("tools") or []):
+            call_id = f"call_{i}"
+            messages.append({"role": "assistant", "content": None, "tool_calls": [{
+                "id": call_id, "type": "function",
+                "function": {"name": tool.get("name"), "arguments": json.dumps(tool.get("args") or {}, ensure_ascii=False)}}]})
+            messages.append({"role": "tool", "tool_call_id": call_id, "content": tool.get("result") or ""})
+        messages.append({"role": "assistant", "content": fields["reply"]})
+        yield {"messages": messages}

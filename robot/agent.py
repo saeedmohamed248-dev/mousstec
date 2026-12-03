@@ -370,6 +370,12 @@ def note_caps(caps) -> None:
     _ACTING.done = None
 
 
+def take_trace() -> list:
+    """The tools the last answer called (name, args, result) — a lesson for our model."""
+    trace, _ACTING.trace = getattr(_ACTING, "trace", []) or [], []
+    return trace
+
+
 def take_plan():
     """(tool, args) of the draft the last answer made, or None."""
     plan, _ACTING.plan = getattr(_ACTING, "plan", None), None
@@ -474,6 +480,7 @@ def answer(device, employee, said: str, lang: str = "ar", *, history=(), facts: 
     if not said or not enabled():
         return ""
     _ACTING.said = said
+    _ACTING.trace = []
     filled = _shop_and_time()
     branch = getattr(device.branch, "name", "") or ""
     system = shopkind.fit(PROMPT.format(robot=(getattr(device, "wake_name", "") or "موس").strip(), shop=filled["shop"],
@@ -514,6 +521,10 @@ def answer(device, employee, said: str, lang: str = "ar", *, history=(), facts: 
         for fc in calls:
             got = call(str(fc.get("name") or ""), fc.get("args") or {}, device, employee, who)
             seen.append(json.dumps(got, ensure_ascii=False))
+            # 🎓 درس لموديلنا: الأداة اللي اتنادت وبإيه ورجّعت إيه (robot/understand.keep_agent_turn)
+            _ACTING.trace = getattr(_ACTING, "trace", []) + [
+                {"name": str(fc.get("name") or ""), "args": fc.get("args") or {},
+                 "result": json.dumps(got, ensure_ascii=False, default=str)[:1500]}]
             answered = {"name": fc.get("name"), "response": got}
             if fc.get("id"):                # Gemini 3 pairs each answer with its call
                 answered["id"] = fc["id"]
