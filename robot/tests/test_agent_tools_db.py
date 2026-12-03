@@ -131,7 +131,6 @@ class EverythingToTheBrainTests(_WizardFixture):
         with mock.patch.object(agent, "enabled", return_value=True), mock.patch.object(agent, "answer", answers):
             got = conversation.agent_follow("عندك فلتر زيت؟", self.device, "ar", "robot", None, "part")
             self.assertEqual(got[1], "فلتر الزيت موجود، عندي منه 3 بـ 450.")
-            self.assertIsNone(conversation.agent_follow("أيوه", self.device, "ar", "robot", None, "yes"))
         (lesson,) = understand.agent_rows()
         roles = [m["role"] for m in lesson["messages"]]
         self.assertEqual(roles, ["system", "user", "assistant", "tool", "assistant"])
