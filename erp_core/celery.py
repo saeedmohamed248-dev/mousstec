@@ -34,3 +34,9 @@ def _extra_periodic_tasks(sender, **kwargs):
         sender.signature('clients.services.price_board.send_daily_price_reminders'),
         name='price_board_daily_reminder',
     )
+    # 🌙 «الروبوت يتدرّب لوحده»: ملف تدريب موديلنا من كلام كل محل، كل ليلة الساعة ٣:١٧
+    sender.add_periodic_task(
+        crontab(hour=3, minute=17),
+        sender.signature('robot.tasks.export_training_data'),
+        name='robot_training_data_nightly',
+    )

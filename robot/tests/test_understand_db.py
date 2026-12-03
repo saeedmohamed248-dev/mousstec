@@ -252,6 +252,17 @@ class UnderstandingTests(ERPTenantTestCase):
         self.assertEqual(body["understood"]["command"], "عندك تابلوه E60؟")
         self.assertEqual(understand.summary()["own_pct"], 33)
 
+    def test_the_nightly_training_file(self):
+        import tempfile
+        from pathlib import Path
+
+        self.say("عندك فلتر زيت اف تلاتين", means("part", "عندك فلتر زيت F30؟", confidence=0.95))
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(understand.write_training_file(Path(folder) / "shop"), 1)
+            (line,) = (Path(folder) / "shop" / "understanding.jsonl").read_text(encoding="utf-8").splitlines()
+        answer = json.loads(json.loads(line)["messages"][2]["content"])
+        self.assertEqual((answer["command"], answer["fields"]), ("عندك فلتر زيت F30؟", {}))
+
     def test_a_steps_answer_is_learned_for_that_step_only(self):
         for _ in range(understand.LEARN_SEEN):
             understand._keep(self.device, understand.Meaning("answer", "1", needs_context=True, fields={"quantity": 1}),
