@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+from . import shopkind
 from .pricing import redact
 
 _ARABIC = re.compile(r"[؀-ۿ]")
@@ -54,7 +55,7 @@ def to_english(text: str) -> str:
     if not _ARABIC.search(text or ""):
         return text
     from . import audio
-    translated = audio.gemini_generate([{"text": _TO_ENGLISH}, {"text": text}],
+    translated = audio.gemini_generate([{"text": shopkind.fit(_TO_ENGLISH)}, {"text": text}],
                                        what="translate")
     return redact(translated) if translated else text
 

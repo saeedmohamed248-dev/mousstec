@@ -9,7 +9,7 @@ import re
 
 from django.utils import timezone
 
-from .. import language
+from .. import language, shopkind
 from robot import services  # 🔌 seams: بتتنادى عن طريق الحزمة عشان الاختبارات تقدر تعمل لها patch
 from .catalog import _ARABIC_DIGITS
 
@@ -105,7 +105,7 @@ def ai_reply(transcript: str, lang: str = "ar", *, facts: str = "", history=(), 
     filled = _shop_and_time()
     # 🐛 [FIX]: «اسمه Fixit» بعد «محل» اتفهم إنه اسم الروبوت: «أنا فكس إت من الفرع الرئيسي». الروبوت
     # ليه اسمه («موس»)، والمحل اسمه قبل نوعه.
-    system = ((system or _AI_SYSTEM_PROMPT.format(shop=filled["shop"], robot=(robot or "موس").strip()))
+    system = ((system or shopkind.fit(_AI_SYSTEM_PROMPT.format(shop=filled["shop"], robot=(robot or "موس").strip())))
               + place + filled["now"]
               + (_AI_FACTS_PROMPT + facts if facts else "") + (_AI_ENGLISH if lang == "en" else ""))
     turns = [(str(said)[:200], str(replied)[:300]) for said, replied in list(history or [])[-4:]]
@@ -176,7 +176,7 @@ def web_answer(question: str, lang: str = "ar", *, facts: str = "", history=()) 
     if not text:
         return "", []
     filled = _shop_and_time()
-    system = (_WEB_PROMPT.format(shop=filled["shop"]) + filled["now"]
+    system = (shopkind.fit(_WEB_PROMPT.format(shop=filled["shop"])) + filled["now"]
               + ("\n\nالقطعة اللي بنتكلم عنها، من المخزون:\n" + facts if facts else "")
               + (_AI_ENGLISH if lang == "en" else ""))
     said_before = "".join(f"هو: {str(s)[:200]}\nانت: {str(r)[:300]}\n" for s, r in list(history or [])[-4:])

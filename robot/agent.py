@@ -122,7 +122,7 @@ TOOLS = [{"functionDeclarations": [
      "parameters": {"type": "object", "properties": {}}},
 ]}]
 # 🧠 «مخ واحد»: أدوات بتعمل مسودات (صنف جديد، مخزون، بيع، شرا، مصروف) — robot/agent_tools.py
-from . import agent_tools  # noqa: E402
+from . import agent_tools, shopkind  # noqa: E402
 
 TOOLS[0]["functionDeclarations"].extend(agent_tools.DECLARATIONS)
 
@@ -476,8 +476,9 @@ def answer(device, employee, said: str, lang: str = "ar", *, history=(), facts: 
     _ACTING.said = said
     filled = _shop_and_time()
     branch = getattr(device.branch, "name", "") or ""
-    system = PROMPT.format(robot=(getattr(device, "wake_name", "") or "موس").strip(), shop=filled["shop"],
-                           now=filled["now"].strip(), branch=f" وانت في فرع {branch}." if branch else "")
+    system = shopkind.fit(PROMPT.format(robot=(getattr(device, "wake_name", "") or "موس").strip(), shop=filled["shop"],
+                                        now=filled["now"].strip(), branch=f" وانت في فرع {branch}." if branch else ""),
+                          device)
     who = None if context else person(device, employee)
     system += _who_said(who)
     if not context:

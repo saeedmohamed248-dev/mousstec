@@ -92,6 +92,12 @@ class RobotDevice(models.Model):
     # --- Its name: the robot only answers speech addressed to it ---
     # "يا موس، عندك طرمبة مية؟" → answers. Chatter between people nearby → ignored.
     # `wake_aliases` holds the other spellings speech-to-text may produce.
+    # 🏪 «نوع المحل» (robot/shopkind.py): الروبوت بيتباع لأي محل — تعليماته وبنود الصنف حسب النوع
+    shop_kind = models.CharField(max_length=20, default="car_parts", verbose_name=_("نوع المحل"), choices=[
+        ("car_parts", _("قطع غيار سيارات")), ("supermarket", _("سوبر ماركت")), ("pharmacy", _("صيدلية")),
+        ("electronics", _("إلكترونيات وموبايلات")), ("clothing", _("ملابس")), ("general", _("محل"))])
+    shop_brands = models.CharField(max_length=120, blank=True, default="", verbose_name=_("الماركات أو الأصناف"),
+                                   help_text=_("مثلاً: BMW و MINI، أو هيونداي وكيا"))
     wake_name = models.CharField(max_length=40, default="موس", verbose_name=_("اسم الروبوت (للنداء)"))
     wake_aliases = models.JSONField(default=list, blank=True, verbose_name=_("طرق كتابة تانية للاسم"))
     wake_required = models.BooleanField(default=True, verbose_name=_("يرد بس لما يتنادى باسمه"))

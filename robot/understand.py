@@ -44,6 +44,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Optional
 
+from . import shopkind  # noqa: E402
+
 logger = logging.getLogger("mouss_tec_core")
 
 # 🐛 [FIX]: from the shop's log (brain-0.9.12) — 2 s a model was under what the first one takes
@@ -231,12 +233,12 @@ def _ask(device, hearings: list, waiting: dict) -> tuple:
     # minute once it ran out of time; the backup model (llm.backup) understands meanwhile.
     if not llm.gemini_down():
         started = time.monotonic()
-        text = audio.gemini_generate([{"text": _PROMPT}, {"text": said}],
+        text = audio.gemini_generate([{"text": shopkind.fit(_PROMPT, device)}, {"text": said}],
                                      what="understand", timeout=TIMEOUT_S, budget=BUDGET_S, json_out=True,
                                      prefer=os.getenv("ROBOT_UNDERSTAND_MODEL", "").strip() or MODEL)
         llm.note_gemini(bool(text), time.monotonic() - started)
     if not text:
-        text, by = llm.backup(_PROMPT, said, json_out=True), "backup"
+        text, by = llm.backup(shopkind.fit(_PROMPT, device), said, json_out=True), "backup"
     if not text:
         return None, ""
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
@@ -386,7 +388,7 @@ def hear_and_mean(device, wav: bytes, ears: str, *, via: str = "robot"):
                "recent": turns, "car": memory.car(device) or None, "branch_parts": _hints(device, hearings)}
     started = time.monotonic()
     text = audio.gemini_generate(
-        [{"text": _PROMPT + _HEAR}, {"text": json.dumps(context, ensure_ascii=False)},
+        [{"text": shopkind.fit(_PROMPT, device) + _HEAR}, {"text": json.dumps(context, ensure_ascii=False)},
          {"inline_data": {"mime_type": "audio/wav", "data": __import__("base64").b64encode(pcm).decode("ascii")}}],
         what="understand", timeout=HEAR_TIMEOUT_S, budget=HEAR_TIMEOUT_S, json_out=True,
         prefer=os.getenv("ROBOT_UNDERSTAND_MODEL", "").strip() or MODEL)
@@ -526,7 +528,7 @@ def finetune_rows():
                   "fields": row.get("fields") or {},
                   "needs_context": bool(row["needs_context"]), "confidence": round(row["confidence"] or 0, 2)}
         yield {"messages": [
-            {"role": "system", "content": FINETUNE_SYSTEM},
+            {"role": "system", "content": shopkind.fit(FINETUNE_SYSTEM)},
             {"role": "user", "content": json.dumps({"hearings": hearings, "waiting_for": waiting}, ensure_ascii=False)},
             {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)}]}
 
