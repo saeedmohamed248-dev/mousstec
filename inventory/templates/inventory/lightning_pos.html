@@ -346,6 +346,12 @@ $('checkout').addEventListener('click', async () => {
     orphanPayLines()[0].querySelector('.pay-tre').focus();
     return;
   }
+  // 🛡️ المدفوع أكبر من الإجمالي (زي 13000 على 12,999) — السيرفر بيرفضه؛ نوضّح قبل الإرسال
+  const overpay = paidSum() - cartTotal();
+  if (overpay > 0.01) {
+    flash(`{% trans "المدفوع أكبر من الإجمالي بـ" %} ${overpay.toFixed(2)} — {% trans "اكتب المبلغ المطلوب بالظبط (الفكّة للعميل) أو استخدم «دفع الباقي»." %}`, 'error');
+    return;
+  }
   const payments = collectPayments();
   $('checkout').disabled = true;
   flash('{% trans "جارٍ الاعتماد..." %}', 'info');

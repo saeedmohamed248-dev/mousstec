@@ -459,6 +459,8 @@ def sale_invoice_pay(request, pk):
             "paid": float(inv.paid_amount),
             "due": float(inv.due_amount),
         })
+    except _RollbackWith as rb:
+        return rb.response
     except Exception as exc:  # noqa: BLE001
         return _json_response_safe({"error": f"فشل التحصيل: {exc}"}, status=500)
 
