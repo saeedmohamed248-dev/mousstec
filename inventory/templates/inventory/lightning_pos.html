@@ -86,6 +86,9 @@
         </select>
       </div>
       <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "طرق الدفع" %} <span class="text-slate-500 font-normal">{% trans "(تقدر تقسّم: جزء كاش + جزء انستا)" %}</span></label>
+      <label class="flex items-center gap-2 mb-2 cursor-pointer select-none text-sm font-bold text-emerald-300">
+        <input type="checkbox" id="paid-in-full" class="w-5 h-5 accent-emerald-500"> {% trans "مدفوع بالكامل" %}
+      </label>
       <div id="pay-lines" class="space-y-2"></div>
       <div class="flex items-center gap-2 mt-2">
         <button type="button" id="add-pay" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/40 text-sky-300 hover:bg-sky-600 hover:text-white transition"><i class="fas fa-plus"></i> {% trans "دفعة" %}</button>
@@ -304,6 +307,10 @@ function addPayLine(prefillAmount) {
   $('pay-lines').appendChild(ln);
   return ln;
 }
+$('paid-in-full').addEventListener('change', () => {
+  if (!$('paid-in-full').checked) payLines()[0] && (payLines()[0].querySelector('.pay-amt').value = '');
+  recomputeTotals();
+});
 $('add-pay').addEventListener('click', () => { addPayLine(); });
 $('pay-full').addEventListener('click', () => {
   // 🐛 [FIX]: الإجمالي كان بيتقري من النص المعروض («1,250.00») و parseFloat بيقف
@@ -323,7 +330,19 @@ function cartTotal() {
   const disc = Math.max(0, parseFloat($('discount').value) || 0) + lineDisc;
   return Math.max(0, cartSubtotal() - disc);
 }
+// ✅ «مدفوع بالكامل»: أول سطر دفع = الإجمالي ناقص باقي السطور، ويتحدّث لوحده مع أي تغيير في السلة/الخصم
+function syncPaidInFull() {
+  const cb = $('paid-in-full');
+  const lines = payLines();
+  if (!cb || !lines.length) return;
+  const first = lines[0].querySelector('.pay-amt');
+  if (!cb.checked) { first.readOnly = false; return; }
+  const others = lines.slice(1).reduce((s, ln) => s + lineAmt(ln), 0);
+  first.value = Math.max(0, cartTotal() - others).toFixed(2);
+  first.readOnly = true;
+}
 function recomputeTotals() {
+  syncPaidInFull();
   const sub = cartSubtotal();
   const total = cartTotal();
   const paid = paidSum();
