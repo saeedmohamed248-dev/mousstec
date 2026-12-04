@@ -540,6 +540,23 @@ def product_edit(request, pk):
             product.is_active = wants_active or blocked_archive
             product.save()
 
+            # 📸 [FIX]: صفحة التعديل ماكانش فيها رفع صور — الصور الجديدة بتتضاف للمعرض،
+            #    وأول صورة تبقى الأساسية لو القطعة مالهاش صورة.
+            files = request.FILES.getlist("images")
+            if files:
+                from inventory.models import ProductImage
+                has_primary = product.images.filter(is_primary=True).exists() or bool(product.image)
+                last_order = product.images.count()
+                for i, f in enumerate(files):
+                    img = ProductImage.objects.create(
+                        product=product, image=f, sort_order=last_order + i + 1,
+                        is_primary=(not has_primary and i == 0),
+                    )
+                    if not has_primary and i == 0:
+                        product.image = img.image
+                        product.save(update_fields=["image"])
+                        has_primary = True
+
             # 📦 تعديل رصيد الفرع النشط — الفرق بيتسجّل حركة تسوية جرد + قيدها.
             # 🐛 [FIX]: الصفحة بتبعت الرصيد اللي كان ظاهر وقت فتحها؛ لو اتباع حاجة
             #    في النص وحفظت (عشان الاسم مثلاً) الرصيد كان بيرجع للرقم القديم.
@@ -567,6 +584,7 @@ def product_edit(request, pk):
         "product": product,
         "branch": branch,
         "inv": inv,
+        "images": list(product.images.all()),
         "category_choices": Product.PART_CATEGORY_CHOICES,
         "condition_choices": Product.CONDITION_CHOICES,
         "can_edit": _user_can_edit_branch(request.user, branch) if branch is not None else True,

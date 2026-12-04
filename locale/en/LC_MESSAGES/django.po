@@ -32923,3 +32923,21 @@ msgstr "Our model"
 
 msgid "مسودة اتعلمها"
 msgstr "Learned draft"
+
+msgid "صور القطعة"
+msgstr "Part photos"
+
+msgid "إضافة صور (كاميرا أو معرض)"
+msgstr "Add photos (camera or gallery)"
+
+msgid "الصور هتتحفظ مع «حفظ التعديلات». ترتيب الصور والصورة الأساسية من صفحة"
+msgstr "Photos are saved with “Save changes”. Order and main photo are managed on the"
+
+msgid "مدفوع بالكامل"
+msgstr "Paid in full"
+
+msgid "المدفوع أكبر من الإجمالي بـ"
+msgstr "Paid exceeds the total by"
+
+msgid "اكتب المبلغ المطلوب بالظبط (الفكّة للعميل) أو استخدم «دفع الباقي»."
+msgstr "Enter the exact amount (give the change back) or use “Pay remaining”."

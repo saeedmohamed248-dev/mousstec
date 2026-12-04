@@ -40,7 +40,7 @@
 </div>
 {% endif %}
 
-<form method="post" action="{% url 'inventory:product_edit' product.id %}" class="bg-slate-800/60 backdrop-blur rounded-2xl p-6 border border-slate-700/50 space-y-5 max-w-3xl mx-auto">
+<form method="post" enctype="multipart/form-data" action="{% url 'inventory:product_edit' product.id %}" class="bg-slate-800/60 backdrop-blur rounded-2xl p-6 border border-slate-700/50 space-y-5 max-w-3xl mx-auto">
   {% csrf_token %}
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
@@ -147,6 +147,21 @@
       <input type="checkbox" name="is_active" {% if product.is_active %}checked{% endif %} class="w-4 h-4 accent-emerald-500">
       {% trans "القطعة نشطة (تظهر في القوائم والـ POS)" %}
     </label>
+  </div>
+
+  <div class="bg-slate-900/40 rounded-xl p-5 border border-sky-500/30">
+    <h3 class="text-sm font-black text-sky-300 mb-3"><i class="fas fa-camera"></i> {% trans "صور القطعة" %}</h3>
+    {% if images or product.image %}
+    <div class="flex flex-wrap gap-2 mb-3">
+      {% for im in images %}<img src="{{ im.image.url }}" alt="" class="w-20 h-20 object-cover rounded-lg border {% if im.is_primary %}border-emerald-400{% else %}border-slate-700{% endif %}">{% empty %}<img src="{{ product.image.url }}" alt="" class="w-20 h-20 object-cover rounded-lg border border-emerald-400">{% endfor %}
+    </div>
+    {% endif %}
+    <label for="edit-images" class="flex items-center justify-center gap-2 w-full py-3 rounded-lg border-2 border-dashed border-sky-500/50 text-sky-300 font-bold cursor-pointer hover:bg-sky-500/10">
+      <i class="fas fa-plus"></i> {% trans "إضافة صور (كاميرا أو معرض)" %}
+    </label>
+    <input id="edit-images" type="file" name="images" accept="image/*" multiple class="hidden"
+           onchange="document.getElementById('edit-images-count').textContent = this.files.length ? this.files.length + ' ✓' : ''">
+    <p class="text-xs text-slate-500 mt-2"><span id="edit-images-count" class="text-emerald-300 font-bold"></span> {% trans "الصور هتتحفظ مع «حفظ التعديلات». ترتيب الصور والصورة الأساسية من صفحة" %} <a href="{% url 'inventory:product_gallery' product.id %}" class="text-sky-300 underline">{% trans "الصور" %}</a>.</p>
   </div>
 
   <button type="submit" {% if not can_edit %}disabled{% endif %} class="w-full bg-gradient-to-r from-amber-600 to-emerald-600 hover:from-amber-500 hover:to-emerald-500 text-white text-lg font-black py-4 rounded-xl shadow-lg disabled:opacity-40 disabled:cursor-not-allowed">
