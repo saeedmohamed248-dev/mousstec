@@ -149,7 +149,11 @@ class TenantMobileLoginCsrfTests(_Base):
     def test_js_picks_the_same_csrf_cookie_as_django(self):
         js = open('static/js/pwa-init.js', encoding='utf-8').read()
         self.assertIn('window.mtCsrfToken = currentToken', js)
-        self.assertIn("v8.3.0", open('static/sw.js', encoding='utf-8').read())   # الكاش يتجدد
+        # الكاش يتجدد: نسخة الـ SW لازم تكون v8.3 أو أحدث (🐛 [FIX]: كان بيثبّت النص بالظبط
+        # فأي تحديث للـ SW بعد كده كان بيوقّع الاختبار)
+        import re
+        m = re.search(r"SW_VERSION\s*=\s*'v(\d+)\.(\d+)", open('static/sw.js', encoding='utf-8').read())
+        self.assertGreaterEqual((int(m.group(1)), int(m.group(2))), (8, 3))
 
 
 # ─────────────────────────────────────────────────────────────────────
