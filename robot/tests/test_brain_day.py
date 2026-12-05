@@ -325,17 +325,17 @@ class BrainSoundTests(unittest.TestCase):
         self.assertEqual(order, ["stop", "said"])
         day.stopped_by_hand.assert_called_once()                  # the schedule won't restart it today
 
-    def test_allowed_but_no_files_says_so(self):
+    def test_allowed_but_no_files_plays_it_from_the_internet(self):
+        """🐛 [FIX]: «شغل لي أم كلثوم» / «شغل قرآن» والفولدر فاضي كان «مش لاقي ملفات» — دلوقتي من يوتيوب."""
         self.player.can_play.return_value = False
+        self.player.play_song.return_value = ""
         self.server.voice.return_value = server.Answer(wav=b"WAV", reply="حاضر، هشغّل القرآن.", transcript="",
                                                        addressed=True, media="play:quran")
-        self.server.speak.return_value = wavs.pcm_wav(np.zeros(160, dtype=np.int16))
         brain = self._brain("يا موس شغل قرآن")
         brain.monitor = self.server
         brain.handle(self._utt())
         self.player.play.assert_not_called()
-        self.speaker.play_wav.assert_not_called()                # not the server's «حاضر»
-        self.assertIn(loop.NO_FILES["quran"], self.server.speak.call_args.args)
+        self.player.play_song.assert_called_once_with(loop.FROM_THE_NET["quran"])
 
     def test_volume(self):
         self.player.louder.return_value = 0.75

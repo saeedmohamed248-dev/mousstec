@@ -51,9 +51,10 @@ def image_studio(request):
     page = Paginator(qs, 24).get_page(request.GET.get('page'))
 
     focus = None
-    focus_id = request.GET.get('product')
+    # 🐛 [FIX]: من لوج السيرفر — «?product=1,981» (الرقم اتكتب بفاصلة الآلاف) كان بيوقع الصفحة 500.
+    focus_id = ''.join(ch for ch in str(request.GET.get('product') or '') if ch.isdigit())
     if focus_id:
-        focus = Product.objects.filter(id=focus_id).first()
+        focus = Product.objects.filter(id=int(focus_id)).first()
 
     return render(request, 'inventory/image_studio.html', {
         'page': page,
