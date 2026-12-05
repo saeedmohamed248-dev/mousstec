@@ -109,6 +109,7 @@ NO_FILES = {
     "quran": "مش لاقي ملفات القرآن على الجهاز. حط الملفات في الفولدر اللي مكتوب في brain.ini.",
     "calm": "مش لاقي ملفات موسيقى على الجهاز. حط الملفات في الفولدر اللي مكتوب في brain.ini.",
 }
+FROM_THE_NET = {"quran": "القرآن الكريم بث مباشر", "calm": "موسيقى هادية للمحل بث مباشر"}  # 🐛 [FIX]: فولدر فاضي: يوتيوب
 
 
 def _version(text: str) -> tuple:
@@ -507,7 +508,7 @@ class Brain:
             return self.media.play_song(what[5:])
         if do == "play":
             if not self.media.can_play(what):
-                return NO_FILES.get(what, NO_FILES["calm"])
+                return self.media.play_song(FROM_THE_NET[what]) if what in FROM_THE_NET else NO_FILES["calm"]
             if before and before != what and self.routines is not None:
                 self.routines.stopped_by_hand(before, self.clock())
             self.media.play(what)
@@ -715,10 +716,9 @@ class Brain:
         do, _, what = answer.media.partition(":")
         if do == "stop":
             self.apply_media(answer.media)       # silence first, then «حاضر»
-        elif do == "play" and self.media is not None and not self.media.can_play(what):
-            instead = NO_FILES.get(what, NO_FILES["calm"])   # allowed, but nothing here to play
-            self.log(f"🔊 {instead}")
-            self.say_text(instead)
+        elif do == "play" and self.media is not None and not self.media.can_play(what) and what not in FROM_THE_NET:
+            self.log(f"🔊 {NO_FILES['calm']}")
+            self.say_text(NO_FILES["calm"])
             return
         wav = answer.wav
         if wav is None:                          # said before: from here, at once
