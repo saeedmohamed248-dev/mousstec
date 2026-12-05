@@ -32941,3 +32941,21 @@ msgstr "Paid exceeds the total by"
 
 msgid "اكتب المبلغ المطلوب بالظبط (الفكّة للعميل) أو استخدم «دفع الباقي»."
 msgstr "Enter the exact amount (give the change back) or use “Pay remaining”."
+
+msgid "أنت غير متصل بالإنترنت"
+msgstr "You are offline"
+
+msgid "إعادة المحاولة"
+msgstr "Retry"
+
+msgid "جاري مراقبة الاتصال…"
+msgstr "Watching the connection…"
+
+msgid "تم استعادة الاتصال — جاري التحميل…"
+msgstr "Back online — loading…"
+
+msgid "اتأكد من الواي فاي أو باقة الموبايل. مفيش أي بيانات اتسجّلت وانت أوفلاين — الفواتير والحركات بتتحفظ على السيرفر بس."
+msgstr "Check your Wi-Fi or mobile data. Nothing was saved while offline — invoices and transactions are only saved on the server."
+
+msgid "أول ما النت يرجع الصفحة هتفتح لوحدها."
+msgstr "The page will reopen automatically once you're back online."

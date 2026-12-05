@@ -116,6 +116,9 @@ def _staff_home(request):
     return redirect('/system/staff/')
 
 
+from erp_core import pwa as pwa_views  # noqa: E402
+
+
 def _serve_sw(request):
     """Serve Service Worker from root with correct scope and content-type headers."""
     import os as _os
@@ -778,38 +781,8 @@ urlpatterns = [
     re_path(r'^(apple-touch-icon(-\d+x\d+)?(-precomposed)?|favicon)\.png$',
             RedirectView.as_view(url='/static/icon-192.png', permanent=True)),
     path('offline/', lambda r: render(r, 'offline.html'), name='offline_page'),
-    path('manifest.json', lambda r: JsonResponse({
-        'name': 'Mouss Tec ERP',
-        'short_name': 'Mouss Tec',
-        'description': 'نظام إدارة الورش ومراكز الصيانة والمطابع المتكامل بالذكاء الاصطناعي',
-        'start_url': '/',
-        'scope': '/',
-        'id': '/',
-        'display': 'standalone',
-        'orientation': 'any',
-        'background_color': '#0f172a',
-        'theme_color': '#7c3aed',
-        'lang': 'ar',
-        'dir': 'rtl',
-        'categories': ['business', 'productivity', 'finance'],
-        'icons': [
-            {'src': '/static/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
-            {'src': '/static/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-            {'src': '/static/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
-            {'src': '/static/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
-        ],
-        'shortcuts': [
-            {'name': 'نقطة البيع', 'short_name': 'POS', 'url': '/system/pos/',
-             'icons': [{'src': '/static/icon-192.png', 'sizes': '192x192'}]},
-            {'name': 'AI Studio', 'short_name': 'AI', 'url': '/printing/ai/history/',
-             'icons': [{'src': '/static/icon-192.png', 'sizes': '192x192'}]},
-            {'name': 'السوق المفتوح', 'short_name': 'السوق', 'url': '/marketplace/merchant/feed/',
-             'icons': [{'src': '/static/icon-192.png', 'sizes': '192x192'}]},
-            {'name': 'لوحة التحكم', 'short_name': 'الرئيسية', 'url': f'/{ADMIN_URL}/',
-             'icons': [{'src': '/static/icon-192.png', 'sizes': '192x192'}]},
-        ],
-        'prefer_related_applications': False,
-    }), name='pwa_manifest'),
+    # 📱 manifest بيتغيّر حسب نشاط الشركة (سيارات/مطابع) — erp_core/pwa.py
+    path('manifest.json', pwa_views.manifest, name='pwa_manifest'),
     
     # 🚀 ابتكار: استقبال إشعارات بوابات الدفع اللحظية وحقنها في الـ Escrow Ledger أوتوماتيكياً
     path('api/webhooks/fintech/universal/', client_views.universal_webhook_multiplexer, name='fintech_webhook_multiplexer'),
