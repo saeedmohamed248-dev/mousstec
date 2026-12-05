@@ -97,7 +97,10 @@ class CsrfSelfHealTests(_Base):
         js = open('static/js/pwa-init.js', encoding='utf-8').read()
         self.assertIn("'mt_csrf'", js)
         self.assertIn("csrfmiddlewaretoken", js)
-        self.assertIn("v8.3.0", open('static/sw.js', encoding='utf-8').read())   # الكاش يتجدد
+        # الكاش يتجدد: نسخة الـ SW لازم تكون v8.3 أو أحدث (🐛 [FIX]: كان بيثبّت النص بالظبط)
+        import re
+        m = re.search(r"SW_VERSION\s*=\s*'v(\d+)\.(\d+)", open('static/sw.js', encoding='utf-8').read())
+        self.assertGreaterEqual((int(m.group(1)), int(m.group(2))), (8, 3))
 
 
 class SignatureTests(_Base):
