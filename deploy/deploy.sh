@@ -141,8 +141,9 @@ reload_caddy
 
 # 🧹 تنضيف بعد كل نشر: كل نشر بيبني صورة جديدة والقديمة بتفضل — السيرفر وصل ٩٥٪ مليان والداتابيز بقت
 #    تقف (timeout) والموقع ٥٠٢ بالليل. بيتمسح الصور القديمة اللي مش شغالة وكاش البناء الأقدم من ٣ أيام بس —
-#    الداتابيز والملفات (volumes) والنسخة الاحتياطية ($IMAGE:previous) مش بتتلمس.
-docker image prune -f >/dev/null 2>&1 || true
+#    الداتابيز والملفات (volumes) والصور الشغالة أو الأحدث من ٣ أيام (منها $IMAGE:previous) مش بتتلمس.
+docker container prune -f >/dev/null 2>&1 || true
+docker image prune -af --filter until=72h >/dev/null 2>&1 || true
 docker builder prune -f --filter until=72h >/dev/null 2>&1 || true
 log "🧹 اتنضف: $(df -h / | awk 'NR==2 {print $5 " مستخدم من " $2}')"
 
