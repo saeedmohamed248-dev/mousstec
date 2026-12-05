@@ -588,8 +588,12 @@ def think_alongside(understanding, said: str, device, lang: str, via: str, emplo
     return box.get("meant"), early
 
 
-def early_stands(meant, device) -> bool:
-    """The brain's answer is the answer — unless the understanding says it wasn't for the robot."""
+def early_stands(meant, device, employee=None) -> bool:
+    """The brain's answer is the answer — unless the understanding says it wasn't for the robot, or it's
+    staff work from someone not known yet (their PIN first: agent_follow)."""
+    if meant.intent in AGENT_TASKS and employee is None and wizard.known_staff(device) is None:
+        forget_early(device)
+        return False
     return meant.intent not in ("chatter", "unclear", "")
 
 
@@ -615,6 +619,12 @@ def agent_follow(said: str, device, lang: str, via: str, employee=None, intent: 
         return _agent_task(said, device, lang, employee)      # a correction: drafted again
     # 🧠 «جوجل هو اللي يتكلم ومعاه أدوات السيستم»: كل الكلام بيروحله — أسئلة القطع والأسعار والعملاء والتقارير
     #    والدردشة كمان، مش الشغل بس؛ القوالب القديمة احتياطي لو مردّش. (أيوه/لا/الغي على حاجة مستنية: لأصحابها.)
+    if intent in AGENT_TASKS and employee is None and wizard.known_staff(device) is None:
+        # 🐛 [FIX]: من لوج المحل — الرقم السري كان بيتسأل في الآخر (بعد الاسم والسعر والعدد)، وبعده الكلام
+        #    بيكمّل من آخر جملة بس («الكمية واحدة») وكل اللي قبلها ضاع. دلوقتي في الأول، والطلب نفسه بعده.
+        held = wizard.hold(said, device, via=via, agent=True)
+        if held is not None:
+            return ("command",) + held
     if intent not in AGENT_SKIPS or (agent_task_on(device) and intent not in ("chatter", "unclear")):
         return _agent_task(said, device, lang, employee, fresh=not agent_task_on(device))
     return None
