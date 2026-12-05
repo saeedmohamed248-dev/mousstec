@@ -179,3 +179,23 @@ class AlongsideTests(_WizardFixture):
             meant, early = conversation.think_alongside(lambda: understand.Meaning("answer", "1234"), "1234",
                                                        self.device, "ar", "robot", None)
         self.assertIsNone(early)
+
+
+class PinFirstTests(_WizardFixture):
+    """From the shop's log (2026-12-05): a new part's name, price and count, then the PIN — and after it
+    only «الكمية واحدة» went on, the rest lost. Staff work from someone not known: the PIN first."""
+
+    def test_the_pin_is_asked_first_and_the_request_goes_on_after_it(self):
+        from unittest import mock
+
+        from robot import agent, understand
+        from robot.views import conversation
+
+        with mock.patch.object(agent, "enabled", return_value=True), \
+                mock.patch.object(agent, "answer", side_effect=AssertionError("the brain before the PIN")):
+            got = conversation.agent_follow("عايز أعمل منتج جديد", self.device, "ar", "robot", None, "stock")
+        self.assertEqual(got[2]["action"], "wizard_pin")
+        self.assertEqual(wizard._get(self.device)["replay"], "عايز أعمل منتج جديد")
+        self.assertFalse(conversation.early_stands(understand.Meaning("stock", "ضيف منتج جديد"), self.device))
+        self.assertTrue(conversation.early_stands(understand.Meaning("stock", "ضيف منتج جديد"), self.device,
+                                                  self.manager))
