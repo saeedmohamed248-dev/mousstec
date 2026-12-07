@@ -190,6 +190,27 @@ class Server:
                           reason=f"http_{resp.status_code}")
         return answer_from(body if isinstance(body, dict) else {}, None, transcript)
 
+    # ---- 🎙️ Gemini Live (gemlive.py): the ticket and the tools are the server's
+    def live_session(self) -> Optional[dict]:
+        """A ticket to Gemini Live and the session's first message — None when the server won't (off, no key)."""
+        resp = self._post("/live/session/", json={}, timeout=(CONNECT_S, VOICE_S))
+        try:
+            return resp.json() if resp.status_code == 200 else None
+        except ValueError:
+            return None
+
+    def live_tool(self, name: str, args: dict, caps: str = "") -> dict:
+        """A tool Gemini Live called, run on the server: {"result", "media", "secret"}."""
+        resp = self._post("/live/tool/", json={"name": name, "args": args, "caps": caps},
+                          timeout=(CONNECT_S, VOICE_S))
+        try:
+            return resp.json() if resp.status_code == 200 else {"result": {"error": f"http {resp.status_code}"}}
+        except ValueError:
+            return {"result": {"error": "no answer"}}
+
+    def live_turn(self, heard: str, said: str, tools: list) -> None:
+        self._post("/live/turn/", json={"heard": heard, "said": said, "tools": tools}, timeout=(CONNECT_S, VOICE_S))
+
     def speak(self, text: str, *, codec: str = "pcm", timeout: Optional[float] = None) -> Optional[bytes]:
         """16 kHz WAV of `text` in the robot's voice (PCM, or µ-law: half the
         bytes, for the clips kept on disk), or None. `timeout`: how long its

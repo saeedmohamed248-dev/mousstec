@@ -337,13 +337,18 @@ def cmd_run(cfg):
     if fallback is not None:
         fallback.start()
     server = _server(cfg)
+    # 🎙️ [live] gemini = yes: الجمل اللي للروبوت بتتجاوب صوت لصوت من Gemini Live (gemlive.py) — والسوكيت القديم
+    #    (live.py: الصوت للسيرفر وهو بيتقال) مبيتفتحش، عشان الجملة توصل لجوجل مش للسيرفر.
+    from .gemlive import wrap
+    live_google = wrap(server, cfg, log=lambda line: print(line, flush=True))
     ears = _ears(cfg)
     speaker = Speaker(cfg.speaker, cfg.volume)
-    print(f"[BOOT] Mouss Tec {VERSION} — config {cfg.source or 'from the environment'}", flush=True)
+    print(f"[BOOT] Mouss Tec {VERSION} — config {cfg.source or 'from the environment'}"
+          + (" — Gemini Live" if live_google else ""), flush=True)
     with Mic(cfg.mic) as mic:
-        Brain(cfg, ears=ears, server=server, mic=mic, speaker=speaker,
+        Brain(cfg, ears=ears, server=live_google or server, mic=mic, speaker=speaker,
               monitor=Server(cfg.api_base, cfg.token), media=_media(cfg), routines=_routines(cfg),
-              log=lambda line: print(line, flush=True), live=_live(cfg)).run()
+              log=lambda line: print(line, flush=True), live=None if live_google else _live(cfg)).run()
 
 
 def main(argv=None):

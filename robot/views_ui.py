@@ -909,7 +909,7 @@ def hearing(request):
 
     from django.utils.translation import gettext as _
 
-    from . import teachers, understand
+    from . import exam, teachers, understand
 
     message = ""
     if request.method == "POST" and request.POST.get("forget"):
@@ -943,6 +943,7 @@ def hearing(request):
         "quality": teachers.hearing_quality(),
         "training": teachers.training_summary(),
         "understanding": understand.summary(),
+        "exam": exam.summary(),                                 # 🎯 امتحان المخ كل ليلة (robot/exam.py)
         "recent": RobotHeard.objects.select_related("device")[:40],
     })
 

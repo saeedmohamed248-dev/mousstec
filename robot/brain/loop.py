@@ -1000,7 +1000,7 @@ class Brain:
     def _needs_teacher(self, text: str, sure) -> bool:
         """Said to the robot, and heard unsure — its words, or nothing here
         makes sense of them: the recording goes to a teacher ([robot] teach)."""
-        if not (self.cfg.teach and self.online and self._vosk()):
+        if not (self.online and (self.knowledge.smart or self.cfg.teach and self._vosk())):   # 🧠 (أ): المخ بيسمع
             return False
         addressed, rest = strip_name(self.knowledge.names, text)
         if not addressed:
@@ -1011,11 +1011,11 @@ class Brain:
             rest = text
         if not rest:
             return False                         # the name alone
-        if self._learned:
+        if self._learned and not self.knowledge.smart:
             return False                         # a teacher heard this very sentence so before: no minutes on it
-        if self._trusted_now:
+        if self._trusted_now and not self.knowledge.smart:
             return False                         # every word of it one these ears write right
-        if self.cfg.teach_all:
+        if self.cfg.teach_all or self.knowledge.smart:
             return True                          # [robot] teach = yes: Vosk's «sure» was wrong too often
         if self._unsure(sure):
             return True

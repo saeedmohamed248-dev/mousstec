@@ -147,7 +147,19 @@ def offline_catalog(branch, *, limit: int = 20000) -> dict:
         "heard_off": lessons.get("off", []),
         # 🧠 «موديل المعنى» بتاعنا على مخ موس: اللي Gemini فهمه، بيتقارن بالصوت أوفلاين (robot/brain/meaningmodel.py)
         "meaning_examples": _meaning_examples(),
+        # 🧠 (أ) «المخ بيسمع بنفسه»: مخ موس يبعت صوت كل جملة للروبوت (مش بس اللي مش متأكد منها)، والمخ هنا
+        #    (Gemini بأدوات السيستم) هو اللي بيقرر — ROBOT_SMART_BRAIN=0 يرجّع الطريقة القديمة.
+        "smart_brain": _smart_brain(),
     }
+
+
+def _smart_brain() -> bool:
+    from .. import agent
+
+    try:
+        return agent.flag("ROBOT_SMART_BRAIN") and agent.enabled()
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def _meaning_examples() -> list:

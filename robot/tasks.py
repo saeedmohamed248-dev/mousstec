@@ -128,3 +128,44 @@ def export_training_data():
         except Exception as e:
             logger.error("[ROBOT TASK] training data failed for '%s': %s", tenant.schema_name, e)
     return f"Robot training lines: {total}"
+
+
+@shared_task(name='robot.tasks.speak_alerts')
+@skip_if_disabled('robot')
+def speak_alerts():
+    """📣 (د) «الروبوت بيلاحظ لوحده»: كل ساعة الآجل المتأخر واللي خلص من المخزن والفواتير اللي اتباعت بخسارة
+    بتتقال للموظفين بصوت الروبوت (robot/alerts.py) — مرة لكل تنبيه في اليوم، وفي مواعيد الشغل بس."""
+    from django_tenants.utils import get_tenant_model, schema_context
+
+    from robot import alerts
+
+    total = 0
+    for tenant in get_tenant_model().objects.exclude(schema_name='public'):
+        try:
+            with schema_context(tenant.schema_name):
+                total += alerts.speak()
+        except Exception as e:
+            logger.error("[ROBOT TASK] alerts failed for '%s': %s", tenant.schema_name, e)
+    return f"Robot alerts said: {total}"
+
+
+@shared_task(name='robot.tasks.nightly_exam')
+@skip_if_disabled('robot')
+def nightly_exam():
+    """🎯 (هـ) «امتحان كل ليلة»: جمل حقيقية من كلام المحل بإجاباتها الصح بتتسأل للمخ، والنسبة بتظهر في صفحة
+    «تعلّم السمع» (robot/exam.py) — نعرف المخ بيتحسّن ولا بيبوظ بعد أي تعديل أو موديل جديد."""
+    from django.conf import settings
+    from django_tenants.utils import get_tenant_model, schema_context
+
+    from robot import exam
+
+    done = []
+    for tenant in get_tenant_model().objects.exclude(schema_name='public'):
+        try:
+            with schema_context(tenant.schema_name):
+                got = exam.run(settings.MEDIA_ROOT / "robot_exam" / tenant.schema_name)
+                if got:
+                    done.append(f"{tenant.schema_name} {got['pct']}%")
+        except Exception as e:
+            logger.error("[ROBOT TASK] exam failed for '%s': %s", tenant.schema_name, e)
+    return "Robot exam: " + (", ".join(done) or "none")

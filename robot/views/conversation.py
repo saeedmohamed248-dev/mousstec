@@ -511,7 +511,7 @@ def agent_task_on(device) -> bool:
         return False
 
 
-def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False):
+def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False, voice: bytes = b""):
     from .. import agent_tools, understand
 
     if fresh:
@@ -529,7 +529,7 @@ def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False
     facts, turns = memory.thinking_context(device)
     agent.take_done()
     agent.take_plan()
-    reply = agent.answer(device, employee, said, lang, history=turns, facts=facts)
+    reply = agent.answer(device, employee, said, lang, history=turns, facts=facts, voice=voice)
     done = agent.take_done()
     plan = agent.take_plan()
     said_back = done[1] if done is not None else reply
@@ -553,10 +553,24 @@ def _ready_alone(device, lang: str, via: str) -> bool:
             and entries.pending_for(device) is None)
 
 
-def think_alongside(understanding, said: str, device, lang: str, via: str, employee=None):
+_TRIED = __import__("threading").local()        # the brain was asked alongside, and didn't answer
+TRIED_S = 30
+
+
+def tried_alone(device) -> bool:
+    """🐛 [FIX] (ب): the brain asked alongside didn't answer (Gemini slow or down) — agent_follow asked it
+    again, the same sentence, and the customer waited twice as long before the rules answered."""
+    at, _TRIED.at = getattr(_TRIED, "at", None), None
+    import time
+    return bool(at) and at[0] == device.pk and time.monotonic() - at[1] < TRIED_S
+
+
+def think_alongside(understanding, said: str, device, lang: str, via: str, employee=None, voice: bytes = b""):
     """⚡ (meant, early): the understanding and the brain at once — the brain's answer (`early`) stands
     once the understanding says the sentence was for it (early_stands). Before, one waited for the other
-    (~2.5 s more on every answer). Not alone (a step or a draft waiting): the understanding only."""
+    (~2.5 s more on every answer). Not alone (a step or a draft waiting): the understanding only.
+    `voice`: the recording — the brain hears it itself (agent.answer)."""
+    _TRIED.at = None
     if not _ready_alone(device, lang, via) or not (said or "").strip():
         return understanding(), None
     import threading
@@ -579,18 +593,25 @@ def think_alongside(understanding, said: str, device, lang: str, via: str, emplo
     worker = threading.Thread(target=understand_it, daemon=True)
     worker.start()
     try:
-        early = _agent_task(said, device, lang, employee, fresh=not agent_task_on(device))
+        early = _agent_task(said, device, lang, employee, fresh=not agent_task_on(device), voice=voice)
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("mouss_tec_core").warning("robot: brain alongside failed", exc_info=True)
         early = None
+    if early is None:
+        import time
+        _TRIED.at = (device.pk, time.monotonic())
     worker.join(timeout=12)
     return box.get("meant"), early
 
 
-def early_stands(meant, device, employee=None) -> bool:
+def early_stands(meant, device, employee=None, early=None) -> bool:
     """The brain's answer is the answer — unless the understanding says it wasn't for the robot, or it's
     staff work from someone not known yet (their PIN first: agent_follow)."""
+    # 🐛 [FIX]: المخ نفسه سأل على الرقم السري (wizard.hold): سؤاله هو الرد — كان بيتساب، والجملة تروح
+    #    للقواعد والروبوت مستني رقم سري، فكانت بتتحسب محاولة رقم سري غلط.
+    if early is not None and (early[2] or {}).get("action") == "wizard_pin":
+        return meant.intent not in ("chatter", "unclear", "")
     if meant.intent in AGENT_TASKS and employee is None and wizard.known_staff(device) is None:
         forget_early(device)
         return False
@@ -612,6 +633,8 @@ def agent_follow(said: str, device, lang: str, via: str, employee=None, intent: 
     #    («صدر F30 مش موجود…»). أي خطوة مفتوحة (الرقم السري أو مكينة الخطوات) بتخلص الأول.
     if lang != "ar" or not agent.enabled() or wizard._get(device) or not (said or "").strip():
         return None
+    if tried_alone(device):
+        return None                               # asked once this sentence, alongside: the rules now
     pending = entries.pending_for(device)
     if pending is not None:
         if pending.data.get("by") != "agent" or talk.just_yes(said) or entries.is_cancel(said):

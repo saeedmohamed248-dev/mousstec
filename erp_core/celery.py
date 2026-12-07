@@ -40,3 +40,15 @@ def _extra_periodic_tasks(sender, **kwargs):
         sender.signature('robot.tasks.export_training_data'),
         name='robot_training_data_nightly',
     )
+    # 📣 «الروبوت بيلاحظ لوحده»: كل ساعة في مواعيد الشغل (robot/alerts.HOURS) — الدقيقة ٢٣ مش أول الساعة
+    sender.add_periodic_task(
+        crontab(minute=23),
+        sender.signature('robot.tasks.speak_alerts'),
+        name='robot_alerts_hourly',
+    )
+    # 🎯 «امتحان المخ كل ليلة»: الساعة ٢:٤١ (الموديل فاضي والمحل قافل)
+    sender.add_periodic_task(
+        crontab(hour=2, minute=41),
+        sender.signature('robot.tasks.nightly_exam'),
+        name='robot_exam_nightly',
+    )

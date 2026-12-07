@@ -292,3 +292,30 @@ class RoundTwentyOneReviewTests(TeachTests):
         brain.handle(vad.Utterance(samples=np.zeros(12800, np.int16), speech_ms=800,
                                    quietest=1, loudest=1547, cut=False))
         self.server.voice.assert_not_called()
+
+
+class SmartBrainTests(TeachTests):
+    """🧠 (أ) «المخ بيسمع بنفسه»: with the server's brain on (catalog `smart_brain`), every sentence said to the
+    robot goes up with its recording — a learned one, one of trusted words, one the catalog here knows — and
+    the brain there decides; chatter and the name alone still cost nothing."""
+
+    def test_every_sentence_to_it_goes_up_with_its_voice(self):
+        self.server.catalog.return_value = dict(CATALOG, smart_brain=True, heard_trusted=["عندك", "فلتر", "زيت"],
+                                                heard_sentences=[{"heard": "عندك سلطه الزيت", "means": "عندك فلتر زيت"}])
+        for heard in ("يا موس عندك فلتر زيت", "يا موس عندك سلطة الزيت"):
+            self.server.voice.reset_mock()
+            brain = self._brain(_Ears(heard, [0.3, 0.2, 0.6, 0.5, 0.6]))
+            self._say(brain)
+            self.assertTrue(self._checked(), heard)
+            self.assertNotIn(f"[HERE] 🔊 {FOUND}", self.lines)
+        self.cfg.teach = False                                             # not the teachers' minutes: the brain's
+        self.server.voice.reset_mock()
+        self._say(self._brain(_Ears("يا موس عندك فلتر زيت", [0.9, 0.9, 0.9, 0.9, 0.9])))
+        self.assertTrue(self._checked())
+
+    def test_chatter_and_the_name_alone_stay_here(self):
+        self.server.catalog.return_value = dict(CATALOG, smart_brain=True)
+        brain = self._brain(_Ears("عندك فلتر زيت"))
+        self.assertFalse(brain._needs_teacher("عندك فلتر زيت", None))
+        self.assertFalse(brain._needs_teacher("يا موس", None))
+        self.assertTrue(brain._needs_teacher("يا موس عندك فلتر زيت", (0.95, 0.9)))
