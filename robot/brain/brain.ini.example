@@ -6,6 +6,11 @@ api_base = https://YOUR-WORKSHOP.mousstec.com/api/robot/v1
 token    = PASTE_DEVICE_TOKEN_FROM_ADMIN
 live     = yes      ; the sound goes up while it's said: answers a second sooner (no = after each sentence)
 
+[live]
+; 🎙️ Gemini Live: الجملة اللي للروبوت بصوتها لجوجل وجوجل بيرد بصوته (أسرع وبيفهم أحسن) — والأدوات على السيرفر.
+; أي مشكلة (النت، جوجل) والجملة بتروح السيرفر زي الأول. الرقم السري عمره ما بيروح لجوجل.
+gemini = no
+
 [wifi]
 ; الشبكة الاحتياطية: لو السيرفر مش بيرد دقيقة، الكمبيوتر يبدّل لـ ssid2 (هوت سبوت الموبايل)
 ; ويرجع لـ ssid لما الاحتياطية تقع. فاضية = مفيش تبديل. ويندوز: الشبكة لازم تكون اتوصلت مرة قبل كده.

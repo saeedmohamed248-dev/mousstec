@@ -32959,3 +32959,24 @@ msgstr "Check your Wi-Fi or mobile data. Nothing was saved while offline — inv
 
 msgid "أول ما النت يرجع الصفحة هتفتح لوحدها."
 msgstr "The page will reopen automatically once you're back online."
+
+msgid "امتحان المخ كل ليلة"
+msgstr "The brain's nightly exam"
+
+msgid "آخر امتحان: جاوب صح <b class=\"text-emerald-300\">%(p)s٪</b> (%(n)s من %(t)s جملة)."
+msgstr "Last exam: <b class=\"text-emerald-300\">%(p)s%%</b> right (%(n)s of %(t)s sentences)."
+
+msgid "نتيجة الامتحان كل ليلة"
+msgstr "The exam's score each night"
+
+msgid "اللي غلط فيه آخر مرة"
+msgstr "What it got wrong last time"
+
+msgid "المفروض"
+msgstr "should have used"
+
+msgid "عمل"
+msgstr "used"
+
+msgid "كل ليلة المخ بيتسأل جمل حقيقية من كلام المحل (%(n)s جملة بالدور) وبيتصحح — أول نتيجة هتظهر هنا بكرة الصبح."
+msgstr "Every night the brain is asked real sentences from the shop (%(n)s of them, in turn) and graded — the first score shows here tomorrow morning."

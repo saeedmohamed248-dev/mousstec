@@ -57,6 +57,11 @@ def voice(request):
     return response
 
 
+def _caps(request) -> frozenset:
+    """What the caller can do beyond speaking: «مخ موس» on a computer sends `caps=media` (speakers)."""
+    return frozenset(c.strip() for c in str(request.data.get("caps", "")).lower().split(",") if c.strip())
+
+
 def _voice_turn(request, device, recording, timing: dict, streamed=None):
     """One sentence said to the robot, heard and answered: (the /voice/ body,
     whether the follow-up window runs on once the reply is said).
@@ -134,6 +139,7 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
         ears, teacher_said = "", text             # heard by Gemini on the server, nothing by the robot
     # The robot just asked for a PIN (robot/wizard.py): what's said now is never kept.
     secret = wizard.wants_secret(device)
+    early, alongside = None, False                # the brain's answer, asked while the sentence was heard
     if (both is None and recording is not None and not name_only and request.data.get("transcript")
             and str(request.data.get("check", "")).lower() in ("1", "true", "yes")):
         try:
@@ -149,7 +155,16 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
         ears = ears or text
         asked_at = time.monotonic()
         if not secret and teachers.configured()[:1] == ["gemini"]:
-            both = understand.hear_and_mean(device, recording, ears, via=via)
+            hearing = lambda: understand.hear_and_mean(device, recording, ears, via=via)  # noqa: E731
+            if conversation._ready_alone(device, language.detect(ears), via):
+                # 🧠 (أ) «المخ بيسمع بنفسه»: Gemini بأدوات السيستم بيسمع التسجيل نفسه في نفس الوقت اللي
+                #    السمع بيكتبه ويتعلم — كان بيستنى السمع وبعدين يقرا كلام Vosk (نداءين ورا بعض، والغلط بيعدّي).
+                agent.note_caps(_caps(request))
+                both, early = conversation.think_alongside(hearing, ears, device, "ar", via,
+                                                           views._voice_employee(request, device), voice=recording)
+                alongside = True
+            else:
+                both = hearing()
         got = None if both is not None else teachers.check(
             device, recording, ears, confidence, understood=lambda said: _understood(said, device),
             streamed=streamed, keep=not secret)
@@ -176,22 +191,25 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
     employee = views._voice_employee(request, device)
     # What the caller can do beyond speaking: «مخ موس» on a computer sends
     # `caps=media` (it has speakers for the Quran and music); the ESP32 doesn't.
-    caps = frozenset(c.strip() for c in str(request.data.get("caps", "")).lower().split(",") if c.strip())
-    agent.note_caps(caps)                         # what the brain's `do` may run here (media on «مخ موس»)
+    caps = _caps(request)
+    if not alongside:
+        agent.note_caps(caps)                         # what the brain's `do` may run here (media on «مخ موس»)
     # «🧠 مخ الفهم» (robot/understand.py): what was meant — from every hearing, what was just said
     # and the step waited on — as a sentence the rules read for sure. The rules still do it all.
     meant, said = None, text
     known = str(request.data.get("known") or "")
-    early = None
     if both is not None:
         meant = both[1]
-    elif lang == "ar" and not secret and known not in ("learned", "trusted"):
+    elif (lang == "ar" and not secret and not alongside
+          # 🧠 (أ) جملة «اتعلّمناها» أو كلماتها «مضمونة» كانت بتروح للقواعد على طول من غير المخ: دلوقتي المخ
+          #    هو اللي بيقرر، طالما مفيش خطوة مستنية.
+          and (known not in ("learned", "trusted") or conversation._ready_alone(device, lang, via))):
         # ⚡ المخ والفهم مع بعض مش ورا بعض (كان ٢.٥ ثانية فهم وبعدين المخ): الفهم بيفلتر دوشة المحل
         #    وبيتعلم، والمخ بيبدأ يفكّر في نفس الوقت (conversation.think_alongside).
         meant, early = conversation.think_alongside(
             lambda: understand.meaning(device, text, ears=ears if ears != text else "", teacher=teacher_said,
                                        via=via),
-            text, device, lang, via, employee)
+            text, device, lang, via, employee, voice=recording or b"")
     if meant is not None:
         timing["und_ms"] = meant.ms
     unanswered = meant is not None and not meant.intent

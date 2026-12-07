@@ -82,6 +82,22 @@ recording, as before; `[server] live = no` turns it off. The log says which:
 [VOICE] spoke 1.4 s after you stopped: hearing 0.2 s here, server + internet 0.6 s (live; hear=310;think=12;voice=240)
 ```
 
+**🎙️ Gemini Live** (`brain/gemlive.py`, `[live] gemini = yes`): each sentence said to
+the robot (its name, or inside a conversation — cut here as ever) goes up as sound to
+Gemini Live on a socket kept open, and Gemini answers in its own voice — the same
+brain and the same tools (parts, numbers, invoices, drafts, music, the internet),
+run on the server (`/live/tool/`) with the staff's roles. The key never comes here:
+the server gives a one-session ticket (`/live/session/`). The PIN never goes to
+Google: a tool that asks for it sends the next sentence over `/voice/`. Anything
+wrong (the net, Google, the session ended) and the sentence goes over `/voice/`,
+as before. The log:
+
+```
+[GLIVE] session open (gemini-3.8-live)
+[GLIVE] 🔧 find_parts {"query": "فلتر زيت F30"}
+[GLIVE] «عندك فلتر زيت للـ F30» → «أيوه، موجود بـ ٤٥٠ جنيه…» (1350 ms, 1 tools)
+```
+
 Since brain-0.9.6 the log says where an answer's time went (`up 0.0 s, answer
 1.2 s, voice 48 KB in 0.9 s`), «ثانية واحدة، بشوفلك» stops the moment the answer
 comes, and a conversation it's in stays one however late an answer came.

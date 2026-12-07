@@ -393,6 +393,9 @@ class Knowledge:
         self.heard_off = frozenset(sentence_key(str(h)) for h in catalog.get("heard_off") or [] if str(h).strip())
         self.trusted_words = frozenset(sentence_key(str(w)) for w in catalog.get("heard_trusted") or []
                                        if str(w).strip() and " " not in sentence_key(str(w)))
+        # 🧠 (أ) «المخ بيسمع بنفسه» (robot/services/offline.py): كل جملة للروبوت تروح بصوتها للمخ على السيرفر —
+        #    مش «اتعلّمناها» ولا «كلماتها مضمونة» ولا «الكتالوج هنا عارفها»: المخ هو اللي بيقرر.
+        self.smart = bool(catalog.get("smart_brain"))
         wake = catalog.get("wake") or {}
         base = (wake.get("name") or "موس").strip()
         self.wake_name = base                    # «أنا موس، روبوت المحل.»

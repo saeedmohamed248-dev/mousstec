@@ -65,6 +65,44 @@
     {% endif %}
   </div>
 
+  {# ---- 🎯 The brain's nightly exam: real sentences, the right answer for each (robot/exam.py) ---- #}
+  <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4">
+    <div class="font-bold text-slate-200">🎯 {% trans "امتحان المخ كل ليلة" %}</div>
+    {% if exam.last %}
+    <div class="mt-1 text-sm text-slate-300">{% blocktrans with p=exam.last.pct n=exam.last.passed t=exam.last.total %}آخر امتحان: جاوب صح <b class="text-emerald-300">{{ p }}٪</b> ({{ n }} من {{ t }} جملة).{% endblocktrans %}
+      <span class="text-xs text-slate-500" dir="ltr">{{ exam.last.at }}</span></div>
+    <div class="mt-3 flex items-end gap-1 h-20" dir="ltr" aria-label="{% trans 'نتيجة الامتحان كل ليلة' %}">
+      {% for d in exam.nights %}
+      <div class="flex-1 flex flex-col items-center gap-1" title="{{ d.at }}: {{ d.pct }}%">
+        <div class="w-full bg-slate-800 rounded-sm relative overflow-hidden" style="height:60px">
+          <div class="absolute bottom-0 inset-x-0 bg-cyan-500" style="height:{{ d.pct }}%"></div>
+        </div>
+        <div class="text-[10px] text-slate-500">{{ d.at|slice:"8:10" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mt-3 flex flex-wrap gap-2 text-xs">
+      {% for kind, pct in exam.last.by_kind.items %}
+      <span class="border border-slate-700 rounded px-2 py-0.5 text-slate-300">{% for k, name in exam.kinds.items %}{% if k == kind %}{{ name }}{% endif %}{% endfor %}: <b class="{% if pct >= 80 %}text-emerald-300{% elif pct >= 50 %}text-amber-300{% else %}text-rose-300{% endif %}">{{ pct }}٪</b></span>
+      {% endfor %}
+    </div>
+    {% if exam.last.failed %}
+    <details class="mt-3">
+      <summary class="cursor-pointer text-sm text-cyan-300">{% trans "اللي غلط فيه آخر مرة" %}</summary>
+      <div class="mt-2 divide-y divide-slate-800 text-sm">
+        {% for f in exam.last.failed %}
+        <div class="py-1.5"><span class="text-slate-100">«{{ f.said }}»</span>
+          <span class="text-xs text-slate-500">— {% trans "المفروض" %} <span dir="ltr">{{ f.wanted|join:" / "|default:"—" }}</span>، {% trans "عمل" %} <span dir="ltr">{{ f.called|join:", "|default:"—" }}</span></span>
+          {% if f.reply %}<div class="text-xs text-slate-400">{{ f.reply }}</div>{% endif %}</div>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+    {% else %}
+    <div class="mt-1 text-sm text-slate-400">{% blocktrans with n=exam.size %}كل ليلة المخ بيتسأل جمل حقيقية من كلام المحل ({{ n }} جملة بالدور) وبيتصحح — أول نتيجة هتظهر هنا بكرة الصبح.{% endblocktrans %}</div>
+    {% endif %}
+  </div>
+
   {# ---- 📦 The recordings with the right words: for training a model of the shop's own ---- #}
   <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center gap-3">
     <div class="flex-1 min-w-[16rem]">

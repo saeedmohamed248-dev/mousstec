@@ -27,12 +27,18 @@ from typing import Optional
 
 logger = logging.getLogger("mouss_tec_core")
 
-STEPS = 5                  # tool rounds before an answer (find the part, draft it, say it)
+STEPS = 6                  # tool rounds before an answer (find the part, read its moves, draft it, say it)
 ABOUT_MOST = 12            # facts kept about one person (the newest)
 ABOUT_LONGEST = 120
 EMPLOYEE_ABOUT_S = 90 * 24 * 3600
-TIMEOUT_S = 6              # one model, one round
-BUDGET_S = 11              # all of it: the customer is waiting
+# 🧠 (ب) «المخ بيفكّر»: كان ٦ ثواني للنداء و١١ للكل والتفكير مقفول وأسرع موديل (lite) — فكان بيرد
+#    بسرعة وغلط، ولما يعدّي المهلة القواعد القديمة ترد. دلوقتي تفكير خفيف وموديل أقوى ومهلة أطول؛
+#    والصوت نفسه بيروحله (مفيش نداء سمع قبله)، فالوقت الكلي قريب من الأول.
+TIMEOUT_S = 10             # one model, one round
+BUDGET_S = 20              # all of it: the customer is waiting
+THINK_BUDGET = 1024        # tokens of thought, for a model without thinking levels (2.5)
+_THINKING = ({"thinkingLevel": "low"}, {"thinkingBudget": THINK_BUDGET}, None)
+_THINKS: dict = {}         # model → the index in _THINKING it took
 PARTS_SAID = 5
 LONGEST = 300               # 🐛 [FIX]: ردود طويلة (٢٨٥ KB صوت) كانت بتاخد ٥ ثواني صوت لوحدها
 
@@ -46,19 +52,31 @@ PROMPT = """\
   والحجز والدفع من shop_info بس، وضمان قطعة معيّنة من part_details: لو مش مكتوبة قول «هسأل حد من الموظفين»،
   ومتعرضش خدمة (حجز، شحن، توصيل، تقسيط) مش مكتوبة في shop_info. لو الأداة مرجعتش حاجة قول
   كده بصراحة واطلب اسم القطعة أو رقمها أو عربيته. متخترعش أبداً.
-- أي حاجة حد عايز يعملها على السيستم أو الروبوت (فاتورة، شرا، مصروف، تحصيل، مرتجع، مخزون، عرض سعر، قرآن، مزيكا)
-  نفّذها بأداة do، والروبوت هيكمل معاه خطوة خطوة ويطلب الرقم السري لأي فلوس. متقولش إنك متقدرش.
+- أي حاجة حد عايز يعملها على السيستم (فاتورة، تحصيل، مرتجع، عرض سعر) نفّذها بأداة do، والروبوت هيكمل معاه
+  خطوة خطوة ويطلب الرقم السري لأي فلوس. متقولش إنك متقدرش.
 - أرقام المحل (المبيعات، الخزنة، الحسابات) للموظفين بس: الأداة بتقولك لو الشخص مسموحله ولا لأ.
 - الروبوت بيشغّل من النت أي أغنية أو مطرب أو إذاعة أو قرآن (بيدوّر عليها في يوتيوب وبيشغّلها): لو حد طلب
-  يسمع حاجة نفّذها على طول بأداة do: «شغل القرآن»، «شغل أم كلثوم إنت عمري»، «شغل نجوم اف ام»، «شغل مزيكا هادية»
-  (و«وقف الصوت» يوقفه). لو قال «شغلها» أو «من اليوتيوب» شغّل اللي اتكلمتوا عنه. متقولش أبداً إنك مبتعرفش تشغّل
-  أو إن معندكش يوتيوب.
+  يسمع حاجة نفّذها على طول بأداة media. لو قال «شغلها» أو «من اليوتيوب» شغّل اللي اتكلمتوا عنه. متقولش أبداً
+  إنك مبتعرفش تشغّل أو إن معندكش يوتيوب.
 - أي موضوع عام (عربيات، صيانة، كورة، أي حاجة) اتكلم فيه عادي بلطف ومعلومة مفيدة، وكمّل النقاش معاه:
-  افتكر اللي اتقال قبل كده، وارجعله بسؤال أو رأي لو ده طبيعي.
+  افتكر اللي اتقال قبل كده، وارجعله بسؤال أو رأي لو ده طبيعي. أي معلومة لازم تكون صح ومحدّثة (أخبار، مواعيد،
+  أسعار عامة، مواصفات): دوّر عليها بـ web_search.
+- لو جالك صوت: هو الكلام نفسه (اللي الجهاز كتبه ممكن يكون غلط). لو مش مفهوم قول «معلش مسمعتكش كويس، تقول تاني؟».
 - لو عرفت حاجة عن الشخص اللي بتكلمه تنفعه المرة الجاية (عربيته وموديلها، القطعة اللي بيدور عليها، شغلته،
   اهتماماته) احفظها بأداة remember في جملة قصيرة. متحفظش أرقام موبايلات ولا حاجات شخصية حساسة.
 {now}{branch}
 """
+
+
+def flag(name: str) -> bool:
+    """A switch of the robot's brain (ROBOT_SMART_BRAIN, ROBOT_LIVE, ROBOT_ALERTS): on unless .env says 0 —
+    from settings when a test sets it (settings.py is at its size limit: test_codebase_structure)."""
+    import os
+
+    from django.conf import settings
+
+    default = os.getenv(name, "1").strip().lower() not in ("0", "false", "no", "off")
+    return bool(getattr(settings, name, default))
 
 
 def enabled() -> bool:
@@ -112,9 +130,8 @@ TOOLS = [{"functionDeclarations": [
     {"name": "do",
      "description": "نفّذ أمر على السيستم أو الروبوت بجملة زي ما الموظف بيقولها، والروبوت يكمل خطواته (بيراجع ويطلب "
                     "الرقم السري لأي فلوس). أمثلة: «اعمل فاتورة مبيعات»، «اعمل فاتورة مشتريات»، «سجل مصروف 200 بنزين»، "
-                    "«حصّل من أحمد سعيد 500»، «رجّع فاتورة مبيعات رقم 12»، «ضيف 5 فلتر زيت للمخزون»، «اعمل عرض سعر»، "
-                    "«شغل القرآن»، «شغل أم كلثوم إنت عمري» (أي أغنية أو مطرب أو إذاعة من النت/يوتيوب)، «شغل مزيكا هادية»، "
-                    "«وقف الصوت»، «علي الصوت». استعملها أول ما حد يطلب يعمل حاجة؛ "
+                    "«حصّل من أحمد سعيد 500»، «رجّع فاتورة مبيعات رقم 12»، «ضيف 5 فلتر زيت للمخزون»، «اعمل عرض سعر». "
+                    "(الصوت والأغاني: media.) استعملها أول ما حد يطلب يعمل حاجة؛ "
                     "اللي ترجعه قوله زي ما هو.",
      "parameters": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}},
     {"name": "shop_info",
@@ -126,6 +143,11 @@ TOOLS = [{"functionDeclarations": [
 from . import agent_tools, shopkind  # noqa: E402
 
 TOOLS[0]["functionDeclarations"].extend(agent_tools.DECLARATIONS)
+# 🧠 (ج) «يشوف السيستم كله»: تقارير أي فترة/فرع، الفواتير، المشتريات، العملاء، حركة الصنف، النواقص، الآجل
+#    المتأخر، البحث على جوجل، والصوت (تشغيل/وقف) — robot/agent_reads.py
+from . import agent_reads  # noqa: E402
+
+TOOLS[0]["functionDeclarations"].extend(agent_reads.DECLARATIONS)
 
 
 def _product(part_number: str):
@@ -389,8 +411,22 @@ def take_done():
     return done
 
 
+def _replay(name: str, args: dict) -> str:
+    """What's done after the PIN: the sentence, and — heard from the voice — what it became (the
+    ears' words alone can be wrong: «سجل مصروف ٢٠٠ بنزين» written «سجل مصروف مية بنزين»)."""
+    said = getattr(_ACTING, "said", "") or ""
+    if not getattr(_ACTING, "voice", False):
+        return said
+    meant = json.dumps(dict(args or {}), ensure_ascii=False, default=str)[:300 - len(said) - 30]
+    return f"{said} (اللي اتفهم من الصوت: {name} {meant})"
+
+
 def call(name: str, args: dict, device, employee, who: Optional[dict] = None) -> dict:
     """One tool, as Gemini asked for it — its result, or what went wrong (never an exception)."""
+    if getattr(_ACTING, "exam", False):
+        from . import exam
+        if name in exam.WRITES:             # 🎯 the nightly exam (robot/exam.py): graded, never done
+            return {"ok": True, "said": "تمام (امتحان: متنفذش)"}
     try:
         if name == "remember":
             return _remember(who, str(args.get("fact") or ""))
@@ -410,13 +446,21 @@ def call(name: str, args: dict, device, employee, who: Optional[dict] = None) ->
             return _find_invoices(device, employee, str(args.get("query") or ""))
         if name == "do":
             return _do(device, employee, str(args.get("command") or ""))
+        if name == "media":
+            reply, payload = agent_reads.media(args or {}, employee, getattr(_ACTING, "caps", frozenset()))
+            if not reply:
+                return {"error": "action: play / stop / louder / quieter"}
+            _ACTING.done = ("command", reply, payload)        # the brain plays it (speech.py: X-Robot-Media)
+            return {"said": reply}
+        if name in agent_reads.NAMES:
+            return agent_reads.call(name, args or {}, device, employee)
         if name in agent_tools.NAMES:
             try:
                 got = agent_tools.call(name, args, device, employee)
             except agent_tools.NeedsPin:
                 # مش معروف مين: الرقم السري الأول، والجملة نفسها بتتنفذ بعده (robot/wizard.hold)
                 from . import wizard
-                held = wizard.hold(getattr(_ACTING, "said", "") or "", device, agent=True)
+                held = wizard.hold(_replay(name, args), device, agent=True)
                 if held is None:
                     return {"error": "الرقم السري مقفول دلوقتي — اتقال غلط كذا مرة."}
                 _ACTING.done = ("command",) + held
@@ -435,28 +479,50 @@ def call(name: str, args: dict, device, employee, who: Optional[dict] = None) ->
 # Asking
 # ---------------------------------------------------------------------------
 
+def _models() -> list:
+    """🧠 (ب) The strongest flash that answers — never the lite one (fast, but it doesn't think: it
+    was first for the brain, and the brain answered wrong). ROBOT_AGENT_MODEL first, if set."""
+    import os
+
+    from . import audio
+
+    first = os.getenv("ROBOT_AGENT_MODEL", "").strip()
+    order = [m for m in audio._models_in_order() if "lite" not in m]
+    return ([first] if first else []) + [m for m in order if m != first]
+
+
 def _ask(contents: list, system: str, timeout: float) -> Optional[dict]:
     """Gemini's next turn (its content: text, or the tools it calls), or None."""
     import requests
 
     from . import audio
 
-    body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "tools": TOOLS,
-            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 1024,
-                                 "thinkingConfig": {"thinkingBudget": 0}}}
-    for model in audio._models_in_order()[:2]:
-        try:
-            resp = requests.post(audio._GEMINI_URL.format(model=model), params={"key": audio.gemini_key()},
-                                 json=body, timeout=timeout)
-        except requests.RequestException as exc:
-            logger.warning("robot agent: %s didn't answer: %s", model, exc)
-            continue
-        if resp.status_code == 400 and "thinking" in resp.text.lower():
-            body["generationConfig"].pop("thinkingConfig", None)
-            resp = requests.post(audio._GEMINI_URL.format(model=model), params={"key": audio.gemini_key()},
-                                 json=body, timeout=timeout)
-        if resp.status_code != 200:
-            logger.warning("robot agent: %s answered %s: %s", model, resp.status_code, resp.text[:200])
+    base = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "tools": TOOLS}
+    started = time.monotonic()
+    for model in _models()[:2]:
+        left = timeout - (time.monotonic() - started)
+        if left < 1:
+            break
+        # thinking: «low» (Gemini 3) → a budget (2.5) → none — the first a model takes, kept for it
+        resp = None
+        for at in range(_THINKS.get(model, 0), len(_THINKING)):
+            config = {"temperature": 0.4, "maxOutputTokens": 4096}
+            if _THINKING[at] is not None:
+                config["thinkingConfig"] = _THINKING[at]
+            try:
+                resp = audio._post(audio._GEMINI_URL.format(model=model), params={"key": audio.gemini_key()},
+                                   json={**base, "generationConfig": config}, timeout=left)
+            except requests.RequestException as exc:
+                logger.warning("robot agent: %s didn't answer: %s", model, exc)
+                resp = None
+                break
+            if resp.status_code == 400 and "think" in resp.text.lower() and at + 1 < len(_THINKING):
+                continue
+            _THINKS[model] = at
+            break
+        if resp is None or resp.status_code != 200:
+            if resp is not None:
+                logger.warning("robot agent: %s answered %s: %s", model, resp.status_code, resp.text[:200])
             continue
         try:
             data = resp.json()
@@ -467,41 +533,64 @@ def _ask(contents: list, system: str, timeout: float) -> Optional[dict]:
     return None
 
 
-def answer(device, employee, said: str, lang: str = "ar", *, history=(), facts: str = "",
-           longest: int = LONGEST, context: str = "") -> str:
-    """What the robot says to `said`, from the system's own data — '' when Gemini can't (the
-    caller falls back to services.ai_reply). `context`: who wrote it when it isn't the person in
-    front of the robot (a comment on the shop's Facebook live — robot/fblive.py): nobody's memory
-    is used or kept for it."""
-    from . import language, services
-    from .pricing import redact
-    from .services.ai import _AI_ENGLISH, _shop_and_time, invented_price
+def system_for(device, employee, who: Optional[dict], *, lang: str = "ar", context: str = "", facts: str = "") -> str:
+    """What the brain is told before anything's said: who it is, the shop, the person, its tools' rules, what's
+    waiting, the shop's alerts — for one answer here, or a whole Gemini Live session (robot/gemini_live.py)."""
+    from .services.ai import _AI_ENGLISH, _shop_and_time
 
-    said = (said or "").strip()
-    if not said or not enabled():
-        return ""
-    _ACTING.said = said
-    _ACTING.trace = []
     filled = _shop_and_time()
     branch = getattr(device.branch, "name", "") or ""
     system = shopkind.fit(PROMPT.format(robot=(getattr(device, "wake_name", "") or "موس").strip(), shop=filled["shop"],
                                         now=filled["now"].strip(), branch=f" وانت في فرع {branch}." if branch else ""),
                           device)
-    who = None if context else person(device, employee)
     system += _who_said(who)
     if not context:
-        system += agent_tools.PROMPT + _draft_waiting(device)
+        system += agent_tools.PROMPT + agent_reads.PROMPT + _draft_waiting(device)
+        from . import alerts, wizard
+        if employee is not None or wizard.known_staff(device) is not None:
+            system += alerts.brief(device)          # 📣 (د) اللي محتاج يتعمل: الآجل المتأخر، اللي خلص، فاتورة بخسارة
     if context:
         system += "\n" + context
     if facts:
         system += "\nالقطعة اللي الزبون بيتكلم عنها دلوقتي:\n" + facts
     if lang == "en":
         system += _AI_ENGLISH
+    return system
+
+
+def answer(device, employee, said: str, lang: str = "ar", *, history=(), facts: str = "",
+           longest: int = LONGEST, context: str = "", voice: bytes = b"") -> str:
+    """What the robot says to `said`, from the system's own data — '' when Gemini can't (the
+    caller falls back to services.ai_reply). `context`: who wrote it when it isn't the person in
+    front of the robot (a comment on the shop's Facebook live — robot/fblive.py): nobody's memory
+    is used or kept for it. `voice`: the recording itself (🧠 (أ) «المخ بيسمع بنفسه»): Gemini hears what
+    was said, not only what the robot's ears wrote of it — Vosk wrote «فلتر هوا» for «فلتر هوا F30»,
+    «شغل لي ام كلثوم» as «شغل الكلثوم»."""
+    from . import language, services
+    from .pricing import redact
+    from .services.ai import invented_price
+
+    said = (said or "").strip()
+    if not said or not enabled():
+        return ""
+    _ACTING.said = said
+    _ACTING.voice = bool(voice)
+    _ACTING.trace = []
+    who = None if context else person(device, employee)
+    system = system_for(device, employee, who, lang=lang, context=context, facts=facts)
     contents = []
     for before, replied in list(history or [])[-4:]:
         contents += [{"role": "user", "parts": [{"text": str(before)[:200]}]},
                      {"role": "model", "parts": [{"text": str(replied)[:300]}]}]
-    contents.append({"role": "user", "parts": [{"text": said[:500]}]})
+    if voice:
+        import base64
+
+        from . import audio
+        contents.append({"role": "user", "parts": [
+            {"inline_data": {"mime_type": "audio/wav", "data": base64.b64encode(audio.as_pcm_wav(voice)).decode("ascii")}},
+            {"text": f"(ده الصوت. ودان الجهاز كتبت: «{said[:300]}» — ممكن تكون غلط، الصوت هو الأصل.)"}]})
+    else:
+        contents.append({"role": "user", "parts": [{"text": said[:500]}]})
     seen = [said, facts]                    # what a price said may come from
     started = time.monotonic()
     reply = ""
