@@ -605,13 +605,14 @@ def think_alongside(understanding, said: str, device, lang: str, via: str, emplo
     return box.get("meant"), early
 
 
-def early_stands(meant, device, employee=None) -> bool:
+def early_stands(meant, device, employee=None, early=None) -> bool:
     """The brain's answer is the answer — unless the understanding says it wasn't for the robot, or it's
     staff work from someone not known yet (their PIN first: agent_follow)."""
-    if (meant.intent in AGENT_TASKS and employee is None and wizard.known_staff(device) is None
-            # 🐛 [FIX]: المخ نفسه سأل على الرقم السري (wizard.hold): سؤاله هو الرد — كان بيتساب، والجملة
-            #    تروح للقواعد والروبوت مستني رقم سري، فكانت بتتحسب محاولة رقم سري غلط.
-            and not wizard.wants_secret(device)):
+    # 🐛 [FIX]: المخ نفسه سأل على الرقم السري (wizard.hold): سؤاله هو الرد — كان بيتساب، والجملة تروح
+    #    للقواعد والروبوت مستني رقم سري، فكانت بتتحسب محاولة رقم سري غلط.
+    if early is not None and (early[2] or {}).get("action") == "wizard_pin":
+        return meant.intent not in ("chatter", "unclear", "")
+    if meant.intent in AGENT_TASKS and employee is None and wizard.known_staff(device) is None:
         forget_early(device)
         return False
     return meant.intent not in ("chatter", "unclear", "")

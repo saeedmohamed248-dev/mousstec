@@ -38,7 +38,7 @@ class AlertsTests(_WizardFixture):
         sold = make_sale_invoice(self.ahmed, self.branch, items=[(self.oil, 1, 450)], status="posted")
         SaleInvoice.objects.filter(pk=sold.pk).update(net_profit=-120)
         self.assertEqual(alerts.speak(self.noon), 1)                                 # something new: said
-        self.assertIn(f"فاتورة رقم {sold.pk}", RobotCommand.objects.filter(kind="say").last().payload["text"])
+        self.assertIn(f"فاتورة رقم {sold.pk}", RobotCommand.objects.filter(kind="say").order_by("-id").first().payload["text"])
 
     def test_a_robot_thats_off_isnt_spoken_to_and_the_brain_knows_them(self):
         make_inventory(self.plug, self.branch, quantity=0)

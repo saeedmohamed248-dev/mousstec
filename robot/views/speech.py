@@ -215,7 +215,7 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
     unanswered = meant is not None and not meant.intent
     if unanswered:
         meant = None                              # Gemini didn't answer: the rules alone, said so below
-    if early is not None and meant is not None and not conversation.early_stands(meant, device, employee):
+    if early is not None and meant is not None and not conversation.early_stands(meant, device, employee, early):
         conversation.forget_early(device)         # دوشة المحل: رد المخ مش بيتقال
     # 🐛 [FIX]: بعد «اسم العميل إيه؟» الروبوت بيسمع ٢٠ ثانية من غير اسمه، فكان بيلقط كلام الناس في المحل
     # («شلت أنطوان من الشغلانة…») ويرد «معلش مسمعتكش». كلام مش للروبوت — ومن غير اسمه — بيتساب في هدوء.
@@ -241,7 +241,7 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
         #    بيتملى والروبوت بيسأل على الناقص بس (robot/wizard_form.py).
         filled = wizard_form.fill(device, meant.fields, via) if meant is not None and meant.fields else None
         answered = (("command",) + filled if filled is not None
-                    else early if early is not None and (meant is None or conversation.early_stands(meant, device, employee))
+                    else early if early is not None and (meant is None or conversation.early_stands(meant, device, employee, early))
                     else _answer_meant(meant, device, lang, via, employee) if meant is not None
                     # 🧠 إجابة سادة («5000»، «مفيش») على سؤال المخ نفسه: بتروحله هو
                     else conversation.agent_follow(text, device, lang, via, employee) if lang == "ar" else None)
