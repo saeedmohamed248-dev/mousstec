@@ -1,0 +1,199 @@
+{% extends "inventory/_base_portal.html" %}
+{% load i18n %}
+{% block title %}📸 {% trans "منتجات من الصور" %}{% endblock %}
+
+{% block content %}
+<header class="flex items-center justify-between mb-4 flex-wrap gap-3">
+  <h1 class="text-2xl sm:text-3xl font-black flex items-center gap-3">
+    <span class="text-emerald-400"><i class="fas fa-camera"></i></span>
+    {% trans "منتجات من الصور — الروبت يكتب البيانات" %}
+  </h1>
+  <a href="{% url 'inventory:product_list' %}" class="text-sm font-bold px-4 py-2 rounded-lg bg-slate-700/40 border border-slate-600/40 text-slate-300 hover:bg-slate-600 hover:text-white transition"><i class="fas fa-list ml-1"></i>{% trans "كل القطع" %}</a>
+</header>
+{% csrf_token %}
+
+<div class="bg-slate-800/60 border border-slate-700/50 rounded-xl p-3 mb-4 text-sm text-slate-300">
+  <b class="text-emerald-300"><i class="fas fa-circle-info ml-1"></i>{% trans "إزاي تشتغل؟" %}</b>
+  <ol class="list-decimal ms-5 mt-2 space-y-1 text-slate-400">
+    <li>{% trans "صوّر القطعة، وبعدها صورة البارت نمبر بتاعها لو موجود (القطع اللي ملهاش بارت نمبر صورة واحدة تكفي)." %}</li>
+    <li>{% trans "اختار كل الصور مرة واحدة بنفس ترتيب التصوير." %}</li>
+    <li>{% trans "الروبت يتعرّف على كل صورة ويجمّع القطعة مع الليبل بتاعها، ويكتب الاسم والعربية والسنة — وكلهم استيراد." %}</li>
+    <li>{% trans "راجع الجدول، حط السعر، وبعدين «أضف الكل»." %}</li>
+  </ol>
+</div>
+
+{% if not ai_available %}
+<div class="bg-amber-500/10 border border-amber-500/40 text-amber-300 rounded-xl p-3 mb-4 text-sm">{% trans "الذكاء الاصطناعي مش مفعّل حالياً — الشاشة دي محتاجاه." %}</div>
+{% endif %}
+
+<div class="bg-slate-800/60 rounded-2xl p-4 border border-slate-700/50 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+  <div class="sm:col-span-2">
+    <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الصور (بالترتيب)" %}</label>
+    <input id="files" type="file" accept="image/*" multiple class="w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-bold">
+  </div>
+  <div>
+    <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الكمية لكل قطعة" %}</label>
+    <input id="qty" type="number" min="0" value="1" class="w-full bg-slate-900 text-white px-3 py-2 rounded-lg border border-slate-700 text-sm">
+  </div>
+  {% if branches %}
+  <div>
+    <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الفرع" %}</label>
+    <select id="branch" class="w-full bg-slate-900 text-white px-3 py-2 rounded-lg border border-slate-700 text-sm">
+      {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <button id="analyze" type="button" class="sm:col-span-4 text-sm font-black py-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 text-white disabled:opacity-40" {% if not ai_available %}disabled{% endif %}><i class="fas fa-robot ml-1"></i>{% trans "حلّل الصور" %}</button>
+  <p id="msg" class="sm:col-span-4 text-sm text-center text-slate-300"></p>
+</div>
+
+<div id="list" class="space-y-3"></div>
+
+<div class="sticky bottom-2 mt-4">
+  <button id="save" type="button" class="w-full text-base font-black py-3 rounded-xl bg-gradient-to-r from-amber-600 to-emerald-600 text-white disabled:opacity-40 shadow-xl" disabled><i class="fas fa-check ml-1"></i>{% trans "أضف الكل للمخزون" %}</button>
+</div>
+
+<template id="cats">{% for v, l in category_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</template>
+
+<script>
+const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+const ANALYZE = "{% url 'inventory:photo_intake_analyze' %}";
+const CREATE = "{% url 'inventory:quick_product_create' %}";
+const T = {
+  analyzing: "{% trans 'بيحلّل' %}", done: "{% trans 'خلص التحليل — راجع وحط الأسعار' %}",
+  noPn: "{% trans 'من غير بارت نمبر — رقم مؤقت' %}", exists: "{% trans 'موجود مسبقاً' %}",
+  saved: "{% trans 'اتضاف' %}", failed: "{% trans 'فشل' %}", saving: "{% trans 'بيضيف' %}",
+  name: "{% trans 'الاسم' %}", car: "{% trans 'العربية' %}", year: "{% trans 'السنة' %}",
+  price: "{% trans 'سعر البيع' %}", brand: "{% trans 'الماركة' %}", skip: "{% trans 'تجاهل' %}",
+  unknown: "{% trans 'الروبت ماعرفهاش — اكتب البيانات' %}",
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let groups = [];
+
+async function analyzeOne(file) {
+  const fd = new FormData(); fd.append('image', file);
+  try {
+    const r = await fetch(ANALYZE, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
+    return r.ok ? await r.json() : { failed: true };
+  } catch (e) { return { failed: true }; }
+}
+
+// صورة القطعة تبدأ منتج جديد، وصورة الليبل تتضم للمنتج اللي قبلها
+function buildGroups(files, results) {
+  const out = [];
+  files.forEach((file, i) => {
+    const r = results[i] || {};
+    const cur = out[out.length - 1];
+    if (r.kind === 'label' && cur && cur.files.length < 4) {
+      cur.files.push(file);
+      for (const pn of r.part_numbers || []) if (!cur.pns.includes(pn)) cur.pns.push(pn);
+      for (const k of ['name_ar', 'brand', 'car_model', 'car_year', 'part_category']) if (!cur[k] && r[k]) cur[k] = r[k];
+      if (!cur.existing && r.existing) cur.existing = r.existing;
+      return;
+    }
+    out.push({
+      files: [file], pns: [...(r.part_numbers || [])], name_ar: r.name_ar || '', name_en: r.name_en || '',
+      brand: r.brand || '', car_model: r.car_model || '', car_year: r.car_year || '',
+      chassis: r.chassis || [], part_category: r.part_category || '', handwritten: r.handwritten || '',
+      existing: r.existing || null, placeholder: r.placeholder_pn || ('IMP-' + Date.now().toString(36).toUpperCase() + i),
+      failed: !!r.failed, skip: false, status: '',
+    });
+  });
+  // لو المنتج موجود مسبقاً نتجاهله افتراضياً عشان مانكرّرش
+  out.forEach(g => { if (g.existing) g.skip = true; });
+  return out;
+}
+
+function render() {
+  const cats = $('cats').innerHTML;
+  $('list').innerHTML = groups.map((g, i) => `
+    <div class="bg-slate-800/60 rounded-2xl p-3 border ${g.skip ? 'border-slate-700 opacity-50' : (g.pns.length ? 'border-slate-700/50' : 'border-amber-500/40')}" data-i="${i}">
+      <div class="flex gap-2 mb-2 overflow-x-auto">${g.files.map(f => `<img src="${URL.createObjectURL(f)}" class="h-20 w-20 object-cover rounded-lg">`).join('')}</div>
+      <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-sm">
+        <input data-k="pn" value="${esc(g.pns[0] || '')}" placeholder="${esc(T.noPn)}" dir="ltr" class="col-span-2 sm:col-span-1 bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <input data-k="name_ar" value="${esc(g.name_ar)}" placeholder="${esc(T.name)}" class="col-span-2 bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <input data-k="brand" value="${esc(g.brand)}" placeholder="${esc(T.brand)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <input data-k="car_model" value="${esc(g.car_model)}" placeholder="${esc(T.car)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <input data-k="car_year" value="${esc(g.car_year)}" placeholder="${esc(T.year)}" dir="ltr" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <select data-k="part_category" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">${cats}</select>
+        <input data-k="price" type="number" min="0" placeholder="${esc(T.price)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <label class="flex items-center gap-1 text-slate-300"><input data-k="skip" type="checkbox" ${g.skip ? 'checked' : ''} class="accent-rose-500"> ${esc(T.skip)}</label>
+      </div>
+      <p class="text-xs mt-2 text-slate-400">
+        ${g.handwritten ? `✍️ <span dir="ltr">${esc(g.handwritten)}</span> · ` : ''}
+        ${g.existing ? `<span class="text-amber-300">${esc(T.exists)}: ${esc(g.existing.name)}</span> · ` : ''}
+        ${g.failed ? `<span class="text-rose-300">${esc(T.unknown)}</span> · ` : ''}
+        <span class="st font-bold">${esc(g.status)}</span>
+      </p>
+    </div>`).join('');
+  document.querySelectorAll('#list [data-i]').forEach(card => {
+    const g = groups[+card.dataset.i];
+    card.querySelector('[data-k=part_category]').value = g.part_category || 'body';
+  });
+  $('save').disabled = !groups.some(g => !g.skip);
+}
+
+function readCard(card) {
+  const g = groups[+card.dataset.i];
+  const v = k => card.querySelector(`[data-k=${k}]`);
+  g.pn = v('pn').value.trim(); g.name_ar = v('name_ar').value.trim(); g.brand = v('brand').value.trim();
+  g.car_model = v('car_model').value.trim(); g.car_year = v('car_year').value.trim();
+  g.part_category = v('part_category').value; g.price = v('price').value; g.skip = v('skip').checked;
+  return g;
+}
+
+$('analyze').onclick = async () => {
+  const files = [...$('files').files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (!files.length) return;
+  $('analyze').disabled = true; $('save').disabled = true;
+  const results = new Array(files.length);
+  let next = 0, finished = 0;
+  async function worker() {
+    while (next < files.length) {
+      const i = next++;
+      results[i] = await analyzeOne(files[i]);
+      finished++; $('msg').textContent = `${T.analyzing} ${finished} / ${files.length}`;
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  groups = buildGroups(files, results);
+  render();
+  $('msg').textContent = `${T.done} (${groups.length})`;
+  $('analyze').disabled = false;
+};
+
+$('save').onclick = async () => {
+  $('save').disabled = true;
+  const qty = $('qty').value || '0';
+  const cards = [...document.querySelectorAll('#list [data-i]')];
+  let ok = 0;
+  for (const card of cards) {
+    const g = readCard(card);
+    if (g.skip || g.status === T.saved) continue;
+    const st = card.querySelector('.st'); st.textContent = T.saving;
+    const pn = g.pn || g.placeholder;
+    const extra = g.pns.filter(x => x !== pn);
+    const fd = new FormData();
+    fd.append('part_number', pn);
+    fd.append('name', g.name_ar || g.name_en || pn);
+    fd.append('brand', g.brand); fd.append('car_model', g.car_model); fd.append('car_year', g.car_year);
+    fd.append('part_category', g.part_category); fd.append('condition', 'used');
+    fd.append('retail_price', g.price || '0'); fd.append('starting_qty', qty);
+    fd.append('additional_part_numbers', extra.join('\n'));
+    fd.append('description', [g.name_en, g.chassis.join(' / '), g.handwritten].filter(Boolean).join(' — '));
+    if ($('branch')) fd.append('branch_id', $('branch').value);
+    g.files.forEach(f => fd.append('images', f));
+    try {
+      const r = await fetch(CREATE, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
+      const d = await r.json();
+      if (r.ok && d.ok) { g.status = T.saved; ok++; st.className = 'st font-bold text-emerald-300'; }
+      else { g.status = `${T.failed}: ${d.error || r.status}`; st.className = 'st font-bold text-rose-300'; }
+    } catch (e) { g.status = T.failed; st.className = 'st font-bold text-rose-300'; }
+    st.textContent = g.status;
+  }
+  $('msg').textContent = `${T.saved}: ${ok}`;
+  $('save').disabled = false;
+};
+</script>
+{% endblock %}
