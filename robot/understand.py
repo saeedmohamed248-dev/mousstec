@@ -694,7 +694,6 @@ def write_training_file(folder) -> int:
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             n += 1
     tmp.replace(folder / "understanding.jsonl")
-    forget_searched()
     tmp = folder / "agent.jsonl.tmp"                # 🎓 محادثات المخ بأدواته — إزاي يفكّر ويستعمل السيستم
     with tmp.open("w", encoding="utf-8") as out:
         for row in agent_rows():
@@ -729,8 +728,6 @@ def keep_agent_turn(device, said: str, history, trace: list, reply: str, ears: s
     ears wrote of it, when that's different — the pair our model learns to answer from."""
     from .models import RobotUnderstanding
 
-    if _searched(trace):
-        return                     # 🐛 [FIX]: Google's search results are never kept to learn from (its terms)
     fields = {"said": (said or "")[:600], "reply": (reply or "")[:1200], "tools": trace[:8],
               "history": [[str(s)[:300], str(r)[:300]] for s, r in list(history or [])[-4:]]}
     if ears and " ".join(ears.split()) != " ".join((said or "").split()):
@@ -743,25 +740,6 @@ def keep_agent_turn(device, said: str, history, trace: list, reply: str, ears: s
         logger.warning("robot: agent turn not kept", exc_info=True)
 
 
-# Grounding with Google Search's terms: its results may not be stored, trained on or learned from (beyond an
-# end user's own chat history) — a conversation where the brain searched the web is no lesson for our model.
-SEARCH_TOOLS = frozenset({"web_search"})
-
-
-def _searched(trace) -> bool:
-    return any(isinstance(t, dict) and t.get("name") in SEARCH_TOOLS for t in (trace or []))
-
-
-def forget_searched() -> int:
-    """The lessons kept before that rule (2026-12-07 → 08): gone. How many."""
-    from .models import RobotUnderstanding
-
-    rows = RobotUnderstanding.objects.filter(step=AGENT_TURN_STEP)
-    gone = [pk for pk, fields in rows.values_list("pk", "fields").iterator()
-            if isinstance(fields, dict) and _searched(fields.get("tools"))]
-    return rows.filter(pk__in=gone).delete()[0] if gone else 0
-
-
 def agent_rows():
     """The brain's conversations as training examples (OpenAI-style tool calls): the said, each tool
     called with what it gave back, and what the robot said."""
@@ -769,7 +747,7 @@ def agent_rows():
 
     for fields in (RobotUnderstanding.objects.filter(step=AGENT_TURN_STEP, source="gemini")
                    .order_by("created_at").values_list("fields", flat=True).iterator()):
-        if not isinstance(fields, dict) or not fields.get("reply") or _searched(fields.get("tools")):
+        if not isinstance(fields, dict) or not fields.get("reply"):
             continue
         messages = [{"role": "system", "content": shopkind.fit(
             "إنت «موس»، روبوت في محل قطع غيار BMW و MINI في مصر، بتتكلم بالعامية المصرية ومعاك أدوات السيستم.")}]
