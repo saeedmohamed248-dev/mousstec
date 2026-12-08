@@ -4,6 +4,7 @@ import logging
 
 from celery import shared_task
 from clients.services.modules import skip_if_disabled
+from erp_core.localization import in_tenant_time       # 🕰️ كل شركة بتوقيت دولتها (دبي/القاهرة)
 
 logger = logging.getLogger('mouss_tec_core')
 
@@ -23,7 +24,7 @@ def raise_offline_alerts():
     total = 0
     for tenant in get_tenant_model().objects.exclude(schema_name='public'):
         try:
-            with schema_context(tenant.schema_name):
+            with schema_context(tenant.schema_name), in_tenant_time(tenant):   # 🕰️
                 total += services.raise_offline_alerts()
         except Exception as e:
             logger.error("[ROBOT TASK] offline check failed for '%s': %s",
@@ -42,7 +43,7 @@ def prune_heard_audio():
     total = 0
     for tenant in get_tenant_model().objects.exclude(schema_name='public'):
         try:
-            with schema_context(tenant.schema_name):
+            with schema_context(tenant.schema_name), in_tenant_time(tenant):   # 🕰️
                 total += teachers.prune_audio()
         except Exception as e:
             logger.error("[ROBOT TASK] heard audio prune failed for '%s': %s",
@@ -82,7 +83,7 @@ def refresh_website_replies():
     total = 0
     for tenant in get_tenant_model().objects.exclude(schema_name='public'):
         try:
-            with schema_context(tenant.schema_name):
+            with schema_context(tenant.schema_name), in_tenant_time(tenant):   # 🕰️
                 if website.remembered_url():
                     got = website.read()
                     total += got.get("added", 0) + got.get("changed", 0)
@@ -102,7 +103,7 @@ def revoice_pending():
     total = 0
     for tenant in get_tenant_model().objects.exclude(schema_name='public'):
         try:
-            with schema_context(tenant.schema_name):
+            with schema_context(tenant.schema_name), in_tenant_time(tenant):   # 🕰️
                 total += voices.revoice_pending()
         except Exception as e:
             logger.error("[ROBOT TASK] revoice failed for '%s': %s", tenant.schema_name, e)
@@ -122,7 +123,7 @@ def export_training_data():
     total = 0
     for tenant in get_tenant_model().objects.exclude(schema_name='public'):
         try:
-            with schema_context(tenant.schema_name):
+            with schema_context(tenant.schema_name), in_tenant_time(tenant):   # 🕰️
                 total += understand.write_training_file(
                     settings.MEDIA_ROOT / "robot_training" / tenant.schema_name)
         except Exception as e:
@@ -142,7 +143,7 @@ def speak_alerts():
     total = 0
     for tenant in get_tenant_model().objects.exclude(schema_name='public'):
         try:
-            with schema_context(tenant.schema_name):
+            with schema_context(tenant.schema_name), in_tenant_time(tenant):   # 🕰️
                 total += alerts.speak()
         except Exception as e:
             logger.error("[ROBOT TASK] alerts failed for '%s': %s", tenant.schema_name, e)
@@ -162,7 +163,7 @@ def nightly_exam():
     done = []
     for tenant in get_tenant_model().objects.exclude(schema_name='public'):
         try:
-            with schema_context(tenant.schema_name):
+            with schema_context(tenant.schema_name), in_tenant_time(tenant):   # 🕰️
                 got = exam.run(settings.MEDIA_ROOT / "robot_exam" / tenant.schema_name)
                 if got:
                     done.append(f"{tenant.schema_name} {got['pct']}%")

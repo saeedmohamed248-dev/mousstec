@@ -1017,7 +1017,8 @@ def send_daily_owner_summaries():
                .filter(Q(daily_summary_whatsapp=True) & ~Q(phone='') | Q(daily_summary_email=True) & Q(email__contains='@')))
     for tenant in tenants:
         try:
-            with schema_context(tenant.schema_name):
+            from erp_core.localization import in_tenant_time
+            with schema_context(tenant.schema_name), in_tenant_time(tenant):   # 🕰️ «النهارده» بتاعهم
                 summary = build_summary(tenant)
             if summary is None:
                 continue

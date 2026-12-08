@@ -894,3 +894,26 @@ class ScreenRecordingMiddleware:
         except Exception:
             _session_logger.exception("[SCREEN-REC] inject failed")
         return response
+
+
+class TenantTimezoneMiddleware:
+    """🕰️ كل طلب بتوقيت دولة الشركة (erp_core.localization.activate_tenant_time): محل في دبي بيشوف الساعة
+    بتوقيت دبي، و«مبيعات النهارده» بتبدأ من نص الليل عنده — كانت بتوقيت القاهرة لكل الشركات (ساعتين
+    متأخرة في الإمارات، واليوم بيتقفل الساعة ٢ الفجر بتاعهم). مصر زي ما هي بالظبط."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.db import connection
+        from django.utils import timezone
+
+        from erp_core.localization import activate_tenant_time
+
+        tenant = getattr(request, 'tenant', None) or getattr(connection, 'tenant', None)
+        if getattr(tenant, 'schema_name', 'public') != 'public':
+            activate_tenant_time(tenant)
+        try:
+            return self.get_response(request)
+        finally:
+            timezone.deactivate()

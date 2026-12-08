@@ -292,12 +292,14 @@ def dispatch_maintenance_reminders():
     from clients.tasks import _tenant_link
 
     TenantModel = get_tenant_model()
-    today = timezone.localdate()
     notified = 0
     tenants = (TenantModel.objects.exclude(schema_name='public')
                .filter(is_active=True, status__in=('trial', 'active'))
                .exclude(industry='printing').prefetch_related('domains'))
+    from erp_core.localization import in_tenant_time
     for tenant in tenants:
+        with in_tenant_time(tenant):                       # 🕰️ «النهارده» بتوقيت الشركة نفسها
+            today = timezone.localdate()
         key = f'maint_reminder_owner:{tenant.schema_name}:{today}'
         try:
             if cache.get(key):
