@@ -142,3 +142,55 @@ def resolve_tenant_localization(tenant):
         'timezone': tz,
         'language': lang,
     }
+
+
+# ---------------------------------------------------------------------------
+# 🕰️ توقيت المحل نفسه: كل حاجة «النهارده» و«دلوقتي» في السيستم (التقارير، الفواتير، الروبوت، ملخص اليوم)
+#    بتتحسب بتوقيت دولة المحل — دبي لمحل في الإمارات — مش توقيت السيرفر (القاهرة). البيانات نفسها
+#    متخزنة UTC، فمفيش حاجة بتتغير فيها؛ اللي بيتغير هو «اليوم بيبدأ إمتى» والساعة اللي بتتعرض.
+# ---------------------------------------------------------------------------
+
+def tenant_timezone(tenant):
+    """اسم المنطقة الزمنية للمستأجر ('Asia/Dubai')، أو '' لو مش معروف/مش صالح (العام/الاختبارات)."""
+    try:
+        from zoneinfo import ZoneInfo
+
+        tz = resolve_tenant_localization(tenant)['timezone']
+        ZoneInfo(tz)
+        return tz
+    except Exception:
+        return ''
+
+
+def activate_tenant_time(tenant):
+    """يفعّل توقيت المستأجر للطلب/المهمة الحالية — توقيت السيرفر نفسه (أو مش معروف) = الافتراضي."""
+    from zoneinfo import ZoneInfo
+
+    from django.conf import settings
+    from django.utils import timezone
+
+    tz = tenant_timezone(tenant)
+    if tz and tz != settings.TIME_ZONE:
+        timezone.activate(ZoneInfo(tz))
+    else:
+        timezone.deactivate()
+
+
+class in_tenant_time:
+    """`with in_tenant_time(tenant):` — كود جوه مهمة خلفية بتلف على الشركات، بتوقيت كل شركة."""
+
+    def __init__(self, tenant):
+        self.tenant = tenant
+
+    def __enter__(self):
+        from django.utils import timezone
+
+        self._before = timezone.get_current_timezone()
+        activate_tenant_time(self.tenant)
+        return self
+
+    def __exit__(self, *exc):
+        from django.utils import timezone
+
+        timezone.activate(self._before)
+        return False
