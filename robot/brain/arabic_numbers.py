@@ -61,7 +61,8 @@ THOUSANDS_WORD = _table({"تلاتلاف تلتلاف": 3000, "اربعتلاف 
 MILLION = _table({"مليون": 1_000_000})
 TWO_MILLION = _table({"مليونين": 2_000_000})
 HALF, QUARTER = {"نص", "نصف"}, {"ربع"}
-CURRENCY = {_norm(w) for w in "جنيه جنية جنيها جنيهات ج egp pound pounds".split()}
+CURRENCY = {_norm(w) for w in ("جنيه جنية جنيها جنيهات ج egp pound pounds درهم دراهم ريال ريالات دينار aed dirham "
+                                "dirhams riyal riyals").split()}
 # Not «مصروف»: «مصروف مية» is the water bill.
 PRICE_WORDS = {_norm(w) for w in "بسعر سعر بـ ب باجمالي بإجمالي اجمالي إجمالي صرفنا صرفت "
                "دفعنا دفعت بمبلغ مبلغ".split()}

@@ -160,7 +160,7 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
                 # 🧠 (أ) «المخ بيسمع بنفسه»: Gemini بأدوات السيستم بيسمع التسجيل نفسه في نفس الوقت اللي
                 #    السمع بيكتبه ويتعلم — كان بيستنى السمع وبعدين يقرا كلام Vosk (نداءين ورا بعض، والغلط بيعدّي).
                 agent.note_caps(_caps(request))
-                both, early = conversation.think_alongside(hearing, ears, device, "ar", via,
+                both, early = conversation.think_alongside(hearing, ears, device, language.detect(ears), via,
                                                            views._voice_employee(request, device), voice=recording)
                 alongside = True
             else:
@@ -244,7 +244,8 @@ def _voice_turn(request, device, recording, timing: dict, streamed=None):
                     else early if early is not None and (meant is None or conversation.early_stands(meant, device, employee, early))
                     else _answer_meant(meant, device, lang, via, employee) if meant is not None
                     # 🧠 إجابة سادة («5000»، «مفيش») على سؤال المخ نفسه: بتروحله هو
-                    else conversation.agent_follow(text, device, lang, via, employee) if lang == "ar" else None)
+                    else conversation.agent_follow(text, device, lang, via, employee)
+                    if lang in conversation.BRAIN_LANGS else None)
         if meant is not None:
             text, unsure = meant.command, False
         if answered is not None:

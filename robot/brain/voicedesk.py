@@ -36,7 +36,7 @@ WRONG_PIN = "الرقم ده مش صح. قوله تاني رقم رقم."
 PIN_LOCKED = "اتقال رقم سري غلط كذا مرة. استنى ربع ساعة."
 NOT_ALLOWED = "معلش، الأمر ده مش من صلاحياتك."
 CREDIT_NEEDS_NET = "الآجل محتاج النت. من غير نت بسجل الكاش بس."
-SAY_AMOUNT = "قول المصروف بالمبلغ، مثلاً: سجل مصروف ميتين جنيه بنزين."
+SAY_AMOUNT = "قول المصروف بالمبلغ، مثلاً: سجل مصروف ميتين بنزين."
 WHICH_PART = "مش عارف أنهي قطعة. قول اسمها كامل، أو رقمها."
 NOT_ENOUGH = "القطعة دي مش متاحة بالعدد ده، فمسجلتش حاجة."
 NO_PRICE_HERE = "القطعة دي سعرها مش متسجل، فمسجلتش حاجة."
@@ -46,8 +46,15 @@ NEW_PART_NEEDS_NET = "الصنف الجديد محتاج النت علشان ي�
 CANCELLED = "ماشي، لغيت ومسجلتش حاجة."
 YES_OR_NO = "أسجله؟ قول أيوه أو الغي."
 EXPENSE, SALE, TOTAL, POUNDS, RECORD_IT = "مصروف", "بيع", "بإجمالي", "جنيه،", "أسجله؟"
+
+
+def pounds() -> str:
+    """«جنيه،» / «درهم،»: the shop's money (knowledge.MONEY), as said after an amount."""
+    from .knowledge import MONEY
+
+    return f"{MONEY[0]}،"
 FIXED = [ASK_PIN, WRONG_PIN, PIN_LOCKED, NOT_ALLOWED, CREDIT_NEEDS_NET, SAY_AMOUNT, WHICH_PART, NOT_ENOUGH,
-         NO_PRICE_HERE, DONE, CANCELLED, YES_OR_NO, EXPENSE, SALE, TOTAL, POUNDS, RECORD_IT,
+         NO_PRICE_HERE, DONE, CANCELLED, YES_OR_NO, EXPENSE, SALE, TOTAL, RECORD_IT,
          STOCK_ADD, TO_STOCK, NEW_PART_NEEDS_NET]
 
 _EXPENSE = re.compile(r"^(?:(?:سجل|سجلي|اكتب|ضيف|اضف)\s+)?(?:مصروف|مصاريف|صرفنا|صرفت)(?:\s+(.+))?$")
@@ -57,7 +64,7 @@ _STOCK = re.compile(r"^(?:(?:ضيف|ضيفلي|زود|زودلي|دخل|دخلل
 _NEW_PART = re.compile(r"(?:^|\s)(?:منتج|صنف)\s+جديد")
 _CREDIT = re.compile(r"(?:^|\s)(?:اجل|علي الحساب|علي حسابه)(?:\s|$)")
 _CASH = re.compile(r"(?:^|\s)(?:كاش|نقدي|نقدا)(?:\s|$)")
-_MONEY = re.compile(r"(\d+)\s*(?:جنيه|جنيها|جنيهات)")
+_MONEY = re.compile(r"(\d+)\s*(?:جنيه|جنيها|جنيهات|درهم|دراهم|ريال|ريالات|دينار)")
 _YES = frozenset("ايوه ايوا اه اها تمام ماشي سجل سجله اوكي yes ok".split())
 _NO = frozenset("لا لاء الغي الغيه الغيها بلاش كنسل cancel no".split())
 _COUNTS = {"واحد": 1, "واحده": 1, "حته": 1, "اتنين": 2, "حتتين": 2, "قطعتين": 2}
@@ -65,7 +72,7 @@ _COUNTS = {"واحد": 1, "واحده": 1, "حته": 1, "اتنين": 2, "حتت
 
 def clips() -> list:
     """Every clip these replies need besides the parts' names (the bank fetches them online)."""
-    return FIXED + saynumber.clips()
+    return FIXED + [pounds()] + saynumber.clips()
 
 
 def _said(text: str) -> str:
@@ -202,7 +209,7 @@ class VoiceDesk:
             self._step = None
             return _say(NOT_ALLOWED)
         if want["kind"] == "expense":
-            said = [EXPENSE] + saynumber.words(want["amount"]) + [POUNDS, RECORD_IT]
+            said = [EXPENSE] + saynumber.words(want["amount"]) + [pounds(), RECORD_IT]
         elif want["kind"] == "stock":
             part = self.counter.part(want["part"])
             if part is None:
@@ -225,7 +232,7 @@ class VoiceDesk:
                 self._step = None
                 return _say(ENTRY_NEEDS_NET)         # piastres aren't said from clips: the page's
             said = ([SALE, pieces(want["qty"])] + part.label_segments + [TOTAL]
-                    + saynumber.words(int(total)) + [POUNDS, RECORD_IT])
+                    + saynumber.words(int(total)) + [pounds(), RECORD_IT])
         self._step = {"step": "confirm", "want": want, "who": who, "at": self.clock(), "said": said}
         return Reply(" ".join(said), said, intent="command")
 

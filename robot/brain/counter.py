@@ -570,7 +570,7 @@ class _Handler(BaseHTTPRequestHandler):
         branch = (f"<label>الفرع<select name='branch'>{self._branch_options(sess)}</select></label><br><br>"
                   if len(self.counter.branches()) > 1 else "")
         body = (f"<a href='/'>رجوع</a><h1>💸 مصروف</h1>{note}<form method='post' action='/expense/review' class='box'>"
-                f"{_hidden(sess)}<label>المبلغ (جنيه)<input name='amount' inputmode='decimal' required></label><br><br>"
+                f"{_hidden(sess)}<label>المبلغ<input name='amount' inputmode='decimal' required></label><br><br>"
                 "<label>لإيه<input name='description' maxlength='200' placeholder='بنزين، أكل، نقل…' required></label><br><br>"
                 f"{branch}<button class='big' type='submit'>التالي: راجع وأكّد</button></form>")
         return _page("مصروف", body, status_line=self._status())

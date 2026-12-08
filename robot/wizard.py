@@ -1007,7 +1007,8 @@ def _on_description(text, device, state, employee):
     _end(device)
     amount = Decimal(state["amount"])
     staff = Employee.objects.filter(pk=state.get("employee_id")).first()
-    summary = f"مصروف {amount:.0f} جنيه ({description})"
+    from . import region
+    summary = f"مصروف {region.amount(amount)} ({description})"
     reply = entries.ask(device, kind="expense", summary=summary, amount=amount, employee=staff,
                         data={"amount": str(amount), "description": description,
                               "category_id": getattr(category, "pk", None)})

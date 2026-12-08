@@ -1136,7 +1136,7 @@ class Brain:
     def _differs(here: str, there: str) -> bool:
         """Another price, or in stock one way and not the other — not a
         word put differently, nor a count that's still more than none."""
-        prices = lambda t: set(re.findall(r"(\d+) جنيه", t))                    # noqa: E731
+        prices = lambda t: set(re.findall(r"(\d+) (?:جنيه|درهم|ريال|دينار)", t))   # noqa: E731
         return prices(here) != prices(there) or (NOT_HERE in here) != (NOT_HERE in there)
 
     def _check(self, text: str, said: float, here: str, wav: Optional[bytes] = None, heard: str = "",

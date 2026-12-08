@@ -332,7 +332,7 @@ PHRASES += [RESTOCK_ASK, RESTOCK_SAVED, RESTOCK_ARRIVES, RESTOCK_SAY_IT, RESTOCK
 # Digits said in English words; Arabic ones are read by arabic_numbers.said_digits.
 _DIGIT_WORDS = {"zero": "0", "one": "1", "two": "2", "three": "3", "four": "4",
                 "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9", "oh": "0"}
-_MOBILE = re.compile(r"^01[0125]\d{8}$")
+_MOBILE = re.compile(r"^(?:01[0125]\d{8}|05\d{8})$")        # مصر 01x، الإمارات 05x
 _YES = frozenset("اه ايوه ايوا اكيد ماشي تمام ياريت ok okay yes sure".split())
 _YES_TOO = frozenset("يا ريت طيب ممكن لو سمحت من فضلك عايز عاوز ابلغني بلغني please".split())
 
@@ -348,13 +348,15 @@ def _digits(text: str) -> str:
 
 
 def mobile_in(text: str) -> str:
-    """The Egyptian mobile said in `text` («010 1234 5678», «+20 10…»,
-    «صفر واحد صفر …»), as 01XXXXXXXXX — or ''."""
+    """The mobile said in `text` — Egyptian («010 1234 5678», «+20 10…», «صفر واحد صفر …») as 01XXXXXXXXX,
+    or 🌍 the Emirates' («050 123 4567», «+971 50…») as 05XXXXXXXX — or ''."""
     digits = _digits((text or "").replace("+", " "))
-    if digits.startswith("0020"):
-        digits = "0" + digits[4:]
+    if digits.startswith(("0020", "00971")):
+        digits = "0" + digits[4 if digits.startswith("0020") else 5:]
     elif digits.startswith("20") and len(digits) == 12:
         digits = "0" + digits[2:]
+    elif digits.startswith("971") and len(digits) == 12:
+        digits = "0" + digits[3:]
     return digits if _MOBILE.match(digits) else ""
 
 
@@ -364,7 +366,7 @@ def tried_a_number(text: str) -> bool:
     مظبوط» instead of that part's answer: only digits that start like a
     mobile do."""
     digits = _digits((text or "").replace("+", " "))
-    return len(digits) >= 7 and digits.startswith(("01", "201", "00201"))
+    return len(digits) >= 7 and digits.startswith(("01", "201", "00201", "05", "9715", "009715"))
 
 
 def just_yes(text: str) -> bool:

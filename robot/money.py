@@ -47,7 +47,9 @@ from django.db import transaction
 from . import wakename
 
 _NUMBER = r"(\d+(?:[.,]\d+)?)"
-_MONEY = r"\s*(?:جنيهات|جنيها|جنيه|جنية|ج\.?م|egp)?(?!\w)"
+from .region import SAID_MONEY as _SAID_MONEY  # noqa: E402
+
+_MONEY = r"\s*(?:" + _SAID_MONEY + r")?(?!\w)"
 _LEAD = r"^(?:(?:سجل|سجلي|اعمل|اعملي|اكتب|ضيف|اضف)\s+)?"
 # On normalized words (wakename.normalize: ة→ه، أ→ا، no tashkeel).
 _COLLECT = re.compile(_LEAD + r"(?:تحصيل|حصل|حصلي|حصلت|حصلنا|استلمت|استلمنا|استلم|قبضت|قبضنا)\s+(.+)$")
