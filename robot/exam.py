@@ -25,13 +25,15 @@ CASES = Path(__file__).with_name("exam_cases.json")
 RUNS_KEPT = 30
 FAILED_KEPT = 12
 WRITES = frozenset({"do", "remember", "media", "draft_new_part", "draft_add_stock", "draft_sale",
-                    "draft_purchase", "draft_expense"})
+                    "draft_purchase", "draft_expense", "save_lead"})
 
 
 def size() -> int:
+    from . import hq
+
     try:
-        return max(1, int(os.getenv("ROBOT_EXAM_SIZE", "60")))
-    except ValueError:
+        return max(1, int(os.getenv("ROBOT_EXAM_SIZE", "") or hq.setting("exam_size", 60)))   # 🧠 HQ's size
+    except (TypeError, ValueError):
         return 60
 
 
