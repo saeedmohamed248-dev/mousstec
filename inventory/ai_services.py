@@ -517,6 +517,76 @@ def read_part_codes_from_image_ai(image_base64):
     return {"codes": []}
 
 
+def identify_part_photo_ai(image_base64):
+    """📸🚗 يتعرّف على صورة من تصوير المنتجات بالجملة (شاشة «منتجات من الصور»).
+
+    كل صورة يا إمّا **صورة القطعة نفسها** يا إمّا **صورة الليبل/البارت نمبر** بتاعها
+    (بتيجي بعد صورة القطعة). بيرجّع:
+    {'kind': 'product'|'label', 'part_numbers': [..], 'name_ar', 'name_en', 'brand',
+     'car_model', 'car_year', 'chassis': [..], 'part_category', 'handwritten', 'confidence'}
+
+    الكتابة بالقلم على القطعة (زي «06 325» أو «13 535» أو «12 Cooper») معناها
+    سنة + موديل العربية اللي اتفكّت منها — بنطلب من الموديل يحوّلها لعربية وشاسيه.
+    """
+    empty = {"kind": "product", "part_numbers": [], "name_ar": "", "name_en": "",
+             "brand": "", "car_model": "", "car_year": "", "chassis": [],
+             "part_category": "", "handwritten": "", "confidence": 0}
+    system_instruction = (
+        "You catalog USED imported car parts (mostly BMW and MINI) from a bulk photo shoot. "
+        "Each photo is EITHER (a) the part itself, OR (b) a close-up of the part's "
+        "label/sticker showing its part number (e.g. 'BMW AG' sticker with digits and a "
+        "barcode). Decide which: kind='label' when the photo's main purpose is showing a "
+        "label/sticker/part-number close-up, otherwise kind='product'. "
+        "Read every clearly legible part number (BMW numbers are usually 7-11 digits, "
+        "sometimes grouped like '6913266-04' or '9 151 516'); give the clean core number "
+        "first (e.g. '6913266'), never invent digits. "
+        "The seller writes on parts with a marker: '<YY> <model>' like '06 325', '13 535', "
+        "'11 328', '12 Cooper', 'E Series' — YY is the car's year (06 → 2006) and the rest "
+        "is the model. Use it with the part's look to give the car: brand ('BMW' or 'MINI'), "
+        "car_model (e.g. 'BMW 325i E90', 'BMW 535i F10', 'MINI Cooper R56'), car_year "
+        "(e.g. '2006'), and chassis codes list (e.g. ['E90']). "
+        "Identify the part: name_ar in Egyptian-market Arabic (e.g. 'كفر أنتنا سقف (شارك فين)', "
+        "'غطا تانك بنزين', 'مفتاح شبابيك', 'كالون باب') and name_en (e.g. 'Roof shark fin "
+        "antenna cover'). part_category: one of electrical, engine, mechanical, brakes, "
+        "suspension, cooling, fuel, filters, body, other. "
+        "Return STRICTLY JSON with keys: kind, part_numbers (array), name_ar, name_en, brand, "
+        "car_model, car_year, chassis (array), part_category, handwritten (marker text as "
+        "written, '' if none), confidence (0-1). Leave a field '' when unsure."
+    )
+    messages = [
+        {"role": "system", "content": system_instruction},
+        {"role": "user", "content": [
+            {"type": "text", "text": "Identify this photo as JSON."},
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"}},
+        ]},
+    ]
+    raw_response = call_llm_layer(messages, json_mode=True, max_retries=2, require_pro=True)
+    if not raw_response:
+        return dict(empty)
+    try:
+        data = json.loads(raw_response)
+    except (json.JSONDecodeError, TypeError):
+        return dict(empty)
+    if isinstance(data, list):
+        data = data[0] if data and isinstance(data[0], dict) else {}
+    if not isinstance(data, dict):
+        return dict(empty)
+    out = dict(empty)
+    for k in ("name_ar", "name_en", "brand", "car_model", "car_year", "part_category", "handwritten"):
+        out[k] = str(data.get(k) or "").strip()
+    out["kind"] = "label" if str(data.get("kind") or "").strip().lower() == "label" else "product"
+    for k in ("part_numbers", "chassis"):
+        v = data.get(k) or []
+        if isinstance(v, str):
+            v = [v]
+        out[k] = [str(x).strip() for x in v if str(x).strip()][:8]
+    try:
+        out["confidence"] = max(0.0, min(1.0, float(data.get("confidence") or 0)))
+    except (TypeError, ValueError):
+        out["confidence"] = 0
+    return out
+
+
 # =====================================================================
 # 📈 3. رادار الصيانة الاستباقية (Prognostic Maintenance Bot)
 # =====================================================================

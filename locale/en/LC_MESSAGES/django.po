@@ -32980,3 +32980,54 @@ msgstr "used"
 
 msgid "كل ليلة المخ بيتسأل جمل حقيقية من كلام المحل (%(n)s جملة بالدور) وبيتصحح — أول نتيجة هتظهر هنا بكرة الصبح."
 msgstr "Every night the brain is asked real sentences from the shop (%(n)s of them, in turn) and graded — the first score shows here tomorrow morning."
+
+msgid "منتجات من الصور"
+msgstr "Products from photos"
+
+msgid "منتجات من الصور — الروبت يكتب البيانات"
+msgstr "Products from photos — the robot fills in the data"
+
+msgid "صوّر القطعة، وبعدها صورة البارت نمبر بتاعها لو موجود (القطع اللي ملهاش بارت نمبر صورة واحدة تكفي)."
+msgstr "Photograph the part, then its part-number label if it has one (parts without a part number need just one photo)."
+
+msgid "اختار كل الصور مرة واحدة بنفس ترتيب التصوير."
+msgstr "Select all photos at once, in the order they were taken."
+
+msgid "الروبت يتعرّف على كل صورة ويجمّع القطعة مع الليبل بتاعها، ويكتب الاسم والعربية والسنة — وكلهم استيراد."
+msgstr "The robot identifies each photo, pairs each part with its label, and fills in the name, car and year — all marked as imported."
+
+msgid "راجع الجدول، حط السعر، وبعدين «أضف الكل»."
+msgstr "Review the list, set prices, then press “Add all”."
+
+msgid "الذكاء الاصطناعي مش مفعّل حالياً — الشاشة دي محتاجاه."
+msgstr "AI is not enabled right now — this screen needs it."
+
+msgid "الصور (بالترتيب)"
+msgstr "Photos (in order)"
+
+msgid "الكمية لكل قطعة"
+msgstr "Quantity per part"
+
+msgid "حلّل الصور"
+msgstr "Analyze photos"
+
+msgid "أضف الكل للمخزون"
+msgstr "Add all to inventory"
+
+msgid "بيحلّل"
+msgstr "Analyzing"
+
+msgid "خلص التحليل — راجع وحط الأسعار"
+msgstr "Analysis done — review and set prices"
+
+msgid "من غير بارت نمبر — رقم مؤقت"
+msgstr "No part number — temporary code"
+
+msgid "موجود مسبقاً"
+msgstr "Already exists"
+
+msgid "بيضيف"
+msgstr "Adding"
+
+msgid "الروبت ماعرفهاش — اكتب البيانات"
+msgstr "The robot couldn't identify it — enter the data"

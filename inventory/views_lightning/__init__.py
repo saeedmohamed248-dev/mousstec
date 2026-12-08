@@ -35,6 +35,10 @@ from .pos import (  # noqa: F401
     lightning_pos_checkout,
     product_quick_search,
 )
+from .photo_intake import (  # noqa: F401
+    photo_intake,
+    photo_intake_analyze,
+)
 from .products import (  # noqa: F401
     _NAME_PLACEHOLDERS,
     _downscale_to_jpeg_b64,

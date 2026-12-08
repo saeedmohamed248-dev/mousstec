@@ -82,6 +82,8 @@ urlpatterns = [
     path('products/bulk-images/', views_lightning.product_bulk_images, name='product_bulk_images'),
     # 📸🤖 رفع صور بالترتيب + مراجعة بالذكاء الاصطناعي (بدون تسمية بأرقام القطع)
     path('products/bulk-images-smart/', views_lightning.bulk_images_smart, name='bulk_images_smart'),
+    path('products/photo-intake/', views_lightning.photo_intake, name='photo_intake'),
+    path('products/photo-intake/analyze/', views_lightning.photo_intake_analyze, name='photo_intake_analyze'),
     path('products/bulk-images-smart/targets/', views_lightning.bulk_images_smart_targets, name='bulk_images_smart_targets'),
     path('products/bulk-images-smart/review-one/', views_lightning.bulk_images_smart_review_one, name='bulk_images_smart_review_one'),
     path('products/bulk-images-smart/save/', views_lightning.bulk_images_smart_save, name='bulk_images_smart_save'),
