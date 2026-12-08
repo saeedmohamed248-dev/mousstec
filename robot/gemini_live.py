@@ -30,7 +30,7 @@ START_S = 120              # لازم الجلسة تبدأ في دقيقتين 
 TOKEN_TIMEOUT_S = 8
 
 LIVE_PROMPT = """
-— إنت بتتكلم بصوتك مباشرة مع اللي قدامك (صوت لصوت): بالعامية المصرية، طبيعي وقصير ودافي.
+— إنت بتتكلم بصوتك مباشرة مع اللي قدامك (صوت لصوت): طبيعي وقصير ودافي، بلغته هو.
 — لو الروبوت سأل سؤال مستني رده (مسودة «أسجله؟»، اسم العميل، القطعة إيه، العدد) والشخص رد عليه («أيوه»، «لأ»،
   «الغي»، اسم، رقم، تصحيح): ابعت رده زي ما اتقال بأداة answer_waiting وقول اللي رجع بالظبط.
 — الرقم السري عمره ما بيتقال لك: لو أداة رجّعت «قولي الرقم السري» قول الجملة دي بس واسكت.
@@ -67,7 +67,7 @@ def setup(device, employee) -> dict:
     """The session's first message (BidiGenerateContentSetup): the brain's own prompt and tools."""
     from . import agent
 
-    system = agent.system_for(device, employee, agent.person(device, employee)) + LIVE_PROMPT
+    system = agent.system_for(device, employee, agent.person(device, employee), live=True) + LIVE_PROMPT
     return {
         "model": f"models/{model()}",
         "generationConfig": {"responseModalities": ["AUDIO"],

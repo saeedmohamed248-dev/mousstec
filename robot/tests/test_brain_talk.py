@@ -120,6 +120,14 @@ class MobileTests(SimpleTestCase):
             with self.subTest(said):
                 self.assertEqual(talk.mobile_in(said), "01012345678")
 
+    def test_an_emirates_mobile(self):
+        """🌍 robot in a Dubai shop: «050 123 4567», «+971 50…» — before, only Egypt's 01x was a mobile."""
+        for said in ("050 123 4567", "+971 50 123 4567", "00971501234567", "رقمي ٠٥٠١٢٣٤٥٦٧"):
+            with self.subTest(said):
+                self.assertEqual(talk.mobile_in(said), "0501234567")
+        self.assertTrue(talk.tried_a_number("050 123 45"))
+        self.assertEqual(talk.mobile_in("0000000000"), "")                 # «عميل نقدي»: never a mobile
+
     def test_a_wrong_mobile_or_not_a_mobile_at_all(self):
         self.assertTrue(talk.tried_a_number("010 123 456"))
         self.assertFalse(talk.tried_a_number("11427953125"))             # a part number

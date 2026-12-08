@@ -48,7 +48,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import wakename
+from . import region, wakename
 from .brain.arabic_numbers import codes_to_digits, to_digits
 from .brain import talk
 from .brain.slang import two_of
@@ -63,7 +63,9 @@ _CANCEL = {"الغي", "الغيها", "الغيه", "لا", "لأ", "بلاش",
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")
 _NUMBER = r"(\d+(?:[.,]\d+)?)"
 # 🐛 [FIX]: «(?!\w)» — «مصروف 50 جوانات» كانت بتاكل «ج» من أول الكلمة اللي بعد الرقم.
-_MONEY = r"\s*(?:جنيهاً|جنيها|جنيهات|جنيه|جنية|ج\.?م|ج|egp|pounds|pound)(?!\w)"
+from .region import SAID_MONEY as _SAID_MONEY  # noqa: E402
+
+_MONEY = r"\s*(?:" + _SAID_MONEY + r"|ج)(?!\w)"
 _CURRENCY = rf"(?:{_MONEY})?"
 
 
@@ -647,7 +649,7 @@ def record(entry, branch):
                                       for line in entry.data.get("lines") or []],
                                walk_in_name=entry.data.get("walk_in_name") or "")
         _finish(entry, "done", branch=branch, sale_invoice=invoice)
-        return (f"تمام، عملت عرض سعر رقم {invoice.pk} بإجمالي {invoice.total_amount:.0f} جنيه على فرع "
+        return (f"تمام، عملت عرض سعر رقم {invoice.pk} بإجمالي {region.amount(invoice.total_amount)} على فرع "
                 f"{talk.branch_said(branch.name)}. مفيش حاجة اتخصمت من المخزون ولا الخزنة.")
     if entry.kind == "expense":
         tx = record_expense(branch=branch, amount=Decimal(str(entry.data["amount"])),
@@ -711,7 +713,7 @@ def record_expense(*, branch, amount: Decimal, description: str, category_id=Non
             raise EntryError(f"فرع {talk.branch_said(branch.name)} مالوش خزنة كاش، فمسجلتش المصروف.")
         if (treasury.balance or Decimal("0")) < amount:
             raise EntryError(f"رصيد خزنة فرع {talk.branch_said(branch.name)} مش مكفي "
-                             f"(المتاح {treasury.balance:.0f} جنيه)، فمسجلتش المصروف.")
+                             f"(المتاح {region.amount(treasury.balance)})، فمسجلتش المصروف.")
         category = (ExpenseCategory.objects.filter(pk=category_id).first()
                     if category_id else None)
         return FinancialTransaction.objects.create(
@@ -743,7 +745,7 @@ def record_purchase(*, branch, vendor_id, cash: bool, product_id=None, quantity:
                                  "قول «آجل» لو هتتسجل على حساب المورد.")
             if (treasury.balance or Decimal("0")) < total:
                 raise EntryError(f"رصيد خزنة فرع {talk.branch_said(branch.name)} مش مكفي "
-                                 f"(المتاح {treasury.balance:.0f} جنيه).")
+                                 f"(المتاح {region.amount(treasury.balance)}).")
         invoice = PurchaseInvoice.objects.create(vendor=vendor, branch=branch, status="draft")
         for product, qty, cost in bought:
             PurchaseInvoiceItem.objects.create(invoice=invoice, product=product,
@@ -944,13 +946,13 @@ def voice_request(text: str, device, employee):
         if not permissions.employee_can(employee, "expense"):
             return permissions.denial_message("expense"), {"action": "denied"}
         if exp["amount"] is None:
-            return ("قول المصروف بالمبلغ، مثلاً: «سجل مصروف 200 جنيه بنزين».",
+            return (f"قول المصروف بالمبلغ، مثلاً: «سجل مصروف 200 {region.money()[0]} بنزين».",
                     {"action": "entry_needs_amount"})
         category, salaries = expense_category(exp["description"])
         if salaries:
             return ("المرتبات بتتسجل من شاشة المصروفات عشان محتاجة اسم الموظف.",
                     {"action": "entry_salaries"})
-        summary = f"مصروف {exp['amount']:.0f} جنيه ({exp['description']})"
+        summary = f"مصروف {region.amount(exp['amount'])} ({exp['description']})"
         reply = ask(device, kind="expense", summary=summary, amount=exp["amount"],
                     employee=employee,
                     data={"amount": str(exp["amount"]), "description": exp["description"],
@@ -988,7 +990,7 @@ def voice_request(text: str, device, employee):
         total = pur["unit_cost"] * pur["quantity"]
         pay = "كاش" if pur["cash"] else "آجل على المورد"
         summary = (f"شراء {pur['quantity']} {product.name} من {vendor.name} "
-                   f"بإجمالي {total:.0f} جنيه ({pay})")
+                   f"بإجمالي {region.amount(total)} ({pay})")
         reply = ask(device, kind="purchase", summary=summary, amount=total,
                     employee=employee,
                     data={"product_id": product.pk, "vendor_id": vendor.pk,

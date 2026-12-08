@@ -67,6 +67,8 @@ def offline_catalog(branch, *, limit: int = 20000) -> dict:
     """
     from inventory.models import Branch, Inventory, Product
 
+    from .. import region
+
     parts = []
     # الفروع التانية: «بس موجود في فرع X» والجهاز من غير نت، وصفحة الكاشير لما تبيع لفرع تاني —
     # الأكتر الأول زي robot/assistant.branch_counts.
@@ -150,6 +152,7 @@ def offline_catalog(branch, *, limit: int = 20000) -> dict:
         # 🧠 (أ) «المخ بيسمع بنفسه»: مخ موس يبعت صوت كل جملة للروبوت (مش بس اللي مش متأكد منها)، والمخ هنا
         #    (Gemini بأدوات السيستم) هو اللي بيقرر — ROBOT_SMART_BRAIN=0 يرجّع الطريقة القديمة.
         "smart_brain": _smart_brain(),
+        "money": list(region.money()),           # 🌍 «درهم/فلس» في محل في دبي (brain/knowledge.MONEY)
     }
 
 

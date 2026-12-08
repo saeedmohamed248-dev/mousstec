@@ -21,7 +21,7 @@ _LATIN = re.compile(r"[A-Za-z]")
 _TO_ENGLISH = (
     "Translate this reply from a robot in an Egyptian BMW/MINI car-parts shop "
     "into short, natural spoken English. Keep every number, price, part number "
-    "and shelf code exactly as written; say جنيه as \"pounds\". Translate or "
+    "and shelf code exactly as written; say جنيه as \"pounds\" and درهم as \"dirhams\". Translate or "
     "transliterate Arabic product names into English. Reply with ONLY the "
     "translation."
 )

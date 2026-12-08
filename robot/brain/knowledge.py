@@ -224,11 +224,15 @@ def _key(value: str) -> str:
     return " ".join((value or "").strip().lower().split())
 
 
+# 🌍 the shop's money as said (the catalog's «money», robot/region.py): «درهم/فلس» in Dubai
+MONEY = ["جنيه", "قرش"]
+
+
 def spoken_price(value) -> str:
-    """«450 جنيه و50 قرش» — never rounded."""
+    """«450 جنيه و50 قرش» («450 درهم و50 فلس») — never rounded."""
     amount = Decimal(str(value or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     pounds, piasters = divmod(int(amount * 100), 100)
-    return f"{pounds} جنيه" + (f" و{piasters} قرش" if piasters else "")
+    return f"{pounds} {MONEY[0]}" + (f" و{piasters} {MONEY[1]}" if piasters else "")
 
 
 @dataclass
@@ -396,6 +400,9 @@ class Knowledge:
         # 🧠 (أ) «المخ بيسمع بنفسه» (robot/services/offline.py): كل جملة للروبوت تروح بصوتها للمخ على السيرفر —
         #    مش «اتعلّمناها» ولا «كلماتها مضمونة» ولا «الكتالوج هنا عارفها»: المخ هو اللي بيقرر.
         self.smart = bool(catalog.get("smart_brain"))
+        money = catalog.get("money")
+        if isinstance(money, list) and len(money) == 2 and all(isinstance(w, str) and w.strip() for w in money):
+            MONEY[:] = [w.strip() for w in money]
         wake = catalog.get("wake") or {}
         base = (wake.get("name") or "موس").strip()
         self.wake_name = base                    # «أنا موس، روبوت المحل.»

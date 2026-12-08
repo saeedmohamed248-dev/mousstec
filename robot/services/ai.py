@@ -65,7 +65,8 @@ _AI_FACTS_PROMPT = (
     "غير مبالغة ولا وعود ولا خصومات. ولو السؤال عن قطعة تانية، اطلب اسمها أو رقمها.\n"
 )
 
-_CURRENCY = re.compile(r"جنيه|جنية|جنيهات|ج\.م|قرش|pounds?|egp|\ble\b", re.IGNORECASE)
+_CURRENCY = re.compile(r"جنيه|جنية|جنيهات|ج\.م|قرش|درهم|دراهم|فلس|ريال|هللة|دينار|pounds?|egp|aed|dirhams?|riyals?|"
+                       r"\ble\b", re.IGNORECASE)
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 

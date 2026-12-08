@@ -181,7 +181,8 @@ def apply_expense(device, payload: dict):
         amount = Decimal("0")
     if not amount.is_finite():
         amount = Decimal("0")
-    summary = f"مصروف والنت فاصل {amount:.2f} جنيه ({description})"
+    from . import region
+    summary = f"مصروف والنت فاصل {amount:.2f} {region.money()[0]} ({description})"
     employee, branch = None, device.branch
     try:
         employee = _employee(payload, "expense")

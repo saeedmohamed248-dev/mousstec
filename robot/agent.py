@@ -43,7 +43,7 @@ PARTS_SAID = 5
 LONGEST = 300               # 🐛 [FIX]: ردود طويلة (٢٨٥ KB صوت) كانت بتاخد ٥ ثواني صوت لوحدها
 
 PROMPT = """\
-إنت «{robot}»، روبوت في محل{shop} لقطع غيار BMW و MINI في مصر. بتتكلم بالعامية المصرية الطبيعية
+إنت «{robot}»، روبوت في محل{shop} لقطع غيار BMW و MINI في {country}. بتتكلم {dialect}
 زي بياع شاطر وودود، وردك هيتقال بصوت: جملة أو اتنين قصيرين بالكتير (الأهم الأول)، من غير قوايم ولا علامات ولا إيموجي.
 لو فيه اختيارات كتير قول أهم اتنين واسأل، متعدّش الكل.
 عندك أدوات بتقرا من سيستم المحل نفسه — استعملها قبل ما ترد على أي حاجة عن القطع أو المخزون أو
@@ -533,16 +533,21 @@ def _ask(contents: list, system: str, timeout: float) -> Optional[dict]:
     return None
 
 
-def system_for(device, employee, who: Optional[dict], *, lang: str = "ar", context: str = "", facts: str = "") -> str:
+def system_for(device, employee, who: Optional[dict], *, lang: str = "ar", context: str = "", facts: str = "",
+               live: bool = False) -> str:
     """What the brain is told before anything's said: who it is, the shop, the person, its tools' rules, what's
     waiting, the shop's alerts — for one answer here, or a whole Gemini Live session (robot/gemini_live.py)."""
+    from . import region
     from .services.ai import _AI_ENGLISH, _shop_and_time
 
     filled = _shop_and_time()
     branch = getattr(device.branch, "name", "") or ""
+    # 🌍 البلد ولهجتها من دولة المحل (robot/region.py): محل في دبي مكانش يتقال له «إنت في مصر»
     system = shopkind.fit(PROMPT.format(robot=(getattr(device, "wake_name", "") or "موس").strip(), shop=filled["shop"],
-                                        now=filled["now"].strip(), branch=f" وانت في فرع {branch}." if branch else ""),
+                                        now=filled["now"].strip(), branch=f" وانت في فرع {branch}." if branch else "",
+                                        country=region.here()["name_ar"], dialect=region.dialect()),
                           device)
+    system += region.LIVE_LANGUAGES if live else region.LANGUAGES
     system += _who_said(who)
     if not context:
         system += agent_tools.PROMPT + agent_reads.PROMPT + _draft_waiting(device)

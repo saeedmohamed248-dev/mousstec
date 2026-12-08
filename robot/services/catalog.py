@@ -288,7 +288,10 @@ def spoken_price(value) -> str:
     """
     amount = Decimal(str(value or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     pounds, piasters = divmod(int(amount * 100), 100)
-    return f"{pounds} جنيه" + (f" و{piasters} قرش" if piasters else "")
+    from .. import region
+
+    unit, hundredth = region.money()                  # 🌍 «450 درهم و50 فلس» في محل في دبي
+    return f"{pounds} {unit}" + (f" و{piasters} {hundredth}" if piasters else "")
 
 
 # ---------------------------------------------------------------------------

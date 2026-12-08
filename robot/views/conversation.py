@@ -98,7 +98,7 @@ def _answer_voice(transcript: str, device, employee=None, lang: str = "ar", caps
         # 🐛 [FIX]: من لوج المحل — بعد الرقم السري، الجملة اللي المخ كان شغال عليها («عايزين نسجل منتج جديد»)
         #    كانت بتروح لمكينة الخطوات القديمة وتبقى صنف اسمه «عايزين نسجل مورو». دلوقتي بترجع للمخ نفسه.
         agent_turn = (_agent_task(payload["replay"], device, lang, staff, fresh=True)
-                      if payload.get("agent") and lang == "ar" and agent.enabled() else None)
+                      if payload.get("agent") and lang in BRAIN_LANGS and agent.enabled() else None)
         intent, reply, payload = (agent_turn if agent_turn is not None
                                   else _answer_voice_as(payload["replay"], device, staff, lang, caps, False, via))
     if staff is not None and payload.get("action") in assistant.HEADS_UP_AFTER:
@@ -118,7 +118,7 @@ def _answer_voice(transcript: str, device, employee=None, lang: str = "ar", caps
 
 
 # A price or a count put right («سعرها 600 مش 800»، «هو خد حتتين») — not any sentence with a number.
-_CHANGE_SAID = re.compile(r"سعر|العدد|الكميه|الكمية|الاجمالي|الإجمالي|اجمالي|إجمالي|حتتين|قطعتين|جنيه")
+_CHANGE_SAID = re.compile(r"سعر|العدد|الكميه|الكمية|الاجمالي|الإجمالي|اجمالي|إجمالي|حتتين|قطعتين|جنيه|درهم|ريال")
 
 
 def _answer_voice_as(transcript: str, device, employee, lang: str, caps, unsure, via: str):
@@ -553,10 +553,13 @@ def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False
 
 def _ready_alone(device, lang: str, via: str) -> bool:
     """Nothing waiting that only the rules answer: no step open (PIN, the old steps), no draft for «أيوه»."""
-    return (lang == "ar" and agent.enabled() and not wizard._get(device)
+    return (lang in BRAIN_LANGS and agent.enabled() and not wizard._get(device)
             and entries.pending_for(device) is None)
 
 
+# 🌍 المخ بيرد بالعربي والإنجليزي (اللي صوت الروبوت بيقولهم): في محل في دبي العمّال بيكلّموه إنجليزي —
+#    كانوا بيروحوا للقواعد القديمة بس. (أي لغة تانية: Gemini Live — robot/gemini_live.py)
+BRAIN_LANGS = ("ar", "en")
 _TRIED = __import__("threading").local()        # the brain was asked alongside, and didn't answer
 _LESSON = __import__("threading").local()       # the brain heard the voice: its lesson, waiting for the words
 TRIED_S = 30
@@ -651,7 +654,7 @@ def agent_follow(said: str, device, lang: str, via: str, employee=None, intent: 
     correction to its draft — (intent, reply, payload), or None for the rules."""
     # 🐛 [FIX]: من لوج المحل — والروبوت مستني الرقم السري، «التسعة» راحت للمخ واتفهمت سؤال عن قطعة
     #    («صدر F30 مش موجود…»). أي خطوة مفتوحة (الرقم السري أو مكينة الخطوات) بتخلص الأول.
-    if lang != "ar" or not agent.enabled() or wizard._get(device) or not (said or "").strip():
+    if lang not in BRAIN_LANGS or not agent.enabled() or wizard._get(device) or not (said or "").strip():
         return None
     if tried_alone(device):
         return None                               # asked once this sentence, alongside: the rules now

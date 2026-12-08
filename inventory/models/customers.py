@@ -92,8 +92,27 @@ class Customer(models.Model):
         if phone.startswith('00'):
             phone = '+' + phone[2:]
         elif phone.startswith('0') and not phone.startswith('+'):
-            phone = '+2' + phone
+            # 🐛 [FIX]: كود دولة المحل مش مصر دايماً — «0501234567» في محل في دبي كان بيتحفظ «+20501234567»
+            #    (رقم مصري غلط: واتساب والتنبيهات بتروح لحد تاني). مصر: «+2» + الرقم زي الأول بالظبط.
+            code = Customer._local_code()
+            phone = ('+2' + phone) if code == '+20' else code + phone[1:]
         return phone
+
+    @staticmethod
+    def _local_code():
+        """+20 / +971 …: the shop's own country (Client.country ⇒ erp_core.localization)."""
+        from erp_core.localization import country_config, resolve_tenant_localization
+
+        try:
+            country = resolve_tenant_localization(getattr(connection, 'tenant', None))['country']
+        except Exception:
+            return '+20'
+        return country_config(country).get('phone_code') or '+20'
+
+    @classmethod
+    def _legacy_phone(cls, digits):
+        """What a local number was saved as before the shop's own code (always «+2…»): still found."""
+        return ('+2' + digits) if digits.startswith('0') and cls._local_code() != '+20' else ''
 
     @classmethod
     def phone_candidates(cls, raw):
@@ -105,7 +124,7 @@ class Customer(models.Model):
         digits = ''.join(ch for ch in raw if ch.isdigit())
         out = []
         for cand in (cls.normalize_phone(raw), cls.normalize_phone(digits),
-                     '+' + digits if digits else '', raw):
+                     '+' + digits if digits else '', raw, cls._legacy_phone(digits)):
             if cand and cand not in out:
                 out.append(cand)
         return out
