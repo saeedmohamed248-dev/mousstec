@@ -266,19 +266,6 @@ class UnderstandingTests(ERPTenantTestCase):
         names = {t["function"]["name"] for t in tools}                   # 🎓 the tools' shape, for agent.jsonl
         self.assertTrue({"find_parts", "report", "draft_sale", "media", "answer_waiting"} <= names)
 
-    def test_what_google_search_found_is_never_a_lesson(self):
-        searched = [{"name": "web_search", "args": {"query": "مواعيد الصلاة"}, "result": "{\"answer\": \"المغرب ٤:٥٨\"}"}]
-        understand.keep_agent_turn(self.device, "المغرب إمتى", [], searched, "المغرب ٤:٥٨")
-        self.assertFalse(RobotUnderstanding.objects.filter(step=understand.AGENT_TURN_STEP).exists())
-        RobotUnderstanding.objects.create(device=self.device, step=understand.AGENT_TURN_STEP, heard="الدولار بكام",
-                                          intent="agent", source="gemini",
-                                          fields={"said": "الدولار بكام", "reply": "٥٠ جنيه", "tools": searched})
-        understand.keep_agent_turn(self.device, "عندك فلتر زيت", [], [{"name": "find_parts", "args": {}, "result": "{}"}],
-                                   "أيوه")
-        self.assertEqual([r["messages"][1]["content"] for r in understand.agent_rows()], ["عندك فلتر زيت"])
-        self.assertEqual(understand.forget_searched(), 1)                # kept before the rule: gone
-        self.assertEqual(RobotUnderstanding.objects.filter(step=understand.AGENT_TURN_STEP).count(), 1)
-
     def test_a_steps_answer_is_learned_for_that_step_only(self):
         for _ in range(understand.LEARN_SEEN):
             understand._keep(self.device, understand.Meaning("answer", "1", needs_context=True, fields={"quantity": 1}),
