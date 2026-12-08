@@ -29,7 +29,7 @@
 <div class="bg-slate-800/60 rounded-2xl p-4 border border-slate-700/50 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
   <div class="sm:col-span-2">
     <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الصور (بالترتيب)" %}</label>
-    <input id="files" type="file" accept="image/*" multiple class="w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-bold">
+    <input id="files" type="file" accept="image/*" multiple class="w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white file:font-bold">
   </div>
   <div>
     <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الكمية لكل قطعة" %}</label>
@@ -49,7 +49,7 @@
 
 <div id="list" class="space-y-3"></div>
 
-<div class="sticky bottom-2 mt-4">
+<div class="sticky bottom-0 mt-4">
   <button id="save" type="button" class="w-full text-base font-black py-3 rounded-xl bg-gradient-to-r from-amber-600 to-emerald-600 text-white disabled:opacity-40 shadow-xl" disabled><i class="fas fa-check ml-1"></i>{% trans "أضف الكل للمخزون" %}</button>
 </div>
 
@@ -111,14 +111,14 @@ function render() {
     <div class="bg-slate-800/60 rounded-2xl p-3 border ${g.skip ? 'border-slate-700 opacity-50' : (g.pns.length ? 'border-slate-700/50' : 'border-amber-500/40')}" data-i="${i}">
       <div class="flex gap-2 mb-2 overflow-x-auto">${g.files.map(f => `<img src="${URL.createObjectURL(f)}" class="h-20 w-20 object-cover rounded-lg">`).join('')}</div>
       <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-sm">
-        <input data-k="pn" value="${esc(g.pns[0] || '')}" placeholder="${esc(T.noPn)}" dir="ltr" class="col-span-2 sm:col-span-1 bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <input data-k="pn" value="${esc(g.pns[0] || '')}" placeholder="${esc(T.noPn)}" dir="ltr" class="col-span-2 sm:col-span-2 bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="name_ar" value="${esc(g.name_ar)}" placeholder="${esc(T.name)}" class="col-span-2 bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="brand" value="${esc(g.brand)}" placeholder="${esc(T.brand)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="car_model" value="${esc(g.car_model)}" placeholder="${esc(T.car)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="car_year" value="${esc(g.car_year)}" placeholder="${esc(T.year)}" dir="ltr" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <select data-k="part_category" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">${cats}</select>
         <input data-k="price" type="number" min="0" placeholder="${esc(T.price)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
-        <label class="flex items-center gap-1 text-slate-300"><input data-k="skip" type="checkbox" ${g.skip ? 'checked' : ''} class="accent-rose-500"> ${esc(T.skip)}</label>
+        <label class="flex items-center gap-1 text-slate-300"><input data-k="skip" type="checkbox" ${g.skip ? 'checked' : ''} class="accent-purple-500"> ${esc(T.skip)}</label>
       </div>
       <p class="text-xs mt-2 text-slate-400">
         ${g.handwritten ? `✍️ <span dir="ltr">${esc(g.handwritten)}</span> · ` : ''}
