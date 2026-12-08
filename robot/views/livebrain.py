@@ -7,11 +7,16 @@
 
 from __future__ import annotations
 
+import json
+
 from rest_framework import status
 from rest_framework.response import Response
 
 from robot import views
 from ._common import _robot_endpoint
+
+
+MOST_AUDIO = 2 * 1024 * 1024          # a sentence (~60 s of 16 kHz PCM): more isn't one
 
 
 def _caps(request) -> frozenset:
@@ -57,6 +62,14 @@ def live_turn(request):
     if err:
         return err
     tools = request.data.get("tools") or []
+    if isinstance(tools, str):                             # with the recording: a form, the tools as JSON
+        try:
+            tools = json.loads(tools)
+        except ValueError:
+            tools = []
+    upload = request.FILES.get("audio")
+    wav = upload.read(MOST_AUDIO + 1) if upload is not None else b""
     gemini_live.turn(device, views._voice_employee(request, device), str(request.data.get("heard") or ""),
-                     str(request.data.get("said") or ""), tools if isinstance(tools, list) else [])
+                     str(request.data.get("said") or ""), tools if isinstance(tools, list) else [],
+                     wav=wav if len(wav) <= MOST_AUDIO else b"", ears=str(request.data.get("ears") or ""))
     return Response(status=status.HTTP_204_NO_CONTENT)

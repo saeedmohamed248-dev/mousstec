@@ -186,6 +186,23 @@ class SmartBrainTests(_WizardFixture):
             conversation.agent_follow("عندك فلتر زيت", self.device, "ar", "robot", intent="part")
             self.assertEqual(asked.call_count, 2)                        # (once: the next sentence asks it)
 
+    def test_its_lesson_has_the_words_said_not_the_ears_mistake(self):
+        from robot import understand
+        from robot.models import RobotUnderstanding
+        from robot.views import conversation
+
+        heard = ("شغل لي أم كلثوم", understand.Meaning("chat", "شغل لي أم كلثوم"))
+        with mock.patch.object(agent, "answer", return_value="حاضر."):
+            meant, early = conversation.think_alongside(lambda: heard, "شغل الكلثوم", self.device, "ar", "robot",
+                                                        voice=b"RIFF")
+        self.assertEqual((meant, early[1]), (heard, "حاضر."))
+        lesson = RobotUnderstanding.objects.get(device=self.device, step=understand.AGENT_TURN_STEP)
+        self.assertEqual((lesson.heard, lesson.fields["said"], lesson.fields["ears"]),
+                         ("شغل لي أم كلثوم", "شغل لي أم كلثوم", "شغل الكلثوم"))
+        with mock.patch.object(agent, "answer", return_value="تمام."):                # no voice: the words as before
+            conversation.think_alongside(lambda: None, "ازيك", self.device, "ar", "robot")
+        self.assertTrue(RobotUnderstanding.objects.filter(step=understand.AGENT_TURN_STEP, heard="ازيك").exists())
+
     def test_the_brain_pc_is_told_to_send_every_sentence(self):
         from robot.services import offline
 

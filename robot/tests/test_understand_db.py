@@ -260,8 +260,11 @@ class UnderstandingTests(ERPTenantTestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(understand.write_training_file(Path(folder) / "shop"), 1)
             (line,) = (Path(folder) / "shop" / "understanding.jsonl").read_text(encoding="utf-8").splitlines()
+            tools = json.loads((Path(folder) / "shop" / "agent_tools.json").read_text(encoding="utf-8"))
         answer = json.loads(json.loads(line)["messages"][2]["content"])
         self.assertEqual((answer["command"], answer["fields"]), ("عندك فلتر زيت F30؟", {}))
+        names = {t["function"]["name"] for t in tools}                   # 🎓 the tools' shape, for agent.jsonl
+        self.assertTrue({"find_parts", "report", "draft_sale", "media", "answer_waiting"} <= names)
 
     def test_a_steps_answer_is_learned_for_that_step_only(self):
         for _ in range(understand.LEARN_SEEN):
