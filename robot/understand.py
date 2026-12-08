@@ -729,8 +729,12 @@ def keep_agent_turn(device, said: str, history, trace: list, reply: str, ears: s
     ears wrote of it, when that's different — the pair our model learns to answer from."""
     from .models import RobotUnderstanding
 
+    searched_before = _searched_replies(device)
+    history = [[str(s)[:300], str(r)[:300]] for s, r in list(history or [])[-4:] if _sig(r) not in searched_before]
     fields = _without_search({"said": (said or "")[:600], "reply": (reply or "")[:1200], "tools": trace[:8],
-                              "history": [[str(s)[:300], str(r)[:300]] for s, r in list(history or [])[-4:]]})
+                              "history": history})
+    if fields.get("searched"):
+        _note_searched_reply(device, reply, searched_before)
     if ears and " ".join(ears.split()) != " ".join((said or "").split()):
         fields["ears"] = ears[:600]
     try:
@@ -757,6 +761,37 @@ def _without_search(fields: dict) -> dict:
         return fields
     kept = tools[:at] + [{"name": tools[at].get("name"), "args": tools[at].get("args") or {}, "result": ""}]
     return {**fields, "tools": kept, "reply": "", "searched": True}
+
+
+SEARCHED_KEY = "robot:searched_replies:{}"
+SEARCHED_S = 24 * 3600             # الكلام اللي قبل الجملة (memory) مبيعيشش أكتر من كده
+
+
+def _sig(reply) -> str:
+    """A reply's fingerprint — what's kept to know it again, not the reply."""
+    import hashlib
+
+    return hashlib.sha1(" ".join(str(reply or "")[:300].split())[:80].encode("utf-8")).hexdigest()[:16]
+
+
+def _searched_replies(device) -> set:
+    """🔎 The fingerprints of this robot's replies built on Google's answers: a later lesson's earlier sentences
+    (its history) leave them out — «الدولار بكام» then «عندك فلتر»: the dollar's answer isn't kept with the filter."""
+    from django.core.cache import cache
+
+    try:
+        return set(cache.get(SEARCHED_KEY.format(device.pk)) or [])
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def _note_searched_reply(device, reply: str, before: set) -> None:
+    from django.core.cache import cache
+
+    try:
+        cache.set(SEARCHED_KEY.format(device.pk), sorted(before | {_sig(reply)})[-20:], SEARCHED_S)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def strip_searched() -> int:

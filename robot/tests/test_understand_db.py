@@ -293,6 +293,15 @@ class UnderstandingTests(ERPTenantTestCase):
                                    "أيوه")                                         # no search: as it was
         self.assertEqual(RobotUnderstanding.objects.get(heard="عندك فلتر زيت").fields["reply"], "أيوه")
 
+    def test_an_answer_from_google_isnt_kept_as_a_later_lessons_history(self):
+        searched = [{"name": "web_search", "args": {"query": "سعر الدولار"}, "result": "{}"}]
+        understand.keep_agent_turn(self.device, "الدولار بكام", [], searched, "الدولار النهارده بـ ٥٠ جنيه")
+        understand.keep_agent_turn(self.device, "عندك فلتر زيت",
+                                   [["الدولار بكام", "الدولار النهارده بـ ٥٠ جنيه"], ["ازيك", "الحمد لله"]],
+                                   [{"name": "find_parts", "args": {}, "result": "{}"}], "أيوه")
+        row = RobotUnderstanding.objects.get(heard="عندك فلتر زيت")
+        self.assertEqual(row.fields["history"], [["ازيك", "الحمد لله"]])
+
     def test_a_steps_answer_is_learned_for_that_step_only(self):
         for _ in range(understand.LEARN_SEEN):
             understand._keep(self.device, understand.Meaning("answer", "1", needs_context=True, fields={"quantity": 1}),
