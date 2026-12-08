@@ -69,14 +69,21 @@ PROMPT = """\
 
 
 def flag(name: str) -> bool:
-    """A switch of the robot's brain (ROBOT_SMART_BRAIN, ROBOT_LIVE, ROBOT_ALERTS): on unless .env says 0 —
-    from settings when a test sets it (settings.py is at its size limit: test_codebase_structure)."""
+    """A switch of the robot's brain (ROBOT_SMART_BRAIN, ROBOT_LIVE, ROBOT_ALERTS, ROBOT_LIVE_LEARN): a test's
+    settings first (settings.py is at its size limit: test_codebase_structure), then 🧠 HQ's word for this
+    company (the super admin's «مخ موس المركزي»: robot/hq.py), then .env — on unless it says 0."""
     import os
 
     from django.conf import settings
 
-    default = os.getenv(name, "1").strip().lower() not in ("0", "false", "no", "off")
-    return bool(getattr(settings, name, default))
+    if hasattr(settings, name):
+        return bool(getattr(settings, name))
+    from . import hq
+
+    said = hq.switch(name)
+    if said is not None:
+        return said
+    return os.getenv(name, "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def enabled() -> bool:
@@ -84,7 +91,10 @@ def enabled() -> bool:
 
     from .audio import gemini_key
 
-    return bool(getattr(settings, "ROBOT_AGENT", True)) and bool(gemini_key())
+    from . import hq
+
+    # 🧠 the super admin can switch one company's brain off (robot/hq.py): the old rules answer there
+    return bool(getattr(settings, "ROBOT_AGENT", True)) and bool(gemini_key()) and hq.brain_on()
 
 
 # ---------------------------------------------------------------------------
@@ -454,6 +464,9 @@ def call(name: str, args: dict, device, employee, who: Optional[dict] = None) ->
             return {"said": reply}
         if name in agent_reads.NAMES:
             return agent_reads.call(name, args or {}, device, employee)
+        from . import ambassador
+        if name in ambassador.NAMES:                  # 🤝 «موس سفيرنا»: Mouss Tec's facts, a lead saved
+            return ambassador.call(name, args or {}, device)
         if name in agent_tools.NAMES:
             try:
                 got = agent_tools.call(name, args, device, employee)
@@ -486,18 +499,29 @@ def _models() -> list:
 
     from . import audio
 
-    first = os.getenv("ROBOT_AGENT_MODEL", "").strip()
+    from . import hq
+
+    first = os.getenv("ROBOT_AGENT_MODEL", "").strip() or str(hq.setting("agent_model")).strip()   # 🧠 HQ's pick
     order = [m for m in audio._models_in_order() if "lite" not in m]
     return ([first] if first else []) + [m for m in order if m != first]
 
 
-def _ask(contents: list, system: str, timeout: float) -> Optional[dict]:
+def tools_here() -> list:
+    """The brain's tools — and, on HQ's own robot, «موس سفيرنا»'s (robot/ambassador.py)."""
+    from . import ambassador
+
+    if not ambassador.on():
+        return TOOLS
+    return [{"functionDeclarations": list(TOOLS[0]["functionDeclarations"]) + ambassador.DECLARATIONS}]
+
+
+def _ask(contents: list, system: str, timeout: float, tools: Optional[list] = None) -> Optional[dict]:
     """Gemini's next turn (its content: text, or the tools it calls), or None."""
     import requests
 
     from . import audio
 
-    base = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "tools": TOOLS}
+    base = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "tools": tools or TOOLS}
     started = time.monotonic()
     for model in _models()[:2]:
         left = timeout - (time.monotonic() - started)
@@ -548,6 +572,10 @@ def system_for(device, employee, who: Optional[dict], *, lang: str = "ar", conte
                                         country=region.here()["name_ar"], dialect=region.dialect()),
                           device)
     system += region.LIVE_LANGUAGES if live else region.LANGUAGES
+    from . import ambassador, hq
+    system += hq.instructions()                     # 🧠 the super admin's word, for every robot and this company
+    if not context and ambassador.on():
+        system += ambassador.prompt()               # 🤝 «موس سفيرنا»: the face of Mouss Tec itself
     system += _who_said(who)
     if not context:
         system += agent_tools.PROMPT + agent_reads.PROMPT + _draft_waiting(device)
@@ -583,6 +611,10 @@ def answer(device, employee, said: str, lang: str = "ar", *, history=(), facts: 
     _ACTING.trace = []
     who = None if context else person(device, employee)
     system = system_for(device, employee, who, lang=lang, context=context, facts=facts)
+    tools = tools_here()
+    if tools is not TOOLS:
+        from .ambassador import LONGEST as INTRO
+        longest = max(longest, INTRO)                 # 🤝 السفير بيعرّف نفسه ويعرض: أطول من رد محل
     contents = []
     for before, replied in list(history or [])[-4:]:
         contents += [{"role": "user", "parts": [{"text": str(before)[:200]}]},
@@ -603,7 +635,7 @@ def answer(device, employee, said: str, lang: str = "ar", *, history=(), facts: 
         left = BUDGET_S - (time.monotonic() - started)
         if left < 1:
             break
-        content = _ask(contents, system, min(TIMEOUT_S, left))
+        content = _ask(contents, system, min(TIMEOUT_S, left), tools)
         if not content:
             break
         parts = content.get("parts") or []

@@ -56,11 +56,15 @@ def enabled() -> bool:
 
 
 def model() -> str:
-    return os.getenv("ROBOT_LIVE_MODEL", "").strip() or "gemini-3.8-live"
+    from . import hq
+
+    return os.getenv("ROBOT_LIVE_MODEL", "").strip() or str(hq.setting("live_model", "gemini-3.8-live"))
 
 
 def voice() -> str:
-    return os.getenv("ROBOT_LIVE_VOICE", "").strip() or "Puck"
+    from . import hq
+
+    return os.getenv("ROBOT_LIVE_VOICE", "").strip() or str(hq.setting("live_voice", "Puck"))
 
 
 def setup(device, employee) -> dict:
@@ -73,7 +77,7 @@ def setup(device, employee) -> dict:
         "generationConfig": {"responseModalities": ["AUDIO"],
                              "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice()}}}},
         "systemInstruction": {"parts": [{"text": system}]},
-        "tools": [{"functionDeclarations": list(agent.TOOLS[0]["functionDeclarations"]) + [ANSWER_WAITING]}],
+        "tools": [{"functionDeclarations": list(agent.tools_here()[0]["functionDeclarations"]) + [ANSWER_WAITING]}],
         # مخ موس هو اللي بيقطّع الجمل (اسمه، شباك المحادثة): بداية ونهاية كل جملة منه، مش من دوشة المحل
         "realtimeInputConfig": {"automaticActivityDetection": {"disabled": True}},
         "inputAudioTranscription": {},

@@ -1,0 +1,1 @@
+{% load i18n %}<select name="{{ name }}"><option value="" {% if value is None %}selected{% endif %}>{% trans "زي الإعداد العام" %}</option><option value="on" {% if value is True %}selected{% endif %}>{% trans "شغال" %}</option><option value="off" {% if value is False %}selected{% endif %}>{% trans "مقفول" %}</option></select>

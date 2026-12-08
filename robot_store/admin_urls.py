@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import admin_views as v
+from . import brain_admin as b
 
 urlpatterns = [
     path('', v.dashboard, name='robots_admin'),
@@ -17,4 +18,10 @@ urlpatterns = [
     path('addons/', v.addon_save, name='robots_admin_addons'),
     path('designs/', v.rdesign_save, name='robots_admin_rdesigns'),
     path('subs/', v.entitlement_save, name='robots_admin_subs'),
+    # 🧠 مخ موس المركزي: المخ لكل الروبوتات، كل شركة، الكونسول، والكلام من الروبوتات (brain_admin.py)
+    path('brain/', b.brain, name='robots_admin_brain'),
+    path('brain/save/', b.brain_save, name='robots_admin_brain_save'),
+    path('brain/company/<int:pk>/', b.company_save, name='robots_admin_brain_company'),
+    path('brain/console/', b.console, name='robots_admin_brain_console'),
+    path('brain/speak/', b.speak, name='robots_admin_brain_speak'),
 ]

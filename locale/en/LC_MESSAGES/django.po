@@ -32981,6 +32981,126 @@ msgstr "used"
 msgid "كل ليلة المخ بيتسأل جمل حقيقية من كلام المحل (%(n)s جملة بالدور) وبيتصحح — أول نتيجة هتظهر هنا بكرة الصبح."
 msgstr "Every night the brain is asked real sentences from the shop (%(n)s of them, in turn) and graded — the first score shows here tomorrow morning."
 
+msgid "مخ موس المركزي"
+msgstr "Mouss HQ brain"
+
+msgid "شركات بروبوتات"
+msgstr "Companies with robots"
+
+msgid "روبوتات"
+msgstr "Robots"
+
+msgid "شغالة دلوقتي"
+msgstr "Online now"
+
+msgid "مخها مقفول"
+msgstr "Brain off"
+
+msgid "كلّم مخ أي شركة"
+msgstr "Talk to any company's brain"
+
+msgid "نفس المخ ونفس بيانات الشركة وأدواتها — ومفيش حاجة بتتنفذ بجد (المسودات والأوامر بتتقال بس)."
+msgstr "The same brain with the company's own data and tools — nothing is done for real (drafts and commands are only said)."
+
+msgid "قول للمخ"
+msgstr "Say to the brain"
+
+msgid "بعنا كام الأسبوع ده؟"
+msgstr "How much did we sell this week?"
+
+msgid "قول من روبوتات شركة"
+msgstr "Speak through a company's robots"
+
+msgid "قولها"
+msgstr "Say it"
+
+msgid "المخ لكل الروبوتات"
+msgstr "The brain for every robot"
+
+msgid "تعليمات الإدارة لكل الروبوتات"
+msgstr "HQ instructions for every robot"
+
+msgid "مثلاً: عرض الشهر ده خصم ١٠٪ على الفلاتر. متدّيش مواعيد توصيل."
+msgstr "e.g. This month: 10% off filters. Don't promise delivery times."
+
+msgid "موديل المخ"
+msgstr "Brain model"
+
+msgid "جمل الامتحان كل ليلة لكل شركة"
+msgstr "Exam sentences per company each night"
+
+msgid "موديل جيميناي لايف"
+msgstr "Gemini Live model"
+
+msgid "صوت جيميناي لايف"
+msgstr "Gemini Live voice"
+
+msgid "«موس سفيرنا»"
+msgstr "“Mouss, our ambassador”"
+
+msgid "روبوتك لما تقدّمه في أي شركة: بيعرّف نفسه، بيشرح السيستم، بيقول الباقات وأسعارها بعملة البلد، بيعمل عرض حي، وبياخد بيانات المهتمين ويبعتهالك على الواتساب والإيميل (وبتظهر في «التجارب»)."
+msgstr "Your robot when you present it at any company: it introduces itself, explains the system, gives the plans and their prices in the country's currency, runs a live demo, and takes interested people's details and sends them to you on WhatsApp and email (they also show under “Trials”)."
+
+msgid "«موس سفيرنا» شغال"
+msgstr "“Mouss, our ambassador” on"
+
+msgid "شركة روبوت السفير (schema)"
+msgstr "The ambassador robot's company (schema)"
+
+msgid "كلام السفير عن Mouss Tec"
+msgstr "What the ambassador says about Mouss Tec"
+
+msgid "مثلاً: أول ٥٠ محل في الإمارات الروبوت مجاناً مع باقة ٣٠٠ درهم. ركّز على إن موس بيوفّر موظف."
+msgstr "e.g. The first 50 shops in the UAE get the robot free with the 300 AED plan. Stress that Mouss saves a salary."
+
+msgid "الامتحان"
+msgstr "Exam"
+
+msgid "تكلفة الشهر"
+msgstr "This month's cost"
+
+msgid "المخ"
+msgstr "Brain"
+
+msgid "تحكّم"
+msgstr "Controls"
+
+msgid "المخ شغال"
+msgstr "Brain on"
+
+msgid "السمع الذكي"
+msgstr "Smart hearing"
+
+msgid "جيميناي لايف"
+msgstr "Gemini Live"
+
+msgid "التنبيهات كل ساعة"
+msgstr "Hourly alerts"
+
+msgid "التعلم من جيميناي لايف"
+msgstr "Learning from Gemini Live"
+
+msgid "تعليمات خاصة بالشركة دي"
+msgstr "This company's own instructions"
+
+msgid "مفيش شركات بروبوتات لسه."
+msgstr "No companies with robots yet."
+
+msgid "من «%(d)s» في «%(c)s»."
+msgstr "From “%(d)s” at “%(c)s”."
+
+msgid "شغال دلوقتي على روبوتات الشركة <b dir=\"ltr\">%(s)s</b> (وتجربة الموقع)."
+msgstr "On now for the robots of <b dir=\"ltr\">%(s)s</b> (and the website trial)."
+
+msgid "آخر تعديل: %(u)s"
+msgstr "Last changed by: %(u)s"
+
+msgid "%(q)s سؤال"
+msgstr "%(q)s questions"
+
+msgid "زي الإعداد العام"
+msgstr "As the general setting"
+
 msgid "منتجات من الصور"
 msgstr "Products from photos"
 

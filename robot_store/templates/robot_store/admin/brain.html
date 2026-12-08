@@ -1,0 +1,120 @@
+{% load i18n robot_store_tags %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>{% trans "مخ موس المركزي" %} — SaaS Admin</title>
+{% include "robot_store/admin/_style.html" %}
+<style>
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}}
+  textarea,input[type=text],input[type=number],select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #E6E1D8;border-radius:9px;font-family:inherit;font-size:13px}
+  textarea{min-height:90px}
+  .sw{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin:6px 0}
+  .sw input{width:auto}
+  .tool{background:#F7F4EE;border-radius:9px;padding:8px 10px;margin:6px 0;font-size:12px}
+  .tool code{white-space:pre-wrap;word-break:break-word}
+  .reply{background:#EEF5EF;border:1px solid #BFD8C5;border-radius:10px;padding:12px;font-weight:700;margin:8px 0}
+  .bad{color:#A33A2A;font-weight:800}
+  .ok{color:#2F6B3F;font-weight:800}
+  td details summary{cursor:pointer;color:#1E2A57;font-weight:800}
+</style>
+</head>
+<body><div class="container">
+  <div class="breadcrumb"><a href="/superadmin/">{% trans "لوحة المالك" %}</a> / <a href="{% url 'robots_admin' %}">{% trans "متجر الروبوتات" %}</a> / {% trans "مخ موس المركزي" %}</div>
+  <div class="head"><h1>🧠 {% trans "مخ موس المركزي" %}</h1></div>
+  {% for m in messages %}<div class="msg msg-{{ m.tags }}">{{ m }}</div>{% endfor %}
+
+  <div class="kpis">
+    <div class="kpi"><b>{{ kpis.companies }}</b><span>{% trans "شركات بروبوتات" %}</span></div>
+    <div class="kpi"><b>{{ kpis.robots }}</b><span>{% trans "روبوتات" %}</span></div>
+    <div class="kpi"><b>{{ kpis.online }}</b><span>{% trans "شغالة دلوقتي" %}</span></div>
+    <div class="kpi"><b>{{ kpis.off }}</b><span>{% trans "مخها مقفول" %}</span></div>
+  </div>
+
+  {# ---- 💬 Ask any company's brain: its data and tools, nothing done for real ---- #}
+  <div class="panel" id="console">
+    <h3>💬 {% trans "كلّم مخ أي شركة" %}</h3>
+    <p class="hint">{% trans "نفس المخ ونفس بيانات الشركة وأدواتها — ومفيش حاجة بتتنفذ بجد (المسودات والأوامر بتتقال بس)." %}</p>
+    <form method="post" action="{% url 'robots_admin_brain_console' %}" class="grid2">{% csrf_token %}
+      <div><label>{% trans "الشركة" %}</label><select name="company">{% for r in fleet %}<option value="{{ r.pk }}" {% if console.company_pk == r.pk %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div>
+      <div><label>{% trans "قول للمخ" %}</label><input type="text" name="text" value="{{ console.text|default:'' }}" placeholder="{% trans 'بعنا كام الأسبوع ده؟' %}"></div>
+      <div><button class="btn"><i class="fas fa-paper-plane"></i> {% trans "اسأل" %}</button></div>
+    </form>
+    {% if console %}
+      {% if console.error %}<p class="bad">{{ console.error }}</p>{% endif %}
+      {% if console.reply %}
+        <div class="reply">🤖 {{ console.reply }}</div>
+        <p class="hint">{% blocktrans with d=console.device c=console.company %}من «{{ d }}» في «{{ c }}».{% endblocktrans %}</p>
+        {% for t in console.tools %}<div class="tool">🔧 <b dir="ltr">{{ t.name }}</b> <code dir="ltr">{{ t.args }}</code>{% if t.result %}<br><code dir="ltr">{{ t.result }}</code>{% endif %}</div>{% endfor %}
+      {% endif %}
+    {% endif %}
+  </div>
+
+  {# ---- 📣 Speak through a company's robots ---- #}
+  <div class="panel">
+    <h3>📣 {% trans "قول من روبوتات شركة" %}</h3>
+    <form method="post" action="{% url 'robots_admin_brain_speak' %}" class="grid2">{% csrf_token %}
+      <div><label>{% trans "الشركة" %}</label><select name="company">{% for r in fleet %}<option value="{{ r.pk }}">{{ r.name }}</option>{% endfor %}</select></div>
+      <div><label>{% trans "الجملة" %}</label><input type="text" name="text" maxlength="400"></div>
+      <div><button class="btn btn-y"><i class="fas fa-bullhorn"></i> {% trans "قولها" %}</button></div>
+    </form>
+  </div>
+
+  {# ---- 🧠 The brain for every robot ---- #}
+  <div class="panel">
+    <h3>🧠 {% trans "المخ لكل الروبوتات" %}</h3>
+    <form method="post" action="{% url 'robots_admin_brain_save' %}">{% csrf_token %}
+      <label>{% trans "تعليمات الإدارة لكل الروبوتات" %}</label>
+      <textarea name="instructions" placeholder="{% trans 'مثلاً: عرض الشهر ده خصم ١٠٪ على الفلاتر. متدّيش مواعيد توصيل.' %}">{{ brain.instructions }}</textarea>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>{% trans "موديل المخ" %}</label><input type="text" dir="ltr" name="agent_model" value="{{ brain.agent_model }}" placeholder="gemini-flash-latest"></div>
+        <div><label>{% trans "جمل الامتحان كل ليلة لكل شركة" %}</label><input type="number" name="exam_size" min="1" max="200" value="{{ brain.exam_size }}"></div>
+        <div><label>{% trans "موديل جيميناي لايف" %}</label><input type="text" dir="ltr" name="live_model" value="{{ brain.live_model }}" placeholder="gemini-3.8-live"></div>
+        <div><label>{% trans "صوت جيميناي لايف" %}</label><input type="text" dir="ltr" name="live_voice" value="{{ brain.live_voice }}" placeholder="Puck"></div>
+      </div>
+      <h3 style="margin-top:16px">🤝 {% trans "«موس سفيرنا»" %}</h3>
+      <p class="hint">{% trans "روبوتك لما تقدّمه في أي شركة: بيعرّف نفسه، بيشرح السيستم، بيقول الباقات وأسعارها بعملة البلد، بيعمل عرض حي، وبياخد بيانات المهتمين ويبعتهالك على الواتساب والإيميل (وبتظهر في «التجارب»)." %}</p>
+      <label class="sw"><input type="checkbox" name="ambassador" {% if brain.ambassador %}checked{% endif %}> {% trans "«موس سفيرنا» شغال" %}</label>
+      {% if ambassador_home %}<p class="hint">{% blocktrans with s=ambassador_home %}شغال دلوقتي على روبوتات الشركة <b dir="ltr">{{ s }}</b> (وتجربة الموقع).{% endblocktrans %}</p>{% endif %}
+      <div class="grid2">
+        <div><label>{% trans "شركة روبوت السفير (schema)" %}</label><input type="text" dir="ltr" name="ambassador_schema" value="{{ brain.ambassador_schema }}" placeholder="demo"></div>
+      </div>
+      <label style="margin-top:10px">{% trans "كلام السفير عن Mouss Tec" %}</label>
+      <textarea name="pitch" placeholder="{% trans 'مثلاً: أول ٥٠ محل في الإمارات الروبوت مجاناً مع باقة ٣٠٠ درهم. ركّز على إن موس بيوفّر موظف.' %}">{{ brain.pitch }}</textarea>
+      <div style="margin-top:12px"><button class="btn btn-y"><i class="fas fa-floppy-disk"></i> {% trans "احفظ" %}</button>
+        {% if brain.updated_by %}<span class="hint">{% blocktrans with u=brain.updated_by %}آخر تعديل: {{ u }}{% endblocktrans %} <span dir="ltr">{{ brain.updated_at|date:"Y-m-d H:i" }}</span></span>{% endif %}</div>
+    </form>
+  </div>
+
+  {# ---- 🏢 Every company with a robot ---- #}
+  <div class="panel" style="padding:0;overflow-x:auto">
+    <table>
+      <tr><th>{% trans "الشركة" %}</th><th>{% trans "الروبوتات" %}</th><th>{% trans "الامتحان" %}</th><th>{% trans "الدروس" %}</th><th>{% trans "تكلفة الشهر" %}</th><th>{% trans "المخ" %}</th></tr>
+      {% for r in fleet %}
+      <tr id="c{{ r.pk }}">
+        <td><b>{{ r.name }}</b><br><span class="muted" dir="ltr">{{ r.schema }} · {{ r.country }}</span></td>
+        <td>{{ r.online }} / {{ r.robots }}{% if r.versions %}<br><span class="muted" dir="ltr">{{ r.versions|join:", " }}</span>{% endif %}</td>
+        <td>{% if r.exam is not None %}<b class="{% if r.exam >= 80 %}ok{% elif r.exam < 50 %}bad{% endif %}">{{ r.exam }}٪</b><br><span class="muted" dir="ltr">{{ r.exam_at }}</span>{% else %}—{% endif %}</td>
+        <td>{{ r.lessons }}</td>
+        <td>{% if r.cost %}{{ r.cost|money }}<br><span class="muted">{% blocktrans with q=r.questions %}{{ q }} سؤال{% endblocktrans %}</span>{% else %}—{% endif %}</td>
+        <td style="min-width:260px">
+          <details><summary>{% if r.brain_on %}<span class="ok">✓ {% trans "شغال" %}</span>{% else %}<span class="bad">✕ {% trans "مقفول" %}</span>{% endif %} — {% trans "تحكّم" %}</summary>
+            <form method="post" action="{% url 'robots_admin_brain_company' r.pk %}">{% csrf_token %}
+              <label class="sw"><input type="checkbox" name="brain_on" {% if r.brain_on %}checked{% endif %}> {% trans "المخ شغال" %}</label>
+              <label>{% trans "السمع الذكي" %}</label>{% include "robot_store/admin/_tri.html" with name="smart_hearing" value=r.smart_hearing %}
+              <label>{% trans "جيميناي لايف" %}</label>{% include "robot_store/admin/_tri.html" with name="live" value=r.live %}
+              <label>{% trans "التنبيهات كل ساعة" %}</label>{% include "robot_store/admin/_tri.html" with name="alerts" value=r.alerts %}
+              <label>{% trans "التعلم من جيميناي لايف" %}</label>{% include "robot_store/admin/_tri.html" with name="learn" value=r.learn %}
+              <label>{% trans "تعليمات خاصة بالشركة دي" %}</label><textarea name="instructions">{{ r.instructions }}</textarea>
+              <label>{% trans "ملاحظة" %}</label><input type="text" name="note" value="{{ r.note }}" maxlength="200">
+              <div style="margin-top:8px"><button class="btn btn-sm"><i class="fas fa-floppy-disk"></i> {% trans "احفظ" %}</button></div>
+            </form>
+          </details>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="hint">{% trans "مفيش شركات بروبوتات لسه." %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div></body></html>

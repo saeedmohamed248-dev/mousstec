@@ -583,3 +583,58 @@ class RobotOrder(models.Model):
     def phone_intl(self):
         d = re.sub(r'\D', '', self.phone or '')
         return '2' + d if d.startswith('01') else d
+
+
+class MoussBrain(models.Model):
+    """🧠 مخ موس المركزي — من السوبر أدمن لكل الروبوتات في كل الشركات (robot/hq.py بيقراه).
+
+    تعليمات الإدارة بتتضاف لمخ كل روبوت، والموديل وحجم الامتحان من هنا، و«موس سفيرنا»: روبوت صاحب المنصة
+    لما يتقدّم في أي شركة بيعرّف نفسه وبيعرض Mouss Tec وباقاتها وبياخد بيانات المهتمين (robot/ambassador.py).
+    """
+    instructions = models.TextField(_("تعليمات الإدارة لكل الروبوتات"), blank=True,
+                                    help_text=_("بتتضاف لمخ كل روبوت في كل شركة: عروض، سياسات، حاجات ميقولهاش"))
+    agent_model = models.CharField(_("موديل المخ"), max_length=60, blank=True,
+                                   help_text=_("فاضي = الافتراضي (أقوى Gemini Flash شغال)"))
+    live_model = models.CharField(_("موديل جيميناي لايف"), max_length=60, blank=True)
+    live_voice = models.CharField(_("صوت جيميناي لايف"), max_length=30, blank=True)
+    exam_size = models.PositiveSmallIntegerField(_("جمل الامتحان كل ليلة لكل شركة"), default=60)
+    ambassador = models.BooleanField(_("«موس سفيرنا» شغال"), default=True)
+    ambassador_schema = models.CharField(_("شركة روبوت السفير (schema)"), max_length=63, blank=True,
+                                         help_text=_("فاضي = المحل التجريبي بتاع «جرّب موس»"))
+    pitch = models.TextField(_("كلام السفير عن Mouss Tec"), blank=True,
+                             help_text=_("عروض الشهر، مميزات تحب يركّز عليها، أي حاجة يقولها وهو بيقدّم الشركة"))
+    updated_by = models.CharField(max_length=150, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("مخ موس المركزي")
+        verbose_name_plural = _("🧠 مخ موس المركزي")
+
+    def __str__(self):
+        return 'Mouss HQ brain'
+
+    @classmethod
+    def get(cls):
+        return cls.objects.order_by('pk').first() or cls.objects.create()
+
+
+class TenantBrain(models.Model):
+    """🏢 مخ شركة بعينها من السوبر أدمن: تقفله أو تفتحه، وكل مفتاح (فاضي = زي الإعداد العام)، وتعليماتها."""
+    tenant = models.OneToOneField('clients.Client', on_delete=models.CASCADE, related_name='mouss_brain',
+                                  verbose_name=_("الشركة"))
+    brain_on = models.BooleanField(_("المخ شغال"), default=True)
+    smart_hearing = models.BooleanField(_("السمع الذكي"), null=True, blank=True)
+    live = models.BooleanField(_("جيميناي لايف"), null=True, blank=True)
+    alerts = models.BooleanField(_("التنبيهات كل ساعة"), null=True, blank=True)
+    learn = models.BooleanField(_("التعلم من جيميناي لايف"), null=True, blank=True)
+    instructions = models.TextField(_("تعليمات خاصة بالشركة دي"), blank=True)
+    note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    updated_by = models.CharField(max_length=150, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("مخ شركة")
+        verbose_name_plural = _("🏢 مخ كل شركة")
+
+    def __str__(self):
+        return f'{self.tenant} — brain'
