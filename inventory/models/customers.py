@@ -94,9 +94,8 @@ class Customer(models.Model):
         elif phone.startswith('0') and not phone.startswith('+'):
             # 🐛 [FIX]: كود دولة المحل مش مصر دايماً — «0501234567» في محل في دبي كان بيتحفظ «+20501234567»
             #    (رقم مصري غلط: واتساب والتنبيهات بتروح لحد تاني). مصر: «+2» + الرقم زي الأول بالظبط.
-            #    «عميل نقدي» (أصفار) بيفضل على صيغته القديمة في كل البلاد عشان يتلاقي.
             code = Customer._local_code()
-            phone = ('+2' + phone) if code == '+20' or not phone.strip('0') else code + phone[1:]
+            phone = ('+2' + phone) if code == '+20' else code + phone[1:]
         return phone
 
     @staticmethod

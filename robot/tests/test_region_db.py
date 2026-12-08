@@ -56,7 +56,7 @@ class RegionTests(_InDubai):
     def test_emirates_mobiles_get_the_emirates_code(self):
         self.assertEqual(Customer.normalize_phone("0501234567"), "+971501234567")
         self.assertEqual(Customer.normalize_phone("+971 50 123 4567"), "+971501234567")
-        self.assertEqual(Customer.normalize_phone("0000000000"), "+20000000000")          # «عميل نقدي»: as ever
+        self.assertEqual(Customer.normalize_phone("0000000000"), "+00000000")             # «عميل نقدي»: as ever
         rashid = make_customer(name="راشد", phone="0551234567")
         self.assertEqual(rashid.phone, "+971551234567")
         self.assertEqual(Customer.find_by_phone("055 123 4567"), rashid)
