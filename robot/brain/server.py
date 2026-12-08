@@ -9,6 +9,7 @@ greeting at clock-in, a page for an employee, a scan's answer), acked on
 /commands/ack/ once said.
 """
 
+import json
 from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import unquote
@@ -208,8 +209,14 @@ class Server:
         except ValueError:
             return {"result": {"error": "no answer"}}
 
-    def live_turn(self, heard: str, said: str, tools: list) -> None:
-        self._post("/live/turn/", json={"heard": heard, "said": said, "tools": tools}, timeout=(CONNECT_S, VOICE_S))
+    def live_turn(self, heard: str, said: str, tools: list, *, wav: bytes = b"", ears: str = "") -> None:
+        """A sentence said live: the server logs it, and learns from it — with the recording, as /voice/ does."""
+        if not wav:
+            self._post("/live/turn/", json={"heard": heard, "said": said, "tools": tools}, timeout=(CONNECT_S, VOICE_S))
+            return
+        self._post("/live/turn/", data={"heard": heard, "said": said, "ears": ears,
+                                        "tools": json.dumps(tools, ensure_ascii=False)},
+                   files={"audio": ("said.wav", wav, "audio/wav")}, timeout=(CONNECT_S, VOICE_S))
 
     def speak(self, text: str, *, codec: str = "pcm", timeout: Optional[float] = None) -> Optional[bytes]:
         """16 kHz WAV of `text` in the robot's voice (PCM, or µ-law: half the

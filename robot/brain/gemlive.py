@@ -205,16 +205,18 @@ class GeminiLive:
             raise LiveFailed("said nothing")
         ms = int((self._clock() - started) * 1000)
         self.log(f"[GLIVE] «{transcript}» → «{reply}» ({ms} ms{', ' + str(len(tools)) + ' tools' if tools else ''})")
-        threading.Thread(target=self._keep, args=(transcript, reply, tools), daemon=True).start()
+        threading.Thread(target=self._keep, args=(transcript, reply, tools, wav, str(kw.get("transcript") or "")),
+                         daemon=True).start()
         samples = np.frombuffer(body[:len(body) // 2 * 2], dtype="<i2")
         return Answer(wav=wavs.pcm_wav(samples, OUT_RATE) if len(samples) else None, reply=reply,
                       transcript=transcript, addressed=True, intent="live", media=media, timing=f"live={ms}",
                       heard_by="gemini-live", taught=transcript, meant=f"«{transcript}» (gemini live {ms} ms)")
 
-    def _keep(self, heard: str, said: str, tools: list) -> None:
-        """The sentence and its answer, for the robot's log, its memory and our model's lessons."""
+    def _keep(self, heard: str, said: str, tools: list, wav: bytes = b"", ears: str = "") -> None:
+        """The sentence and its answer, for the robot's log, its memory and our model's lessons — with its
+        recording and what these ears wrote of it: our own ears and our meaning model learn from it too."""
         try:
-            self.server.live_turn(heard, said, tools)
+            self.server.live_turn(heard, said, tools, wav=wav, ears=ears)
         except Exception as exc:  # noqa: BLE001 — the answer was said; the log can miss one
             self.log(f"[GLIVE] not logged: {type(exc).__name__}")
 

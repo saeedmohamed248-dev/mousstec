@@ -141,14 +141,28 @@ def tool(device, employee, name: str, args: dict, caps) -> dict:
     return {"result": result, "media": media, "secret": wizard.wants_secret(device)}
 
 
-def turn(device, employee, heard: str, said: str, tools: list) -> None:
-    """A sentence said live, and its answer: the robot's log, its memory, a lesson for our model."""
-    from . import memory, understand
+def turn(device, employee, heard: str, said: str, tools: list, *, wav: bytes = b"", ears: str = "") -> None:
+    """A sentence said live, and its answer: the robot's log, its memory, a lesson for our model.
+
+    🎓 With its recording (`wav`, and what the robot's ears wrote: `ears`) it's learned from as a /voice/
+    sentence is: the hearing (understand.hear_and_mean) keeps the recording with its right words — our own
+    ears' lesson — and what it meant — our meaning model's lesson. Before, a sentence said live taught our
+    model nothing but the brain's tools."""
+    from . import agent, memory, understand
     from .models import RobotVoiceInteraction
 
     heard, said = " ".join(str(heard or "").split())[:500], " ".join(str(said or "").split())[:600]
+    ears = " ".join(str(ears or "").split())[:500]
     if not heard and not said:
         return
+    if wav and not wizard_secret(device) and agent.flag("ROBOT_LIVE_LEARN"):
+        try:
+            both = understand.hear_and_mean(device, wav, ears, via="robot")
+        except Exception:  # noqa: BLE001 — the lesson's lost, the log isn't
+            logger.warning("robot live: not learned from", exc_info=True)
+            both = None
+        if both is not None and both[0]:
+            heard = both[0]
     tools = [t for t in (tools or []) if isinstance(t, dict)][:8]
     RobotVoiceInteraction.objects.create(device=device, transcript=heard, intent="live", reply_text=said,
                                          employee=employee,
@@ -158,7 +172,7 @@ def turn(device, employee, heard: str, said: str, tools: list) -> None:
         if said:
             understand.keep_agent_turn(device, heard, [], [{"name": str(t.get("name") or ""), "args": t.get("args") or {},
                                                             "result": str(t.get("result") or "")[:1500]}
-                                                           for t in tools], said)
+                                                           for t in tools], said, ears=ears)
 
 
 def wizard_secret(device) -> bool:

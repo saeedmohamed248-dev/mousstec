@@ -1005,6 +1005,12 @@ It learns in the background (RobotUnderstanding, «🧠 الفهم» in the admi
   (`heard_sentences`): understood offline too, and at once online (`known=learned`);
 - every meaning is in «🎓 تعلّم السمع»'s download (`understanding.jsonl`), to train the shop's
   own model on; the page's «🧠 مخ الفهم» card counts what it understood and learned.
+- every night `media/robot_training/<schema>/` gets `understanding.jsonl` (what was meant),
+  `agent.jsonl` (the brain's conversations: what was said — Gemini's hearing of the recording,
+  with the robot's own ears' words beside it — each tool called with its result, and the
+  answer) and `agent_tools.json` (the tools' shape, OpenAI's format) — the brain's sentences
+  said live (Gemini Live) included: their recording goes to the hearing too, so our ears and
+  meaning model learn from them as from `/voice/` (`ROBOT_LIVE_LEARN=0`: not).
 
 The robot's log says what was understood: `[MEANT] «عربيتي F30 موتور N20» (car · gemini 640 ms)`.
 

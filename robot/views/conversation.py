@@ -535,7 +535,11 @@ def _agent_task(said: str, device, lang: str, employee=None, fresh: bool = False
     said_back = done[1] if done is not None else reply
     if said_back:
         # 🎓 المحادثة كلها درس لموديلنا: الكلام، الأدوات اللي اتنادت ونتايجها، والرد (التدريب الليلي)
-        understand.keep_agent_turn(device, said, turns, agent.take_trace(), said_back)
+        lesson = (turns, agent.take_trace(), said_back)
+        if voice:
+            _LESSON.waiting = lesson          # 🐛 [FIX]: kept once the hearing says what was said (think_alongside)
+        else:
+            understand.keep_agent_turn(device, said, *lesson)
     if fresh and plan is not None:
         understand.keep_plan(device, said, *plan)
     got = done if done is not None else (("unknown", reply, {"ai": True, "agent_task": True}) if reply else None)
@@ -554,6 +558,7 @@ def _ready_alone(device, lang: str, via: str) -> bool:
 
 
 _TRIED = __import__("threading").local()        # the brain was asked alongside, and didn't answer
+_LESSON = __import__("threading").local()       # the brain heard the voice: its lesson, waiting for the words
 TRIED_S = 30
 
 
@@ -570,7 +575,7 @@ def think_alongside(understanding, said: str, device, lang: str, via: str, emplo
     once the understanding says the sentence was for it (early_stands). Before, one waited for the other
     (~2.5 s more on every answer). Not alone (a step or a draft waiting): the understanding only.
     `voice`: the recording — the brain hears it itself (agent.answer)."""
-    _TRIED.at = None
+    _TRIED.at, _LESSON.waiting = None, None
     if not _ready_alone(device, lang, via) or not (said or "").strip():
         return understanding(), None
     import threading
@@ -602,7 +607,22 @@ def think_alongside(understanding, said: str, device, lang: str, via: str, emplo
         import time
         _TRIED.at = (device.pk, time.monotonic())
     worker.join(timeout=12)
+    _keep_heard_lesson(device, said, box.get("meant"))
     return box.get("meant"), early
+
+
+def _keep_heard_lesson(device, ears: str, meant) -> None:
+    """🐛 [FIX] 🎓 The brain heard the voice, but its lesson for our model was kept with what the robot's
+    ears wrote of it («شغل الكلثوم» for «شغل لي أم كلثوم»): our model learned to answer words nobody said.
+    Now with what the hearing heard (understand.hear_and_mean: Gemini, from the same recording), and the
+    ears' words beside them — what our own ears will give it one day."""
+    from .. import understand
+
+    lesson, _LESSON.waiting = getattr(_LESSON, "waiting", None), None
+    if lesson is None:
+        return
+    heard = meant[0] if isinstance(meant, tuple) and meant and meant[0] else ears
+    understand.keep_agent_turn(device, heard, *lesson, ears=ears)
 
 
 def early_stands(meant, device, employee=None, early=None) -> bool:

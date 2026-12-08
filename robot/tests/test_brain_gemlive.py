@@ -97,6 +97,9 @@ class GeminiLiveTests(unittest.TestCase):
         logged = self._logged()
         self.assertEqual(logged.args[:2], ("عندك فلتر زيت", "أيوه، فلتر الزيت موجود بـ ٤٥٠ جنيه."))
         self.assertEqual(logged.args[2][0]["name"], "find_parts")
+        # 🎓 the recording and what these ears wrote go up with it: our ears and meaning model learn from it
+        self.assertEqual(logged.kwargs["ears"], "يا موس عندك فلتر زيت")
+        self.assertEqual(wavs.parse(logged.kwargs["wav"])[1], 16000)
 
     def test_one_session_for_the_conversation_and_the_player_gets_the_song(self):
         self.server.live_tool.return_value = {"result": {"said": "حاضر"}, "media": "play:song:أم كلثوم",

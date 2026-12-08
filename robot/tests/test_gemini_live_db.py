@@ -1,6 +1,7 @@
 """🎙️ «جيميناي لايف» على السيرفر (robot/gemini_live.py): التذكرة (المفتاح ميطلعش)، أول رسالة بالبرومبت والأدوات،
 الأدوات بتشتغل هنا بالصلاحيات، «أيوه» بتروح لخطوات السيستم، والرقم السري عمره ما بيروح لجوجل."""
 
+import json
 from decimal import Decimal
 from unittest import mock
 
@@ -81,3 +82,26 @@ class GeminiLiveServerTests(_WizardFixture):
         self.assertTrue(RobotUnderstanding.objects.filter(device=self.device, intent="agent",
                                                           heard="عندك فلتر زيت").exists())
         self.assertTrue(agent.flag("ROBOT_NOPE_UNSET"))                       # (a switch nobody set: on)
+
+    def test_a_live_sentence_with_its_recording_teaches_our_ears_and_meaning_model(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from robot import understand
+
+        wav = b"RIFF" + b"\0" * 64
+        heard = ("عندك فلتر هوا F30", understand.Meaning("part", "عندك فلتر هوا F30؟"))
+        with mock.patch.object(understand, "hear_and_mean", return_value=heard) as hearing:
+            request = APIRequestFactory().post(
+                "/api/robot/v1/live/turn/",
+                {"heard": "عندك فلتر هوا اف تلاتين", "said": "أيوه موجود", "ears": "عندك فلتر هوا اف تلاتين",
+                 "tools": json.dumps([{"name": "find_parts", "args": {"query": "فلتر هوا F30"}, "result": "{}"}]),
+                 "audio": SimpleUploadedFile("said.wav", wav, content_type="audio/wav")},
+                format="multipart", HTTP_X_ROBOT_TOKEN=self.token)
+            self.assertEqual(views.live_turn(request).status_code, 204)
+        self.assertEqual(hearing.call_args.args[1:3], (wav, "عندك فلتر هوا اف تلاتين"))
+        lesson = RobotUnderstanding.objects.get(device=self.device, step=understand.AGENT_TURN_STEP)
+        self.assertEqual((lesson.heard, lesson.fields["ears"]), ("عندك فلتر هوا F30", "عندك فلتر هوا اف تلاتين"))
+        self.assertEqual(lesson.fields["tools"][0]["name"], "find_parts")
+        with override_settings(ROBOT_LIVE_LEARN=False), mock.patch.object(understand, "hear_and_mean") as hearing:
+            gemini_live.turn(self.device, None, "ازيك", "الحمد لله", [], wav=wav)
+        hearing.assert_not_called()

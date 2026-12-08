@@ -700,7 +700,20 @@ def write_training_file(folder) -> int:
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             n += 1
     tmp.replace(folder / "agent.jsonl")
+    # 🎓 the tools themselves (OpenAI's format), for training agent.jsonl's tool calls: a model fine-tuned on
+    #    calls it was never shown the shape of learns them badly
+    (folder / "agent_tools.json").write_text(json.dumps(agent_tool_schemas(), ensure_ascii=False, indent=1),
+                                             encoding="utf-8")
     return n
+
+
+def agent_tool_schemas() -> list:
+    from . import agent
+    from .gemini_live import ANSWER_WAITING
+
+    return [{"type": "function", "function": {"name": d["name"], "description": d.get("description", ""),
+                                              "parameters": d.get("parameters") or {"type": "object", "properties": {}}}}
+            for d in list(agent.TOOLS[0]["functionDeclarations"]) + [ANSWER_WAITING]]
 
 
 # ---------------------------------------------------------------------------
@@ -710,15 +723,19 @@ def write_training_file(folder) -> int:
 AGENT_TURN_STEP = "agent_turn"
 
 
-def keep_agent_turn(device, said: str, history, trace: list, reply: str) -> None:
+def keep_agent_turn(device, said: str, history, trace: list, reply: str, ears: str = "") -> None:
+    """`said`: what was said (Gemini's hearing when the brain heard the voice); `ears`: what the robot's own
+    ears wrote of it, when that's different — the pair our model learns to answer from."""
     from .models import RobotUnderstanding
 
+    fields = {"said": (said or "")[:600], "reply": (reply or "")[:1200], "tools": trace[:8],
+              "history": [[str(s)[:300], str(r)[:300]] for s, r in list(history or [])[-4:]]}
+    if ears and " ".join(ears.split()) != " ".join((said or "").split()):
+        fields["ears"] = ears[:600]
     try:
         RobotUnderstanding.objects.create(
             device=device, step=AGENT_TURN_STEP, heard=(said or "")[:255], intent="agent",
-            command=(reply or "")[:255], source="gemini",
-            fields={"said": (said or "")[:600], "reply": (reply or "")[:1200], "tools": trace[:8],
-                    "history": [[str(s)[:300], str(r)[:300]] for s, r in list(history or [])[-4:]]})
+            command=(reply or "")[:255], source="gemini", fields=fields)
     except Exception:  # noqa: BLE001 — a lesson never costs the answer
         logger.warning("robot: agent turn not kept", exc_info=True)
 
