@@ -694,6 +694,7 @@ def write_training_file(folder) -> int:
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             n += 1
     tmp.replace(folder / "understanding.jsonl")
+    strip_searched()
     tmp = folder / "agent.jsonl.tmp"                # 🎓 محادثات المخ بأدواته — إزاي يفكّر ويستعمل السيستم
     with tmp.open("w", encoding="utf-8") as out:
         for row in agent_rows():
@@ -728,16 +729,50 @@ def keep_agent_turn(device, said: str, history, trace: list, reply: str, ears: s
     ears wrote of it, when that's different — the pair our model learns to answer from."""
     from .models import RobotUnderstanding
 
-    fields = {"said": (said or "")[:600], "reply": (reply or "")[:1200], "tools": trace[:8],
-              "history": [[str(s)[:300], str(r)[:300]] for s, r in list(history or [])[-4:]]}
+    fields = _without_search({"said": (said or "")[:600], "reply": (reply or "")[:1200], "tools": trace[:8],
+                              "history": [[str(s)[:300], str(r)[:300]] for s, r in list(history or [])[-4:]]})
     if ears and " ".join(ears.split()) != " ".join((said or "").split()):
         fields["ears"] = ears[:600]
     try:
         RobotUnderstanding.objects.create(
             device=device, step=AGENT_TURN_STEP, heard=(said or "")[:255], intent="agent",
-            command=(reply or "")[:255], source="gemini", fields=fields)
+            command=fields["reply"][:255], source="gemini", fields=fields)
     except Exception:  # noqa: BLE001 — a lesson never costs the answer
         logger.warning("robot: agent turn not kept", exc_info=True)
+
+
+# 🔎 «الحل الوسط» (2026-12-08): لما المخ بيدوّر على النت، الدرس بيفضل فيه الجملة، وإن المخ دوّر، وعلى إيه
+#    (الأداة والسؤال) — من غير نتيجة جوجل نفسها ولا الرد اللي اتبنى عليها (شروط Grounding with Google Search:
+#    نتايجها متتحفظش ومتتعلمش). واللي موديلنا محتاجه أصلاً إمتى يدوّر وإزاي: سعر الدولار ومواعيد الصلاة
+#    بتتغير كل يوم، فحفظها مش هيفيده.
+SEARCH_TOOLS = frozenset({"web_search"})
+
+
+def _without_search(fields: dict) -> dict:
+    """The lesson up to the brain's search — the search's question kept, Google's answer and the reply
+    built on it not. A lesson with no search: as it was."""
+    tools = [t for t in fields.get("tools") or [] if isinstance(t, dict)]
+    at = next((i for i, t in enumerate(tools) if t.get("name") in SEARCH_TOOLS), None)
+    if at is None:
+        return fields
+    kept = tools[:at] + [{"name": tools[at].get("name"), "args": tools[at].get("args") or {}, "result": ""}]
+    return {**fields, "tools": kept, "reply": "", "searched": True}
+
+
+def strip_searched() -> int:
+    """The lessons kept whole before the middle way (2026-12-07 → 08): Google's answers taken out. How many."""
+    from .models import RobotUnderstanding
+
+    changed = 0
+    for row in RobotUnderstanding.objects.filter(step=AGENT_TURN_STEP).only("pk", "fields").iterator():
+        fields = row.fields if isinstance(row.fields, dict) else {}
+        if fields.get("searched"):
+            continue
+        stripped = _without_search(fields)
+        if stripped is not fields:
+            RobotUnderstanding.objects.filter(pk=row.pk).update(fields=stripped, command="")
+            changed += 1
+    return changed
 
 
 def agent_rows():
@@ -747,7 +782,8 @@ def agent_rows():
 
     for fields in (RobotUnderstanding.objects.filter(step=AGENT_TURN_STEP, source="gemini")
                    .order_by("created_at").values_list("fields", flat=True).iterator()):
-        if not isinstance(fields, dict) or not fields.get("reply"):
+        searched = isinstance(fields, dict) and fields.get("searched")
+        if not isinstance(fields, dict) or not (fields.get("reply") or searched):
             continue
         messages = [{"role": "system", "content": shopkind.fit(
             "إنت «موس»، روبوت في محل قطع غيار BMW و MINI في مصر، بتتكلم بالعامية المصرية ومعاك أدوات السيستم.")}]
@@ -759,6 +795,9 @@ def agent_rows():
             messages.append({"role": "assistant", "content": None, "tool_calls": [{
                 "id": call_id, "type": "function",
                 "function": {"name": tool.get("name"), "arguments": json.dumps(tool.get("args") or {}, ensure_ascii=False)}}]})
+            if searched and tool.get("name") in SEARCH_TOOLS:
+                break                               # 🔎 the lesson ends at the search: when, and with what
             messages.append({"role": "tool", "tool_call_id": call_id, "content": tool.get("result") or ""})
-        messages.append({"role": "assistant", "content": fields["reply"]})
+        else:
+            messages.append({"role": "assistant", "content": fields["reply"]})
         yield {"messages": messages}

@@ -266,6 +266,33 @@ class UnderstandingTests(ERPTenantTestCase):
         names = {t["function"]["name"] for t in tools}                   # 🎓 the tools' shape, for agent.jsonl
         self.assertTrue({"find_parts", "report", "draft_sale", "media", "answer_waiting"} <= names)
 
+    def test_a_search_is_learned_without_googles_answer(self):
+        searched = [{"name": "find_parts", "args": {"query": "فلتر"}, "result": "{}"},
+                    {"name": "web_search", "args": {"query": "مواعيد الصلاة القاهرة"}, "result": "{\"answer\": \"المغرب ٤:٥٨\"}"},
+                    {"name": "media", "args": {"action": "play"}, "result": "{}"}]
+        understand.keep_agent_turn(self.device, "المغرب إمتى", [], searched, "المغرب الساعة ٤:٥٨")
+        row = RobotUnderstanding.objects.get(step=understand.AGENT_TURN_STEP)
+        self.assertEqual([t["name"] for t in row.fields["tools"]], ["find_parts", "web_search"])
+        self.assertEqual((row.fields["tools"][1]["result"], row.fields["reply"], row.command), ("", "", ""))
+        self.assertNotIn("٤:٥٨", json.dumps(row.fields, ensure_ascii=False))
+        (lesson,) = list(understand.agent_rows())
+        last = lesson["messages"][-1]
+        self.assertEqual(last["tool_calls"][0]["function"]["name"], "web_search")      # ends at the search
+        self.assertIn("مواعيد الصلاة", last["tool_calls"][0]["function"]["arguments"])
+        # kept whole before the middle way: Google's answer taken out at night
+        RobotUnderstanding.objects.create(device=self.device, step=understand.AGENT_TURN_STEP, heard="الدولار بكام",
+                                          intent="agent", source="gemini", command="٥٠ جنيه",
+                                          fields={"said": "الدولار بكام", "reply": "٥٠ جنيه", "history": [],
+                                                  "tools": [{"name": "web_search", "args": {"query": "سعر الدولار"},
+                                                             "result": "{\"answer\": \"٥٠ جنيه\"}"}]})
+        self.assertEqual(understand.strip_searched(), 1)
+        self.assertEqual(understand.strip_searched(), 0)
+        old = RobotUnderstanding.objects.get(heard="الدولار بكام")
+        self.assertNotIn("٥٠", json.dumps(old.fields, ensure_ascii=False) + old.command)
+        understand.keep_agent_turn(self.device, "عندك فلتر زيت", [], [{"name": "find_parts", "args": {}, "result": "{}"}],
+                                   "أيوه")                                         # no search: as it was
+        self.assertEqual(RobotUnderstanding.objects.get(heard="عندك فلتر زيت").fields["reply"], "أيوه")
+
     def test_a_steps_answer_is_learned_for_that_step_only(self):
         for _ in range(understand.LEARN_SEEN):
             understand._keep(self.device, understand.Meaning("answer", "1", needs_context=True, fields={"quantity": 1}),
