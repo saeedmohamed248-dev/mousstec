@@ -26,11 +26,12 @@ class _HQ(_WizardFixture):
         # 🐛 [FIX]: ERPTenantTestCase is a TransactionTestCase whose flush only empties the tenant's tables — the
         # shared ones (public: MoussBrain/TenantBrain/RobotTrial/Plan) kept a test's «brain off» for the next test
         # (the console test got «المخ مقفول») and HQ's model/instructions for every class after this one.
-        from clients.models import Plan
+        from clients.models import Plan, PlanRevision
 
         TenantBrain.objects.filter(tenant=connection.tenant).delete()
         MoussBrain.objects.all().delete()
         RobotTrial.objects.filter(details__contains="موس سفيرنا").delete()
+        PlanRevision.objects.filter(plan__slug="robot-gulf").delete()             # PROTECT: its price history first
         Plan.objects.filter(slug="robot-gulf").delete()
         hq.forget()
 
