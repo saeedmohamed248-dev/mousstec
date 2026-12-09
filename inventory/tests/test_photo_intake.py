@@ -47,3 +47,13 @@ class SameAsPrevTests(SimpleTestCase):
             self.assertTrue(ai_services.identify_part_photo_ai('a', 'b')['same_as_prev'])
             self.assertEqual(len(m.call_args[0][0][1]['content']), 4)
             self.assertFalse(ai_services.identify_part_photo_ai('a')['same_as_prev'])
+
+
+class AiErrorFlagTests(SimpleTestCase):
+    def test_no_response_flags_ai_error(self):
+        with mock.patch.object(ai_services, 'call_llm_layer', return_value=None):
+            self.assertTrue(ai_services.identify_part_photo_ai('a').get('ai_error'))
+
+    def test_good_response_has_no_error_flag(self):
+        with mock.patch.object(ai_services, 'call_llm_layer', return_value='{"name_ar": "x"}'):
+            self.assertFalse(ai_services.identify_part_photo_ai('a').get('ai_error'))

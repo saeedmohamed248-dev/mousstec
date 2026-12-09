@@ -60,6 +60,8 @@ def photo_intake_analyze(request):
         res = identify_part_photo_ai(b64, prev_b64)
     except Exception:  # noqa: BLE001 — صورة واحدة فشلت ماتوقّفش الباقي
         return _json_response_safe({'ok': True, 'available': True, 'failed': True})
+    if res.get('ai_error'):
+        return _json_response_safe({'ok': True, 'available': True, 'failed': True})
     if res.get('part_category') not in _VALID_CATEGORIES:
         res['part_category'] = ''
     # لو البارت نمبر متسجّل قبل كده عندنا، نقول عشان مانكرّرش الصنف

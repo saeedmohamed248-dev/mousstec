@@ -64,20 +64,31 @@ const T = {
   noPn: "{% trans 'البارت نمبر (لو مفيش هيتعمل رقم مؤقت)' %}", exists: "{% trans 'موجود مسبقاً' %}",
   saved: "{% trans 'اتضاف' %}", failed: "{% trans 'فشل' %}", saving: "{% trans 'بيضيف' %}",
   name: "{% trans 'الاسم' %}", car: "{% trans 'العربية' %}", year: "{% trans 'السنة' %}",
-  price: "{% trans 'سعر البيع' %}", qty: "{% trans 'الكمية' %}", brand: "{% trans 'الماركة' %}", skip: "{% trans 'تجاهل' %}", merge: "{% trans 'دمج مع اللي فوق' %}",
+  price: "{% trans 'سعر البيع' %}", qty: "{% trans 'الكمية' %}", brand: "{% trans 'الماركة' %}", skip: "{% trans 'تجاهل' %}", merge: "{% trans 'دمج مع اللي فوق' %}", retry: "{% trans 'حلّل تاني' %}",
   unknown: "{% trans 'الروبت ماعرفهاش — اكتب البيانات' %}",
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let groups = [];
 
-async function analyzeOne(file, prev) {
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function analyzeOnce(file, prev) {
   const fd = new FormData(); fd.append('image', file);
   if (prev) fd.append('prev', prev);
   try {
     const r = await fetch(ANALYZE, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
     return r.ok ? await r.json() : { failed: true };
   } catch (e) { return { failed: true }; }
+}
+// الذكاء الاصطناعي ليه حد طلبات في الدقيقة — لو فشل نستنى ونعيد بدل ما الكارت يطلع فاضي
+async function analyzeOne(file, prev) {
+  let res = { failed: true };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    res = await analyzeOnce(file, prev);
+    if (!res.failed) return res;
+    await sleep(5000 * (attempt + 1));
+  }
+  return res;
 }
 
 // صورة القطعة تبدأ منتج جديد، وصورة الليبل تتضم للمنتج اللي قبلها
@@ -127,7 +138,7 @@ function render() {
       <p class="text-xs mt-2 text-slate-400">
         ${g.handwritten ? `✍️ <span dir="ltr">${esc(g.handwritten)}</span> · ` : ''}
         ${g.existing ? `<span class="text-amber-300">${esc(T.exists)}: ${esc(g.existing.name)}</span> · ` : ''}
-        ${g.failed ? `<span class="text-rose-300">${esc(T.unknown)}</span> · ` : ''}
+        ${g.failed ? `<span class="text-rose-300">${esc(T.unknown)}</span> <button type="button" data-retry="${i}" class="font-bold underline text-sky-300">${esc(T.retry)}</button> · ` : ''}
         <span class="st font-bold">${esc(g.status)}</span>
       </p>
     </div>`).join('');
@@ -136,6 +147,7 @@ function render() {
     card.querySelector('[data-k=part_category]').value = g.part_category || 'body';
   });
   document.querySelectorAll('#list [data-merge]').forEach(btn => btn.onclick = () => mergeUp(+btn.dataset.merge));
+  document.querySelectorAll('#list [data-retry]').forEach(btn => btn.onclick = () => retryCard(+btn.dataset.retry, btn));
   $('save').disabled = !groups.some(g => !g.skip);
 }
 
@@ -149,6 +161,22 @@ function mergeUp(i) {
   for (const k of ['name_ar', 'brand', 'car_model', 'car_year', 'price', 'handwritten']) if (!up[k] && g[k]) up[k] = g[k];
   if (!up.existing && g.existing) up.existing = g.existing;
   groups.splice(i, 1);
+  render();
+}
+
+async function retryCard(i, btn) {
+  document.querySelectorAll('#list [data-i]').forEach(readCard);
+  btn.disabled = true; btn.textContent = T.analyzing;
+  const g = groups[i];
+  for (const f of g.files) {
+    const r = await analyzeOne(f, null);
+    if (r.failed) continue;
+    g.failed = false;
+    for (const pn of r.part_numbers || []) if (!g.pns.includes(pn)) g.pns.push(pn);
+    if (!g.pn && g.pns.length) g.pn = g.pns[0];
+    for (const k of ['name_ar', 'name_en', 'brand', 'car_model', 'car_year', 'part_category', 'handwritten']) if (!g[k] && r[k]) g[k] = r[k];
+    if (!g.existing && r.existing) g.existing = r.existing;
+  }
   render();
 }
 
@@ -174,10 +202,11 @@ $('analyze').onclick = async () => {
       finished++; $('msg').textContent = `${T.analyzing} ${finished} / ${files.length}`;
     }
   }
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
   groups = buildGroups(files, results);
   render();
-  $('msg').textContent = `${T.done} (${groups.length})`;
+  const nFailed = groups.filter(g => g.failed).length;
+  $('msg').textContent = `${T.done} (${groups.length})` + (nFailed ? ` — ${T.unknown}: ${nFailed}` : '');
   $('analyze').disabled = false;
 };
 

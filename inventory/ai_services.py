@@ -571,17 +571,20 @@ def identify_part_photo_ai(image_base64, prev_image_base64=None):
             {"type": "text", "text": "PREVIOUS photo (only to decide same_as_prev):"},
             {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{prev_image_base64}"}},
         ]
-    raw_response = call_llm_layer(messages, json_mode=True, max_retries=2, require_pro=True)
+    raw_response = call_llm_layer(messages, json_mode=True, max_retries=3, require_pro=True)
+    # 🐛 [FIX]: لو Gemini ماردّش (حد الطلبات 429 / timeout) كنا بنرجّع نتيجة فاضية من غير
+    # ما نقول — فالكروت بتطلع فاضية وكأن الروبت شغال. دلوقتي بنعلّم إن التحليل فشل
+    # عشان الشاشة تعيد المحاولة وتقول لصاحبها.
     if not raw_response:
-        return dict(empty)
+        return dict(empty, ai_error=True)
     try:
         data = json.loads(raw_response)
     except (json.JSONDecodeError, TypeError):
-        return dict(empty)
+        return dict(empty, ai_error=True)
     if isinstance(data, list):
         data = data[0] if data and isinstance(data[0], dict) else {}
     if not isinstance(data, dict):
-        return dict(empty)
+        return dict(empty, ai_error=True)
     out = dict(empty)
     for k in ("name_ar", "name_en", "brand", "car_model", "car_year", "part_category", "handwritten"):
         out[k] = str(data.get(k) or "").strip()

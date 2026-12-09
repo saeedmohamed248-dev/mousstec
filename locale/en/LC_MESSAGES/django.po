@@ -33164,3 +33164,6 @@ msgstr "Merge with the one above"
 
 msgid "البارت نمبر (لو مفيش هيتعمل رقم مؤقت)"
 msgstr "Part number (a temporary one is made if empty)"
+
+msgid "حلّل تاني"
+msgstr "Analyze again"
