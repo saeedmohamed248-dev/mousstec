@@ -13,108 +13,244 @@
 </header>
 {% csrf_token %}
 
-<p class="text-sm text-slate-400 mb-3"><i class="fas fa-circle-info text-sky-400 ml-1"></i>{% trans "أضف كل الأصناف في الجدول ثم احفظها مرّة واحدة — مش لازم تدخل صنف صنف. اضغط «صف جديد» لكل صنف إضافي." %}</p>
+<p class="text-sm text-slate-400 mb-3"><i class="fas fa-circle-info text-sky-400 ml-1"></i>{% trans "كل صنف ليه كارت: صوره وبياناته (جديد ولا استيراد، الضمان، الموديلات والشاسيهات…). اضغط «صنف جديد» لكل صنف، وفي الآخر «حفظ كل الأصناف»." %}</p>
 
-{% if branches %}
-<div class="mb-3 max-w-xs">
-  <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الفرع (للكميات الافتتاحية)" %}</label>
-  <select id="branch-picker" class="w-full bg-slate-900 text-white px-3 py-2.5 rounded-lg border border-slate-700"><option value="">{% trans "— بدون كمية افتتاحية —" %}</option>{% for b in branches %}<option value="{{ b.id|stringformat:'d' }}">{{ b.name }}</option>{% endfor %}</select>
-</div>
-{% endif %}
-
-<div class="bg-slate-800/60 rounded-2xl border border-slate-700/50 overflow-hidden">
-  <div class="overflow-x-auto">
-    <table class="w-full text-sm">
-      <thead class="bg-slate-900/60 text-slate-400 text-xs">
-        <tr>
-          <th class="text-start py-3 px-3 whitespace-nowrap">{% trans "رقم القطعة *" %}</th>
-          <th class="text-start py-3 px-3 whitespace-nowrap">{% trans "الاسم *" %}</th>
-          <th class="text-start py-3 px-3 whitespace-nowrap">{% trans "الماركة" %}</th>
-          <th class="text-start py-3 px-3 whitespace-nowrap">{% trans "الموديل" %}</th>
-          <th class="text-end py-3 px-3 whitespace-nowrap">{% trans "سعر الشراء" %}</th>
-          <th class="text-end py-3 px-3 whitespace-nowrap">{% trans "سعر البيع" %}</th>
-          <th class="text-end py-3 px-3 whitespace-nowrap">{% trans "سعر الجملة" %}</th>
-          <th class="text-end py-3 px-3 whitespace-nowrap">{% trans "سعر الهالك" %}</th>
-          <th class="text-end py-3 px-3 whitespace-nowrap">{% trans "سعر الخردة" %}</th>
-          <th class="text-center py-3 px-3 whitespace-nowrap">{% trans "حد التنبيه" %}</th>
-          <th class="text-center py-3 px-3 whitespace-nowrap">{% trans "كمية البداية" %}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <div class="p-3 border-t border-slate-700/40 flex items-center justify-between flex-wrap gap-2">
-    <button id="add-row" type="button" class="text-sm font-bold px-4 py-2 rounded-lg bg-amber-500/10 border border-amber-500/40 text-amber-300 hover:bg-amber-600 hover:text-white transition"><i class="fas fa-plus ml-1"></i> {% trans "صف جديد" %}</button>
-    <div class="flex items-center gap-3">
-      <span class="text-xs text-slate-400"><span id="count">0</span> {% trans "صنف" %}</span>
-      <button id="save" type="button" class="text-sm font-black px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-emerald-600 hover:from-amber-500 hover:to-emerald-500 text-white disabled:opacity-40" disabled><i class="fas fa-check"></i> {% trans "حفظ كل الأصناف" %}</button>
+{# 🎛️ قيم افتراضية تتطبّق على كل الأصناف الجديدة (وزرار «طبّق على الكل») #}
+<div class="bg-slate-800/60 rounded-2xl border border-slate-700/50 p-3 mb-4">
+  <div class="text-xs font-bold text-amber-300 mb-2"><i class="fas fa-sliders ml-1"></i>{% trans "قيم افتراضية لكل الأصناف" %}</div>
+  <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end">
+    {% if branches %}
+    <div class="col-span-2">
+      <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الفرع (للكميات الافتتاحية)" %}</label>
+      <select id="branch-picker" class="w-full bg-slate-900 text-white px-3 py-2 rounded-lg border border-slate-700"><option value="">{% trans "— بدون كمية افتتاحية —" %}</option>{% for b in branches %}<option value="{{ b.id|stringformat:'d' }}">{{ b.name }}</option>{% endfor %}</select>
     </div>
+    {% endif %}
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الحالة" %}</label>
+      <select id="d-condition" class="w-full bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">{% for v, l in condition_choices %}<option value="{{ v }}" {% if v == 'used' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الضمان (شهور)" %}</label>
+      <input id="d-warranty" type="number" min="0" max="120" value="0" class="w-full bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الماركة" %}</label>
+      <input id="d-brand" type="text" value="BMW" class="w-full bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+    </div>
+    <button id="apply-all" type="button" class="text-sm font-bold px-3 py-2 rounded-lg bg-sky-500/10 border border-sky-500/40 text-sky-300"><i class="fas fa-check-double ml-1"></i>{% trans "طبّق على الكل" %}</button>
+  </div>
+</div>
+
+<div id="rows" class="space-y-3"></div>
+
+<div class="sticky bottom-0 mt-4 bg-slate-900/90 rounded-2xl border border-slate-700/50 p-3 flex items-center justify-between flex-wrap gap-2">
+  <button id="add-row" type="button" class="text-sm font-bold px-4 py-2 rounded-lg bg-amber-500/10 border border-amber-500/40 text-amber-300 hover:bg-amber-600 hover:text-white transition"><i class="fas fa-plus ml-1"></i> {% trans "صنف جديد" %}</button>
+  <div class="flex items-center gap-3">
+    <span class="text-xs text-slate-400"><span id="count">0</span> {% trans "صنف" %}</span>
+    <button id="save" type="button" class="text-sm font-black px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-emerald-600 hover:from-amber-500 hover:to-emerald-500 text-white disabled:opacity-40" disabled><i class="fas fa-check"></i> {% trans "حفظ كل الأصناف" %}</button>
   </div>
 </div>
 <p id="msg" class="text-sm text-center mt-3"></p>
+
+<template id="cat-options"><option value="">{% trans "— التصنيف —" %}</option>{% for v, l in category_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</template>
+<template id="cond-options">{% for v, l in condition_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</template>
 {% endblock %}
 
 {% block scripts %}
 <script>
 const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 const SAVE = "{% url 'inventory:bulk_product_create' %}";
+const ANALYZE = "{% url 'inventory:photo_intake_analyze' %}";
 const LIST = "{% url 'inventory:product_list' %}";
+const AI_ON = {{ ai_available|yesno:"true,false" }};
+const T = {
+  photos: "{% trans 'صور الصنف' %}", ai: "{% trans 'املأ البيانات من الصور' %}", aiWait: "{% trans 'الروبت بيقرا الصور…' %}",
+  aiFail: "{% trans 'الروبت ماعرفش يقرا الصور — اكتب البيانات' %}",
+  pn: "{% trans 'رقم القطعة (لو مفيش هيتعمل رقم مؤقت)' %}", extra: "{% trans 'بارت نمبرات تانية (افصل بفاصلة)' %}",
+  name: "{% trans 'اسم القطعة *' %}", brand: "{% trans 'الماركة' %}", cond: "{% trans 'الحالة' %}", cat: "{% trans 'التصنيف' %}",
+  models: "{% trans 'الموديلات/السيارات المتوافقة (مثال: 320i, 325i)' %}", chassis: "{% trans 'الشاسيهات (مثال: E90, F30)' %}",
+  year: "{% trans 'سنين الصنع (مثال: 2005-2012)' %}", engine: "{% trans 'كود المحرك' %}", warranty: "{% trans 'الضمان (شهور)' %}",
+  cost: "{% trans 'سعر الشراء' %}", retail: "{% trans 'سعر البيع' %}", whole: "{% trans 'سعر الجملة' %}",
+  damaged: "{% trans 'سعر الهالك' %}", scrap: "{% trans 'سعر الخردة' %}", min: "{% trans 'حد التنبيه' %}", qty: "{% trans 'كمية البداية' %}",
+  desc: "{% trans 'وصف / ملاحظات' %}", del: "{% trans 'حذف' %}",
+  saving: "{% trans 'جارٍ الحفظ...' %}", none: "{% trans 'أضف صنفاً واحداً على الأقل.' %}",
+  fail: "{% trans 'فشل الحفظ.' %}", net: "{% trans 'خطأ في الشبكة.' %}", saved: "{% trans 'اتحفظ' %}",
+};
 const $ = (id) => document.getElementById(id);
-const tbody = $('rows');
+const rowsEl = $('rows');
+const files = {};   // img_key ⇒ [File]
+let seq = 0;
 
-function cell(input) { const td = document.createElement('td'); td.className = 'py-1.5 px-2'; td.appendChild(input); return td; }
-function inp(type, cls, ph) { const el = document.createElement('input'); el.type = type; el.placeholder = ph || ''; el.className = 'w-full bg-slate-900 text-white px-2 py-1.5 rounded border border-slate-700 focus:border-amber-400 focus:outline-none ' + (cls || ''); if (type === 'number') { el.step = '0.01'; el.min = '0'; } return el; }
+const field = (k, ph, type = 'text', extra = '') =>
+  `<input data-k="${k}" type="${type}" placeholder="${ph}" title="${ph}" ${type === 'number' ? 'min="0" step="0.01"' : ''} ${extra}
+     class="w-full bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700 focus:border-amber-400 focus:outline-none text-sm">`;
+const sel = (k, tpl) => `<select data-k="${k}" title="${k === 'condition' ? T.cond : T.cat}" class="w-full bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700 text-sm">${$(tpl).innerHTML}</select>`;
 
 function addRow(focus) {
-  const tr = document.createElement('tr');
-  tr.className = 'border-t border-slate-700/30';
-  const sku = inp('text', 'w-28', ''); sku.dataset.k = 'part_number';
-  const name = inp('text', 'w-44', ''); name.dataset.k = 'name';
-  const brand = inp('text', 'w-24', ''); brand.dataset.k = 'brand';
-  const model = inp('text', 'w-24', ''); model.dataset.k = 'car_model';
-  const cost = inp('number', 'w-24 text-end', '0'); cost.dataset.k = 'purchase_price';
-  const retail = inp('number', 'w-24 text-end', '0'); retail.dataset.k = 'retail_price';
-  const whole = inp('number', 'w-24 text-end', '0'); whole.dataset.k = 'b2b_wholesale_price';
-  const damaged = inp('number', 'w-24 text-end', '0'); damaged.dataset.k = 'damaged_price';
-  const scrap = inp('number', 'w-24 text-end', '0'); scrap.dataset.k = 'scrap_price';
-  const minv = inp('number', 'w-16 text-center', '2'); minv.dataset.k = 'min_stock_level'; minv.step = '1';
-  const qty = inp('number', 'w-20 text-center', '0'); qty.dataset.k = 'starting_qty'; qty.step = '1';
-  [sku, name, brand, model, cost, retail, whole, damaged, scrap, minv, qty].forEach(el => tr.appendChild(cell(el)));
-  const del = document.createElement('td'); del.className = 'py-1.5 px-2 text-center';
-  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'text-red-400 hover:text-red-300'; btn.innerHTML = '<i class="fas fa-trash"></i>';
-  btn.onclick = () => { tr.remove(); updateCount(); };
-  del.appendChild(btn); tr.appendChild(del);
-  tbody.appendChild(tr);
-  updateCount();
-  if (focus) sku.focus();
+  const key = 'r' + (++seq);
+  files[key] = [];
+  const card = document.createElement('div');
+  card.className = 'bg-slate-800/60 rounded-2xl border border-slate-700/50 p-3';
+  card.dataset.key = key;
+  card.innerHTML = `
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-xs font-black text-amber-300">#<span class="num"></span></span>
+      <button type="button" class="del text-red-400 hover:text-red-300 text-sm" title="${T.del}"><i class="fas fa-trash"></i></button>
+    </div>
+    <div class="flex items-center gap-2 mb-2 flex-wrap">
+      <label class="text-xs font-bold px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 cursor-pointer">
+        <i class="fas fa-camera ml-1"></i>${T.photos}
+        <input type="file" accept="image/*" multiple class="hidden pics">
+      </label>
+      ${AI_ON ? `<button type="button" class="ai text-xs font-bold px-3 py-2 rounded-lg bg-sky-500/10 border border-sky-500/40 text-sky-300"><i class="fas fa-robot ml-1"></i>${T.ai}</button>` : ''}
+      <span class="ai-msg text-xs text-slate-400"></span>
+    </div>
+    <div class="thumbs flex gap-2 mb-2 overflow-x-auto"></div>
+    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+      <div class="col-span-2">${field('part_number', T.pn, 'text', 'dir="ltr"')}</div>
+      <div class="col-span-2">${field('name', T.name)}</div>
+      <div>${field('brand', T.brand)}</div>
+      <div>${sel('condition', 'cond-options')}</div>
+      <div class="col-span-2">${field('car_model', T.models)}</div>
+      <div class="col-span-2">${field('chassis_compatibility', T.chassis, 'text', 'dir="ltr"')}</div>
+      <div>${field('car_year', T.year, 'text', 'dir="ltr"')}</div>
+      <div>${sel('part_category', 'cat-options')}</div>
+      <div class="col-span-2">${field('additional_part_numbers', T.extra, 'text', 'dir="ltr"')}</div>
+      <div>${field('engine_code', T.engine, 'text', 'dir="ltr"')}</div>
+      <div>${field('warranty_months', T.warranty, 'number', 'step="1" max="120"')}</div>
+      <div>${field('purchase_price', T.cost, 'number')}</div>
+      <div>${field('retail_price', T.retail, 'number')}</div>
+      <div>${field('b2b_wholesale_price', T.whole, 'number')}</div>
+      <div>${field('damaged_price', T.damaged, 'number')}</div>
+      <div>${field('scrap_price', T.scrap, 'number')}</div>
+      <div>${field('min_stock_level', T.min, 'number', 'step="1"')}</div>
+      <div>${field('starting_qty', T.qty, 'number', 'step="1" value="1"')}</div>
+      <div class="col-span-full">${field('description', T.desc)}</div>
+    </div>`;
+  const q = (s) => card.querySelector(s);
+  q('[data-k=condition]').value = $('d-condition').value;
+  q('[data-k=warranty_months]').value = $('d-warranty').value || '0';
+  q('[data-k=brand]').value = $('d-brand').value;
+  q('.del').onclick = () => { delete files[key]; card.remove(); renumber(); };
+  q('.pics').onchange = (e) => { files[key].push(...e.target.files); e.target.value = ''; drawThumbs(card); };
+  if (q('.ai')) q('.ai').onclick = () => aiFill(card);
+  rowsEl.appendChild(card);
+  renumber();
+  if (focus) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-function updateCount() { const n = tbody.querySelectorAll('tr').length; $('count').textContent = n; $('save').disabled = n === 0; }
+
+function drawThumbs(card) {
+  const key = card.dataset.key, box = card.querySelector('.thumbs');
+  box.innerHTML = '';
+  files[key].forEach((f, i) => {
+    const w = document.createElement('div'); w.className = 'relative';
+    w.innerHTML = `<img src="${URL.createObjectURL(f)}" class="h-20 w-20 object-cover rounded-lg ${i === 0 ? 'border border-amber-500/40' : ''}">
+      <button type="button" class="absolute top-0 right-0 bg-slate-900/90 text-red-400 rounded px-1 text-xs"><i class="fas fa-xmark"></i></button>`;
+    w.querySelector('button').onclick = () => { files[key].splice(i, 1); drawThumbs(card); };
+    box.appendChild(w);
+  });
+}
+
+// 🤖 يقرا صور الصنف ويملأ الخانات الفاضية بس (مابيمسحش اللي انت كاتبه)
+async function aiFill(card) {
+  const key = card.dataset.key, msg = card.querySelector('.ai-msg');
+  if (!files[key].length) { card.querySelector('.pics').click(); return; }
+  msg.textContent = T.aiWait; msg.className = 'ai-msg text-xs text-slate-300';
+  const setIfEmpty = (k, v) => { const el = card.querySelector(`[data-k=${k}]`); if (el && v && !el.value.trim()) el.value = v; };
+  const pns = []; let any = false;
+  for (const f of files[key].slice(0, 4)) {
+    const fd = new FormData(); fd.append('image', f);
+    let r = null;
+    for (let attempt = 0; attempt < 3 && !r; attempt++) {
+      try {
+        const res = await fetch(ANALYZE, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
+        const d = res.ok ? await res.json() : { failed: true };
+        if (!d.failed && d.available !== false) r = d;
+      } catch (e) { /* نعيد */ }
+      if (!r) await new Promise(ok => setTimeout(ok, 4000 * (attempt + 1)));
+    }
+    if (!r) continue;
+    any = true;
+    (r.part_numbers || []).forEach(p => { if (!pns.includes(p)) pns.push(p); });
+    setIfEmpty('name', r.name_ar || r.name_en);
+    setIfEmpty('car_model', r.car_model);
+    setIfEmpty('car_year', r.car_year);
+    setIfEmpty('chassis_compatibility', (r.chassis || []).join(', '));
+    const cat = card.querySelector('[data-k=part_category]');
+    if (cat && !cat.value && r.part_category) cat.value = r.part_category;
+    if (r.brand) { const b = card.querySelector('[data-k=brand]'); if (b && (!b.value.trim() || b.value === $('d-brand').value)) b.value = r.brand; }
+    if (r.name_en || r.handwritten) setIfEmpty('description', [r.name_en, r.handwritten].filter(Boolean).join(' — '));
+  }
+  if (pns.length) { setIfEmpty('part_number', pns[0]); setIfEmpty('additional_part_numbers', pns.slice(1).join(', ')); }
+  msg.textContent = any ? '✓' : T.aiFail;
+  msg.className = 'ai-msg text-xs ' + (any ? 'text-emerald-300' : 'text-rose-300');
+}
+
+function renumber() {
+  const cards = rowsEl.querySelectorAll('[data-key]');
+  cards.forEach((c, i) => { c.querySelector('.num').textContent = i + 1; });
+  $('count').textContent = cards.length; $('save').disabled = cards.length === 0;
+}
 
 $('add-row').addEventListener('click', () => addRow(true));
+$('apply-all').addEventListener('click', () => {
+  rowsEl.querySelectorAll('[data-key]').forEach(c => {
+    c.querySelector('[data-k=condition]').value = $('d-condition').value;
+    c.querySelector('[data-k=warranty_months]').value = $('d-warranty').value || '0';
+    c.querySelector('[data-k=brand]').value = $('d-brand').value;
+  });
+});
+
+// 📉 تصغير الصورة قبل الرفع (أخف وأسرع على الموبايل)
+function shrink(file) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => resolve(b ? new File([b], (file.name || 'img').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => resolve(file);
+    img.src = URL.createObjectURL(file);
+  });
+}
 
 $('save').addEventListener('click', async () => {
+  const cards = [...rowsEl.querySelectorAll('[data-key]')].filter(c => !c.dataset.saved);
   const items = [];
-  tbody.querySelectorAll('tr').forEach(tr => {
-    const row = {};
-    tr.querySelectorAll('input').forEach(el => { row[el.dataset.k] = el.value.trim(); });
-    if (row.part_number || row.name) items.push(row);
+  cards.forEach(c => {
+    const row = { img_key: c.dataset.key, auto_part_number: true };
+    c.querySelectorAll('[data-k]').forEach(el => { row[el.dataset.k] = el.value.trim(); });
+    if (row.part_number || row.name) items.push({ row, card: c });
   });
-  if (!items.length) { flash('{% trans "أضف صنفاً واحداً على الأقل." %}', 'error'); return; }
+  if (!items.length) { flash(T.none, 'error'); return; }
   const bp = $('branch-picker');
-  const payload = { branch_id: bp ? (bp.value || null) : null, items };
-  $('save').disabled = true; flash('{% trans "جارٍ الحفظ..." %}', 'info');
-  try {
-    const r = await fetch(SAVE, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf }, body: JSON.stringify(payload) });
-    const data = await r.json();
-    if (!r.ok || !data.ok) { flash(data.error || '{% trans "فشل الحفظ." %}', 'error'); $('save').disabled = false; return; }
-    flash('{% blocktrans %}تم حفظ الأصناف ✓{% endblocktrans %}', 'success');
-    setTimeout(() => { window.location = LIST + '?ok=bulk'; }, 700);
-  } catch { flash('{% trans "خطأ في الشبكة." %}', 'error'); $('save').disabled = false; }
+  $('save').disabled = true;
+  // بنحفظ ١٠ أصناف في كل طلب عشان الصور ماتتقلش على السيرفر
+  let done = 0;
+  for (let i = 0; i < items.length; i += 10) {
+    const chunk = items.slice(i, i + 10);
+    flash(`${T.saving} ${done} / ${items.length}`, 'info');
+    const fd = new FormData();
+    fd.append('payload', JSON.stringify({ branch_id: bp ? (bp.value || null) : null, items: chunk.map(x => x.row) }));
+    for (const x of chunk) for (const f of files[x.row.img_key] || []) fd.append('images_' + x.row.img_key, await shrink(f));
+    try {
+      const r = await fetch(SAVE, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
+      const data = await r.json();
+      if (!r.ok || !data.ok) {
+        flash((done ? `${T.saved}: ${done} — ` : '') + (data.error || T.fail), 'error');
+        $('save').disabled = false; return;
+      }
+    } catch { flash(T.net, 'error'); $('save').disabled = false; return; }
+    chunk.forEach(x => { x.card.dataset.saved = '1'; x.card.classList.add('opacity-50'); });
+    done += chunk.length;
+  }
+  flash('{% blocktrans %}تم حفظ الأصناف ✓{% endblocktrans %}', 'success');
+  setTimeout(() => { window.location = LIST + '?ok=bulk'; }, 700);
 });
 function flash(m, t) { const el = $('msg'); el.textContent = m; el.className = 'text-sm text-center mt-3 font-bold ' + ({ error: 'text-red-400', success: 'text-emerald-400', info: 'text-slate-300' }[t] || ''); }
 
-// ابدأ بـ 3 صفوف جاهزة
-addRow(false); addRow(false); addRow(false);
+addRow(false);
 </script>
 {% endblock %}

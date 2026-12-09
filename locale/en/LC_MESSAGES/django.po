@@ -33167,3 +33167,51 @@ msgstr "Part number (a temporary one is made if empty)"
 
 msgid "حلّل تاني"
 msgstr "Analyze again"
+
+msgid "كل صنف ليه كارت: صوره وبياناته (جديد ولا استيراد، الضمان، الموديلات والشاسيهات…). اضغط «صنف جديد» لكل صنف، وفي الآخر «حفظ كل الأصناف»."
+msgstr "Each item has a card: its photos and details (new or imported, warranty, models and chassis…). Press “New item” for each item, then “Save all items”."
+
+msgid "قيم افتراضية لكل الأصناف"
+msgstr "Defaults for all items"
+
+msgid "الضمان (شهور)"
+msgstr "Warranty (months)"
+
+msgid "طبّق على الكل"
+msgstr "Apply to all"
+
+msgid "— التصنيف —"
+msgstr "— Category —"
+
+msgid "صور الصنف"
+msgstr "Item photos"
+
+msgid "املأ البيانات من الصور"
+msgstr "Fill details from photos"
+
+msgid "الروبت بيقرا الصور…"
+msgstr "The robot is reading the photos…"
+
+msgid "الروبت ماعرفش يقرا الصور — اكتب البيانات"
+msgstr "The robot couldn't read the photos — enter the details"
+
+msgid "رقم القطعة (لو مفيش هيتعمل رقم مؤقت)"
+msgstr "Part number (a temporary one is made if empty)"
+
+msgid "بارت نمبرات تانية (افصل بفاصلة)"
+msgstr "Other part numbers (comma separated)"
+
+msgid "اسم القطعة *"
+msgstr "Part name *"
+
+msgid "الموديلات/السيارات المتوافقة (مثال: 320i, 325i)"
+msgstr "Compatible models/cars (e.g. 320i, 325i)"
+
+msgid "الشاسيهات (مثال: E90, F30)"
+msgstr "Chassis (e.g. E90, F30)"
+
+msgid "سنين الصنع (مثال: 2005-2012)"
+msgstr "Model years (e.g. 2005-2012)"
+
+msgid "وصف / ملاحظات"
+msgstr "Description / notes"
