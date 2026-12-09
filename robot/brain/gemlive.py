@@ -9,6 +9,11 @@
 * الرقم السري مبيروحش لجوجل: أداة سألت عليه ⇒ الجملة الجاية /voice/ العادي (السمع هنا والقواعد هناك).
 * أي حاجة وقعت (النت، جوجل، الجلسة خلصت) ⇒ نفس الجملة /voice/ زي الأول — الزبون مبيحسش.
 * الجلسة بتفضل مفتوحة بين الجمل (جوجل فاكر الكلام كله)، وبتتجدد قبل ١٥ دقيقة (حد جوجل للصوت).
+* 💸 جوجل بيحاسب كل جملة على كل اللي في الجلسة من الأول (صوت الكلام اللي فات بيتعاد حسابه كل مرة)، فـ:
+  الجلسة بتتقفل لو المحل سكت دقيقتين (زبون جديد = جلسة جديدة من غير كلام اللي قبله)، والسيرفر بيقصّ
+  الكلام القديم لو طوّل (contextWindowCompression)، وتوكنز كل جملة بتطلع للسيرفر (usageMetadata) فالتكلفة
+  الحقيقية بتظهر في «تكلفة الذكاء الاصطناعي» ومخ موس المركزي.
+* الصوت مبيروحش لجوجل غير وقت الجملة نفسها (مخ موس هو اللي بيسمع اسمه): السكوت مش بيتحسب.
 
 بيتشغّل من brain.ini:  [live]  gemini = yes
 """
@@ -31,6 +36,7 @@ OUT_RATE = 24000                   # اللي جوجل بيرد بيه دايم�
 CHUNK_BYTES = IN_RATE // 4 * 2     # ربع ثانية في كل رسالة
 TURN_S = 25                        # أطول وقت لرد واحد (بأدواته)
 SESSION_S = 14 * 60                # جوجل بيقفل جلسة الصوت بعد ١٥ دقيقة: جديدة قبلها
+IDLE_S = 120                       # 💸 المحل ساكت دقيقتين: الجلسة تتقفل (اللي جاي زبون تاني — والكلام القديم بيتحسب)
 CONNECT_S = 8
 TOOL_RESULT_MOST = 1500
 
@@ -62,12 +68,27 @@ class GeminiLive:
         self._clock = clock
         self._ws = None
         self._opened = 0.0
+        self._used = 0.0                   # آخر جملة خلصت في الجلسة دي
         self._lock = threading.Lock()
         self.secret = False                # the PIN is next: not to Google
         self._missed: list = []            # what the robot said meanwhile (/voice/): told to the session after
 
-    def __getattr__(self, name):           # catalog, speak, heartbeat…: the server's
+    def __getattr__(self, name):           # catalog, speak…: the server's
         return getattr(self.server, name)
+
+    def heartbeat(self, *args, **kw):
+        """The server's — and a session quiet for IDLE_S is closed meanwhile (never in the middle of a sentence)."""
+        if self._ws is not None and self._lock.acquire(blocking=False):
+            try:
+                if self._ws is not None and self._idle():
+                    self.log(f"[GLIVE] quiet {int(self._clock() - self._used)} s — session closed")
+                    self.close()
+            finally:
+                self._lock.release()
+        return self.server.heartbeat(*args, **kw)
+
+    def _idle(self) -> bool:
+        return self._clock() - max(self._used, self._opened) >= IDLE_S
 
     # ---- /voice/
     def voice(self, **kw) -> Answer:
@@ -94,7 +115,7 @@ class GeminiLive:
 
     # ---- the session
     def _session(self):
-        if self._ws is not None and self._clock() - self._opened < SESSION_S:
+        if self._ws is not None and self._clock() - self._opened < SESSION_S and not self._idle():
             return self._ws
         self.close()
         got = self.server.live_session()
@@ -164,7 +185,7 @@ class GeminiLive:
             self._send({"realtimeInput": {"audio": {"data": base64.b64encode(pcm[at:at + CHUNK_BYTES]).decode("ascii"),
                                                     "mimeType": f"audio/pcm;rate={IN_RATE}"}}})
         self._send({"realtimeInput": {"activityEnd": {}}})
-        audio, heard, said, tools, media = [], [], [], [], ""
+        audio, heard, said, tools, media, usage = [], [], [], [], "", {}
         while True:
             if self._clock() - started > TURN_S:
                 raise LiveFailed(f"no answer in {TURN_S} s")
@@ -173,6 +194,7 @@ class GeminiLive:
             except LiveFailed as exc:
                 exc.fresh = not (audio or tools or any(heard) or any(said))   # an ended session: nothing came back
                 raise
+            usage = _bigger(usage, msg.get("usageMetadata"))
             if msg.get("toolCall"):
                 answers = []
                 for call in msg["toolCall"].get("functionCalls") or []:
@@ -203,22 +225,34 @@ class GeminiLive:
         body = b"".join(audio)
         if not body and not reply:
             raise LiveFailed("said nothing")
-        ms = int((self._clock() - started) * 1000)
-        self.log(f"[GLIVE] «{transcript}» → «{reply}» ({ms} ms{', ' + str(len(tools)) + ' tools' if tools else ''})")
-        threading.Thread(target=self._keep, args=(transcript, reply, tools, wav, str(kw.get("transcript") or "")),
-                         daemon=True).start()
+        self._used = self._clock()
+        ms = int((self._used - started) * 1000)
+        tokens = f", {usage.get('totalTokenCount')} tokens" if usage.get("totalTokenCount") else ""
+        self.log(f"[GLIVE] «{transcript}» → «{reply}» ({ms} ms{', ' + str(len(tools)) + ' tools' if tools else ''}"
+                 f"{tokens})")
+        threading.Thread(target=self._keep, args=(transcript, reply, tools, wav, str(kw.get("transcript") or ""),
+                                                  usage), daemon=True).start()
         samples = np.frombuffer(body[:len(body) // 2 * 2], dtype="<i2")
         return Answer(wav=wavs.pcm_wav(samples, OUT_RATE) if len(samples) else None, reply=reply,
                       transcript=transcript, addressed=True, intent="live", media=media, timing=f"live={ms}",
                       heard_by="gemini-live", taught=transcript, meant=f"«{transcript}» (gemini live {ms} ms)")
 
-    def _keep(self, heard: str, said: str, tools: list, wav: bytes = b"", ears: str = "") -> None:
+    def _keep(self, heard: str, said: str, tools: list, wav: bytes = b"", ears: str = "", usage=None) -> None:
         """The sentence and its answer, for the robot's log, its memory and our model's lessons — with its
-        recording and what these ears wrote of it: our own ears and our meaning model learn from it too."""
+        recording and what these ears wrote of it: our own ears and our meaning model learn from it too.
+        💸 And what Google counted for it (usage): the shop's real cost."""
         try:
-            self.server.live_turn(heard, said, tools, wav=wav, ears=ears)
+            self.server.live_turn(heard, said, tools, wav=wav, ears=ears, usage=usage or {})
         except Exception as exc:  # noqa: BLE001 — the answer was said; the log can miss one
             self.log(f"[GLIVE] not logged: {type(exc).__name__}")
+
+
+def _bigger(have: dict, got) -> dict:
+    """💸 The turn's usageMetadata: Google may send it more than once as the answer grows — the last, biggest
+    count is the turn's (the counts only grow)."""
+    if not isinstance(got, dict):
+        return have
+    return got if int(got.get("totalTokenCount") or 0) >= int(have.get("totalTokenCount") or 0) else have
 
 
 def wrap(server, cfg, log) -> Optional[GeminiLive]:
