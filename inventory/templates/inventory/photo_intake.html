@@ -32,7 +32,7 @@
     <input id="files" type="file" accept="image/*" multiple class="w-full text-sm text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white file:font-bold">
   </div>
   <div>
-    <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الكمية لكل قطعة" %}</label>
+    <label class="block text-xs font-bold text-slate-300 mb-1">{% trans "الكمية الافتراضية لكل قطعة" %}</label>
     <input id="qty" type="number" min="0" value="1" class="w-full bg-slate-900 text-white px-3 py-2 rounded-lg border border-slate-700 text-sm">
   </div>
   {% if branches %}
@@ -64,7 +64,7 @@ const T = {
   noPn: "{% trans 'من غير بارت نمبر — رقم مؤقت' %}", exists: "{% trans 'موجود مسبقاً' %}",
   saved: "{% trans 'اتضاف' %}", failed: "{% trans 'فشل' %}", saving: "{% trans 'بيضيف' %}",
   name: "{% trans 'الاسم' %}", car: "{% trans 'العربية' %}", year: "{% trans 'السنة' %}",
-  price: "{% trans 'سعر البيع' %}", brand: "{% trans 'الماركة' %}", skip: "{% trans 'تجاهل' %}",
+  price: "{% trans 'سعر البيع' %}", qty: "{% trans 'الكمية' %}", brand: "{% trans 'الماركة' %}", skip: "{% trans 'تجاهل' %}",
   unknown: "{% trans 'الروبت ماعرفهاش — اكتب البيانات' %}",
 };
 const $ = id => document.getElementById(id);
@@ -118,6 +118,7 @@ function render() {
         <input data-k="car_year" value="${esc(g.car_year)}" placeholder="${esc(T.year)}" dir="ltr" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <select data-k="part_category" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">${cats}</select>
         <input data-k="price" type="number" min="0" placeholder="${esc(T.price)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <input data-k="qty" type="number" min="0" value="${esc(g.qty ?? ($('qty').value || '1'))}" placeholder="${esc(T.qty)}" title="${esc(T.qty)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <label class="flex items-center gap-1 text-slate-300"><input data-k="skip" type="checkbox" ${g.skip ? 'checked' : ''} class="accent-purple-500"> ${esc(T.skip)}</label>
       </div>
       <p class="text-xs mt-2 text-slate-400">
@@ -139,7 +140,7 @@ function readCard(card) {
   const v = k => card.querySelector(`[data-k=${k}]`);
   g.pn = v('pn').value.trim(); g.name_ar = v('name_ar').value.trim(); g.brand = v('brand').value.trim();
   g.car_model = v('car_model').value.trim(); g.car_year = v('car_year').value.trim();
-  g.part_category = v('part_category').value; g.price = v('price').value; g.skip = v('skip').checked;
+  g.part_category = v('part_category').value; g.price = v('price').value; g.qty = v('qty').value; g.skip = v('skip').checked;
   return g;
 }
 
@@ -165,7 +166,6 @@ $('analyze').onclick = async () => {
 
 $('save').onclick = async () => {
   $('save').disabled = true;
-  const qty = $('qty').value || '0';
   const cards = [...document.querySelectorAll('#list [data-i]')];
   let ok = 0;
   for (const card of cards) {
@@ -179,7 +179,7 @@ $('save').onclick = async () => {
     fd.append('name', g.name_ar || g.name_en || pn);
     fd.append('brand', g.brand); fd.append('car_model', g.car_model); fd.append('car_year', g.car_year);
     fd.append('part_category', g.part_category); fd.append('condition', 'used');
-    fd.append('retail_price', g.price || '0'); fd.append('starting_qty', qty);
+    fd.append('retail_price', g.price || '0'); fd.append('starting_qty', g.qty || '0');
     fd.append('additional_part_numbers', extra.join('\n'));
     fd.append('description', [g.name_en, g.chassis.join(' / '), g.handwritten].filter(Boolean).join(' — '));
     if ($('branch')) fd.append('branch_id', $('branch').value);
