@@ -517,7 +517,7 @@ def read_part_codes_from_image_ai(image_base64):
     return {"codes": []}
 
 
-def identify_part_photo_ai(image_base64):
+def identify_part_photo_ai(image_base64, prev_image_base64=None):
     """📸🚗 يتعرّف على صورة من تصوير المنتجات بالجملة (شاشة «منتجات من الصور»).
 
     كل صورة يا إمّا **صورة القطعة نفسها** يا إمّا **صورة الليبل/البارت نمبر** بتاعها
@@ -530,7 +530,8 @@ def identify_part_photo_ai(image_base64):
     """
     empty = {"kind": "product", "part_numbers": [], "name_ar": "", "name_en": "",
              "brand": "", "car_model": "", "car_year": "", "chassis": [],
-             "part_category": "", "handwritten": "", "confidence": 0}
+             "part_category": "", "handwritten": "", "confidence": 0,
+             "same_as_prev": False}
     system_instruction = (
         "You catalog USED imported car parts (mostly BMW and MINI) from a bulk photo shoot. "
         "Each photo is EITHER (a) the part itself, OR (b) a close-up of the part's "
@@ -549,17 +550,27 @@ def identify_part_photo_ai(image_base64):
         "'غطا تانك بنزين', 'مفتاح شبابيك', 'كالون باب') and name_en (e.g. 'Roof shark fin "
         "antenna cover'). part_category: one of electrical, engine, mechanical, brakes, "
         "suspension, cooling, fuel, filters, body, other. "
-        "Return STRICTLY JSON with keys: kind, part_numbers (array), name_ar, name_en, brand, "
+        "If a PREVIOUS photo is also given, set same_as_prev=true when the CURRENT photo shows "
+        "the very same physical part as the previous one from another angle or side (e.g. the "
+        "outside then the inside of the same fuel flap, same color, wear and marker writing), "
+        "or a close-up of that part's label; otherwise false. "
+        "Return STRICTLY JSON with keys: kind, same_as_prev, part_numbers (array), name_ar, name_en, brand, "
         "car_model, car_year, chassis (array), part_category, handwritten (marker text as "
         "written, '' if none), confidence (0-1). Leave a field '' when unsure."
     )
     messages = [
         {"role": "system", "content": system_instruction},
         {"role": "user", "content": [
-            {"type": "text", "text": "Identify this photo as JSON."},
+            {"type": "text", "text": "CURRENT photo — identify it as JSON."},
             {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"}},
         ]},
     ]
+    if prev_image_base64:
+        # الصورة اللي قبلها عشان يعرف لو دي نفس القطعة من زاوية تانية (برّه/جوّه)
+        messages[1]["content"] += [
+            {"type": "text", "text": "PREVIOUS photo (only to decide same_as_prev):"},
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{prev_image_base64}"}},
+        ]
     raw_response = call_llm_layer(messages, json_mode=True, max_retries=2, require_pro=True)
     if not raw_response:
         return dict(empty)
@@ -575,6 +586,7 @@ def identify_part_photo_ai(image_base64):
     for k in ("name_ar", "name_en", "brand", "car_model", "car_year", "part_category", "handwritten"):
         out[k] = str(data.get(k) or "").strip()
     out["kind"] = "label" if str(data.get("kind") or "").strip().lower() == "label" else "product"
+    out["same_as_prev"] = bool(prev_image_base64) and data.get("same_as_prev") in (True, "true", "True", 1)
     for k in ("part_numbers", "chassis"):
         v = data.get(k) or []
         if isinstance(v, str):

@@ -33158,3 +33158,9 @@ msgstr "Control the robots • each company • console • ambassador"
 
 msgid "الكمية الافتراضية لكل قطعة"
 msgstr "Default quantity per part"
+
+msgid "دمج مع اللي فوق"
+msgstr "Merge with the one above"
+
+msgid "البارت نمبر (لو مفيش هيتعمل رقم مؤقت)"
+msgstr "Part number (a temporary one is made if empty)"

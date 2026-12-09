@@ -61,18 +61,19 @@ const ANALYZE = "{% url 'inventory:photo_intake_analyze' %}";
 const CREATE = "{% url 'inventory:quick_product_create' %}";
 const T = {
   analyzing: "{% trans 'بيحلّل' %}", done: "{% trans 'خلص التحليل — راجع وحط الأسعار' %}",
-  noPn: "{% trans 'من غير بارت نمبر — رقم مؤقت' %}", exists: "{% trans 'موجود مسبقاً' %}",
+  noPn: "{% trans 'البارت نمبر (لو مفيش هيتعمل رقم مؤقت)' %}", exists: "{% trans 'موجود مسبقاً' %}",
   saved: "{% trans 'اتضاف' %}", failed: "{% trans 'فشل' %}", saving: "{% trans 'بيضيف' %}",
   name: "{% trans 'الاسم' %}", car: "{% trans 'العربية' %}", year: "{% trans 'السنة' %}",
-  price: "{% trans 'سعر البيع' %}", qty: "{% trans 'الكمية' %}", brand: "{% trans 'الماركة' %}", skip: "{% trans 'تجاهل' %}",
+  price: "{% trans 'سعر البيع' %}", qty: "{% trans 'الكمية' %}", brand: "{% trans 'الماركة' %}", skip: "{% trans 'تجاهل' %}", merge: "{% trans 'دمج مع اللي فوق' %}",
   unknown: "{% trans 'الروبت ماعرفهاش — اكتب البيانات' %}",
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let groups = [];
 
-async function analyzeOne(file) {
+async function analyzeOne(file, prev) {
   const fd = new FormData(); fd.append('image', file);
+  if (prev) fd.append('prev', prev);
   try {
     const r = await fetch(ANALYZE, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
     return r.ok ? await r.json() : { failed: true };
@@ -85,10 +86,11 @@ function buildGroups(files, results) {
   files.forEach((file, i) => {
     const r = results[i] || {};
     const cur = out[out.length - 1];
-    if (r.kind === 'label' && cur && cur.files.length < 4) {
+    // صورة ليبل، أو نفس القطعة من زاوية تانية (برّه/جوّه) ⇒ تتضم للي قبلها
+    if ((r.kind === 'label' || r.same_as_prev) && cur && cur.files.length < 6) {
       cur.files.push(file);
       for (const pn of r.part_numbers || []) if (!cur.pns.includes(pn)) cur.pns.push(pn);
-      for (const k of ['name_ar', 'brand', 'car_model', 'car_year', 'part_category']) if (!cur[k] && r[k]) cur[k] = r[k];
+      for (const k of ['name_ar', 'name_en', 'brand', 'car_model', 'car_year', 'part_category', 'handwritten']) if (!cur[k] && r[k]) cur[k] = r[k];
       if (!cur.existing && r.existing) cur.existing = r.existing;
       return;
     }
@@ -111,14 +113,15 @@ function render() {
     <div class="bg-slate-800/60 rounded-2xl p-3 border ${g.skip ? 'border-slate-700 opacity-50' : (g.pns.length ? 'border-slate-700/50' : 'border-amber-500/40')}" data-i="${i}">
       <div class="flex gap-2 mb-2 overflow-x-auto">${g.files.map(f => `<img src="${URL.createObjectURL(f)}" class="h-20 w-20 object-cover rounded-lg">`).join('')}</div>
       <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-sm">
-        <input data-k="pn" value="${esc(g.pns[0] || '')}" placeholder="${esc(T.noPn)}" dir="ltr" class="col-span-2 sm:col-span-2 bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <input data-k="pn" value="${esc(g.pn ?? (g.pns[0] || ''))}" placeholder="${esc(T.noPn)}" dir="ltr" class="col-span-2 sm:col-span-2 bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="name_ar" value="${esc(g.name_ar)}" placeholder="${esc(T.name)}" class="col-span-2 bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="brand" value="${esc(g.brand)}" placeholder="${esc(T.brand)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="car_model" value="${esc(g.car_model)}" placeholder="${esc(T.car)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="car_year" value="${esc(g.car_year)}" placeholder="${esc(T.year)}" dir="ltr" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <select data-k="part_category" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">${cats}</select>
-        <input data-k="price" type="number" min="0" placeholder="${esc(T.price)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        <input data-k="price" type="number" min="0" value="${esc(g.price || '')}" placeholder="${esc(T.price)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
         <input data-k="qty" type="number" min="0" value="${esc(g.qty ?? ($('qty').value || '1'))}" placeholder="${esc(T.qty)}" title="${esc(T.qty)}" class="bg-slate-900 text-white px-2 py-2 rounded-lg border border-slate-700">
+        ${i > 0 ? `<button type="button" data-merge="${i}" class="text-xs font-bold px-2 py-2 rounded-lg bg-sky-500/10 border border-sky-500/40 text-sky-300"><i class="fas fa-object-group ml-1"></i>${esc(T.merge)}</button>` : ''}
         <label class="flex items-center gap-1 text-slate-300"><input data-k="skip" type="checkbox" ${g.skip ? 'checked' : ''} class="accent-purple-500"> ${esc(T.skip)}</label>
       </div>
       <p class="text-xs mt-2 text-slate-400">
@@ -132,7 +135,21 @@ function render() {
     const g = groups[+card.dataset.i];
     card.querySelector('[data-k=part_category]').value = g.part_category || 'body';
   });
+  document.querySelectorAll('#list [data-merge]').forEach(btn => btn.onclick = () => mergeUp(+btn.dataset.merge));
   $('save').disabled = !groups.some(g => !g.skip);
+}
+
+// دمج يدوي: الكارت ده نفس القطعة اللي فوقه (صور برّه وجوّه مثلاً)
+function mergeUp(i) {
+  document.querySelectorAll('#list [data-i]').forEach(readCard);
+  const up = groups[i - 1], g = groups[i];
+  up.files.push(...g.files);
+  for (const pn of [g.pn, ...g.pns]) if (pn && !up.pns.includes(pn)) up.pns.push(pn);
+  if (!up.pn && g.pn) up.pn = g.pn;
+  for (const k of ['name_ar', 'brand', 'car_model', 'car_year', 'price', 'handwritten']) if (!up[k] && g[k]) up[k] = g[k];
+  if (!up.existing && g.existing) up.existing = g.existing;
+  groups.splice(i, 1);
+  render();
 }
 
 function readCard(card) {
@@ -153,7 +170,7 @@ $('analyze').onclick = async () => {
   async function worker() {
     while (next < files.length) {
       const i = next++;
-      results[i] = await analyzeOne(files[i]);
+      results[i] = await analyzeOne(files[i], files[i - 1]);
       finished++; $('msg').textContent = `${T.analyzing} ${finished} / ${files.length}`;
     }
   }

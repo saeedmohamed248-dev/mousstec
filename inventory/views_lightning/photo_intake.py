@@ -55,7 +55,9 @@ def photo_intake_analyze(request):
     if not b64:
         return _json_response_safe({'error': 'تعذّر قراءة الصورة (جرّب JPG)'}, status=400)
     try:
-        res = identify_part_photo_ai(b64)
+        prev = request.FILES.get('prev')
+        prev_b64 = _downscale_to_jpeg_b64(prev.read()) if prev is not None else None
+        res = identify_part_photo_ai(b64, prev_b64)
     except Exception:  # noqa: BLE001 — صورة واحدة فشلت ماتوقّفش الباقي
         return _json_response_safe({'ok': True, 'available': True, 'failed': True})
     if res.get('part_category') not in _VALID_CATEGORIES:
