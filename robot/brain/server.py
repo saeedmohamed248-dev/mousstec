@@ -209,13 +209,17 @@ class Server:
         except ValueError:
             return {"result": {"error": "no answer"}}
 
-    def live_turn(self, heard: str, said: str, tools: list, *, wav: bytes = b"", ears: str = "") -> None:
-        """A sentence said live: the server logs it, and learns from it — with the recording, as /voice/ does."""
+    def live_turn(self, heard: str, said: str, tools: list, *, wav: bytes = b"", ears: str = "",
+                  usage: Optional[dict] = None) -> None:
+        """A sentence said live: the server logs it, and learns from it — with the recording, as /voice/ does.
+        💸 `usage`: Google's token count for it (usageMetadata) — the shop's real cost."""
         if not wav:
-            self._post("/live/turn/", json={"heard": heard, "said": said, "tools": tools}, timeout=(CONNECT_S, VOICE_S))
+            self._post("/live/turn/", json={"heard": heard, "said": said, "tools": tools, "usage": usage or {}},
+                       timeout=(CONNECT_S, VOICE_S))
             return
         self._post("/live/turn/", data={"heard": heard, "said": said, "ears": ears,
-                                        "tools": json.dumps(tools, ensure_ascii=False)},
+                                        "tools": json.dumps(tools, ensure_ascii=False),
+                                        "usage": json.dumps(usage or {})},
                    files={"audio": ("said.wav", wav, "audio/wav")}, timeout=(CONNECT_S, VOICE_S))
 
     def speak(self, text: str, *, codec: str = "pcm", timeout: Optional[float] = None) -> Optional[bytes]:

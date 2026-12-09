@@ -39,6 +39,10 @@ class GeminiLiveServerTests(_WizardFixture):
         self.assertTrue(setup["realtimeInputConfig"]["automaticActivityDetection"]["disabled"])
         names = {d["name"] for d in setup["tools"][0]["functionDeclarations"]}
         self.assertTrue({"find_parts", "report", "media", "web_search", "draft_expense", "answer_waiting"} <= names)
+        # 💸 old talk is trimmed once the session grows (the instructions stay): no paying for it every sentence
+        squeeze = setup["contextWindowCompression"]
+        self.assertEqual((squeeze["triggerTokens"], squeeze["slidingWindow"]["targetTokens"]),
+                         (gemini_live.TRIGGER_TOKENS, gemini_live.TARGET_TOKENS))
         prompt = setup["systemInstruction"]["parts"][0]["text"]
         self.assertIn("answer_waiting", prompt)
         self.assertIn("سيستم المحل", prompt)
@@ -105,3 +109,44 @@ class GeminiLiveServerTests(_WizardFixture):
         with override_settings(ROBOT_LIVE_LEARN=False), mock.patch.object(understand, "hear_and_mean") as hearing:
             gemini_live.turn(self.device, None, "ازيك", "الحمد لله", [], wav=wav)
         hearing.assert_not_called()
+
+    def test_what_google_counted_is_the_shops_cost_at_audio_prices(self):
+        from django.utils import timezone
+        from django_tenants.utils import schema_context
+
+        from clients.models import AILimitTracker
+        from clients.services import ai_cost
+
+        def rows():
+            with schema_context("public"):
+                return list(AILimitTracker.objects.filter(tenant_id=self.tenant.pk,
+                                                          metadata__caller="robot:live").values_list("metadata", flat=True))
+
+        def wipe():
+            with schema_context("public"):
+                AILimitTracker.objects.filter(tenant_id=self.tenant.pk).delete()
+        wipe()
+        self.addCleanup(wipe)
+        usage = {"promptTokenCount": 9000, "responseTokenCount": 260, "totalTokenCount": 9260,
+                 "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 7000}, {"modality": "AUDIO", "tokenCount": 2000}],
+                 "responseTokensDetails": [{"modality": "AUDIO", "tokenCount": 200}, {"modality": "TEXT", "tokenCount": 60}]}
+        with override_settings(ROBOT_LIVE_LEARN=False):
+            self.assertEqual(self.post("live/turn/", {"heard": "عندك فلتر زيت", "said": "أيوه بـ ٤٥٠ جنيه",
+                                                      "usage": usage}, views.live_turn).status_code, 204)
+        [meta] = rows()
+        self.assertEqual((meta["model"], meta["tokens_in"], meta["tokens_out"], meta["in_audio"], meta["out_audio"]),
+                         (gemini_live.model(), 9000, 260, 2000, 200))
+        self.assertTrue(meta["question"])                                     # not learned from: one question here
+        # 7000 text × 0.75 + 2000 audio × 3 + 200 audio × 12 + 60 text × 4.5 — per million
+        self.assertAlmostEqual(ai_cost.usd(meta), (7000 * 0.75 + 2000 * 3 + 200 * 12 + 60 * 4.5) / 1e6)
+        today = timezone.now()
+        month = ai_cost.robot_month(today.year, today.month, [self.tenant.pk])
+        self.assertEqual(month[self.tenant.pk]["questions"], 1)
+        wipe()
+        with mock.patch("robot.understand.hear_and_mean", return_value=("عندك فلتر", None)):
+            gemini_live.turn(self.device, None, "عندك فلتر", "أيوه", [], wav=b"RIFF" + b"\0" * 64,
+                             usage={"promptTokenCount": 100, "responseTokenCount": 10, "totalTokenCount": 110})
+        [meta] = rows()
+        self.assertNotIn("question", meta)                                    # its hearing counted it already
+        self.assertAlmostEqual(ai_cost.usd(meta), (100 * 3 + 10 * 12) / 1e6)  # no split from Google: all at audio's
+        gemini_live.turn(self.device, None, "", "", [], usage="garbage")       # never breaks

@@ -67,9 +67,16 @@ def live_turn(request):
             tools = json.loads(tools)
         except ValueError:
             tools = []
+    usage = request.data.get("usage") or {}
+    if isinstance(usage, str):                             # 💸 Google's token count for it, as JSON in the form
+        try:
+            usage = json.loads(usage[:4000])
+        except ValueError:
+            usage = {}
     upload = request.FILES.get("audio")
     wav = upload.read(MOST_AUDIO + 1) if upload is not None else b""
     gemini_live.turn(device, views._voice_employee(request, device), str(request.data.get("heard") or ""),
                      str(request.data.get("said") or ""), tools if isinstance(tools, list) else [],
-                     wav=wav if len(wav) <= MOST_AUDIO else b"", ears=str(request.data.get("ears") or ""))
+                     wav=wav if len(wav) <= MOST_AUDIO else b"", ears=str(request.data.get("ears") or ""),
+                     usage=usage if isinstance(usage, dict) else {})
     return Response(status=status.HTTP_204_NO_CONTENT)

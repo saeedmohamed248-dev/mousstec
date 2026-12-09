@@ -156,6 +156,42 @@ class GeminiLiveTests(unittest.TestCase):
         self.assertEqual(len(self.sockets), 2)
         self.server.voice.assert_not_called()
 
+    def test_a_quiet_shop_starts_a_fresh_session_the_old_talk_isnt_paid_again(self):
+        now = [1000.0]
+        first, second = FakeSocket({"setupComplete": {}}, *_said("أول.")), FakeSocket({"setupComplete": {}}, *_said("تاني."))
+        queue = [first, second]
+        live = gemlive.GeminiLive(self.server, log=self.lines.append, clock=lambda: now[0],
+                                  connect=lambda url, token, timeout: queue.pop(0))
+        self.ask(live)
+        now[0] += gemlive.IDLE_S - 5
+        live.heartbeat("brain-x")                                          # still talking: kept
+        self.assertFalse(first.closed)
+        now[0] += 10
+        live.heartbeat("brain-x")                                          # two quiet minutes: closed
+        self.assertTrue(first.closed)
+        self.server.heartbeat.assert_called_with("brain-x")                # and the server's heartbeat as ever
+        self.assertEqual(self.ask(live).reply, "تاني.")
+        self.assertEqual(queue, [])                                         # a new one for the next customer
+
+    def test_a_quiet_session_is_renewed_even_without_a_heartbeat(self):
+        now = [1000.0]
+        queue = [FakeSocket({"setupComplete": {}}, *_said("أول.")), FakeSocket({"setupComplete": {}}, *_said("تاني."))]
+        live = gemlive.GeminiLive(self.server, log=self.lines.append, clock=lambda: now[0],
+                                  connect=lambda url, token, timeout: queue.pop(0))
+        self.ask(live)
+        now[0] += gemlive.IDLE_S + 1
+        self.assertEqual(self.ask(live).reply, "تاني.")
+        self.assertEqual(queue, [])
+
+    def test_what_google_counted_goes_to_the_server(self):
+        counted = {"promptTokenCount": 7400, "responseTokenCount": 210, "totalTokenCount": 7610,
+                   "promptTokensDetails": [{"modality": "AUDIO", "tokenCount": 400}]}
+        ws = FakeSocket({"setupComplete": {}}, {"usageMetadata": {"totalTokenCount": 10}}, *_said("أيوه.")[:2],
+                        {"serverContent": {"turnComplete": True}, "usageMetadata": counted})
+        self.ask(self.live(ws))
+        self.assertEqual(self._logged().kwargs["usage"], counted)              # the biggest: the turn's
+        self.assertTrue(any("7610 tokens" in line for line in self.lines))
+
     def test_brain_ini(self):
         from robot.brain import config
 

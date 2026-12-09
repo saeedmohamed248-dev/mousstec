@@ -55,7 +55,7 @@ def ai_usage(request):
             r['usd'] += cost
             if str(meta.get('caller') or '').startswith(ai_cost.ROBOT):     # 🤖 موس
                 r['robot_usd'] += cost
-                r['robot_questions'] += meta.get('caller') == ai_cost.ROBOT_QUESTION
+                r['robot_questions'] += ai_cost.is_question(meta)
         elif action == 'copilot_question':
             r['questions'] += 1
         else:

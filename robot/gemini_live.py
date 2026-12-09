@@ -10,6 +10,9 @@ Gemini Live: الجملة بصوتها بتروح لجوجل على websocket م
   العادي (السمع هنا والقواعد)، وبعدها الكلام يرجع لايف.
 * «أيوه» على مسودة، اسم العميل، تصحيح: أداة answer_waiting ⇒ قواعد السيستم نفسها (views._handle_voice).
 * كل جملة بتتسجل (live/turn) ودرس لموديلنا زي الطريقة العادية (understand.keep_agent_turn).
+* 💸 جوجل بيحاسب كل جملة على الجلسة كلها من أولها (التعليمات والأدوات والصوت اللي فات): الكلام القديم بيتقصّ
+  لما يطوّل (contextWindowCompression — التعليمات بتفضل دايماً)، ومخ موس بيقفل الجلسة لو المحل سكت، وتوكنز
+  كل جملة (usageMetadata) بتتسجل على المحل بسعر الصوت والكلام (clients/services/ai_cost.py).
 
 بيتشغّل من brain.ini على مخ موس: [live] gemini = yes — والسيرفر ROBOT_LIVE=1 (افتراضي شغال لو المخ شغال).
 """
@@ -28,6 +31,10 @@ WS_URL = ("wss://generativelanguage.googleapis.com/ws/"
 SESSION_MIN = 30           # التذكرة: نص ساعة (جلسة الصوت عند جوجل ١٥ دقيقة وبتتجدد)
 START_S = 120              # لازم الجلسة تبدأ في دقيقتين من التذكرة
 TOKEN_TIMEOUT_S = 8
+# 💸 الكلام اللي فات بيتحسب تاني مع كل جملة: لما الجلسة توصل TRIGGER توكن، جوجل بيشيل القديم لحد TARGET
+# (التعليمات والأدوات بتفضل). من غيرها الحد ٨٠٪ من ذاكرة الموديل (مليون توكن تقريباً) — يعني مفيش قصّ أبداً.
+TRIGGER_TOKENS = 24000
+TARGET_TOKENS = 14000
 
 LIVE_PROMPT = """
 — إنت بتتكلم بصوتك مباشرة مع اللي قدامك (صوت لصوت): طبيعي وقصير ودافي، بلغته هو.
@@ -82,7 +89,17 @@ def setup(device, employee) -> dict:
         "realtimeInputConfig": {"automaticActivityDetection": {"disabled": True}},
         "inputAudioTranscription": {},
         "outputAudioTranscription": {},
+        "contextWindowCompression": {"triggerTokens": _tokens("ROBOT_LIVE_TRIGGER_TOKENS", TRIGGER_TOKENS),
+                                     "slidingWindow": {"targetTokens": _tokens("ROBOT_LIVE_TARGET_TOKENS",
+                                                                               TARGET_TOKENS)}},
     }
+
+
+def _tokens(env: str, default: int) -> int:
+    try:
+        return max(4000, int(os.getenv(env, "") or default))
+    except ValueError:
+        return default
 
 
 def token() -> str:
@@ -145,7 +162,8 @@ def tool(device, employee, name: str, args: dict, caps) -> dict:
     return {"result": result, "media": media, "secret": wizard.wants_secret(device)}
 
 
-def turn(device, employee, heard: str, said: str, tools: list, *, wav: bytes = b"", ears: str = "") -> None:
+def turn(device, employee, heard: str, said: str, tools: list, *, wav: bytes = b"", ears: str = "",
+         usage=None) -> None:
     """A sentence said live, and its answer: the robot's log, its memory, a lesson for our model.
 
     🎓 With its recording (`wav`, and what the robot's ears wrote: `ears`) it's learned from as a /voice/
@@ -157,7 +175,9 @@ def turn(device, employee, heard: str, said: str, tools: list, *, wav: bytes = b
 
     heard, said = " ".join(str(heard or "").split())[:500], " ".join(str(said or "").split())[:600]
     ears = " ".join(str(ears or "").split())[:500]
+    learned = False
     if not heard and not said:
+        note_cost(usage, question=False)
         return
     if wav and not wizard_secret(device) and agent.flag("ROBOT_LIVE_LEARN"):
         try:
@@ -165,8 +185,11 @@ def turn(device, employee, heard: str, said: str, tools: list, *, wav: bytes = b
         except Exception:  # noqa: BLE001 — the lesson's lost, the log isn't
             logger.warning("robot live: not learned from", exc_info=True)
             both = None
+        learned = both is not None
         if both is not None and both[0]:
             heard = both[0]
+    # a sentence is one question: the hearing that learned from it counted it already (robot:understand)
+    note_cost(usage, question=not learned)
     tools = [t for t in (tools or []) if isinstance(t, dict)][:8]
     RobotVoiceInteraction.objects.create(device=device, transcript=heard, intent="live", reply_text=said,
                                          employee=employee,
@@ -177,6 +200,38 @@ def turn(device, employee, heard: str, said: str, tools: list, *, wav: bytes = b
             understand.keep_agent_turn(device, heard, [], [{"name": str(t.get("name") or ""), "args": t.get("args") or {},
                                                             "result": str(t.get("result") or "")[:1500]}
                                                            for t in tools], said, ears=ears)
+
+
+def _by_modality(details) -> dict:
+    out = {}
+    for row in details if isinstance(details, list) else []:
+        if isinstance(row, dict):
+            kind = str(row.get("modality") or "").lower()
+            out[kind] = out.get(kind, 0) + int(row.get("tokenCount") or 0)
+    return out
+
+
+def note_cost(usage, *, question: bool) -> None:
+    """💸 What Google counted for a sentence said live (its usageMetadata, from «مخ موس») — on the shop, at the
+    audio and text prices each (ai_cost.usd): the page «تكلفة الذكاء الاصطناعي» and the super admin's brain.
+    Never stops anything."""
+    if not isinstance(usage, dict) or not usage:
+        return
+    try:
+        from clients.services import ai_cost
+
+        prompt, answer = _by_modality(usage.get("promptTokensDetails")), _by_modality(usage.get("responseTokensDetails"))
+        tokens_in = int(usage.get("promptTokenCount") or 0) + int(usage.get("toolUsePromptTokenCount") or 0)
+        thoughts = int(usage.get("thoughtsTokenCount") or 0)
+        tokens_out = int(usage.get("responseTokenCount") or 0) + thoughts
+        detail = {"live": True, "split": bool(prompt or answer), "in_audio": prompt.get("audio", 0),
+                  "in_video": prompt.get("video", 0) + prompt.get("image", 0), "out_audio": answer.get("audio", 0)}
+        if question:
+            detail["question"] = True
+        ai_cost.record("gemini", model(), tokens_in, tokens_out, caller="robot:live",
+                       cached=usage.get("cachedContentTokenCount"), detail=detail)
+    except Exception:  # noqa: BLE001
+        logger.debug("robot live: cost not recorded", exc_info=True)
 
 
 def wizard_secret(device) -> bool:
