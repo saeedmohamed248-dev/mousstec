@@ -33155,3 +33155,15 @@ msgstr "The robot couldn't identify it — enter the data"
 #: clients/templates/clients/super_admin.html
 msgid "التحكم في الروبوتات • كل شركة • الكونسول • السفير"
 msgstr "Control the robots • each company • console • ambassador"
+
+msgid "الكمية الافتراضية لكل قطعة"
+msgstr "Default quantity per part"
+
+msgid "دمج مع اللي فوق"
+msgstr "Merge with the one above"
+
+msgid "البارت نمبر (لو مفيش هيتعمل رقم مؤقت)"
+msgstr "Part number (a temporary one is made if empty)"
+
+msgid "حلّل تاني"
+msgstr "Analyze again"
