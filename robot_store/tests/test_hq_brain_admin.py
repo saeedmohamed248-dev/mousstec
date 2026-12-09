@@ -24,6 +24,12 @@ class HQBrainPageTests(_PublicDomainMixin, TestCase):
         c.force_login(staff)
         self.assertEqual(c.get('/superadmin/robots/brain/').status_code, 403)
 
+    def test_the_super_admins_home_has_a_tile_for_it(self):
+        # 🐛 [FIX]: the brain was only linked from inside «طلبات الروبوتات» — the owner couldn't find it from home
+        home = self.c.get('/superadmin/')
+        self.assertEqual(home.status_code, 200)
+        self.assertContains(home, 'href="/superadmin/robots/brain/"')
+
     def test_the_page_and_the_brain_for_every_robot(self):
         page = self.c.get('/superadmin/robots/brain/')
         self.assertEqual(page.status_code, 200)
