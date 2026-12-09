@@ -111,7 +111,6 @@ class GeminiLiveServerTests(_WizardFixture):
         hearing.assert_not_called()
 
     def test_what_google_counted_is_the_shops_cost_at_audio_prices(self):
-        from django.db import connection
         from django.utils import timezone
         from django_tenants.utils import schema_context
 
@@ -120,12 +119,12 @@ class GeminiLiveServerTests(_WizardFixture):
 
         def rows():
             with schema_context("public"):
-                return list(AILimitTracker.objects.filter(tenant_id=connection.tenant.pk,
+                return list(AILimitTracker.objects.filter(tenant_id=self.tenant.pk,
                                                           metadata__caller="robot:live").values_list("metadata", flat=True))
 
         def wipe():
             with schema_context("public"):
-                AILimitTracker.objects.filter(tenant_id=connection.tenant.pk).delete()
+                AILimitTracker.objects.filter(tenant_id=self.tenant.pk).delete()
         wipe()
         self.addCleanup(wipe)
         usage = {"promptTokenCount": 9000, "responseTokenCount": 260, "totalTokenCount": 9260,
@@ -141,8 +140,8 @@ class GeminiLiveServerTests(_WizardFixture):
         # 7000 text × 0.75 + 2000 audio × 3 + 200 audio × 12 + 60 text × 4.5 — per million
         self.assertAlmostEqual(ai_cost.usd(meta), (7000 * 0.75 + 2000 * 3 + 200 * 12 + 60 * 4.5) / 1e6)
         today = timezone.now()
-        month = ai_cost.robot_month(today.year, today.month, [connection.tenant.pk])
-        self.assertEqual(month[connection.tenant.pk]["questions"], 1)
+        month = ai_cost.robot_month(today.year, today.month, [self.tenant.pk])
+        self.assertEqual(month[self.tenant.pk]["questions"], 1)
         wipe()
         with mock.patch("robot.understand.hear_and_mean", return_value=("عندك فلتر", None)):
             gemini_live.turn(self.device, None, "عندك فلتر", "أيوه", [], wav=b"RIFF" + b"\0" * 64,
