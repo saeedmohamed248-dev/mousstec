@@ -33151,3 +33151,7 @@ msgstr "Adding"
 
 msgid "الروبت ماعرفهاش — اكتب البيانات"
 msgstr "The robot couldn't identify it — enter the data"
+
+#: clients/templates/clients/super_admin.html
+msgid "التحكم في الروبوتات • كل شركة • الكونسول • السفير"
+msgstr "Control the robots • each company • console • ambassador"
