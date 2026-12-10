@@ -200,6 +200,22 @@ class GeminiLiveTests(unittest.TestCase):
         self.assertIsNone(gemlive.wrap(self.server, mock.Mock(gemini_live=False), print))
         self.assertIsInstance(gemlive.wrap(self.server, mock.Mock(gemini_live=True), print), gemlive.GeminiLive)
 
+    def test_a_refused_session_is_answered_by_voice_and_live_rests(self):
+        from robot.brain.server import ServerDown
+
+        now = [1000.0]
+        self.server.live_session.side_effect = ServerDown("/live/session/ → 503: token: 400")
+        live = gemlive.GeminiLive(self.server, log=self.lines.append, clock=lambda: now[0],
+                                  connect=lambda url, token, timeout: self.fail("no session: no socket"))
+        self.ask(live)                                                    # answered by /voice/, not «مسمعتكش»
+        self.assertEqual(self.server.voice.call_count, 1)
+        self.assertTrue(any("503: token: 400" in line for line in self.lines))
+        self.ask(live)                                                    # resting: straight to /voice/
+        self.assertEqual(self.server.live_session.call_count, 1)
+        now[0] += gemlive.REST_S + 1
+        self.ask(live)                                                    # tried again after the rest
+        self.assertEqual(self.server.live_session.call_count, 2)
+
     def test_a_hand_edited_brain_ini_never_stops_the_robot(self):
         # [live] twice, a key twice, and the BOM some Notepads put first: it starts, the last one counts
         import tempfile
