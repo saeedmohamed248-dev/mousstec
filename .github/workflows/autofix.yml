@@ -103,7 +103,7 @@ jobs:
         env:
           BRANCH: ${{ steps.err.outputs.branch }}
         run: |
-          sudo apt-get update && sudo apt-get install -y gettext
+          bash scripts/ci_install_gettext.sh
           pip install -r requirements.txt "ruff==0.15.8"
           git config user.name "mousstec-autofix[bot]"
           git config user.email "autofix@users.noreply.github.com"
