@@ -200,6 +200,21 @@ class GeminiLiveTests(unittest.TestCase):
         self.assertIsNone(gemlive.wrap(self.server, mock.Mock(gemini_live=False), print))
         self.assertIsInstance(gemlive.wrap(self.server, mock.Mock(gemini_live=True), print), gemlive.GeminiLive)
 
+    def test_a_hand_edited_brain_ini_never_stops_the_robot(self):
+        # [live] twice, a key twice, and the BOM some Notepads put first: it starts, the last one counts
+        import tempfile
+        from pathlib import Path
+
+        from robot.brain import config
+
+        with tempfile.TemporaryDirectory() as folder:
+            ini = Path(folder) / "brain.ini"
+            ini.write_bytes("\ufeff[server]\napi_base = https://x.mousstec.com/api/robot/v1\ntoken = t\n"
+                            "[live]\ngemini = no\n\n[live]\ngemini = no\ngemini = yes\n".encode("utf-8"))
+            cfg = config.load(ini)
+        self.assertTrue(cfg.gemini_live)
+        self.assertEqual(cfg.api_base, "https://x.mousstec.com/api/robot/v1")
+
 
 if __name__ == "__main__":
     unittest.main()

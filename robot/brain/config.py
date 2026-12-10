@@ -60,10 +60,13 @@ def _candidates(path):
 
 def load(path=None) -> Config:
     cfg = Config()
-    ini = configparser.ConfigParser(inline_comment_prefixes=(";", "#"), interpolation=None)
+    # 🐛 [FIX]: brain.ini بيتعدّل بإيد صاحب المحل في النوت باد: قسم مكرر ([live] مرتين) أو مفتاح مكرر كان بيوقّع
+    # المخ وهو بيفتح (DuplicateSectionError) — والـ watch يعيده كل ١٠ ثواني للأبد. دلوقتي الأخير هو اللي بيمشي.
+    # وutf-8-sig: نسخ النوت باد اللي بتحط BOM في أول الملف كانت بتخلّي [server] مش مقروء.
+    ini = configparser.ConfigParser(inline_comment_prefixes=(";", "#"), interpolation=None, strict=False)
     for candidate in _candidates(path):
         if candidate.is_file():
-            ini.read(candidate, encoding="utf-8")
+            ini.read(candidate, encoding="utf-8-sig")
             cfg.source = candidate
             break
 
