@@ -209,6 +209,32 @@ class ImageStudioViewTests(ERPTenantTestCase):
         r = image_studio(_wire(user, self.tenant, 'get', '/system/image-studio/'))
         self.assertEqual(r.status_code, 403)
 
+    # ── فلتر الحالة (لسه/معمولها/من غير صور) ───────────────────────
+    def test_status_filter(self):
+        user, _ = make_employee('u_filter', role='admin', branch=self.branch)
+        done = make_product(part_number='V-IMG-DONE', name='مراية معمولة')
+        done.image.save('d.png', ContentFile(_png_bytes()), save=False)
+        done.image_ai_bg_applied = True
+        done.save()
+        make_product(part_number='V-NOIMG', name='كالون من غير صورة')
+
+        def skus(status):
+            r = image_studio(_wire(user, self.tenant, 'get', f'/system/image-studio/?status={status}'))
+            self.assertEqual(r.status_code, 200)
+            return r.content.decode()
+
+        todo = skus('todo')
+        self.assertIn('V-IMG-1', todo)
+        self.assertNotIn('V-IMG-DONE', todo)
+        self.assertNotIn('V-NOIMG', todo)
+        d = skus('done')
+        self.assertIn('V-IMG-DONE', d)
+        self.assertNotIn('V-IMG-1', d)
+        noimg = skus('noimg')
+        self.assertIn('V-NOIMG', noimg)
+        self.assertNotIn('V-IMG-1', noimg)
+        self.assertIn('/gallery/', noimg)
+
     # ── generate → apply → revert happy path ─────────────────────────
     def test_generate_apply_revert_flow(self):
         user, _ = make_employee('u_admin', role='admin', branch=self.branch)
