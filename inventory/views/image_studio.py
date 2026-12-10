@@ -41,7 +41,26 @@ def _payload(request) -> dict:
 def image_studio(request):
     """صفحة الاستوديو — اختيار قطعة وتغيير خلفيتها بالـ AI."""
     q = (request.GET.get('q') or '').strip()
-    qs = Product.objects.filter(is_active=True, image__isnull=False).exclude(image='')
+    # 🎛️ فلتر الحالة: الكل (اللي ليها صور) / لسه ماتعملهاش خلفية / معمولها / من غير صور
+    status = (request.GET.get('status') or 'all').strip()
+    if status not in ('all', 'todo', 'done', 'noimg'):
+        status = 'all'
+    active = Product.objects.filter(is_active=True)
+    has_img = Q(image__isnull=False) & ~Q(image='')
+    counts = {
+        'all': active.filter(has_img).count(),
+        'todo': active.filter(has_img, image_ai_bg_applied=False).count(),
+        'done': active.filter(has_img, image_ai_bg_applied=True).count(),
+        'noimg': active.exclude(has_img).count(),
+    }
+    if status == 'noimg':
+        qs = active.exclude(has_img)
+    else:
+        qs = active.filter(has_img)
+        if status == 'todo':
+            qs = qs.filter(image_ai_bg_applied=False)
+        elif status == 'done':
+            qs = qs.filter(image_ai_bg_applied=True)
     if q:
         qs = qs.filter(
             Q(name__icontains=q) | Q(part_number__icontains=q)
@@ -61,6 +80,8 @@ def image_studio(request):
         'products': page.object_list,
         'focus': focus,
         'q': q,
+        'status': status,
+        'counts': counts,
         'presets': studio.list_presets(),
         'branch': _get_branch_for_user(request.user),
     })

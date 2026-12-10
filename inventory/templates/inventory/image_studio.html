@@ -24,6 +24,16 @@
     {% if q %}<a href="{% url 'inventory:image_studio' %}" class="text-xs text-slate-400 hover:text-white px-3 py-2.5">{% trans "إلغاء" %}</a>{% endif %}
     <button class="bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold px-5 py-2.5 rounded-lg"><i class="fas fa-filter ml-1"></i> {% trans "بحث" %}</button>
   </div>
+  <input type="hidden" name="status" value="{{ status }}">
+  {# 🎛️ فلتر الحالة #}
+  <div class="flex gap-2 flex-wrap mt-3 text-xs font-bold">
+    {% with qs=q|urlencode %}
+    <a href="?status=all{% if q %}&q={{ qs }}{% endif %}" class="px-3 py-2 rounded-lg border {% if status == 'all' %}bg-purple-600 text-white border-purple-500/40{% else %}bg-slate-900 text-slate-300 border-slate-700{% endif %}"><i class="fas fa-images ml-1"></i>{% trans "كل اللي ليها صور" %} ({{ counts.all }})</a>
+    <a href="?status=todo{% if q %}&q={{ qs }}{% endif %}" class="px-3 py-2 rounded-lg border {% if status == 'todo' %}bg-purple-600 text-white border-purple-500/40{% else %}bg-slate-900 text-slate-300 border-slate-700{% endif %}"><i class="fas fa-hourglass-half ml-1"></i>{% trans "لسه ماتعملهاش خلفية" %} ({{ counts.todo }})</a>
+    <a href="?status=done{% if q %}&q={{ qs }}{% endif %}" class="px-3 py-2 rounded-lg border {% if status == 'done' %}bg-purple-600 text-white border-purple-500/40{% else %}bg-slate-900 text-slate-300 border-slate-700{% endif %}"><i class="fas fa-wand-magic-sparkles ml-1"></i>{% trans "معمولها خلفية" %} ({{ counts.done }})</a>
+    <a href="?status=noimg{% if q %}&q={{ qs }}{% endif %}" class="px-3 py-2 rounded-lg border {% if status == 'noimg' %}bg-purple-600 text-white border-purple-500/40{% else %}bg-slate-900 text-slate-300 border-slate-700{% endif %}"><i class="fas fa-image ml-1"></i>{% trans "من غير صور" %} ({{ counts.noimg }})</a>
+    {% endwith %}
+  </div>
 </form>
 
 <!-- Product grid -->
@@ -31,7 +41,11 @@
   {% for p in products %}
   <div class="bg-slate-800/60 backdrop-blur rounded-2xl border border-slate-700/50 overflow-hidden card-hover flex flex-col">
     <div class="relative aspect-square bg-slate-900/60">
+      {% if p.image %}
       <img src="{{ p.image.url }}" alt="{{ p.name }}" class="w-full h-full object-contain">
+      {% else %}
+      <div class="w-full h-full flex items-center justify-center text-slate-600"><i class="fas fa-image text-4xl opacity-40"></i></div>
+      {% endif %}
       {% if p.image_ai_bg_applied %}
       <span class="absolute top-2 right-2 text-[10px] font-bold px-2 py-1 rounded-full bg-purple-500/20 text-purple-200 border border-purple-500/40"><i class="fas fa-wand-magic-sparkles"></i> AI</span>
       {% endif %}
@@ -39,6 +53,9 @@
     <div class="p-3 flex-1 flex flex-col">
       <b class="text-white text-sm leading-tight line-clamp-2">{{ p.name }}</b>
       <span class="text-xs text-slate-500 font-mono mt-1">{{ p.part_number }}</span>
+      {% if not p.image %}
+      <a href="{% url 'inventory:product_gallery' p.id %}" class="mt-3 w-full text-center text-sm font-bold px-3 py-2 rounded-lg bg-purple-600/15 border border-purple-500/40 text-purple-200 hover:bg-purple-600 hover:text-white transition"><i class="fas fa-camera ml-1"></i> {% trans "ارفع صور" %}</a>
+      {% else %}
       <button
         class="mt-3 w-full text-sm font-bold px-3 py-2 rounded-lg bg-purple-600/15 border border-purple-500/40 text-purple-200 hover:bg-purple-600 hover:text-white transition open-studio"
         data-id="{{ p.id }}"
@@ -48,6 +65,7 @@
         data-has-backup="{% if p.image_original_backup %}1{% else %}0{% endif %}">
         <i class="fas fa-wand-magic-sparkles ml-1"></i> {% trans "تغيير الخلفية" %}
       </button>
+      {% endif %}
     </div>
   </div>
   {% empty %}
@@ -61,9 +79,9 @@
 
 {% if page.paginator.num_pages > 1 %}
 <div class="flex justify-center items-center gap-2 py-6 text-sm">
-  {% if page.has_previous %}<a href="?{% if q %}q={{ q }}&{% endif %}page={{ page.previous_page_number }}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700"><i class="fas fa-chevron-right"></i></a>{% endif %}
+  {% if page.has_previous %}<a href="?status={{ status }}{% if q %}&q={{ q|urlencode }}{% endif %}&page={{ page.previous_page_number }}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700"><i class="fas fa-chevron-right"></i></a>{% endif %}
   <span class="text-slate-400">{% blocktrans with cur=page.number tot=page.paginator.num_pages %}صفحة {{ cur }} من {{ tot }}{% endblocktrans %}</span>
-  {% if page.has_next %}<a href="?{% if q %}q={{ q }}&{% endif %}page={{ page.next_page_number }}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700"><i class="fas fa-chevron-left"></i></a>{% endif %}
+  {% if page.has_next %}<a href="?status={{ status }}{% if q %}&q={{ q|urlencode }}{% endif %}&page={{ page.next_page_number }}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700"><i class="fas fa-chevron-left"></i></a>{% endif %}
 </div>
 {% endif %}
 

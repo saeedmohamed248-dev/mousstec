@@ -33215,3 +33215,17 @@ msgstr "Model years (e.g. 2005-2012)"
 
 msgid "وصف / ملاحظات"
 msgstr "Description / notes"
+msgid "كل اللي ليها صور"
+msgstr "All with photos"
+
+msgid "لسه ماتعملهاش خلفية"
+msgstr "Background not done yet"
+
+msgid "معمولها خلفية"
+msgstr "Background done"
+
+msgid "من غير صور"
+msgstr "Without photos"
+
+msgid "ارفع صور"
+msgstr "Upload photos"
