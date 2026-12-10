@@ -59,10 +59,18 @@ fi
 # 🐛 [FIX]: الـ dump الفاشل كان بيسيب ملف ‎.gz‎ حجمه 20 بايت (gzip لمخرجات
 #    فاضية) فالفحص «الملف فاضي؟» مايمسكوش — نسخ فاسدة بتتسجّل كأنها اتعملت.
 TMP="$FILE.partial"
-if ! docker compose exec -T db sh -c 'pg_dumpall -U "$POSTGRES_USER"' 2>>"$ERR_LOG" | gzip > "$TMP"; then
+# 🐛 [FIX]: من آخر نوفمبر النسخة بتفشل كل يوم بـ «could not resize shared memory segment … No space left
+#    on device» (CONTEXT: parallel worker). مش الهارد — ده ‎/dev/shm‎ جوه حاوية Postgres (Docker بيديها
+#    ٦٤ ميجا بس). استعلام pg_dump على كاتالوج كل الشركات (آلاف الجداول والفهارس) بقى كبير لدرجة إن
+#    Postgres بيشغّله بـ workers متوازيين والذاكرة المشتركة بتاعتهم مابتكفيش. النسخة مش محتاجة توازي:
+#    PGOPTIONS بيقفله لجلسات النسخة بس (الموقع زي ما هو)، ومن غير إعادة تشغيل الداتابيز.
+PG_DUMP_OPTIONS="${PG_DUMP_OPTIONS:--c max_parallel_workers_per_gather=0}"
+if ! docker compose exec -T -e PGOPTIONS="$PG_DUMP_OPTIONS" db sh -c 'pg_dumpall -U "$POSTGRES_USER"' 2>>"$ERR_LOG" | gzip > "$TMP"; then
     FAIL_REASON="pg_dumpall رجّع خطأ (التفاصيل تحت)"
     if grep -q "max_locks_per_transaction" "$ERR_LOG" 2>/dev/null; then
         FAIL_REASON="أقفال Postgres مش كفاية لعدد جداول الشركات — زوّد max_locks_per_transaction في docker-compose.yml وأعد تشغيل الداتابيز (docker compose up -d db)"
+    elif grep -q "could not resize shared memory segment" "$ERR_LOG" 2>/dev/null; then
+        FAIL_REASON="‎/dev/shm‎ في حاوية Postgres مش كفاية (مش الهارد) — اتأكد إن PGOPTIONS فيه max_parallel_workers_per_gather=0، أو زوّد shm_size للـ db في docker-compose.yml"
     fi
     echo "[$(date)] ❌ فشل: pg_dumpall رجّع خطأ — مفيش نسخة اتعملت." >&2
     cat "$ERR_LOG" >&2 || true

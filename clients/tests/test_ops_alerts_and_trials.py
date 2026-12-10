@@ -84,6 +84,13 @@ class BackupScriptTests(SimpleTestCase):
         self.assertIn('manage.py ops_alert', s)
         self.assertIn('rclone delete --min-age', s)
 
+    def test_dump_runs_without_parallel_workers(self):
+        # 🐛 [FIX]: workers متوازيين في pg_dump كانوا بيملوا ‎/dev/shm‎ (٦٤ ميجا) والنسخة تفشل كل يوم.
+        s = (Path(settings.BASE_DIR) / 'deploy/backup.sh').read_text(encoding='utf-8')
+        self.assertIn('max_parallel_workers_per_gather=0', s)
+        self.assertIn('-e PGOPTIONS="$PG_DUMP_OPTIONS" db', s)
+        self.assertIn('could not resize shared memory segment', s)
+
 
 @override_settings(ALLOWED_HOSTS=['*'])
 class TrialWatchTests(ERPTenantTestCase):
