@@ -3,7 +3,9 @@
 جزء من inventory/views_lightning (اتقسم من ملف واحد ~٧٠٠٠ سطر).
 """
 import re as _re
+import uuid
 from decimal import Decimal, InvalidOperation
+
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q, Sum
@@ -205,9 +207,13 @@ def quick_product_create(request):
 @tenant_required
 def bulk_product_entry(request):
     branch = _get_branch_for_user(request.user)
+    from inventory.ai_services import _vision_unavailable
     return render(request, "inventory/bulk_product.html", {
         "branch": branch,
         "branches": Branch.objects.all().order_by("name") if branch is None else None,
+        "condition_choices": Product.CONDITION_CHOICES,
+        "category_choices": Product.PART_CATEGORY_CHOICES,
+        "ai_available": not _vision_unavailable(),
     })
 
 
@@ -223,11 +229,30 @@ def bulk_product_create(request):
     """
     import json as _json
     try:
-        payload = _json.loads(request.body or b"{}")
+        # 📸 مع الصور بيجي multipart: البيانات في حقل payload وصور كل صف في images_<img_key>
+        if request.content_type and request.content_type.startswith("multipart/"):
+            payload = _json.loads(request.POST.get("payload") or "{}")
+        else:
+            payload = _json.loads(request.body or b"{}")
     except ValueError:
         return _json_response_safe({"error": "بيانات غير صالحة."}, status=400)
 
     rows = payload.get("items") or []
+    valid_conditions = {c[0] for c in Product.CONDITION_CHOICES}
+    valid_categories = {c[0] for c in Product.PART_CATEGORY_CHOICES}
+
+    def _codes(v):
+        """قايمة أكواد من نص مفصول بفاصلة/سطر أو من list."""
+        if isinstance(v, (list, tuple)):
+            parts = v
+        else:
+            parts = str(v or "").replace("،", ",").replace("\n", ",").split(",")
+        out = []
+        for x in parts:
+            x = str(x).strip()
+            if x and x not in out:
+                out.append(x)
+        return out[:30]
     if not rows:
         return _json_response_safe({"error": "أضف صنفاً واحداً على الأقل."}, status=400)
 
@@ -251,6 +276,9 @@ def bulk_product_create(request):
         name = (raw.get("name") or "").strip()
         if not sku and not name:
             continue  # صف فاضي — نتجاهله
+        if not sku and name and raw.get("auto_part_number"):
+            # قطعة ملهاش بارت نمبر (كفر أنتنا، غطا تانك…) ⇒ رقم مؤقت
+            sku = "IMP-" + uuid.uuid4().hex[:8].upper()
         if not sku or not name:
             return _json_response_safe({"error": f"الصف {i}: رقم القطعة والاسم مطلوبان."}, status=400)
         if sku in seen_skus:
@@ -262,8 +290,22 @@ def bulk_product_create(request):
             qty = 0
         if qty < 0:
             return _json_response_safe({"error": f"الصف {i}: كمية البداية لا يمكن أن تكون سالبة."}, status=400)
+        condition = (raw.get("condition") or "new").strip()
+        try:
+            warranty = max(0, min(120, int(raw.get("warranty_months") or 0)))
+        except (TypeError, ValueError):
+            warranty = 0
+        category = (raw.get("part_category") or "").strip()
         cleaned.append({
             "sku": sku, "name": name,
+            "condition": condition if condition in valid_conditions else "new",
+            "category": category if category in valid_categories else "",
+            "warranty": warranty,
+            "chassis": _codes(raw.get("chassis_compatibility")),
+            "extra_pns": [c for c in _codes(raw.get("additional_part_numbers")) if c != sku],
+            "description": (raw.get("description") or "").strip()[:5000],
+            "engine_code": (raw.get("engine_code") or "").strip()[:100],
+            "img_key": str(raw.get("img_key") or ""),
             "brand": (raw.get("brand") or "").strip() or "—",
             "car_model": (raw.get("car_model") or "").strip() or "—",
             "car_year": (raw.get("car_year") or "").strip() or "—",
@@ -308,7 +350,21 @@ def bulk_product_create(request):
                     b2b_wholesale_price=r["wholesale"],
                     damaged_price=r["damaged"], scrap_price=r["scrap"],
                     average_cost=r["cost"], min_stock_level=r["min_stock"],
+                    condition=r["condition"], part_category=r["category"],
+                    warranty_months=r["warranty"],
+                    chassis_compatibility=r["chassis"] or None,
+                    additional_part_numbers=r["extra_pns"],
+                    description=r["description"], engine_code=r["engine_code"],
                 )
+                # 📸 صور الصنف — أول صورة هي الأساسية
+                if r["img_key"]:
+                    from inventory.models import ProductImage
+                    for idx, f in enumerate(request.FILES.getlist(f"images_{r['img_key']}")[:10]):
+                        img = ProductImage.objects.create(
+                            product=product, image=f, sort_order=idx + 1, is_primary=(idx == 0))
+                        if idx == 0:
+                            product.image = img.image
+                            product.save(update_fields=["image"])
                 if r["qty"] > 0 and branch is not None:
                     inv, _ = Inventory.objects.get_or_create(
                         product=product, branch=branch, defaults={"quantity": 0})
