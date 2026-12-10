@@ -36,13 +36,18 @@ OUT_RATE = 24000                   # اللي جوجل بيرد بيه دايم�
 CHUNK_BYTES = IN_RATE // 4 * 2     # ربع ثانية في كل رسالة
 TURN_S = 25                        # أطول وقت لرد واحد (بأدواته)
 SESSION_S = 14 * 60                # جوجل بيقفل جلسة الصوت بعد ١٥ دقيقة: جديدة قبلها
+REST_S = 300                       # 🐛 الجلسة مافتحتش (السيرفر/جوجل رفض): /voice/ على طول ٥ دقايق، مش كل جملة تستنى
 IDLE_S = 120                       # 💸 المحل ساكت دقيقتين: الجلسة تتقفل (اللي جاي زبون تاني — والكلام القديم بيتحسب)
 CONNECT_S = 8
 TOOL_RESULT_MOST = 1500
 
 
 class LiveFailed(Exception):
-    """Gemini Live didn't answer this sentence: /voice/ answers it."""
+    """Gemini Live didn't answer this sentence: /voice/ answers it. `rest`: no session to be had — /voice/ for a while."""
+
+    def __init__(self, message: str = "", *, rest: bool = False):
+        super().__init__(message)
+        self.rest = rest
 
 
 def _connect(url: str, token: str, timeout: float):
@@ -68,6 +73,7 @@ class GeminiLive:
         self._clock = clock
         self._ws = None
         self._opened = 0.0
+        self._resting = 0.0                # لحد إمتى /voice/ من غير ما نجرّب لايف (REST_S)
         self._used = 0.0                   # آخر جملة خلصت في الجلسة دي
         self._lock = threading.Lock()
         self.secret = False                # the PIN is next: not to Google
@@ -93,7 +99,8 @@ class GeminiLive:
     # ---- /voice/
     def voice(self, **kw) -> Answer:
         wav, transcript = kw.get("wav"), kw.get("transcript")
-        live = wav is not None and transcript and kw.get("reply_audio", "ulaw") and not self.secret
+        live = (wav is not None and transcript and kw.get("reply_audio", "ulaw") and not self.secret
+                and self._clock() >= self._resting)
         if not live:
             answer = self.server.voice(**kw)
             if self.secret:                                   # the PIN went over /voice/: still asked again?
@@ -109,7 +116,9 @@ class GeminiLive:
                     self.close()
                     if attempt == 1 and getattr(exc, "fresh", False):
                         continue                              # the session had ended: a new one, once
-                    self.log(f"[GLIVE] {exc} — /voice/ as before")
+                    if getattr(exc, "rest", False):
+                        self._resting = self._clock() + REST_S
+                    self.log(f"[GLIVE] {exc} — /voice/ as before" + (f" ({REST_S // 60} min)" if exc.rest else ""))
                     break
         return self.server.voice(**kw)
 
@@ -118,9 +127,14 @@ class GeminiLive:
         if self._ws is not None and self._clock() - self._opened < SESSION_S and not self._idle():
             return self._ws
         self.close()
-        got = self.server.live_session()
+        # 🐛 [FIX]: 503 من السيرفر (جوجل رفض التذكرة) كان بيطلع ServerDown: الروبوت يفتكر السيرفر واقع ويرد
+        # «معلش مسمعتكش» من غير ما يجرّب /voice/. دلوقتي: /voice/ زي الأول، ولايف يرتاح REST_S.
+        try:
+            got = self.server.live_session()
+        except Exception as exc:  # noqa: BLE001 — ServerDown/timeout: the sentence still goes to /voice/
+            raise LiveFailed(f"no session from the server: {exc}", rest=True) from exc
         if not got or not got.get("token"):
-            raise LiveFailed("no session from the server (live off there, or no Gemini)")
+            raise LiveFailed("no session from the server (live off there, or no Gemini)", rest=True)
         try:
             ws = self._connect(str(got["url"]), str(got["token"]), CONNECT_S)
             ws.send(json.dumps({"setup": got["setup"]}))

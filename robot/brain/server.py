@@ -15,6 +15,15 @@ from typing import Optional
 from urllib.parse import unquote
 
 
+def _detail(resp) -> str:
+    """The server's own reason, when it gave one (e.g. /live/session/ → 503: token: 400) — for the log."""
+    try:
+        detail = resp.json().get("detail")
+    except Exception:  # noqa: BLE001 — not JSON: the code alone
+        return ""
+    return f": {str(detail)[:120]}" if detail else ""
+
+
 class ServerDown(Exception):
     """No answer from the server: the internet (or the server) is down."""
 
@@ -114,7 +123,7 @@ class Server:
         if resp.status_code == 401:
             raise Unauthorized(f"{path} → 401: check token and api_base in brain.ini")
         if resp.status_code >= 500:
-            raise ServerDown(f"{path} → {resp.status_code}")
+            raise ServerDown(f"{path} → {resp.status_code}{_detail(resp)}")
         return resp
 
     def heartbeat(self, version: str, log: Optional[list] = None) -> int:
