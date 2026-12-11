@@ -227,22 +227,34 @@ $('save').addEventListener('click', async () => {
   if (!items.length) { flash(T.none, 'error'); return; }
   const bp = $('branch-picker');
   $('save').disabled = true;
-  // بنحفظ ١٠ أصناف في كل طلب عشان الصور ماتتقلش على السيرفر
+  // 🐛 [FIX]: كنا بنبعت ١٠ أصناف بصورهم في طلب واحد — طلب تقيل وبطيء بيقطع في النص
+  // ويطلع «خطأ في الشبكة». دلوقتي ٣ أصناف في الطلب، ونعيد مرة لو الشبكة وقعت.
+  const CHUNK = 3;
   let done = 0;
-  for (let i = 0; i < items.length; i += 10) {
-    const chunk = items.slice(i, i + 10);
+  for (let i = 0; i < items.length; i += CHUNK) {
+    const chunk = items.slice(i, i + CHUNK);
     flash(`${T.saving} ${done} / ${items.length}`, 'info');
     const fd = new FormData();
     fd.append('payload', JSON.stringify({ branch_id: bp ? (bp.value || null) : null, items: chunk.map(x => x.row) }));
     for (const x of chunk) for (const f of files[x.row.img_key] || []) fd.append('images_' + x.row.img_key, await shrink(f));
-    try {
-      const r = await fetch(SAVE, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd });
-      const data = await r.json();
-      if (!r.ok || !data.ok) {
-        flash((done ? `${T.saved}: ${done} — ` : '') + (data.error || T.fail), 'error');
-        $('save').disabled = false; return;
-      }
-    } catch { flash(T.net, 'error'); $('save').disabled = false; return; }
+    let r = null, data = null, lastErr = '';
+    for (let attempt = 0; attempt < 2 && !data; attempt++) {
+      try {
+        r = await fetch(SAVE, { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd, credentials: 'same-origin' });
+        const text = await r.text();
+        try { data = JSON.parse(text); }
+        catch (e) {
+          // الرد مش JSON (صفحة خطأ من السيرفر/البروكسي) — نوضّح الكود بدل «خطأ في الشبكة»
+          lastErr = `HTTP ${r.status}` + (r.status === 413 ? ' — الصور كبيرة' : r.status === 403 ? ' — اعمل Refresh وسجّل دخول تاني' : '');
+          if (r.status < 500) break;
+        }
+      } catch (e) { lastErr = T.net + (e && e.message ? ` (${e.message})` : ''); }
+      if (!data) await new Promise(ok => setTimeout(ok, 2000));
+    }
+    if (!data || !r.ok || !data.ok) {
+      flash((done ? `${T.saved}: ${done} — ` : '') + ((data && data.error) || lastErr || T.fail), 'error');
+      $('save').disabled = false; return;
+    }
     chunk.forEach(x => { x.card.dataset.saved = '1'; x.card.classList.add('opacity-50'); });
     done += chunk.length;
   }
