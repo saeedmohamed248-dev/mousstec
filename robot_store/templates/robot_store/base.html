@@ -87,7 +87,7 @@ a.announce:hover{text-decoration:underline}
     {% if s.show_business %}<a class="hide-sm" href="{% url 'robots:index' %}#business">{% trans "للشركات" %}</a>{% endif %}
   </nav>
   <form action="/i18n/setlang/" method="post">{% csrf_token %}
-    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="hidden" name="next" value="{{ request|without_lang }}">
     {% if LANG|slice:':2' == 'en' %}<button class="lang" name="language" value="ar">عربي</button>{% else %}<button class="lang" name="language" value="en">English</button>{% endif %}
   </form>
 </div></header>

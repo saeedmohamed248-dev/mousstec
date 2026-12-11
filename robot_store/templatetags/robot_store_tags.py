@@ -69,3 +69,11 @@ def cssval(v):
     import re
     from django.utils.safestring import mark_safe
     return mark_safe(re.sub(r"[^#A-Za-z0-9 .'\-]", '', str(v)))
+
+
+@register.filter
+def without_lang(request):
+    """رابط الصفحة الحالية من غير ?lang= — عشان زرار «English/عربي» مايرجعش للغة اللي في لينك الإعلان."""
+    q = request.GET.copy()
+    q.pop('lang', None)
+    return f'{request.path}?{q.urlencode()}' if q else request.path

@@ -21,6 +21,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import rigs
+from .lang import from_link
 from .models import RobotAddon, RobotDesign, RobotProduct, RobotStoreSettings, RobotTrial
 
 logger = logging.getLogger('mouss_tec_core')
@@ -72,6 +73,7 @@ def _left(trial, s):
     return secs, max(0, questions - trial.questions)
 
 
+@from_link
 def try_page(request):
     s = RobotStoreSettings.load()
     product = RobotProduct.objects.filter(slug=request.GET.get('product') or 'mouss', is_active=True).first()

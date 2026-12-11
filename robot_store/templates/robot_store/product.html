@@ -11,6 +11,9 @@
 .crumb{font-size:.9rem;color:var(--steel);margin-bottom:20px}
 .crumb a{color:var(--steel)}
 .top-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:start}
+/* 🐛 [FIX — موبايل]: شريط الصور الصغيرة (٦ صور × 76px) كان بيوسّع العمود أعرض من الشاشة ⇒ الصفحة كلها
+   بتتسحب يمين وشمال والصورة الكبيرة متقصوصة. min-width:0 يخلّي الشريط هو اللي يسكرول لوحده. */
+.top-grid>*,.detail>*{min-width:0}
 @media(max-width:900px){.top-grid{grid-template-columns:1fr;gap:28px}}
 .gal-main{background:var(--white);border:1px solid var(--line);border-top:5px solid var(--ac);border-radius:var(--r-lg);aspect-ratio:4/3;display:grid;grid-template:100%/100%;place-items:center;padding:22px;overflow:hidden}
 .gal-main img{width:100%;height:100%;object-fit:contain}
@@ -172,7 +175,8 @@
         {# 🐛 [FIX]: left:-9999px في صفحة RTL بيعمل سكرول أفقي (الصفحة العربي بتتسحب يمين وشمال على الموبايل) — بنخفيها بالقص بدل ما نزقّها برّه #}
         <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
         <button class="btn btn-ink" id="go" type="submit">{% trans "ابعت" %}</button>
-        <p class="safe">{% trans "هنكلمك على رقمك نأكد الطلب، ولو كتبت إيميل بيوصلك عليه التأكيد." %}{% if pay_online %} {% trans "الدفع بالكارت عن طريق Paymob." %}{% endif %}</p>
+        {# 🐛 [FIX]: سطر Paymob كان بيظهر حتى في «سجّل اهتمامك» والحجز من غير عربون — العميل يفتكر إنه هيدفع #}
+        <p class="safe">{% trans "هنكلمك على رقمك نأكد الطلب، ولو كتبت إيميل بيوصلك عليه التأكيد." %}{% if pay_online and deposit_now or pay_online and p.can_buy %} {% trans "الدفع بالكارت عن طريق Paymob." %}{% endif %}</p>
       </form>
     </div>
   </div>
