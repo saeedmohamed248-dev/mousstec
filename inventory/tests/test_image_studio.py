@@ -110,6 +110,33 @@ class ImageStudioServiceTests(ERPTenantTestCase):
         self.assertFalse(res['ok'])
         self.assertEqual(res['error'], 'generation_failed')
 
+    # ── صورة إضافية من المعرض (مش الأساسية) ────────────────────────
+    def test_gallery_image_generate_apply_revert(self):
+        from django.core.files.storage import default_storage
+        from inventory.models import ProductImage
+        extra = ProductImage(product=self.product, is_primary=False, sort_order=2)
+        extra.image.save('extra.png', ContentFile(_png_bytes(color=(1, 2, 3))), save=False)
+        ProductImage.objects.bulk_create([extra])
+        extra = ProductImage.objects.get(product=self.product, is_primary=False)
+        orig_name = extra.image.name
+        primary_before = self.product.image.name
+
+        gen = studio.generate_preview(self.product, 'studio_white', image_id=extra.id)
+        self.assertTrue(gen['ok'], gen)
+        res = studio.apply_preview(self.product, gen['preview_path'], 'studio_white', image_id=extra.id)
+        self.assertTrue(res['ok'], res)
+        extra.refresh_from_db()
+        self.product.refresh_from_db()
+        self.assertNotEqual(extra.image.name, orig_name)
+        self.assertEqual(self.product.image.name, primary_before)  # الأساسية ماتلمستش
+        self.assertFalse(self.product.image_ai_bg_applied)
+        self.assertTrue(default_storage.exists(studio._find_gallery_backup(extra)))
+
+        rev = studio.revert(self.product, image_id=extra.id)
+        self.assertTrue(rev['ok'], rev)
+        extra.refresh_from_db()
+        self.assertTrue(extra.image.name.startswith(studio.GALLERY_BACKUP_DIR))
+
     # ── apply_preview ────────────────────────────────────────────────
     def test_apply_preview_backs_up_and_applies(self):
         gen = studio.generate_preview(self.product, 'studio_white')
@@ -267,3 +294,40 @@ class ImageStudioViewTests(ERPTenantTestCase):
             user, self.tenant, 'post', '/system/image-studio/generate/',
             {'product_id': 999999, 'preset': 'studio_white'}))
         self.assertEqual(r.status_code, 404)
+
+
+class BgRemovalCropTests(ERPTenantTestCase):
+    """القطعة المتصوّرة من بعيد (صغيرة في الصورة) لازم تتكبّر وتملأ الإطار."""
+
+    def test_small_subject_is_cropped_and_scaled_up(self):
+        from PIL import Image
+        orig = (bg_removal._get_session, bg_removal._predict_mask)
+        try:
+            bg_removal._get_session = lambda: None
+
+            def _mask(_session, img):
+                m = Image.new('L', img.size, 0)
+                w, h = img.size
+                m.paste(255, (w // 2 - 20, h // 2 - 10, w // 2 + 20, h // 2 + 10))  # قطعة صغيرة
+                m.paste(20, (0, 0, w, 5))  # بواقي خفيفة لازم تتجاهل
+                return m
+            bg_removal._predict_mask = _mask
+            buf = BytesIO()
+            Image.new('RGB', (1000, 1000), (90, 90, 90)).save(buf, format='PNG')
+            out = Image.open(BytesIO(bg_removal.process(buf.getvalue(), 'studio_white'))).convert('RGB')
+        finally:
+            bg_removal._get_session, bg_removal._predict_mask = orig
+        # لون القطعة (90) لازم يملأ ~٨٢٪ من عرض الإطار
+        row = [out.getpixel((x, out.height // 2)) for x in range(out.width)]
+        dark = [x for x, px in enumerate(row) if px[0] < 150]
+        self.assertGreater(dark[-1] - dark[0], out.width * 0.7)
+
+    def test_background_object_is_dropped(self):
+        """عربية ركنة ورا القطعة (جزء منفصل أصغر بكتير) ماتظهرش في النتيجة."""
+        from PIL import Image
+        m = Image.new('L', (1000, 800), 0)
+        m.paste(255, (200, 400, 800, 700))  # القطعة
+        m.paste(255, (300, 50, 500, 150))   # حاجة في الخلفية
+        out = bg_removal._keep_main_subject(m)
+        self.assertEqual(out.getpixel((400, 100)), 0)
+        self.assertEqual(out.getpixel((500, 550)), 255)

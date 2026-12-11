@@ -147,6 +147,48 @@ def _render_background(size, preset_key):
 # =====================================================================
 # 🚀 العملية الرئيسية
 # =====================================================================
+def _keep_main_subject(mask):
+    """🐛 [FIX]: الموديل ساعات بيسيب حاجات في الخلفية (عربية ركنة ورا القطعة، رجل
+    ترابيزة…) فبتطلع ملزوقة جنب القطعة. بنقسّم الماسك لأجزاء منفصلة ونسيب الجزء
+    الأكبر (القطعة) واللي حجمه قريب منه بس (قطعة مكوّنة من أكتر من جزء).
+    بيشتغل على نسخة صغيرة (٢٥٦) عشان السرعة، وبعدين بنكبّر قناع الأجزاء المحفوظة."""
+    from collections import deque
+
+    import numpy as np
+    from PIL import Image
+
+    small = mask.resize((256, max(1, round(256 * mask.height / mask.width))), Image.BILINEAR)
+    on = np.array(small) > 100
+    h, w = on.shape
+    labels = np.zeros((h, w), dtype=np.int32)
+    sizes = [0]
+    for y in range(h):
+        for x in range(w):
+            if not on[y, x] or labels[y, x]:
+                continue
+            lab = len(sizes)
+            labels[y, x] = lab
+            q, n = deque([(y, x)]), 0
+            while q:
+                cy, cx = q.popleft()
+                n += 1
+                for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                    if 0 <= ny < h and 0 <= nx < w and on[ny, nx] and not labels[ny, nx]:
+                        labels[ny, nx] = lab
+                        q.append((ny, nx))
+            sizes.append(n)
+    if len(sizes) <= 2:
+        return mask  # جزء واحد (أو مفيش) — مفيش حاجة نشيلها
+    biggest = max(sizes)
+    keep = [i for i, n in enumerate(sizes) if i and n >= biggest * 0.3]
+    keep_small = Image.fromarray((np.isin(labels, keep) * 255).astype('uint8'))
+    # نوسّع شوية عشان الحواف الناعمة ماتتقصّش
+    from PIL import ImageFilter
+    keep_small = keep_small.filter(ImageFilter.MaxFilter(5))
+    keep_full = keep_small.resize(mask.size, Image.BILINEAR)
+    return Image.fromarray((np.array(mask, dtype=np.uint16) * np.array(keep_full) // 255).astype('uint8'))
+
+
 def process(raw: bytes, preset_key: str = 'studio_white') -> Optional[bytes]:
     """يشيل الخلفية ويركّب القطعة على خلفية الـ preset مع ظل ناعم.
 
@@ -160,16 +202,29 @@ def process(raw: bytes, preset_key: str = 'studio_white') -> Optional[bytes]:
     src.thumbnail((_MAX_WORK_DIM, _MAX_WORK_DIM), Image.LANCZOS)
 
     mask = _predict_mask(session, src)
+    try:
+        mask = _keep_main_subject(mask)
+    except Exception as exc:  # noqa: BLE001 — تحسين؛ لو فشل نكمّل بالماسك الأصلي
+        logger.debug('[BG REMOVAL] main-subject filter skipped: %s', exc)
     cut = src.convert('RGBA')
     cut.putalpha(mask)
 
-    bbox = cut.getbbox()
+    # 🐛 [FIX]: getbbox على الماسك كله كان بيمسك بواقي خفيفة (لمعة البلاط/ظل) فالكروب
+    # يفضل واسع والقطعة صغيرة في نص الصورة. بناخد حدود الجزء الواضح بس (> 40)
+    # وبنسيب هامش صغير.
+    bbox = mask.point(lambda v: 255 if v > 40 else 0).getbbox() or cut.getbbox()
     if bbox:
+        l, t, r, b = bbox
+        pad = int(max(r - l, b - t) * 0.03)
+        bbox = (max(0, l - pad), max(0, t - pad), min(cut.width, r + pad), min(cut.height, b + pad))
         cut = cut.crop(bbox)
 
     canvas = (_OUTPUT_SIZE, _OUTPUT_SIZE)
     max_dim = int(_OUTPUT_SIZE * _SUBJECT_RATIO)
-    cut.thumbnail((max_dim, max_dim), Image.LANCZOS)
+    # 🐛 [FIX]: thumbnail بيصغّر بس — القطعة المتصوّرة من بعيد كانت بتطلع صغيرة.
+    # دلوقتي بنكبّرها كمان لحد ما تملأ الإطار (كروب تلقائي).
+    scale = max_dim / max(cut.size)
+    cut = cut.resize((max(1, round(cut.width * scale)), max(1, round(cut.height * scale))), Image.LANCZOS)
 
     bg = _render_background(canvas, preset_key)
     cw, ch = cut.size

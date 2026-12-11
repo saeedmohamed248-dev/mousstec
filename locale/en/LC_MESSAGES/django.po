@@ -33229,3 +33229,12 @@ msgstr "Without photos"
 
 msgid "ارفع صور"
 msgstr "Upload photos"
+
+msgid "تحديد الكل في الصفحة"
+msgstr "Select all on page"
+
+msgid "كل صور القطعة"
+msgstr "All photos of the part"
+
+msgid "اعمل المحدد"
+msgstr "Process selected"

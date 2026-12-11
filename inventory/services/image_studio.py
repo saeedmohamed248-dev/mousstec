@@ -222,6 +222,7 @@ def generate_preview(
     custom_prompt: str = '',
     *,
     use_pro: bool = False,
+    image_id=None,
 ) -> dict[str, Any]:
     """يولّد معاينة بخلفية جديدة ويحفظها مؤقتاً — من غير ما يلمس صورة القطعة.
 
@@ -229,7 +230,9 @@ def generate_preview(
       نجاح: {ok: True, preview_url, preview_path, preset, engine, cost_estimate_egp}
       فشل : {ok: False, error, detail?}
     """
-    if not getattr(product, 'image', None):
+    gallery = _gallery_image(product, image_id)
+    source_field = gallery.image if gallery is not None else product.image
+    if not source_field:
         return {'ok': False, 'error': 'no_image',
                 'detail': 'القطعة ليس لها صورة أصلية للمعالجة.'}
 
@@ -238,7 +241,7 @@ def generate_preview(
         return {'ok': False, 'error': 'no_instruction',
                 'detail': 'اختر خلفية جاهزة أو اكتب وصفاً للخلفية المطلوبة.'}
 
-    raw = _read_field_bytes(product.image)
+    raw = _read_field_bytes(source_field)
     if not raw:
         return {'ok': False, 'error': 'source_unreadable',
                 'detail': 'تعذّر قراءة صورة القطعة الأصلية.'}
@@ -292,6 +295,36 @@ def generate_preview(
     }
 
 
+GALLERY_BACKUP_DIR = 'products/originals/'
+
+
+def _gallery_image(product, image_id):
+    """صورة من معرض القطعة (غير الأساسية) — None لو مش محددة أو هي الأساسية
+    (الأساسية بتمشي على Product.image ونسختها الاحتياطية)."""
+    if not image_id:
+        return None
+    try:
+        img = product.images.filter(pk=int(image_id)).first()
+    except (TypeError, ValueError):
+        return None
+    if img is None or img.is_primary or (product.image and img.image.name == product.image.name):
+        return None
+    return img
+
+
+def _gallery_backup_path(img) -> str:
+    ext = (img.image.name.rsplit('.', 1)[-1] or 'jpg')[:4]
+    return f'{GALLERY_BACKUP_DIR}gallery_{img.pk}.{ext}'
+
+
+def _find_gallery_backup(img):
+    for ext in ('jpg', 'jpeg', 'png', 'webp'):
+        path = f'{GALLERY_BACKUP_DIR}gallery_{img.pk}.{ext}'
+        if default_storage.exists(path):
+            return path
+    return None
+
+
 def _sync_primary_gallery(product) -> None:
     """🐛 [FIX]: الاستوديو كان بيغيّر Product.image بس، والصورة الأساسية في معرض الصور
     (ProductImage.is_primary) فضلت القديمة — فصفحة تعديل القطعة/المعرض بتعرض الخلفية القديمة.
@@ -302,7 +335,7 @@ def _sync_primary_gallery(product) -> None:
         logger.warning('[IMAGE STUDIO] primary gallery sync failed for #%s', product.pk)
 
 
-def apply_preview(product, preview_path: str, preset_key: str = '') -> dict[str, Any]:
+def apply_preview(product, preview_path: str, preset_key: str = '', image_id=None) -> dict[str, Any]:
     """يطبّق معاينة سبق توليدها كصورة رسمية للقطعة، مع نسخة احتياطية للأصل.
 
     يتحقق أن preview_path تحت PREVIEW_DIR (حماية) وأن الملف موجود فعلاً.
@@ -324,6 +357,23 @@ def apply_preview(product, preview_path: str, preset_key: str = '') -> dict[str,
     if not preview_bytes:
         return {'ok': False, 'error': 'preview_unreadable',
                 'detail': 'تعذّر قراءة صورة المعاينة.'}
+
+    gallery = _gallery_image(product, image_id)
+    if gallery is not None:
+        # صورة إضافية في المعرض: نسخة احتياطية للأصل (مرة واحدة) باسم ثابت عشان الاسترجاع
+        if not _find_gallery_backup(gallery):
+            orig = _read_field_bytes(gallery.image)
+            if orig:
+                default_storage.save(_gallery_backup_path(gallery), ContentFile(orig))
+        saved = default_storage.save(
+            f'products/gallery/{product.pk}_bg_{uuid.uuid4().hex}.png', ContentFile(preview_bytes))
+        # update() مباشرة عشان save() بتاع ProductImage بيعيد ضغط الصورة
+        type(gallery).objects.filter(pk=gallery.pk).update(image=saved)
+        try:
+            default_storage.delete(preview_path)
+        except Exception:  # noqa: BLE001
+            pass
+        return {'ok': True, 'image_url': default_storage.url(saved)}
 
     # نسخة احتياطية للأصل — مرة واحدة فقط (أول معالجة). لو اتعمل apply تاني
     # على قطعة معالجة قبل كده، بنحافظ على الأصل الحقيقي الأول.
@@ -354,8 +404,15 @@ def apply_preview(product, preview_path: str, preset_key: str = '') -> dict[str,
     return {'ok': True, 'image_url': product.image.url}
 
 
-def revert(product) -> dict[str, Any]:
+def revert(product, image_id=None) -> dict[str, Any]:
     """يرجّع الصورة الأصلية المحفوظة قبل معالجة الـ AI."""
+    gallery = _gallery_image(product, image_id)
+    if gallery is not None:
+        backup = _find_gallery_backup(gallery)
+        if not backup:
+            return {'ok': False, 'error': 'no_backup', 'detail': 'مفيش نسخة أصلية محفوظة للصورة دي.'}
+        type(gallery).objects.filter(pk=gallery.pk).update(image=backup)
+        return {'ok': True, 'image_url': default_storage.url(backup)}
     if not product.image_original_backup:
         return {'ok': False, 'error': 'no_backup',
                 'detail': 'لا توجد نسخة أصلية محفوظة لهذه القطعة.'}
