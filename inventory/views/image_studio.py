@@ -66,7 +66,7 @@ def image_studio(request):
             Q(name__icontains=q) | Q(part_number__icontains=q)
             | Q(brand__icontains=q) | Q(car_model__icontains=q)
         )
-    qs = qs.order_by('-image_ai_bg_applied', 'name')
+    qs = qs.order_by('-image_ai_bg_applied', 'name').prefetch_related('images')
     page = Paginator(qs, 24).get_page(request.GET.get('page'))
 
     focus = None
@@ -102,6 +102,7 @@ def image_studio_generate(request):
         product,
         preset_key=(data.get('preset') or studio.DEFAULT_PRESET),
         custom_prompt=(data.get('custom_prompt') or ''),
+        image_id=data.get('image_id'),
     )
     if not result.get('ok'):
         # أخطاء يفيد المستخدم يعرف سببها (إعداد/مدخلات) نرجّعها 400 عشان الرسالة
@@ -138,6 +139,7 @@ def image_studio_apply(request):
         product,
         preview_path=(data.get('preview_path') or ''),
         preset_key=(data.get('preset') or ''),
+        image_id=data.get('image_id'),
     )
     if not result.get('ok'):
         return _json_response_safe(
@@ -156,7 +158,7 @@ def image_studio_revert(request):
     if product is None:
         return _json_response_safe({'error': 'القطعة غير موجودة.'}, status=404)
 
-    result = studio.revert(product)
+    result = studio.revert(product, image_id=data.get('image_id'))
     if not result.get('ok'):
         return _json_response_safe(
             {'error': result.get('detail') or 'فشل استرجاع الصورة.'}, status=400)

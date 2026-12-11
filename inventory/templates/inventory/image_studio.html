@@ -1,5 +1,5 @@
 {% extends "inventory/_base_portal.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 {% block title %}🎨 {% trans "استوديو الصور الذكي" %}{% endblock %}
 
 {% block content %}
@@ -36,11 +36,24 @@
   </div>
 </form>
 
+<!-- ✅ تحديد جماعي -->
+{% if status != 'noimg' %}
+<div class="bg-slate-800/60 rounded-2xl p-3 border border-slate-700/50 mb-4 flex flex-wrap items-center gap-2 text-sm">
+  <label class="flex items-center gap-2 text-slate-300 font-bold"><input type="checkbox" id="pickAll" class="w-5 h-5 accent-purple-500"> {% trans "تحديد الكل في الصفحة" %}</label>
+  <select id="bulkPreset" class="bg-slate-900 text-white px-3 py-2 rounded-lg border border-slate-700">{% for preset in presets %}<option value="{{ preset.key }}">{{ preset.label }}</option>{% endfor %}</select>
+  <label class="flex items-center gap-2 text-slate-300"><input type="checkbox" id="bulkAllImgs" class="w-5 h-5 accent-purple-500" checked> {% trans "كل صور القطعة" %}</label>
+  <button id="bulkRun" type="button" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 py-2 rounded-lg disabled:opacity-40" disabled><i class="fas fa-wand-magic-sparkles ml-1"></i>{% trans "اعمل المحدد" %} (<span id="pickCount">0</span>)</button>
+  <span id="bulkMsg" class="text-xs text-slate-300"></span>
+</div>
+{% endif %}
+
 <!-- Product grid -->
 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
   {% for p in products %}
   <div class="bg-slate-800/60 backdrop-blur rounded-2xl border border-slate-700/50 overflow-hidden card-hover flex flex-col">
     <div class="relative aspect-square bg-slate-900/60">
+      {% if p.image %}<label class="absolute top-2 left-3 bg-slate-900/80 rounded-lg px-2 py-1"><input type="checkbox" class="pick w-5 h-5 accent-purple-500" data-id="{{ p.id }}"></label>{% endif %}
+      {% if p.image %}<script type="application/json" id="imgs-{{ p.id }}">[{% for im in p.images.all %}{"id": {{ im.id|unlocalize }}, "url": "{{ im.image.url }}", "primary": {{ im.is_primary|yesno:"true,false" }}}{% if not forloop.last %},{% endif %}{% endfor %}]</script>{% endif %}
       {% if p.image %}
       <img src="{{ p.image.url }}" alt="{{ p.name }}" class="w-full h-full object-contain">
       {% else %}
@@ -53,14 +66,15 @@
     <div class="p-3 flex-1 flex flex-col">
       <b class="text-white text-sm leading-tight line-clamp-2">{{ p.name }}</b>
       <span class="text-xs text-slate-500 font-mono mt-1">{{ p.part_number }}</span>
+      {% with n=p.images.all|length %}{% if n > 1 %}<span class="text-[11px] text-purple-300 mt-1"><i class="fas fa-images ml-1"></i>{{ n }} {% trans "صور" %}</span>{% endif %}{% endwith %}
       {% if not p.image %}
       <a href="{% url 'inventory:product_gallery' p.id %}" class="mt-3 w-full text-center text-sm font-bold px-3 py-2 rounded-lg bg-purple-600/15 border border-purple-500/40 text-purple-200 hover:bg-purple-600 hover:text-white transition"><i class="fas fa-camera ml-1"></i> {% trans "ارفع صور" %}</a>
       {% else %}
       <button
         class="mt-3 w-full text-sm font-bold px-3 py-2 rounded-lg bg-purple-600/15 border border-purple-500/40 text-purple-200 hover:bg-purple-600 hover:text-white transition open-studio"
         data-id="{{ p.id }}"
-        data-name="{{ p.name|escapejs }}"
-        data-sku="{{ p.part_number|escapejs }}"
+        data-name="{{ p.name }}"
+        data-sku="{{ p.part_number }}"
         data-image="{{ p.image.url }}"
         data-has-backup="{% if p.image_original_backup %}1{% else %}0{% endif %}">
         <i class="fas fa-wand-magic-sparkles ml-1"></i> {% trans "تغيير الخلفية" %}
@@ -120,6 +134,7 @@
             </div>
           </div>
         </div>
+        <div id="mThumbs" class="flex gap-2 mt-3 overflow-x-auto"></div>
         <p id="mMsg" class="text-xs mt-3 hidden"></p>
       </div>
 
@@ -164,7 +179,16 @@ const URLS = {
 
 const modal = document.getElementById('studioModal');
 const el = (id) => document.getElementById(id);
-const state = { productId: null, preset: null, previewPath: null, hasBackup: false };
+const state = { productId: null, preset: null, previewPath: null, hasBackup: false, imageId: null };
+function productImages(id, fallbackUrl) {
+  let list = [];
+  try { list = JSON.parse((document.getElementById('imgs-' + id) || {}).textContent || '[]'); } catch (e) {}
+  // الأساسية بتمشي على صورة القطعة نفسها (image_id = null)
+  const out = [{ id: null, url: fallbackUrl, primary: true }];
+  list.filter(x => !x.primary).forEach(x => out.push(x));
+  return out;
+}
+
 
 async function post(url, body) {
   const r = await fetch(url, {
@@ -193,6 +217,20 @@ function openStudio(btn) {
   el('mName').textContent = btn.dataset.name;
   el('mSku').textContent = btn.dataset.sku;
   el('mOriginal').src = btn.dataset.image;
+  state.imageId = null;
+  const imgs = productImages(btn.dataset.id, btn.dataset.image);
+  el('mThumbs').innerHTML = imgs.length > 1 ? imgs.map((im, i) =>
+    `<img src="${im.url}" data-idx="${i}" class="thumb h-16 w-16 object-cover rounded-lg cursor-pointer border ${i === 0 ? 'border-purple-500' : 'border-slate-700'}">`).join('') : '';
+  el('mThumbs').querySelectorAll('.thumb').forEach(t => t.onclick = () => {
+    const im = imgs[+t.dataset.idx];
+    state.imageId = im.id; state.previewPath = null;
+    el('mOriginal').src = im.url;
+    el('mResult').classList.add('hidden'); el('mResultEmpty').classList.remove('hidden');
+    el('btnApply').disabled = true;
+    el('btnRevert').disabled = im.id ? false : !state.hasBackup;
+    el('mThumbs').querySelectorAll('.thumb').forEach(x => x.classList.replace('border-purple-500', 'border-slate-700'));
+    t.classList.replace('border-slate-700', 'border-purple-500');
+  });
   el('mResult').src = '';
   el('mResult').classList.add('hidden');
   el('mResultEmpty').classList.remove('hidden');
@@ -227,7 +265,7 @@ el('btnGenerate').addEventListener('click', async () => {
   el('mSpinner').classList.add('flex');
   el('mResultEmpty').classList.add('hidden');
   const { ok, data } = await post(URLS.generate, {
-    product_id: state.productId, preset: state.preset || 'studio_white',
+    product_id: state.productId, preset: state.preset || 'studio_white', image_id: state.imageId,
   });
   el('mSpinner').classList.add('hidden');
   el('mSpinner').classList.remove('flex');
@@ -248,7 +286,7 @@ el('btnApply').addEventListener('click', async () => {
   if (!state.previewPath) return;
   el('btnApply').disabled = true;
   const { ok, data } = await post(URLS.apply, {
-    product_id: state.productId, preview_path: state.previewPath, preset: state.preset || 'studio_white',
+    product_id: state.productId, preview_path: state.previewPath, preset: state.preset || 'studio_white', image_id: state.imageId,
   });
   if (!ok || data.error) { showMsg(data.error || "{% trans 'فشل الاعتماد.' %}", 'error'); el('btnApply').disabled = false; return; }
   showMsg("{% trans 'تم اعتماد الصورة الجديدة بنجاح ✅' %}", 'ok');
@@ -258,10 +296,37 @@ el('btnApply').addEventListener('click', async () => {
 el('btnRevert').addEventListener('click', async () => {
   if (!confirm("{% trans 'استرجاع الصورة الأصلية والتخلي عن خلفية الـ AI؟' %}")) return;
   el('btnRevert').disabled = true;
-  const { ok, data } = await post(URLS.revert, { product_id: state.productId });
+  const { ok, data } = await post(URLS.revert, { product_id: state.productId, image_id: state.imageId });
   if (!ok || data.error) { showMsg(data.error || "{% trans 'فشل الاسترجاع.' %}", 'error'); el('btnRevert').disabled = false; return; }
   showMsg("{% trans 'تم استرجاع الصورة الأصلية ✅' %}", 'ok');
   setTimeout(() => location.reload(), 800);
+});
+
+// ✅ تحديد جماعي: خلفية واحدة لكل المحدد (وكل صورهم لو مختار)
+const picks = () => [...document.querySelectorAll('.pick:checked')];
+function updatePicks() { if (el('pickCount')) { el('pickCount').textContent = picks().length; el('bulkRun').disabled = !picks().length; } }
+document.querySelectorAll('.pick').forEach(c => c.addEventListener('change', updatePicks));
+if (el('pickAll')) el('pickAll').addEventListener('change', (e) => { document.querySelectorAll('.pick').forEach(c => { c.checked = e.target.checked; }); updatePicks(); });
+if (el('bulkRun')) el('bulkRun').addEventListener('click', async () => {
+  const preset = el('bulkPreset').value, all = el('bulkAllImgs').checked;
+  const jobs = [];
+  picks().forEach(c => {
+    const card = c.closest('.flex-col') || c.closest('div');
+    const btn = card.querySelector('.open-studio');
+    const imgs = productImages(c.dataset.id, btn ? btn.dataset.image : '');
+    (all ? imgs : imgs.slice(0, 1)).forEach(im => jobs.push({ product_id: c.dataset.id, image_id: im.id }));
+  });
+  el('bulkRun').disabled = true;
+  let ok = 0, fail = 0;
+  for (let i = 0; i < jobs.length; i++) {
+    el('bulkMsg').textContent = `${i + 1} / ${jobs.length}`;
+    const g = await post(URLS.generate, { ...jobs[i], preset });
+    if (!g.ok || g.data.error) { fail++; continue; }
+    const a = await post(URLS.apply, { ...jobs[i], preset, preview_path: g.data.preview_path });
+    if (!a.ok || a.data.error) fail++; else ok++;
+  }
+  el('bulkMsg').textContent = `✅ ${ok}` + (fail ? ` · ❌ ${fail}` : '');
+  setTimeout(() => location.reload(), 1200);
 });
 
 // Auto-open editor if a specific product was requested (?product=<id>)

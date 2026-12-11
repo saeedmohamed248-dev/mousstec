@@ -163,13 +163,22 @@ def process(raw: bytes, preset_key: str = 'studio_white') -> Optional[bytes]:
     cut = src.convert('RGBA')
     cut.putalpha(mask)
 
-    bbox = cut.getbbox()
+    # 🐛 [FIX]: getbbox على الماسك كله كان بيمسك بواقي خفيفة (لمعة البلاط/ظل) فالكروب
+    # يفضل واسع والقطعة صغيرة في نص الصورة. بناخد حدود الجزء الواضح بس (> 40)
+    # وبنسيب هامش صغير.
+    bbox = mask.point(lambda v: 255 if v > 40 else 0).getbbox() or cut.getbbox()
     if bbox:
+        l, t, r, b = bbox
+        pad = int(max(r - l, b - t) * 0.03)
+        bbox = (max(0, l - pad), max(0, t - pad), min(cut.width, r + pad), min(cut.height, b + pad))
         cut = cut.crop(bbox)
 
     canvas = (_OUTPUT_SIZE, _OUTPUT_SIZE)
     max_dim = int(_OUTPUT_SIZE * _SUBJECT_RATIO)
-    cut.thumbnail((max_dim, max_dim), Image.LANCZOS)
+    # 🐛 [FIX]: thumbnail بيصغّر بس — القطعة المتصوّرة من بعيد كانت بتطلع صغيرة.
+    # دلوقتي بنكبّرها كمان لحد ما تملأ الإطار (كروب تلقائي).
+    scale = max_dim / max(cut.size)
+    cut = cut.resize((max(1, round(cut.width * scale)), max(1, round(cut.height * scale))), Image.LANCZOS)
 
     bg = _render_background(canvas, preset_key)
     cw, ch = cut.size
