@@ -33238,3 +33238,41 @@ msgstr "All photos of the part"
 
 msgid "اعمل المحدد"
 msgstr "Process selected"
+msgid "فلاتر البيانات"
+msgstr "Data filters"
+
+msgid "تالف"
+msgstr "Damaged"
+
+msgid "من غير سعر بيع"
+msgstr "No sale price"
+
+msgid "من غير تكلفة"
+msgstr "No cost"
+
+msgid "من غير سعر جملة"
+msgstr "No wholesale price"
+
+msgid "بيتباع بأقل من تكلفته"
+msgstr "Priced below cost"
+
+msgid "صور لسه ماتعملهاش خلفية"
+msgstr "Photos without studio background"
+
+msgid "بارت نمبر مؤقت (IMP-)"
+msgstr "Temporary part number (IMP-)"
+
+msgid "من غير موديلات/عربية"
+msgstr "No models/car"
+
+msgid "من غير شاسيه"
+msgstr "No chassis"
+
+msgid "من غير تصنيف"
+msgstr "No category"
+
+msgid "من غير وصف"
+msgstr "No description"
+
+msgid "عليها ضمان"
+msgstr "Under warranty"

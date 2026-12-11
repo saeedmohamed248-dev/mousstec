@@ -19,6 +19,32 @@ from inventory.services.inventory_service import InventoryService
 from ._common import _apply_product_search, _can_bulk_delete_products, _product_price_visibility
 
 
+# 🎛️ فلاتر البيانات (تتجمّع مع بعض — AND). المفتاح ⇒ (العنوان، الشرط)
+PRODUCT_DATA_FILTERS = [
+    ("cond_new", "جديد", Q(condition="new")),
+    ("cond_used", "استيراد/تقطيع", Q(condition="used")),
+    ("cond_damaged", "تالف", Q(condition="damaged")),
+    ("no_price", "من غير سعر بيع", Q(retail_price__lte=0)),
+    ("no_cost", "من غير تكلفة", Q(average_cost__lte=0, purchase_price__lte=0)),
+    ("no_wholesale", "من غير سعر جملة", Q(b2b_wholesale_price__lte=0)),
+    ("below_cost", "بيتباع بأقل من تكلفته", Q(retail_price__gt=0, retail_price__lt=F("average_cost"))),
+    ("no_image", "من غير صور", Q(image__isnull=True) | Q(image="")),
+    ("bg_todo", "صور لسه ماتعملهاش خلفية", ~(Q(image__isnull=True) | Q(image="")) & Q(image_ai_bg_applied=False)),
+    ("temp_pn", "بارت نمبر مؤقت (IMP-)", Q(part_number__startswith="IMP-")),
+    ("no_car", "من غير موديلات/عربية", Q(car_model="")),
+    ("no_chassis", "من غير شاسيه", Q(chassis_compatibility__isnull=True) | Q(chassis_compatibility=[])),
+    ("no_category", "من غير تصنيف", Q(part_category="")),
+    ("no_desc", "من غير وصف", Q(description="")),
+    ("warranty", "عليها ضمان", Q(warranty_months__gt=0)),
+]
+_DATA_FILTER_MAP = {k: cond for k, _label, cond in PRODUCT_DATA_FILTERS}
+
+
+def _data_filters(request):
+    raw = request.GET.getlist("f") or request.POST.getlist("f")
+    return [k for k in dict.fromkeys(raw) if k in _DATA_FILTER_MAP]
+
+
 def _product_list_qs(request, branch):
     """قائمة الأصناف بنفس فلاتر الصفحة (بحث/حالة المخزون/المؤرشفة) + _stock.
 
@@ -38,6 +64,8 @@ def _product_list_qs(request, branch):
     _stock_sum = Sum("inventory__quantity",
                      filter=Q(inventory__branch=branch) if branch is not None else None)
     qs = qs.annotate(_stock=Coalesce(_stock_sum, 0, output_field=IntegerField()))
+    for key in _data_filters(request):
+        qs = qs.filter(_DATA_FILTER_MAP[key])
     if stock_filter == "available":
         qs = qs.filter(_stock__gt=0)
     elif stock_filter == "out":
@@ -500,12 +528,14 @@ def product_list(request):
     filter_qs = urlencode({k: v for k, v in (
         ("q", q), ("stock", stock_filter), ("sort", sort),
         ("from", date_from.isoformat() if date_from else ""),
-        ("to", date_to.isoformat() if date_to else "")) if v})
+        ("to", date_to.isoformat() if date_to else "")) if v}) + "".join(f"&f={k}" for k in _data_filters(request))
     return render(request, "inventory/product_list.html", {
         "page": page,
         "rows": products_view,
         "q": q,
         "stock_filter": stock_filter,
+        "data_filters": [(k, label, k in _data_filters(request)) for k, label, _c in PRODUCT_DATA_FILTERS],
+        "active_data_filters": _data_filters(request),
         "sort": sort,
         "date_from": date_from,
         "date_to": date_to,
