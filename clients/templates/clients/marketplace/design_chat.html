@@ -753,8 +753,8 @@
 
             if (r.status === 409) {
                 showToast('فيه رسالة شغّالة دلوقتي — استنى ثانية', 'info');
-            } else if (r.status === 429) {
-                showToast('وصلت لحد الجلسة — اعمل اعتماد أو ابدأ جديدة', 'error', 5000);
+            } else if (r.status === 429 || r.status === 402 || r.status === 503) {
+                showToast((r.data && r.data.message) || 'وصلت لحد الجلسة — اعمل اعتماد أو ابدأ جديدة', 'error', 5000);
             } else if (r.status === 410) {
                 showToast('المحادثة دي اتقفلت', 'error');
             } else if (r.status === 404) {

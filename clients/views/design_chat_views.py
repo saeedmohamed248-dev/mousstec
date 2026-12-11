@@ -399,9 +399,9 @@ def _estimate_image_cost(engine: str) -> float:
 
 
 def _daily_image_key(customer_pk: int) -> str:
-    """Cache key for per-customer daily image counter (UTC day)."""
-    today = timezone.now().date().isoformat()
-    return f'design_chat_daily_images:{customer_pk}:{today}'
+    """Cache key for per-customer daily image counter — same key the quota reserves."""
+    from clients.services.design_chat_quota import customer_daily_key
+    return customer_daily_key(customer_pk)
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -505,8 +505,8 @@ def design_chat_message(request, conversation_code):
     explicit_intent = (body.get('intent') or '').strip().lower() or None
 
     # 🛡️ [Anti-abuse 2026-06-11]: سقف يومي للصور لكل عميل عبر كل
-    # المحادثات. counter في الـ cache بمفتاح يومي — يـ increment بس
-    # لما الـ image فعلاً اتولّدت (شوف `_daily_image_key` تحت).
+    # المحادثات. counter في الـ cache بمفتاح يومي، وبيتحجز قبل التوليد
+    # (شوف `clients/services/design_chat_quota.py`).
     # ملحوظة: السقف يتفحص هنا حتى لو الـ turn الحالي مش هيولّد صورة
     # (planning/refining)، عشان نقفل الـ farming بدري؛ لو عميل وصل
     # الحد فـ مش هيقدر يكمل المحادثة لحد بكرة (أو يشتري باقة).
@@ -555,6 +555,17 @@ def design_chat_message(request, conversation_code):
         _release_lock(conv)
 
 
+def _route_intent(request, conv, customer, user_message, intent, extracted):
+    if intent == 'generate':
+        return _exec_generate(request, conv, customer, user_message)
+    if intent == 'refine':
+        return _exec_refine(request, conv, customer, user_message, extracted)
+    result = _exec_chat(conv, user_message)
+    if intent != 'chat':  # Defensive — classify_chat_intent should never return anything else
+        result['_intent'] = 'chat'
+    return result
+
+
 def _process_turn(request, conv, customer, user_message, explicit_intent):
     """The actual turn processing — wrapped so we ALWAYS release the lock."""
     turn_index = conv.turn_count + 1
@@ -587,17 +598,33 @@ def _process_turn(request, conv, customer, user_message, explicit_intent):
         conv.accumulated_context or {}, extracted, turn_index,
     )
 
+    # 🐛 [FIX]: الصور كانت بتتولّد من غير رصيد تصاميم ومن غير سقف على المنصة كلها، والعدّاد
+    #    اليومي كان بيتزوّد بعد التوليد (طلبات متوازية بتعدّيه، ولو الكاش وقع مفيش حد خالص).
+    #    دلوقتي بنحجز الصورة (عدّادات + تصميم من الرصيد) قبل ما نكلّم مزوّد الصور.
+    reservation = None
+    if intent in ('generate', 'refine'):
+        from clients.services.design_chat_quota import reserve_image
+        reservation = reserve_image(customer, intent)
+        if not reservation.ok:
+            return JsonResponse({
+                'error': reservation.code,
+                'message': reservation.message,
+            }, status=reservation.status)
+
     # ── Route by intent ─────────────────────────────────────────
-    if intent == 'chat':
-        exec_result = _exec_chat(conv, user_message)
-    elif intent == 'generate':
-        exec_result = _exec_generate(request, conv, customer, user_message)
-    elif intent == 'refine':
-        exec_result = _exec_refine(request, conv, customer, user_message, extracted)
-    else:
-        # Defensive — classify_chat_intent should never return anything else
-        exec_result = _exec_chat(conv, user_message)
+    try:
+        exec_result = _route_intent(request, conv, customer, user_message, intent, extracted)
+    except Exception:
+        if reservation is not None:
+            reservation.release()
+        raise
+    if exec_result.pop('_intent', None) == 'chat':
         intent = 'chat'
+    if reservation is not None:
+        if exec_result.get('design_id'):
+            reservation.commit()
+        else:
+            reservation.release()
 
     # ── Persist: 2 turns (user + assistant) + conv update ───────
     with transaction.atomic():
@@ -642,14 +669,6 @@ def _process_turn(request, conv, customer, user_message, explicit_intent):
             elif intent == 'refine':
                 conv.stage = 'refining'
         conv.save()
-
-    # 🛡️ [Anti-abuse 2026-06-11]: bump daily image counter بعد ما الـ DB commit
-    # نجح — counter دقيق عبر كل المحادثات. TTL = 25 ساعة عشان يغطي day rollover.
-    if new_design is not None:
-        try:
-            cache.incr(_daily_image_key(customer.pk))
-        except ValueError:
-            cache.set(_daily_image_key(customer.pk), 1, 60 * 60 * 25)
 
     turn_cost = Decimal(str(intent_result['cost_usd'])) + Decimal(str(exec_result['image_cost']))
     return JsonResponse({
