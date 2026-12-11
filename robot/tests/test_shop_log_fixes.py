@@ -6,6 +6,7 @@ robot/tests/test_shop_log_fixes_db.py asks the server the same questions.
 
 import io
 import os
+import sys
 import time
 import unittest
 import zipfile
@@ -580,8 +581,20 @@ class AiReplyTimeTests(unittest.TestCase):
     def test_no_gateway_after_a_slow_gemini_and_the_robot_has_its_own_name(self):
         from robot import llm
         self.addCleanup(llm.note_gemini, True, 0)       # a slow Gemini rests it a minute (robot/llm.py)
+        # 🐛 [FIX]: الساعة المزيّفة كانت لكل البرنامج — اتصال Redis جديد في نص الاختبار بيسحب
+        #    منها قيمة وتخلص (StopIteration في الـ CI). دلوقتي القيمتين لـ ai_reply بس.
+        real_monotonic, scripted = time.monotonic, iter([0.0, services.REPLY_BUDGET_S])
+
+        def fake_monotonic():
+            frame = sys._getframe(1)
+            while frame is not None and frame.f_globals.get("__name__", "").startswith("unittest.mock"):
+                frame = frame.f_back
+            if frame is not None and frame.f_globals.get("__name__") == services.ai_reply.__module__:
+                return next(scripted)
+            return real_monotonic()
+
         with mock.patch.object(audio, "gemini_generate", return_value="") as gen, \
-                mock.patch("time.monotonic", side_effect=[0.0, services.REPLY_BUDGET_S]), \
+                mock.patch("time.monotonic", side_effect=fake_monotonic), \
                 mock.patch("inventory.ai_services.call_llm_layer") as llm:
             self.assertEqual(services.ai_reply("مطول", robot="موس"), "")
         llm.assert_not_called()
