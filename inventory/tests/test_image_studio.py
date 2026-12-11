@@ -321,3 +321,13 @@ class BgRemovalCropTests(ERPTenantTestCase):
         row = [out.getpixel((x, out.height // 2)) for x in range(out.width)]
         dark = [x for x, px in enumerate(row) if px[0] < 150]
         self.assertGreater(dark[-1] - dark[0], out.width * 0.7)
+
+    def test_background_object_is_dropped(self):
+        """عربية ركنة ورا القطعة (جزء منفصل أصغر بكتير) ماتظهرش في النتيجة."""
+        from PIL import Image
+        m = Image.new('L', (1000, 800), 0)
+        m.paste(255, (200, 400, 800, 700))  # القطعة
+        m.paste(255, (300, 50, 500, 150))   # حاجة في الخلفية
+        out = bg_removal._keep_main_subject(m)
+        self.assertEqual(out.getpixel((400, 100)), 0)
+        self.assertEqual(out.getpixel((500, 550)), 255)
