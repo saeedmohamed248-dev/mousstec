@@ -111,7 +111,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
       - name: تثبيت أدوات النظام (gettext لملفات الترجمة)
-        run: sudo apt-get update && sudo apt-get install -y gettext
+        run: bash scripts/ci_install_gettext.sh
       - name: تثبيت الاعتماديات
         run: pip install -r requirements.txt
       - name: موديولات الـ shard ده
