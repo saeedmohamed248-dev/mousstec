@@ -83,11 +83,36 @@ def _clean_url(url: str) -> str:
     return url if parsed.scheme in ("http", "https") and parsed.netloc else ""
 
 
+MAX_REDIRECTS = 5
+
+
+def _public_host(url: str) -> bool:
+    """🐛 [FIX — SSRF]: أدمن أي شركة كان يقدر يخلّي السيرفر يفتح أي عنوان (localhost، شبكة
+    Docker الداخلية، 169.254.169.254 بتاع DigitalOcean) — ونص الصفحة بيتحفظ كردود. دلوقتي
+    العناوين الداخلية مرفوضة في أول طلب وفي كل تحويل (redirect)."""
+    from erp_core.ai._safety import _is_private_ip
+
+    parsed = urlparse(url)
+    return parsed.scheme in ("http", "https") and bool(parsed.hostname) and not _is_private_ip(parsed.hostname)
+
+
 def _get(url: str) -> Optional[_Text]:
     import requests
+    from urllib.parse import urljoin
 
     try:
-        resp = requests.get(url, timeout=TIMEOUT_S, headers={"User-Agent": "Mozilla/5.0 (shop robot)"})
+        for _hop in range(MAX_REDIRECTS + 1):
+            if not _public_host(url):
+                logger.warning("robot website: refusing internal address %s", url)
+                return None
+            resp = requests.get(url, timeout=TIMEOUT_S, allow_redirects=False,
+                                headers={"User-Agent": "Mozilla/5.0 (shop robot)"})
+            if resp.is_redirect and resp.headers.get("Location"):
+                url = urljoin(url, resp.headers["Location"])
+                continue
+            break
+        else:
+            return None
     except requests.RequestException as exc:
         logger.warning("robot website: %s didn't answer: %s", url, exc)
         return None

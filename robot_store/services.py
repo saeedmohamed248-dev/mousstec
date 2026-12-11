@@ -145,6 +145,12 @@ def handle_paymob(request, order_id, meta):
         order = RobotOrder.objects.select_for_update().select_related('product').get(pk=order.pk)
         if order.status == 'paid':
             return JsonResponse({'status': 'duplicate'})
+        # 🐛 [FIX]: لما الكاش يخلص، رقم طلب الروبوت بيتقري من merchant_order_id وده مش موقّع —
+        #    فدفعة واحدة قديمة كانت ممكن تتعاد وتعلّم طلب روبوت تاني «مدفوع». كل دفعة Paymob لطلب واحد.
+        if RobotOrder.objects.filter(paymob_order_id=str(order_id)).exclude(pk=order.pk).exists():
+            logger.error('[ROBOTS] paymob order %s already paid another robot order (target=%s)',
+                         order_id, order.pk)
+            return JsonResponse({'status': 'duplicate'})
         if paid_cents < int((order.amount_egp * 100).to_integral_value()):
             logger.error('[ROBOTS] amount mismatch order=%s paid=%s', order.pk, paid_cents)
             return JsonResponse({'status': 'amount_mismatch'}, status=400)

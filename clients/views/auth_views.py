@@ -1195,27 +1195,27 @@ def account_recovery(request):
                 context['error'] = _t('خطأ في البيانات. حاول مرة أخرى.')
                 return render(request, 'clients/account_recovery.html', context)
 
-            # 🛡️ Attempt counter — 5 محاولات max لكل OTP، بعدها نـ invalidate.
+            # 🐛 [FIX]: ٥ محاولات max لكل OTP — العدّاد بقى زيادة ذرّية (get/set كان بيسمح بتخمين متوازي بلا حد).
+            from erp_core.attempts import count_attempt
             attempts_key = f"recovery_otp_attempts_{schema_name}"
-            attempts = cache.get(attempts_key, 0)
-            if attempts >= 5:
+            attempt = count_attempt(attempts_key, timeout=600)
+            if attempt is None or attempt > 5:
                 cache.delete(cache_key)
-                cache.delete(attempts_key)
                 context = {
                     'step': 'search',
                     'error': _t('🚫 محاولات تحقق كثيرة. اطلب كود جديد.'),
                 }
                 return render(request, 'clients/account_recovery.html', context)
 
-            if not correct_otp or otp_input != correct_otp:
-                cache.set(attempts_key, attempts + 1, timeout=600)
+            if not correct_otp or not secrets.compare_digest(otp_input.encode(), str(correct_otp).encode()):
                 context = {
                     'step': 'verify',
                     'tenant_name': tenant.name,
                     'tenant_schema': schema_name,
-                    'error': _t('كود التحقق خاطئ. متبقي %(n)s محاولات.') % {'n': 4 - attempts},
+                    'error': _t('كود التحقق خاطئ. متبقي %(n)s محاولات.') % {'n': max(0, 5 - attempt)},
                 }
                 return render(request, 'clients/account_recovery.html', context)
+            cache.delete(attempts_key)
 
             reset_token = secrets.token_urlsafe(32)
             cache.set(f"recovery_reset_{schema_name}", reset_token, timeout=600)

@@ -116,3 +116,67 @@ class DiagnosticsCardWithoutGatewayTests(_PublicDomainMixin, TestCase):
         self.assertEqual(res.status_code, 503)
         self.assertEqual(res.json()['redirect'], '/payment/manual/diagnostics/pro/start/')
         self.assertEqual(CustomerDiagnosticsSubscription.objects.get(customer=customer).tier, 'trial')
+
+
+@mock.patch('clients.services.paymob.verify_paymob_hmac', return_value=(True, 'ok'))
+class PaymobForgedMetadataTests(_PublicDomainMixin, TestCase):
+    """🐛 [FIX]: payment_key_claims.extra مش داخل في توقيع Paymob — أي حد دفع مرة واحدة كان يقدر
+    يعيد إرسال الإشعار الموقّع بـ extra مزوّر ويفعّل اشتراك لأي شركة/عميل، ومرة ورا مرة."""
+
+    def setUp(self):
+        cache.clear()
+
+    def _post(self, url, payload):
+        return DjangoClient().post(url, data=json.dumps(payload), content_type='application/json')
+
+    @staticmethod
+    def _forged(order_id, extra, txn_id=700, cents=25000):
+        body = _txn(order_id, cents, txn_id=txn_id)
+        body['obj']['payment_key_claims'] = {'extra': extra}
+        return body
+
+    def _tenant(self):
+        from clients.models import Client
+        return Client.objects.get(schema_name='public')
+
+    def test_social_forged_extra_is_ignored(self, _hmac):
+        from social_ads.models import SocialAdsConfig
+        t = self._tenant()
+        res = self._post('/social-studio/paymob-callback/',
+                         self._forged('PM-S1', {'kind': 'social_ads_sub', 'client_pk': t.pk}))
+        self.assertEqual(res.json()['status'], 'ignored')
+        self.assertFalse(SocialAdsConfig.objects.filter(tenant_id=t.pk, is_subscription_active=True).exists())
+
+    def test_social_same_order_grants_once_even_with_new_txn_id(self, _hmac):
+        from billing.services.paymob import paymob_cache
+        from social_ads.models import SocialAdsConfig
+        t = self._tenant()
+        paymob_cache.set('paymob_social_PM-S2', {'kind': 'social_ads_sub', 'client_pk': t.pk}, 7200)
+        self.assertEqual(self._post('/social-studio/paymob-callback/', _txn('PM-S2', 25000, txn_id=1)).json()['status'], 'ok')
+        until = SocialAdsConfig.objects.get(tenant_id=t.pk).subscription_expires_at
+        res = self._post('/social-studio/paymob-callback/', _txn('PM-S2', 25000, txn_id=2))
+        self.assertEqual(res.json()['status'], 'duplicate')
+        self.assertEqual(SocialAdsConfig.objects.get(tenant_id=t.pk).subscription_expires_at, until)
+
+    def test_omnichannel_forged_extra_is_ignored(self, _hmac):
+        from omnichannel.models import TenantChannelConfig
+        t = self._tenant()
+        res = self._post('/omnichannel/paymob-callback/',
+                         self._forged('PM-O1', {'kind': 'omnichannel_sub', 'client_pk': t.pk}))
+        self.assertEqual(res.json()['status'], 'ignored')
+        self.assertFalse(TenantChannelConfig.objects.filter(tenant_id=t.pk).exists())
+
+    def test_omnichannel_same_order_grants_once(self, _hmac):
+        from billing.services.paymob import paymob_cache
+        t = self._tenant()
+        paymob_cache.set('paymob_omni_PM-O2', {'kind': 'omnichannel_sub', 'client_pk': t.pk}, 7200)
+        self.assertEqual(self._post('/omnichannel/paymob-callback/', _txn('PM-O2', 25000, txn_id=1)).json()['status'], 'ok')
+        self.assertEqual(self._post('/omnichannel/paymob-callback/', _txn('PM-O2', 25000, txn_id=2)).json()['status'], 'duplicate')
+
+    def test_diag_forged_extra_cannot_upgrade_another_customer(self, _hmac):
+        victim = _customer()
+        CustomerDiagnosticsSubscription.grant_trial(victim)
+        res = self._post('/marketplace/diagnostics/paymob-callback/',
+                         self._forged('PM-D9', {'customer_pk': victim.pk, 'tier': 'empire'}, cents=10_000_000))
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(CustomerDiagnosticsSubscription.objects.get(customer=victim).tier, 'trial')

@@ -172,12 +172,16 @@ def password_forgot_confirm(request):
     entry = cache.get(key)
     if not entry:
         return JsonResponse({"error": BAD_CODE}, status=400)
+    # 🐛 [FIX]: العدّاد كان جوّه نفس الـ entry (قراية ثم كتابة) — تخمينات متوازية كانت بتعدّي الحد.
+    #    عدّاد ذرّي مربوط بالكود ده بالذات (كود جديد = عدّاد جديد).
+    from erp_core.attempts import count_attempt
+    attempt = count_attempt(f"{key}:n:{entry['h'][:16]}", CODE_TTL)
+    if attempt is None or attempt > MAX_ATTEMPTS:
+        cache.delete(key)
+        return JsonResponse({"error": BAD_CODE}, status=400)
     if not hmac.compare_digest(entry['h'], _hash_code(customer.pk, code)):
-        entry['tries'] = entry.get('tries', 0) + 1
-        if entry['tries'] >= MAX_ATTEMPTS:
+        if attempt >= MAX_ATTEMPTS:
             cache.delete(key)
-        else:
-            cache.set(key, entry, CODE_TTL)
         return JsonResponse({"error": BAD_CODE}, status=400)
 
     # الكود صح — نتحقق من قوة الباسورد قبل ما نستهلك الكود (عشان يقدر يصحّح ويعيد).
