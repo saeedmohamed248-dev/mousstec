@@ -47,7 +47,7 @@
     <table>
       <tr><th>{% trans "التاريخ" %}</th><th>{% trans "العميل" %}</th><th>{% trans "الروبوت" %}</th><th>{% trans "النوع" %}</th><th>{% trans "المبلغ" %}</th><th>{% trans "الحالة وملاحظاتك" %}</th></tr>
       {% for o in orders %}
-      <tr>
+      <tr id="order-{{ o.pk }}">
         <td><span dir="ltr">{{ o.created_at|date:"Y-m-d H:i" }}</span></td>
         <td><b>{{ o.full_name }}</b>{% if o.company %}<br>{{ o.company }}{% endif %}<br><span dir="ltr">{{ o.phone }}</span><br><span class="muted" dir="ltr">{{ o.email }}</span>
           {% if o.city or o.country %}<br><span class="muted">{{ o.city }} {{ o.country }}</span>{% endif %}

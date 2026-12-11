@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from . import rigs
+from .lang import from_link
 from .models import (RobotAddon, RobotAudience, RobotCapability, RobotDesign, RobotFAQ, RobotOrder, RobotProduct,
                      RobotStoreSettings, RobotTestimonial)
 from .services import confirm_to_customer, notify_new_order, quote, start_payment
@@ -27,6 +28,7 @@ def _products():
     return RobotProduct.objects.filter(is_active=True).prefetch_related('images', 'capabilities')
 
 
+@from_link
 def index(request):
     s = RobotStoreSettings.load()
     products = list(_products())
@@ -99,6 +101,7 @@ def _product_ctx(request, p, **extra):
     return ctx
 
 
+@from_link
 def product(request, slug):
     p = get_object_or_404(_products(), slug=slug)
     return render(request, 'robot_store/product.html', _product_ctx(request, p))
@@ -216,6 +219,7 @@ def order_pay(request, code):
     return _pay_or_thanks(o, first_time=False)
 
 
+@from_link
 def order_done(request, code):
     from .templatetags.robot_store_tags import tr
     o = get_object_or_404(RobotOrder.objects.select_related('product', 'design'), code=code)

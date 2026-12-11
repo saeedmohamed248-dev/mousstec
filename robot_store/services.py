@@ -49,6 +49,15 @@ def amount_for(product, kind, quantity, design=None, addon_keys=()):
     return quote(product, kind, quantity, design, addon_keys)['pay_now']
 
 
+def admin_link(order):
+    """🔗 مكان الطلب في السوبر أدمن (/superadmin/robots/) — اللينك اللي في إشعار صاحب المنصة.
+
+    🐛 [FIX]: الإشعار كان بيودّي لـ /admin/robot_store/... ودي «مصيدة البوتات» (admin_honeypot) ⇒
+    صاحب المنصة يدوس على اللينك من الإيميل/الواتساب يلاقي «403 Forbidden» بدل الطلب.
+    """
+    return f'/superadmin/robots/?tab=orders#order-{order.pk}'
+
+
 def notify_new_order(order):
     from clients.services.owner_notify import notify_owner
     kind = order.get_kind_display()
@@ -64,7 +73,7 @@ def notify_new_order(order):
         (f'{order.full_name} — {order.phone} — {order.email}\n'
          f'{order.company or ""} {order.city or ""} {order.country or ""}\n'
          f'الكمية: {order.quantity} — المطلوب دفعه: {order.amount_egp} ج.م\n{extra}{order.notes}'),
-        path=f'/admin/robot_store/robotorder/{order.pk}/change/',
+        path=admin_link(order),
     )
 
 
@@ -156,7 +165,7 @@ def handle_paymob(request, order_id, meta):
     from clients.services.owner_notify import notify_owner
     notify_owner(f'💳 دفعة روبوت وصلت — {order.product.name}',
                  f'{order.full_name} — {order.phone} — {order.paid_egp} ج.م ({order.get_kind_display()})',
-                 path=f'/admin/robot_store/robotorder/{order.pk}/change/')
+                 path=admin_link(order))
     confirm_to_customer(order)
     # 📣 الدفعة وصلت ⇒ «Purchase» بالمبلغ لفيسبوك — ده اللي حملة الروبوت تتحسّن عليه
     try:
