@@ -145,6 +145,17 @@
       <option value="archived" {% if stock_filter == 'archived' %}selected{% endif %}>{% trans "🗄️ المؤرشفة (المحذوفة)" %}</option>
     </select>
   </div>
+  {# 🎛️ فلاتر البيانات — اختار كذا واحد مع بعض (مثلاً: استيراد + من غير سعر) #}
+  <details class="mt-3" {% if active_data_filters %}open{% endif %}>
+    <summary class="text-xs font-bold text-amber-300 cursor-pointer"><i class="fas fa-sliders ml-1"></i>{% trans "فلاتر البيانات" %}{% if active_data_filters %} ({{ active_data_filters|length }}){% endif %}</summary>
+    <div class="flex flex-wrap gap-2 mt-2">
+      {% for key, label, on in data_filters %}
+      <label class="text-xs font-bold px-3 py-2 rounded-lg border cursor-pointer {% if on %}bg-amber-500/10 border-amber-500/40 text-amber-300{% else %}bg-slate-900 border-slate-700 text-slate-300{% endif %}">
+        <input type="checkbox" name="f" value="{{ key }}" {% if on %}checked{% endif %} class="accent-amber-500 ml-1" onchange="this.form.submit()"> {% trans label %}
+      </label>
+      {% endfor %}
+    </div>
+  </details>
   {# 📅 ترتيب الرصّة بتاريخ دخول البضاعة + البحث عن اللي دخل في مدة معيّنة #}
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
     <label class="block text-xs text-slate-400">{% trans "الترتيب" %}
@@ -253,14 +264,14 @@
 <form id="bulk-form" method="post" action="{% url 'inventory:product_bulk_action' %}" class="hidden">
   {% csrf_token %}
   <input type="hidden" name="action"><input type="hidden" name="ids"><input type="hidden" name="all">
-  <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="stock" value="{{ stock_filter }}"><input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="from" value="{{ date_from|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ date_to|date:'Y-m-d' }}">
+  <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="stock" value="{{ stock_filter }}"><input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="from" value="{{ date_from|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ date_to|date:'Y-m-d' }}">{% for k in active_data_filters %}<input type="hidden" name="f" value="{{ k }}">{% endfor %}
 </form>
 
 {% if can_b2b_publish %}
 <form id="b2b-form" method="post" action="{% url 'inventory:product_b2b_publish' %}" class="hidden">
   {% csrf_token %}
   <input type="hidden" name="ids"><input type="hidden" name="all">
-  <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="stock" value="{{ stock_filter }}"><input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="from" value="{{ date_from|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ date_to|date:'Y-m-d' }}">
+  <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="stock" value="{{ stock_filter }}"><input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="from" value="{{ date_from|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ date_to|date:'Y-m-d' }}">{% for k in active_data_filters %}<input type="hidden" name="f" value="{{ k }}">{% endfor %}
 </form>
 {% endif %}
 
