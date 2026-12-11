@@ -31,6 +31,13 @@ class WebhookVerifyTests(SimpleTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.content, b'42')
 
+    @override_settings(MESSENGER_VERIFY_TOKEN='')
+    def test_no_configured_token_rejects_everything(self):
+        resp = self._get(**{'hub.mode': 'subscribe',
+                            'hub.verify_token': 'mousstec_secure_bot_token_2026',
+                            'hub.challenge': '42'})
+        self.assertEqual(resp.status_code, 403)
+
     def test_wrong_token_is_rejected(self):
         resp = self._get(**{'hub.mode': 'subscribe',
                             'hub.verify_token': 'nope',
@@ -61,8 +68,13 @@ class WebhookSignatureTests(SimpleTestCase):
         body = b'{}'
         self.assertFalse(MessengerWebhookView._signature_ok(self._post(body, None)))
 
-    @override_settings(FB_APP_SECRET='')
-    def test_no_secret_accepts_but_warns(self):
-        # Back-compat: without a configured secret the webhook stays open.
+    @override_settings(FB_APP_SECRET='', META_WEBHOOK_ALLOW_UNSIGNED=False)
+    def test_no_secret_rejects_in_production(self):
+        # 🐛 [FIX]: من غير FB_APP_SECRET كان أي POST بيعدّي — دلوقتي بيترفض في الإنتاج.
+        body = b'{}'
+        self.assertFalse(MessengerWebhookView._signature_ok(self._post(body, None)))
+
+    @override_settings(FB_APP_SECRET='', META_WEBHOOK_ALLOW_UNSIGNED=True)
+    def test_no_secret_allowed_only_when_dev_flag_on(self):
         body = b'{}'
         self.assertTrue(MessengerWebhookView._signature_ok(self._post(body, None)))

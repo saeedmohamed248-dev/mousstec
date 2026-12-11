@@ -27,6 +27,7 @@ STOCK_DOCS = ('admin', 'manager', 'accountant', 'stock', 'purchasing')
 DATA_IMPORT = ('admin', 'manager', 'accountant', 'stock', 'purchasing')
 HR_FILES = ('admin', 'manager', 'hr')
 PRINT_FILES = 'print_project_files'   # صلاحية «مشاهدة ملفات المشاريع» في المطبعة
+ROBOT_FILES = ('owner', 'admin', 'manager')   # نفس اللي بيفتحوا صفحات الروبوت (robot/views_ui.py)
 
 # بادئة المسار ← (الموديل، الحقل، الأدوار المسموحة)
 PRIVATE_PREFIXES = {
@@ -44,6 +45,14 @@ PRIVATE_PREFIXES = {
     'print_jobs/': ('printing.PrintJob', 'design_file', PRINT_FILES),
     # 📒 إيصالات مصروفات المنصة نفسها — صاحب المنصة بس (على الدومين الرئيسي)
     'platform_finance/': ('clients.PlatformExpense', 'receipt', None),
+    # 🐛 [FIX]: صور كاميرا الروبوت ووشوش الموظفين وتسجيلات الصوت كانت بتتخدم من /media/ لأي حد
+    #    ومن غير تسجيل دخول، وأسماءها سهلة التخمين (الكاميرا بترفع دايماً cam.jpg في فولدر باليوم)
+    #    — يعني أي حد يقدر ينزّل صور محلات كل الشركات ووشوش موظفينها. دلوقتي لازم دخول + الشركة صاحبة الملف.
+    'robot/live/': ('robot.RobotDevice', 'last_frame', ROBOT_FILES),
+    'robot/snapshots/': ('robot.RobotSnapshot', 'image', ROBOT_FILES),
+    'robot/faces/': ('robot.RobotAccessLog', 'image', ROBOT_FILES),
+    'robot/scans/': ('robot.RobotScanEvent', 'image', ROBOT_FILES),
+    'robot/heard/': ('robot.RobotHeard', 'audio', ROBOT_FILES),
 }
 URL_PATTERN = r'^media/(?P<path>(?:%s).+)$' % '|'.join(re.escape(p) for p in PRIVATE_PREFIXES)
 
