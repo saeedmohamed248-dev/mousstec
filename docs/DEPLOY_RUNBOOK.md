@@ -23,6 +23,12 @@ ssh-copy-id -i mousstec_deploy.pub root@IP-السيرفر
 تجربة: Actions ⇒ «🚀 نشر أوتوماتيك» ⇒ Run workflow. لو حاجة وقعت، النشر بيرجع للنسخة القديمة
 لوحده (زي `deploy.sh`) واللوج في الـ Actions. لوقف تحديث بوردات الروبوت: `ROBOT_FIRMWARE_OTA=0` في `.env`.
 
+> 🔒 **الريبو private:** السيرفر مالوش صلاحية على GitHub لوحده — الـ workflow بيبعتله توكن مؤقت
+> (قراءة بس) وقت النشر. يعني **أسهل نشر يدوي = Actions ⇒ «🚀 نشر أوتوماتيك» ⇒ Run workflow**.
+> `bash deploy/deploy.sh` من السيرفر نفسه هيقع عند `git pull` إلا لو اديت السيرفر deploy key
+> (GitHub ⇒ Settings ⇒ Deploy keys، قراءة بس) وغيّرت الـ remote لـ `git@github.com:saeedmohamed248-dev/mousstec.git`.
+> لو مش عايز تعمل كده: `bash deploy/deploy.sh --no-pull` بيبني الكود اللي على السيرفر زي ما هو.
+
 النشر اليدوي تحت لسه شغال زي ما هو (لو الأوتوماتيك مش متفعّل، أو عايز تنشر من السيرفر نفسه).
 لإعداد سيرفر جديد من الصفر (Droplet + DNS + أول فرع ومدير) شوف [`DEPLOY_DIGITALOCEAN.md`](DEPLOY_DIGITALOCEAN.md).
 
