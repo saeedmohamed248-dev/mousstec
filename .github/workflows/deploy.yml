@@ -85,6 +85,16 @@ jobs:
           scp -i ~/.ssh/deploy_key -P "$DEPLOY_PORT" -o BatchMode=yes fw/* "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/robot/firmware/dist.new/"
           $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH/robot/firmware' && rm -rf dist.old && { [ ! -d dist ] || mv dist dist.old; } && mv dist.new dist && rm -rf dist.old"
 
+      # 🐛 [FIX]: الريبو بقى private ⇒ «git pull» على السيرفر من غير باسورد بيقع والموقع مابيتحدّثش.
+      #    بنبعت توكن الـ workflow نفسه (قراءة بس، للريبو ده بس، وبيموت أول ما الـ job يخلص) للسيرفر
+      #    على الـ stdin بتاع SSH — مش في سطر الأمر ولا في اللوج ولا بيتحفظ على السيرفر —
+      #    و git بياخده من GIT_CONFIG_* كـ header لـ github.com وقت الـ pull.
       - name: نشر (deploy/deploy.sh)
         if: steps.cfg.outputs.skip != '1'
-        run: $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && bash deploy/deploy.sh"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' "$GH_TOKEN" | $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && IFS= read -r t \
+            && export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0='http.https://github.com/.extraheader' \
+                      GIT_CONFIG_VALUE_0=\"AUTHORIZATION: basic \$(printf 'x-access-token:%s' \"\$t\" | base64 | tr -d '\n')\" \
+            && unset t && bash deploy/deploy.sh </dev/null"
