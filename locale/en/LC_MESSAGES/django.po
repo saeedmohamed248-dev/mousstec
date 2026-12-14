@@ -33276,3 +33276,15 @@ msgstr "No description"
 
 msgid "عليها ضمان"
 msgstr "Under warranty"
+
+#: robot_store/templates/robot_store/admin/brain.html
+msgid "من الجمل اللي اتفهمت آخر ٣٠ يوم"
+msgstr "Of the sentences understood in the last 30 days"
+
+#: robot_store/templates/robot_store/admin/brain.html
+msgid "من غير Gemini"
+msgstr "Without Gemini"
+
+#: robot_store/templates/robot_store/admin/brain.html
+msgid "من %(n)s جملة"
+msgstr "of %(n)s sentences"

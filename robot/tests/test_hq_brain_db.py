@@ -108,6 +108,20 @@ class HQBrainTests(_HQ):
         said = RobotCommand.objects.get(device=self.device, kind="say")
         self.assertEqual(said.payload, {"text": "صباح الخير يا شباب", "hq": True})
 
+    def test_how_much_is_understood_without_gemini(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from robot.models import RobotUnderstanding
+
+        for source in ("gemini", "learned", "learned", "model", "none"):
+            RobotUnderstanding.objects.create(device=self.device, step="", heard="فلتر زيت", source=source)
+        got = brain_admin._alone(RobotUnderstanding, timezone.now() - timedelta(days=30))
+        self.assertEqual(got, {"total": 4, "pct": 75})          # «none» (not understood) isn't counted
+        self.assertEqual(brain_admin._alone(RobotUnderstanding, timezone.now() + timedelta(days=1)),
+                         {"total": 0, "pct": None})
+
 
 @override_settings(ROBOT_AGENT=True, GEMINI_API_KEY="gm-key")
 class AmbassadorTests(_HQ):
