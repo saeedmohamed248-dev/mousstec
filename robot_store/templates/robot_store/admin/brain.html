@@ -89,13 +89,14 @@
   {# ---- 🏢 Every company with a robot ---- #}
   <div class="panel" style="padding:0;overflow-x:auto">
     <table>
-      <tr><th>{% trans "الشركة" %}</th><th>{% trans "الروبوتات" %}</th><th>{% trans "الامتحان" %}</th><th>{% trans "الدروس" %}</th><th>{% trans "تكلفة الشهر" %}</th><th>{% trans "المخ" %}</th></tr>
+      <tr><th>{% trans "الشركة" %}</th><th>{% trans "الروبوتات" %}</th><th>{% trans "الامتحان" %}</th><th>{% trans "الدروس" %}</th><th title="{% trans 'من الجمل اللي اتفهمت آخر ٣٠ يوم' %}">{% trans "من غير Gemini" %}</th><th>{% trans "تكلفة الشهر" %}</th><th>{% trans "المخ" %}</th></tr>
       {% for r in fleet %}
       <tr id="c{{ r.pk }}">
         <td><b>{{ r.name }}</b><br><span class="muted" dir="ltr">{{ r.schema }} · {{ r.country }}</span></td>
         <td>{{ r.online }} / {{ r.robots }}{% if r.versions %}<br><span class="muted" dir="ltr">{{ r.versions|join:", " }}</span>{% endif %}</td>
         <td>{% if r.exam is not None %}<b class="{% if r.exam >= 80 %}ok{% elif r.exam < 50 %}bad{% endif %}">{{ r.exam }}٪</b><br><span class="muted" dir="ltr">{{ r.exam_at }}</span>{% else %}—{% endif %}</td>
         <td>{{ r.lessons }}</td>
+        <td>{% if r.alone is not None %}<b class="{% if r.alone >= 50 %}ok{% endif %}">{{ r.alone }}٪</b><br><span class="muted">{% blocktrans with n=r.heard_month %}من {{ n }} جملة{% endblocktrans %}</span>{% else %}—{% endif %}</td>
         <td>{% if r.cost %}{{ r.cost|money }}<br><span class="muted">{% blocktrans with q=r.questions %}{{ q }} سؤال{% endblocktrans %}</span>{% else %}—{% endif %}</td>
         <td style="min-width:260px">
           <details><summary>{% if r.brain_on %}<span class="ok">✓ {% trans "شغال" %}</span>{% else %}<span class="bad">✕ {% trans "مقفول" %}</span>{% endif %} — {% trans "تحكّم" %}</summary>

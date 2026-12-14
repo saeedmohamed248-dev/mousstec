@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import timedelta
 
 from django.contrib import messages
 from django.core.cache import cache
@@ -41,6 +42,20 @@ def _clients():
             [:MOST_COMPANIES])
 
 
+ALONE_DAYS = 30
+OWN = ('learned', 'model', 'plan')               # اتفهمت من غير Gemini: درس متكرر، موديلنا، أو مسودة متعلّمة
+
+
+def _alone(model, since) -> dict:
+    """🎓 من الجمل اللي اتفهمت آخر ٣٠ يوم: كام في المية من غير Gemini — ده اللي بيقول إمتى نستغنى عنه."""
+    from django.db.models import Count, Q
+
+    got = model.objects.filter(created_at__gte=since, source__in=('gemini',) + OWN).aggregate(
+        total=Count('id'), own=Count('id', filter=Q(source__in=OWN)))
+    total = got['total'] or 0
+    return {'total': total, 'pct': round(100 * (got['own'] or 0) / total) if total else None}
+
+
 def _fleet() -> list:
     """Each company with a robot (or HQ settings, or this month's robot cost): its robots, exam, lessons, cost."""
     got = cache.get(FLEET_KEY)
@@ -66,6 +81,7 @@ def _fleet() -> list:
                 if not devices and client.pk not in controls and client.pk not in costs:
                     continue
                 lessons = RobotUnderstanding.objects.count()
+                alone = _alone(RobotUnderstanding, timezone.now() - timedelta(days=ALONE_DAYS))
             last = exam.summary(settings.MEDIA_ROOT / 'robot_exam' / client.schema_name)['last'] or {}
         except Exception:  # noqa: BLE001 — one broken company never hides the others
             logger.warning('robot hq: fleet row failed for %s', client.schema_name, exc_info=True)
@@ -78,6 +94,7 @@ def _fleet() -> list:
             'robots': len(devices), 'online': sum(1 for d in devices if d.is_online),
             'versions': sorted({d.firmware_version for d in devices if d.firmware_version}),
             'exam': last.get('pct'), 'exam_at': (last.get('at') or '')[:10], 'lessons': lessons,
+            'alone': alone['pct'], 'heard_month': alone['total'],
             'cost': cost.get('egp'), 'questions': cost.get('questions', 0),
             'brain_on': control.brain_on if control else True,
             **{s: (getattr(control, s) if control else None) for s in _SWITCHES},
