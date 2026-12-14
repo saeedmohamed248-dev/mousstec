@@ -21,7 +21,6 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
 from django.db import connection, transaction
 from django.db.models import F
 from django.http import JsonResponse
@@ -33,7 +32,7 @@ from django_tenants.utils import schema_context
 
 from .forms import SocialAdsConfigForm
 from .models import SocialAdsConfig
-from billing.services.paymob import paymob_cache
+from billing.services.paymob import claim_paymob_order, paymob_cache, release_paymob_order
 
 logger = logging.getLogger("mouss_tec_core")
 
@@ -222,9 +221,8 @@ def paymob_callback(request):
         return JsonResponse({"status": "ignored"})
 
     order_id = str((obj.get("order", {}) or {}).get("id") or "")
-    metadata = paymob_cache.get(f"paymob_social_{order_id}") or {}
-    if not metadata:
-        metadata = (obj.get("payment_key_claims", {}) or {}).get("extra", {}) or {}
+    # 🐛 [FIX]: البيانات من الكاش بس — payment_key_claims.extra مش موقّع (billing/services/paymob.py)
+    metadata = (paymob_cache.get(f"paymob_social_{order_id}") if order_id else None) or {}
     if metadata.get("kind") != "social_ads_sub":
         return JsonResponse({"status": "ignored"})
     client_pk = metadata.get("client_pk")
@@ -233,16 +231,18 @@ def paymob_callback(request):
         return JsonResponse({"error": "metadata"}, status=400)
 
     paymob_id = obj.get("id", "")
-    guard = f"social_paymob_{paymob_id}"
-    if paymob_id and cache.get(guard):
+    # 🐛 [FIX]: الحماية من التكرار كانت في كاش السكيمة الحالية ٢٤ ساعة — نفس الإشعار من دومين
+    #    شركة تانية أو بعد يوم كان بيزوّد ٣٠ يوم تاني. دلوقتي كل طلب Paymob مرة واحدة على المنصة.
+    if not claim_paymob_order(order_id):
         return JsonResponse({"status": "duplicate"})
 
-    with schema_context("public"):
-        config, _ = SocialAdsConfig.objects.get_or_create(tenant_id=client_pk)
-        config.grant_subscription(_SUBSCRIPTION_PERIOD)
-
-    if paymob_id:
-        cache.set(guard, "processed", timeout=86400)
+    try:
+        with schema_context("public"):
+            config, _ = SocialAdsConfig.objects.get_or_create(tenant_id=client_pk)
+            config.grant_subscription(_SUBSCRIPTION_PERIOD)
+    except Exception:
+        release_paymob_order(order_id)
+        raise
     logger.info("social_ads: paymob subscription activated client=%s paymob_id=%s", client_pk, paymob_id)
     return JsonResponse({"status": "ok"})
 

@@ -202,6 +202,21 @@ class RobotStoreTests(_TenantDomainMixin, TestCase):
         self.assertEqual(self._paymob_post(777, 9000000, f'robot_{o.pk}_abc').json()['status'], 'duplicate')
         self.assertContains(self.c.get(f'/robots/order/{o.code}/'), 'دفعتك وصلت')
 
+    def test_one_paymob_payment_cannot_pay_a_second_robot_order(self):
+        """🐛 [FIX]: merchant_order_id مش موقّع — دفعة قديمة كانت ممكن تتعاد وتعلّم طلب تاني مدفوع."""
+        self.bot.status, self.bot.price_egp = 'available', Decimal('45000')
+        self.bot.save()
+        with mock.patch('billing.services.paymob.create_iframe_url', return_value='https://pay.test/x'):
+            self.c.post('/robots/mouss/order/', dict(self.form, kind='buy'))
+            cache.clear()
+            self.c.post('/robots/mouss/order/', dict(self.form, kind='buy', phone='01098765432'))
+        first, second = RobotOrder.objects.order_by('pk')
+        self.assertEqual(self._paymob_post(888, 9000000, f'robot_{first.pk}_a').json()['status'], 'ok')
+        cache.clear()   # الكاش خلص (بعد ساعتين) — المهاجم بيغيّر merchant_order_id بس
+        self.assertEqual(self._paymob_post(888, 9000000, f'robot_{second.pk}_b').json()['status'], 'duplicate')
+        second.refresh_from_db()
+        self.assertEqual(second.status, 'awaiting_payment')
+
     def test_monthly_digital_and_payment_switched_off(self):
         m = RobotProduct.objects.get(slug='mouss-messenger')
         m.status, m.price_egp, m.is_active = 'available', Decimal('750'), True

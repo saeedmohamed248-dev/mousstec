@@ -785,14 +785,14 @@ def seller_password_reset(request):
         seller = MarketSeller.objects.filter(phone=phone, is_blocked=False).first() if phone else None
         entry = cache.get(_reset_key(seller.pk)) if seller else None
         import hmac
-        if not entry or entry['tries'] >= RESET_MAX_TRIES or not hmac.compare_digest(
-                entry['h'], _reset_hash(seller.pk, d['code'].strip())):
-            if entry:
-                entry['tries'] += 1
-                if entry['tries'] >= RESET_MAX_TRIES:
-                    cache.delete(_reset_key(seller.pk))
-                else:
-                    cache.set(_reset_key(seller.pk), entry, RESET_TTL)
+        # 🐛 [FIX]: عدّاد المحاولات كان قراية ثم كتابة — تخمينات متوازية كانت بتعدّي الحد. عدّاد ذرّي.
+        from erp_core.attempts import count_attempt
+        attempt = count_attempt(f"{_reset_key(seller.pk)}:n:{entry['h'][:16]}", RESET_TTL) if entry else None
+        if (not entry or attempt is None or attempt > RESET_MAX_TRIES
+                or entry.get('tries', 0) >= RESET_MAX_TRIES
+                or not hmac.compare_digest(entry['h'], _reset_hash(seller.pk, d['code'].strip()))):
+            if entry and (attempt is None or attempt >= RESET_MAX_TRIES):
+                cache.delete(_reset_key(seller.pk))
             form.add_error('code', _('الكود غلط أو انتهت صلاحيته — اطلب كود جديد.'))
         else:
             cache.delete(_reset_key(seller.pk))

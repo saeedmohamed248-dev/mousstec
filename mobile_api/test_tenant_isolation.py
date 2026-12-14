@@ -161,6 +161,45 @@ class CrossTenantIsolationTests(ERPTenantTestCase):
             self.assertIn(r.status_code, (301, 302, 404))
             self.assertFalse(hasattr(r, 'streaming_content'))
 
+    def test_robot_camera_pictures_need_login_role_and_the_owning_company(self):
+        """🐛 [FIX]: صور كاميرا الروبوت ووشوش الموظفين كانت بتتخدم لأي حد من /media/robot/."""
+        import tempfile
+        from django.core.files.base import ContentFile
+        from inventory.tests import factories as f
+        from robot.models import RobotDevice, RobotSnapshot
+
+        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            with schema_context(self.victim.schema_name):
+                device = RobotDevice(name='موس', device_uid=f'esp-{uuid.uuid4().hex[:6]}',
+                                     branch=f.make_branch(name='فرع الروبوت'))
+                device.issue_token()
+                device.save()
+                snap = RobotSnapshot.objects.create(device=device)
+                snap.image.save('cam.jpg', ContentFile(b'\xff\xd8\xffFACE'), save=True)
+                url = snap.image.url
+                cashier = User.objects.create_user(f'cashier_{uuid.uuid4().hex[:6]}', password='x-Cashier-123')
+                cashier.employee_profile.role = 'cashier'
+                cashier.employee_profile.save()
+                owner_client = Client(HTTP_HOST=self.victim_host)
+                owner_client.force_login(self.owner)
+                cashier_client = Client(HTTP_HOST=self.victim_host)
+                cashier_client.force_login(cashier)
+            with schema_context(self.tenant.schema_name):
+                self.attacker.employee_profile.role = 'admin'
+                self.attacker.employee_profile.save()
+                attacker_client = Client(HTTP_HOST=self.attacker_host)
+                attacker_client.force_login(self.attacker)
+
+            self.assertTrue(url.startswith('/media/robot/snapshots/'), url)
+            r = Client(HTTP_HOST=self.victim_host).get(url)
+            self.assertEqual(r.status_code, 302)
+            self.assertIn('/login/', r['Location'])
+            self.assertEqual(cashier_client.get(url).status_code, 403)
+            r = owner_client.get(url)
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(b''.join(r.streaming_content), b'\xff\xd8\xffFACE')
+            self.assertEqual(attacker_client.get(url).status_code, 404)
+
     def test_company_admin_panel_hides_platform_wide_tables(self):
         """صاحب الشركة superuser في الأدمن بتاعه — مايشوفش جداول المنصة المشتركة."""
         import os

@@ -27,7 +27,7 @@ from django_tenants.utils import schema_context
 
 from clients.models import CustomerDiagnosticsSubscription
 from clients.views._shared import _marketplace_auth
-from billing.services.paymob import paymob_cache
+from billing.services.paymob import claim_paymob_order, paymob_cache, release_paymob_order
 
 logger = logging.getLogger('mouss_tec_core')
 
@@ -484,8 +484,9 @@ def diagnostics_paymob_callback(request):
     #    دفعة فيزا ناجحة كانت بترجع «metadata» والباقة ماتتفعّلش. الكاش الأول.
     order = obj.get('order')
     order_id = str((order.get('id') if isinstance(order, dict) else order) or '')
-    metadata = (paymob_cache.get(f'paymob_diag_{order_id}') if order_id else None) or \
-        obj.get('payment_key_claims', {}).get('extra', {}) or {}
+    # 🐛 [FIX]: payment_key_claims.extra كان fallback وهو مش موقّع — دفعة واحدة كانت تفعّل
+    #    Empire لأي عدد عملاء (التكرار متشاف لكل عميل لوحده). الكاش بس + الطلب مرة واحدة.
+    metadata = (paymob_cache.get(f'paymob_diag_{order_id}') if order_id else None) or {}
     customer_pk = metadata.get('customer_pk')
     tier = metadata.get('tier')
     paymob_id = obj.get('id', '')
@@ -515,7 +516,13 @@ def diagnostics_paymob_callback(request):
         # 🐛 [FIX]: Paymob بيعيد الإشعار — نفس العملية كانت بتمدّ الباقة ٣٠ يوم كل مرة.
         if paymob_id and sub.last_payment_ref == payment_ref[:64]:
             return JsonResponse({"status": "duplicate"})
-        sub.upgrade(tier, payment_ref=payment_ref)
+        if not claim_paymob_order(order_id):
+            return JsonResponse({"status": "duplicate"})
+        try:
+            sub.upgrade(tier, payment_ref=payment_ref)
+        except Exception:
+            release_paymob_order(order_id)
+            raise
 
     logger.info(
         "[CUSTOMER DIAG] paymob upgrade OK: customer=%s tier=%s paymob_id=%s",

@@ -89,11 +89,13 @@ class MessengerWebhookView(View):
     def _signature_ok(request) -> bool:
         secret = getattr(settings, "FB_APP_SECRET", "")
         if not secret:
-            logger.warning(
-                "messenger_bot: FB_APP_SECRET unset — accepting webhook POST "
-                "without signature verification. Configure it in production."
-            )
-            return True
+            # 🐛 [FIX]: من غير FB_APP_SECRET كان أي POST بيتقبل — أي حد يعرف الرابط يقدر يشغّل البوت
+            #    ويصرف رصيد Gemini. في الإنتاج بنرفض؛ التطوير بس (META_WEBHOOK_ALLOW_UNSIGNED).
+            if getattr(settings, "META_WEBHOOK_ALLOW_UNSIGNED", False):
+                logger.warning("messenger_bot: FB_APP_SECRET unset — accepting unsigned POST (dev only)")
+                return True
+            logger.error("messenger_bot: FB_APP_SECRET unset — rejecting unsigned webhook POST")
+            return False
 
         header = request.META.get("HTTP_X_HUB_SIGNATURE_256", "")
         if not header.startswith("sha256="):

@@ -42,7 +42,9 @@ def _secret():
 @require_POST
 def fixit_return_verify_webhook(request):
     secret = _secret()
-    if not secret or request.headers.get('X-Sync-Secret') != secret:
+    # 🐛 [FIX]: مقارنة السر كانت بـ != (بتسرّب التوقيت) — compare_digest
+    import hmac
+    if not secret or not hmac.compare_digest(request.headers.get('X-Sync-Secret', '').encode(), str(secret).encode()):
         return JsonResponse({'error': 'unauthorized'}, status=401)
 
     try:

@@ -44,6 +44,25 @@ def _first_delivery(kind: str, event_id: str) -> bool:
         return True
 
 
+def _signature_accepted(target, raw_body: bytes, signature: str, kind: str) -> bool:
+    """🐛 [FIX]: الشركة اللي مالهاش App Secret كانت إشعاراتها بتتقبل من غير توقيع — أي حد يعرف
+    رقم الواتساب/الصفحة يقدر يبعت رسالة مزيّفة «من» أي رقم، فرقم الشركة يرد عليه بالذكاء
+    الاصطناعي ويتخصم من رصيدها (وكمان التعليقات العامة). في الإنتاج: من غير App Secret = مرفوض."""
+    schema = target.config.tenant.schema_name
+    if target.app_secret:
+        if meta_api.verify_signature(target.app_secret, raw_body, signature):
+            return True
+        logger.warning("omnichannel: bad signature for %s tenant=%s — dropping", kind, schema)
+        return False
+    if getattr(settings, "META_WEBHOOK_ALLOW_UNSIGNED", False):
+        logger.warning("omnichannel: tenant=%s has no app secret — unsigned %s accepted (dev only)",
+                       schema, kind)
+        return True
+    logger.error("omnichannel: tenant=%s has no app secret — unsigned %s rejected; "
+                 "add the Meta App Secret in the channel settings", schema, kind)
+    return False
+
+
 @method_decorator(csrf_exempt, name="dispatch")
 class OmnichannelWebhookView(View):
     http_method_names = ["get", "post"]
@@ -106,19 +125,9 @@ class OmnichannelWebhookView(View):
         config = target.config
 
         # Per-number signature verification. If an app secret is configured we
-        # REQUIRE a valid signature; if not, we allow (dev) but warn.
-        if target.app_secret:
-            if not meta_api.verify_signature(target.app_secret, raw_body, signature):
-                logger.warning(
-                    "omnichannel: bad signature for tenant=%s — dropping message",
-                    config.tenant.schema_name,
-                )
-                return
-        else:
-            logger.warning(
-                "omnichannel: tenant=%s has no app secret — skipping signature check",
-                config.tenant.schema_name,
-            )
+        # REQUIRE a valid signature.
+        if not _signature_accepted(target, raw_body, signature, "message"):
+            return
 
         # Gate on subscription + AI toggle + a usable token for this number.
         if not (config.subscription_is_valid and config.ai_enabled and target.access_token):
@@ -159,13 +168,8 @@ class OmnichannelWebhookView(View):
             return
         config = target.config
 
-        if target.app_secret:
-            if not meta_api.verify_signature(target.app_secret, raw_body, signature):
-                logger.warning(
-                    "omnichannel: bad signature for comment tenant=%s — dropping",
-                    config.tenant.schema_name,
-                )
-                return
+        if not _signature_accepted(target, raw_body, signature, "comment"):
+            return
 
         if not (config.subscription_is_valid and config.ai_enabled and target.access_token):
             return

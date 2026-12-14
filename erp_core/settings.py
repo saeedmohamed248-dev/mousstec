@@ -572,7 +572,7 @@ GEMINI_REASONING_MODEL = env.str('GEMINI_REASONING_MODEL', 'gemini-2.5-flash')
 # =====================================================================
 # 💬 Mousstec Messenger Bot (Facebook Page → Gemini RAG)
 # =====================================================================
-MESSENGER_VERIFY_TOKEN = env.str('MESSENGER_VERIFY_TOKEN', 'mousstec_secure_bot_token_2026')
+MESSENGER_VERIFY_TOKEN = env.str('MESSENGER_VERIFY_TOKEN', '')  # 🐛 [FIX]: القيمة الافتراضية كانت مكتوبة في ريبو عام — لازم تتحط في الـ .env.
 FB_PAGE_ACCESS_TOKEN = env.str('FB_PAGE_ACCESS_TOKEN', '')
 MESSENGER_GEMINI_MODEL = env.str('MESSENGER_GEMINI_MODEL', '') or None
 MESSENGER_VECTOR_STORE_PATH = env.str(
@@ -586,7 +586,9 @@ MESSENGER_VECTOR_STORE_PATH = env.str(
 # Platform-level Webhook verify token — this is the token Mouss Tec hands each
 # tenant to paste into their Meta app's webhook config. Tenants may instead set
 # their own per-tenant token (TenantChannelConfig.webhook_verify_token).
-OMNICHANNEL_VERIFY_TOKEN = env.str('OMNICHANNEL_VERIFY_TOKEN', 'mousstec_omnichannel_verify_2026')
+OMNICHANNEL_VERIFY_TOKEN = env.str('OMNICHANNEL_VERIFY_TOKEN', '')  # 🐛 [FIX]: نفس الكلام — لازم تتحط في الـ .env.
+# 🐛 [FIX]: إشعارات Meta من غير توقيع (مفيش App Secret) كانت بتتقبل = رسايل مزيّفة وصرف رصيد AI. في الإنتاج بنرفضها.
+META_WEBHOOK_ALLOW_UNSIGNED = env.bool('META_WEBHOOK_ALLOW_UNSIGNED', default=DEBUG)
 # Meta Graph API version used for all outbound sends.
 META_GRAPH_VERSION = env.str('META_GRAPH_VERSION', 'v19.0')
 # Dedicated Fernet key (Fernet.generate_key()) encrypting tenant Meta tokens.

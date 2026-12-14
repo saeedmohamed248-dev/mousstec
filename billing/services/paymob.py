@@ -55,8 +55,43 @@ class _PublicSchemaCache:
         with self._ctx():
             return cache.delete(key)
 
+    def add(self, key, value, timeout=None):
+        with self._ctx():
+            return cache.add(key, value, timeout=timeout)
+
 
 paymob_cache = _PublicSchemaCache()
+
+
+# 🐛 [FIX]: إشعارات Social Studio / Omnichannel / التشخيص كانت بتاخد «مين الشركة/العميل» من
+#    payment_key_claims.extra لو الكاش فاضي — والحقل ده مش داخل في توقيع HMAC، و
+#    create_iframe_url أصلاً مابيبعتهوش لـ Paymob. فأي حد دفع مرة واحدة يقدر يعيد إرسال نفس
+#    الإشعار الموقّع بـ extra مزوّر ويفعّل اشتراك لأي شركة/عميل، وكل مرة تزيد ٣٠ يوم.
+#    دلوقتي: البيانات من الكاش بس (مفتاحه رقم الطلب الموقّع)، وكل طلب Paymob يتفعّل مرة واحدة
+#    بس على مستوى المنصة كلها (مش لكل سكيمة)، ولو الكاش واقع بنرفض بدل ما نفعّل.
+_CLAIM_TTL = 60 * 60 * 24 * 90   # أطول بكتير من عمر بيانات الطلب (ساعتين)
+
+
+def claim_paymob_order(order_id) -> bool:
+    """True أول مرة بس لنفس رقم طلب Paymob — أي إعادة إرسال بعد كده False."""
+    order_id = str(order_id or '').strip()
+    if not order_id:
+        return False
+    try:
+        return bool(paymob_cache.add(f'paymob_claimed_{order_id}', 1, timeout=_CLAIM_TTL))
+    except Exception:  # noqa: BLE001 — الكاش واقع ⇒ مانفعّلش حاجة مرتين
+        logger.exception("[PAYMOB] claim failed for order %s", order_id)
+        return False
+
+
+def release_paymob_order(order_id) -> None:
+    """التفعيل فشل بعد الحجز ⇒ نسيب Paymob يعيد الإشعار ويتفعّل."""
+    order_id = str(order_id or '').strip()
+    if order_id:
+        try:
+            paymob_cache.delete(f'paymob_claimed_{order_id}')
+        except Exception:  # noqa: BLE001
+            logger.exception("[PAYMOB] release failed for order %s", order_id)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -100,7 +135,10 @@ def _is_production() -> bool:
     env_marker = os.getenv('DJANGO_ENV', '').lower()
     if env_marker in ('production', 'prod', ''):
         return True
-    return False
+    # 🐛 [FIX]: أي قيمة تانية (زي «staging») من غير سر كانت بتقبل أي إشعار دفع مزيّف.
+    #    وضع التطوير لازم يكون DEBUG كمان.
+    from django.conf import settings
+    return not getattr(settings, 'DEBUG', False)
 
 
 def _extract_paymob_fields(body_data: dict, get_params: dict) -> dict:

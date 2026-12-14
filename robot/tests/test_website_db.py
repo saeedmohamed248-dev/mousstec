@@ -22,11 +22,40 @@ PAGES = {"https://fixitauto.parts": HOME,
 
 
 def _site():
-    def get(url, timeout=None, headers=None):
-        resp = mock.Mock(status_code=200 if url in PAGES else 404, headers={"Content-Type": "text/html"})
+    import contextlib
+
+    def get(url, timeout=None, headers=None, allow_redirects=True):
+        resp = mock.Mock(status_code=200 if url in PAGES else 404, headers={"Content-Type": "text/html"},
+                         is_redirect=False)
         resp.text = PAGES.get(url, "")
         return resp
-    return mock.patch("requests.get", side_effect=get)
+
+    @contextlib.contextmanager
+    def both():
+        # الاختبارات من غير نت — الدومين المزيّف «عام» (فحص الـ SSRF ليه اختبار لوحده تحت)
+        with mock.patch.object(website, "_public_host", return_value=True), \
+                mock.patch("requests.get", side_effect=get) as g:
+            yield g
+    return both()
+
+
+class SSRFGuardTests(ERPTenantTestCase):
+    """🐛 [FIX — SSRF]: استيراد الردود من موقع كان بيفتح أي عنوان حتى الداخلي."""
+
+    def test_internal_addresses_are_refused_without_a_request(self):
+        with mock.patch("requests.get") as get:
+            for url in ("http://127.0.0.1:8000/", "http://169.254.169.254/metadata/v1/",
+                        "http://172.17.0.1:8081/", "http://localhost/admin/"):
+                self.assertIsNone(website._get(url))
+        get.assert_not_called()
+
+    def test_a_redirect_to_an_internal_address_is_not_followed(self):
+        first = mock.Mock(is_redirect=True, headers={"Location": "http://169.254.169.254/metadata/v1/"})
+        with mock.patch("erp_core.ai._safety.socket.gethostbyname",
+                        side_effect=lambda h: "93.184.216.34" if h == "shop.example" else "169.254.169.254"), \
+                mock.patch("requests.get", return_value=first) as get:
+            self.assertIsNone(website._get("https://shop.example/"))
+        self.assertEqual(get.call_count, 1)
 
 
 SAID = {"replies": [
@@ -76,6 +105,7 @@ class WebsiteRepliesTests(ERPTenantTestCase):
             page = client.post(url, {"import_site": "1", "site_url": "fixitauto.parts"}, HTTP_HOST=self.domain.domain)
         self.assertEqual(page.status_code, 200)
         self.assertEqual(RobotReply.objects.filter(is_active=False).count(), 3)
-        with mock.patch("requests.get", side_effect=__import__("requests").ConnectionError("down")):
+        with mock.patch.object(website, "_public_host", return_value=True), \
+                mock.patch("requests.get", side_effect=__import__("requests").ConnectionError("down")):
             page = client.post(url, {"import_site": "1", "site_url": "nowhere.example"}, HTTP_HOST=self.domain.domain)
         self.assertContains(page, "الموقع مردّش")
