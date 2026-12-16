@@ -94,15 +94,32 @@ echo "[$(date)] ✅ تمت النسخة بنجاح (${SIZE})"
 #    داخلة في أي نسخة — لو قرص السيرفر راح، الداتابيز ترجع والملفات لأ.
 MEDIA_FILE="$BACKUP_DIR/mousstec_media_${STAMP}.tar.gz"
 MEDIA_OK=1
-if docker compose exec -T web tar czf - -C /app/media . > "$MEDIA_FILE.partial" \
-        && gzip -t "$MEDIA_FILE.partial" 2>/dev/null; then
+# 🐛 [FIX]: نسخة الملفات فشلت (كود 2) والإيميل كان من غير أي سبب — خطأ tar ماكانش بيتسجّل في ERR_LOG.
+#    ودلوقتي بيتسجّل. وكمان: الساعة ٣ بتوقيت السيرفر (٥ الفجر القاهرة) بيشتغل معاها مهام Celery
+#    كل ربع ساعة بتكتب/بتمسح ملفات في media (مزامنة Wix، تنظيف محادثات التصميم، الصوت…). لو ملف
+#    اتغيّر أو اتمسح وهو بيتنسخ، tar بيكمّل الأرشيف عادي بس بيرجّع كود 1 («file changed as we read it»)
+#    فالنسخة كلها كانت بتتحسب فاشلة وبتتمسح. كود 1 = نسخة سليمة ناقصها الملف اللي اتغيّر بس
+#    (هيتنسخ بكره) ⇒ نقبلها بتحذير. كود ٢ أو أكتر = فشل حقيقي ⇒ نحاول تاني مرة واحدة بعد ٣٠ ثانية
+#    (مثلاً نسخة ويب كانت بتعمل restart) وبعدين نعتبره فشل.
+MEDIA_RC=0
+docker compose exec -T web tar czf - -C /app/media . > "$MEDIA_FILE.partial" 2>>"$ERR_LOG" || MEDIA_RC=$?
+if [ "$MEDIA_RC" -ge 2 ]; then
+    echo "[$(date)] ⚠️ نسخة الملفات رجّعت كود $MEDIA_RC — محاولة تانية بعد ٣٠ ثانية." >&2
+    sleep "${MEDIA_RETRY_SLEEP:-30}"
+    MEDIA_RC=0
+    docker compose exec -T web tar czf - -C /app/media . > "$MEDIA_FILE.partial" 2>>"$ERR_LOG" || MEDIA_RC=$?
+fi
+if [ "$MEDIA_RC" -le 1 ] && gzip -t "$MEDIA_FILE.partial" 2>/dev/null; then
     mv "$MEDIA_FILE.partial" "$MEDIA_FILE"
     echo "[$(date)] ✅ نسخة الملفات المرفوعة ($(du -h "$MEDIA_FILE" | cut -f1))"
+    if [ "$MEDIA_RC" = 1 ]; then
+        echo "[$(date)] ℹ️ ملفات اتغيّرت وهي بتتنسخ (tar كود 1) — النسخة سليمة، وهتتنسخ صح المرة الجاية." >&2
+    fi
 else
     rm -f "$MEDIA_FILE.partial"
     MEDIA_OK=0
-    FAIL_REASON="نسخة الملفات المرفوعة فشلت (نسخة الداتابيز سليمة)"
-    echo "[$(date)] ⚠️ نسخة الملفات المرفوعة فشلت (نسخة الداتابيز سليمة)." >&2
+    FAIL_REASON="نسخة الملفات المرفوعة فشلت (tar كود $MEDIA_RC) — نسخة الداتابيز سليمة"
+    echo "[$(date)] ⚠️ نسخة الملفات المرفوعة فشلت (tar كود $MEDIA_RC) — نسخة الداتابيز سليمة." >&2
 fi
 
 # 🐛 [FIX]: النسخ كانت على نفس السيرفر بس — لو السيرفر وقع أو اتمسح، النسخ تروح معاه.
