@@ -91,6 +91,13 @@ class BackupScriptTests(SimpleTestCase):
         self.assertIn('-e PGOPTIONS="$PG_DUMP_OPTIONS" db', s)
         self.assertIn('could not resize shared memory segment', s)
 
+    def test_media_tar_changed_files_is_not_a_failure(self):
+        # 🐛 [FIX]: tar كود 1 (ملف اتغيّر وهو بيتنسخ) كان بيفشّل نسخة الملفات كلها، وخطأه ماكانش بيوصل الإيميل.
+        s = (Path(settings.BASE_DIR) / 'deploy/backup.sh').read_text(encoding='utf-8')
+        self.assertIn('tar czf - -C /app/media . > "$MEDIA_FILE.partial" 2>>"$ERR_LOG"', s)
+        self.assertIn('if [ "$MEDIA_RC" -le 1 ] && gzip -t', s)
+        self.assertIn('if [ "$MEDIA_RC" -ge 2 ]; then', s)
+
 
 @override_settings(ALLOWED_HOSTS=['*'])
 class TrialWatchTests(ERPTenantTestCase):
