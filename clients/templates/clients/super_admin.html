@@ -1869,6 +1869,20 @@
                     <input type="radio" name="payment_mode" value="gift"> 🎁 {% trans "هدية مجانية" %}
                 </label>
             </div>
+            <!-- 🎁 مدة الهدية بالأيام (تظهر مع «هدية مجانية» بس) -->
+            <div id="gift-days-box" class="hidden">
+                <label class="text-xs font-bold text-slate-400 block mb-2">{% trans "مدة الهدية / التجربة" %}</label>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <button type="button" data-days="" class="gift-day-btn rounded-xl px-3 py-2 text-xs font-black border bg-slate-800 border-slate-700 text-slate-300">{% trans "حسب الفترة" %}</button>
+                    <button type="button" data-days="1" class="gift-day-btn rounded-xl px-3 py-2 text-xs font-black border bg-slate-800 border-slate-700 text-slate-300">{% trans "يوم" %}</button>
+                    <button type="button" data-days="3" class="gift-day-btn rounded-xl px-3 py-2 text-xs font-black border bg-slate-800 border-slate-700 text-slate-300">{% trans "٣ أيام" %}</button>
+                    <button type="button" data-days="7" class="gift-day-btn rounded-xl px-3 py-2 text-xs font-black border bg-slate-800 border-slate-700 text-slate-300">{% trans "أسبوع" %}</button>
+                    <button type="button" data-days="14" class="gift-day-btn rounded-xl px-3 py-2 text-xs font-black border bg-slate-800 border-slate-700 text-slate-300">{% trans "أسبوعين" %}</button>
+                    <button type="button" data-days="20" class="gift-day-btn rounded-xl px-3 py-2 text-xs font-black border bg-slate-800 border-slate-700 text-slate-300">{% trans "٢٠ يوم" %}</button>
+                    <input type="number" name="gift_days" id="gift-days" min="1" max="366" placeholder="{% trans "عدد أيام" %}"
+                           class="w-28 bg-slate-800/60 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+            </div>
             <input type="text" name="notes" maxlength="300" placeholder="{% trans "ملاحظة (اختياري): رقم التحويل / سبب الهدية" %}"
                    class="w-full bg-slate-800/60 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
 
@@ -2009,7 +2023,7 @@
 
 {{ sub_plans|json_script:"sub-plans-data" }}
 <div id="sub-text" hidden
-     data-month="{% trans 'شهر' %}" data-addons="{% trans 'إضافات الشركة' %}"
+     data-month="{% trans 'شهر' %}" data-day="{% trans 'يوم' %}" data-addons="{% trans 'إضافات الشركة' %}"
      data-gift="{% trans 'هدية — فاتورة بصفر' %}" data-discount="{% trans 'خصم' %}"
      data-no-discount="{% trans "بدون خصم" %}" data-currency="{{ tenant_currency_symbol|default:'ج.م' }}"></div>
 <script>
@@ -2121,6 +2135,7 @@ function openSubModal(tenantId, tenantName, currentPlan, industry, addonsMonthly
     selectedPlan = avail.includes(currentPlan) ? currentPlan : (avail[0] || '');
     selectedPeriod = 'monthly';
     document.querySelector('#sub-form input[name="payment_mode"][value="paid"]').checked = true;
+    document.getElementById('gift-days').value = '';
     updatePlanUI();
     updatePeriodUI();
     recalc();
@@ -2155,6 +2170,12 @@ document.querySelectorAll('.period-btn').forEach(btn => {
     });
 });
 document.querySelectorAll('#sub-form input[name="payment_mode"]').forEach(r => r.addEventListener('change', recalc));
+// 🎁 أزرار مدة الهدية بالأيام
+document.querySelectorAll('.gift-day-btn').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('gift-days').value = b.dataset.days;
+    recalc();
+}));
+document.getElementById('gift-days').addEventListener('input', recalc);
 
 function updatePlanUI() {
     document.getElementById('sub-plan').value = selectedPlan;
@@ -2190,11 +2211,18 @@ function recalc() {
     }
     const months = PERIOD_MONTHS[selectedPeriod] || 1;
     const gift = document.querySelector('#sub-form input[name="payment_mode"]:checked').value === 'gift';
+    document.getElementById('gift-days-box').classList.toggle('hidden', !gift);
+    const giftDays = gift ? parseInt(document.getElementById('gift-days').value || '0', 10) : 0;
+    document.querySelectorAll('.gift-day-btn').forEach(b => {
+        const on = String(b.dataset.days) === String(giftDays || '');
+        b.classList.toggle('border-green-500', on); b.classList.toggle('border-slate-700', !on);
+    });
     const planPrice = plan.prices[String(months)];
     const addons = subAddonsMonthly * months;
     const total = gift ? 0 : planPrice + addons;
     document.getElementById('sub-total').textContent = _fmt(total) + ' ' + SUB_TXT.currency;
-    let detail = plan.name + ' × ' + months + ' ' + SUB_TXT.month;
+    let detail = giftDays > 0 ? plan.name + ' × ' + giftDays + ' ' + SUB_TXT.day
+                              : plan.name + ' × ' + months + ' ' + SUB_TXT.month;
     if (!gift && addons > 0) detail += ' + ' + SUB_TXT.addons + ' ' + _fmt(addons);
     if (gift) detail += ' — ' + SUB_TXT.gift;
     document.getElementById('sub-detail').textContent = detail;

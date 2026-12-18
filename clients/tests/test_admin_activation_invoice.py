@@ -56,3 +56,24 @@ class AdminActivationCreatesInvoiceTests(_PublicDomainMixin, TestCase):
         t2.refresh_from_db()
         self.assertFalse(PlatformInvoice.objects.filter(tenant=t2).exists())   # مفيش باقة ⇒ تمديد بس زي الأول
         self.assertEqual(t2.status, 'active')
+
+    def test_gift_custom_days_from_superadmin(self):
+        """🎁 هدية/تجربة بعدد أيام (يوم، ٣، ٢٠…) بدل شهر كامل."""
+        t, _ = self._shop('act_days')
+        self.c.post('/superadmin/', {
+            'action': 'activate_subscription', 'tenant_id': t.pk, 'plan': 'auto-silver',
+            'billing_period': 'annual', 'payment_mode': 'gift', 'gift_days': '3'})
+        inv = PlatformInvoice.objects.get(tenant=t)
+        self.assertEqual(inv.total, 0)
+        self.assertEqual((inv.period_end - inv.period_start).days, 3)
+        t.refresh_from_db()
+        self.assertEqual(t.subscription_end_date, inv.period_end)
+
+    def test_gift_days_ignored_for_paid(self):
+        t, _ = self._shop('act_days_paid')
+        self.c.post('/superadmin/', {
+            'action': 'activate_subscription', 'tenant_id': t.pk, 'plan': 'auto-silver',
+            'billing_period': 'monthly', 'payment_mode': 'paid', 'gift_days': '3'})
+        inv = PlatformInvoice.objects.get(tenant=t)
+        self.assertGreater(inv.total, 0)
+        self.assertEqual((inv.period_end - inv.period_start).days, 30)

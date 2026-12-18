@@ -101,6 +101,7 @@ msgstr "%(n)s employees without a direct manager"
 msgid "%(n)s نقطة"
 msgstr "%(n)s points"
 
+#, python-format
 msgid "%(n)s يوم"
 msgstr "%(n)s days"
 
@@ -33288,3 +33289,18 @@ msgstr "Without Gemini"
 #: robot_store/templates/robot_store/admin/brain.html
 msgid "من %(n)s جملة"
 msgstr "of %(n)s sentences"
+
+msgid "مدة الهدية / التجربة"
+msgstr "Gift / trial length"
+
+msgid "حسب الفترة"
+msgstr "By period"
+
+msgid "٣ أيام"
+msgstr "3 days"
+
+msgid "٢٠ يوم"
+msgstr "20 days"
+
+msgid "عدد أيام"
+msgstr "Days"
