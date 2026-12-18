@@ -19,7 +19,7 @@
 ## الاختبارات
 - المشروع multi-tenant (django-tenants) على Postgres — `manage.py migrate` مقفول؛ استخدم `migrate_schemas`.
 - CI (`.github/workflows/ci.yml`) على كل PR: compileall + `scripts/lint_templates.py` + ruff (قواعد محددة) +
-  `makemigrations --check` + `check_templates` + **السويت كاملة على ٨ shards** (`scripts/test_shards.py`)
+  `makemigrations --check` + `check_templates` + **السويت كاملة على ١٦ shard** (`scripts/test_shards.py`)
   + Playwright عربي/إنجليزي (`e2e/`) + اختبارات الكشك. الاختبار اللي بيقع بيظهر annotation على الـ PR.
 - أوامر الشغل في `Makefile` (`make help`)، وقواعد المساهمة في `CONTRIBUTING.md`.
 - محلياً: `service postgresql start` و`redis-server --daemonize yes` (من غير Redis كل كلاس اختبار

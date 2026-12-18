@@ -4,7 +4,7 @@
 
 PYTHON ?= python
 MANAGE := $(PYTHON) manage.py
-SHARDS ?= 8
+SHARDS ?= 16
 APP ?= inventory
 E2E_PASSWORD ?= Demo12345
 
