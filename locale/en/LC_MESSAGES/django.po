@@ -33532,3 +33532,6 @@ msgstr "My earlier designs"
 
 msgid "التصميمات بقت بالتواصل معانا مباشرة — ابعتلنا على واتساب."
 msgstr "Designs are now by direct request. Message us on WhatsApp."
+
+msgid "المجموعات"
+msgstr "Groups"

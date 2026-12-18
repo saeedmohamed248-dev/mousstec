@@ -592,3 +592,33 @@ class TeamSpaceTests(ConnectorTestBase):
             self.browser.post('/agent-inbox/trials/', {'customer_id': t.pk, 'note': 'كلمته الساعة ١٠'})
         n = CustomerNote.objects.get(tenant=t)
         self.assertEqual((n.note, n.author), ('كلمته الساعة ١٠', 'team_agent'))
+
+
+class AddUserGroupsTests(ConnectorTestBase):
+    """🐛 [FIX]: صفحة «Add user» على المنصة فيها المجموعات من الأول (لحساب instinct)."""
+
+    def test_platform_add_user_page_lists_team_groups(self):
+        from django.contrib.auth.models import Group
+        Group.objects.get_or_create(name='agent_inbox_only')
+        browser = HttpClient()
+        browser.force_login(self.owner)
+        from erp_core.urls import ADMIN_URL
+        r = browser.get(f'/{ADMIN_URL}/auth/user/add/')
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn('name="groups"', html)
+        self.assertIn('agent_inbox_only', html)
+
+    def test_add_user_with_group_saves_the_group(self):
+        from django.contrib.auth.models import Group
+        g, _ = Group.objects.get_or_create(name='agent_inbox_only')
+        browser = HttpClient()
+        browser.force_login(self.owner)
+        from erp_core.urls import ADMIN_URL
+        r = browser.post(f'/{ADMIN_URL}/auth/user/add/', {
+            'username': 'team_member_x', 'password1': 'Sx9-long-pass-7781', 'password2': 'Sx9-long-pass-7781',
+            'usable_password': 'true', 'groups': [g.pk], '_save': 'Save'})
+        self.assertEqual(r.status_code, 302, r.content[:600])
+        u = get_user_model().objects.get(username='team_member_x')
+        self.assertEqual(list(u.groups.values_list('name', flat=True)), ['agent_inbox_only'])
+        self.assertFalse(u.is_staff or u.is_superuser)

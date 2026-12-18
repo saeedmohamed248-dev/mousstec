@@ -171,6 +171,15 @@ class CustomUserAdmin(BaseUserAdmin):
         if connection.schema_name == 'public': return []
         return super().get_inline_instances(request, obj)
 
+    def get_fieldsets(self, request, obj=None):
+        # 🐛 [FIX]: على المنصة صفحة «Add user» كانت بتطلب الاسم والباسورد بس، فالمالك اللي بيعمل حساب
+        #    لفريقه (زي instinct في مساحة الفريق) مكانش بيلاقي Groups غير بعد أول حفظ.
+        #    المجموعات بقت في صفحة الإضافة نفسها — على المنصة بس (الشركات ليها صلاحياتها من ملف الموظف).
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is None and connection.schema_name == 'public':
+            fieldsets = tuple(fieldsets) + ((_('المجموعات'), {'fields': ('groups',)}),)
+        return fieldsets
+
     def save_model(self, request, obj, form, change):
         # 👤 الموظف الجديد لازم يكون staff علشان يقدر يدخل /secure-portal/ (Django admin).
         # من غير الفلاج ده Django بيعرض «You are authenticated… but not authorized»
