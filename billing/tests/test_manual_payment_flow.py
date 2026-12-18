@@ -17,7 +17,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
-from django.test import TestCase, RequestFactory
+from django.test import TestCase, RequestFactory, override_settings
 
 from clients.views.design_store_views import design_store_buy
 
@@ -140,6 +140,8 @@ class ManualPaymentReceiptConfirmTests(TestCase):
         self.assertIsNotNone(topup.paid_at)
 
 
+# متجر التصاميم مقفول للجمهور افتراضياً (DESIGN_OFFERS_PUBLIC) — الاختبارات دي بتجرّب المتجر وهو مفتوح
+@override_settings(DESIGN_OFFERS_PUBLIC=True)
 class DesignStoreBuyRoutingTests(TestCase):
     """design_store_buy must create a ManualPaymentReceipt for manual methods."""
 
