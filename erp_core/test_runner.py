@@ -61,40 +61,16 @@ def build_tenant_template():
     """⚡ قالب الشركات يتبني مرة واحدة لقاعدة الاختبار كلها — برّه أي transaction.
 
     🐛 [FIX]: القالب كان بيتبني جوه transaction الاختبار (TestCase) فبيترجع مع الاختبار،
-    والاختبار اللي بعده يبنيه تاني من الأول (~١١٠ ثانية كل مرة). في تشغيل CI واحد ده
-    اتكرر ٩٥ مرة = ~٢٥ دقيقة من وقت الأجهزة على الفاضي. دلوقتي بيتبني مرة واحدة
-    (ومع --keepdb بيتحدّث بس)، وكل شركة اختبار بتتنسخ منه في ثواني.
+    والاختبار اللي بعده يبنيه تاني من الأول (~٦٠–١١٠ ثانية كل مرة). في تشغيل CI واحد ده
+    اتكرر ٢١ مرة ≈ ٣٠ دقيقة من وقت الأجهزة على الفاضي. دلوقتي بيتبني مرة واحدة
+    (ومع --keepdb بيتحدّث بس)، وكل شركة اختبار بتتنسخ منه في ثانيتين.
     """
     from tenancy.services.schema_template import ensure_template
     try:
-        if ensure_template():
-            _drop_template_before_transaction_tests()
+        ensure_template()
     except Exception:  # noqa: BLE001 — لو فشل، كل اختبار هيبنيه لنفسه زي الأول
         import logging
         logging.getLogger('mouss_tec_core').exception('test tenant template build failed')
-
-
-def _drop_template_before_transaction_tests():
-    """جداول القالب فيها FK لجداول public، فـ flush بتاع TransactionTestCase (TRUNCATE) يقع لو القالب موجود.
-    Django بيشغّل كل الـ TestCase الأول وبعدين TransactionTestCase — فأول TransactionTestCase بيمسح
-    القالب، واللي بعده بيرجع للسلوك القديم بالظبط (كل واحد يبني اللي محتاجه)."""
-    from django.test import TestCase, TransactionTestCase
-    from tenancy.services.schema_template import template_schema_name
-
-    original = TransactionTestCase._pre_setup.__func__   # classmethod في Django 5
-    state = {'dropped': False}
-
-    def _pre_setup(cls):
-        if not state['dropped'] and not issubclass(cls, TestCase):
-            state['dropped'] = True
-            name = template_schema_name()
-            if name:
-                connection.set_schema_to_public()
-                with connection.cursor() as cur:
-                    cur.execute(f'DROP SCHEMA IF EXISTS "{name}" CASCADE')
-        return original(cls)
-
-    TransactionTestCase._pre_setup = classmethod(_pre_setup)
 
 
 class ERPTestRunner(DiscoverRunner):
