@@ -38,6 +38,10 @@ def after_commit(event: dict):
 def notify_message(msg):
     after_commit({'kind': 'message', 'thread': msg.thread_id, 'message': msg.pk,
                   'author': msg.author_id or 0})
+    # 🔔 وإيميل MOZ-TEAM لـ instinct وClaude (متجمّع، مابيغرقش)
+    from . import notify
+    thread_id, message_id = msg.thread_id, msg.pk
+    transaction.on_commit(lambda: notify.queue(thread_id, message_id))
 
 
 def notify_thread(thread):
