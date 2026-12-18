@@ -283,6 +283,41 @@ def team_trials(request):
     return _page(request, {'tab': 'trials', 'trials': rows})
 
 
+@never_cache
+@require_http_methods(['GET', 'POST'])
+@_guarded
+@_section('members')
+def team_members(request):
+    """👥 أعضاء الفريق: إضافة عضو بدور جاهز، تغيير الدور، إيقاف/تشغيل — لصاحب المنصة بس."""
+    from django.contrib.auth import get_user_model
+    from . import members as m
+    error, form = '', {}
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        try:
+            if action == 'add':
+                user = m.add_member(name=request.POST.get('name'), username=request.POST.get('username'),
+                                    role=request.POST.get('role'), password=request.POST.get('password', ''),
+                                    password2=request.POST.get('password2', ''))
+                return redirect(f'{INBOX_URL}members/?added={user.pk}')
+            target = get_object_or_404(get_user_model(), pk=request.POST.get('user_id') or 0)
+            if action == 'role':
+                m.update_member(target, role=request.POST.get('role'))
+            elif action in ('deactivate', 'activate'):
+                m.update_member(target, active=(action == 'activate'))
+            return redirect(f'{INBOX_URL}members/')
+        except ValidationError as e:
+            error = ' '.join(e.messages)
+            # الباسورد مابيرجعش في الصفحة أبدًا
+            form = {k: request.POST.get(k, '') for k in ('name', 'username', 'role')}
+    added = None
+    if request.GET.get('added', '').isdigit():
+        added = get_user_model().objects.filter(pk=int(request.GET['added'])).first()
+    return _page(request, {'tab': 'members', 'members': m.members(), 'roles': m.role_choices(),
+                           'error': error, 'form': form, 'added': added,
+                           'login_url': request.build_absolute_uri(LOGIN_URL)})
+
+
 @require_POST
 def inbox_logout(request):
     return auth_views.LogoutView.as_view(next_page=LOGIN_URL)(request)
