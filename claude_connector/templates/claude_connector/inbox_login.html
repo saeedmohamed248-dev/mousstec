@@ -1,0 +1,15 @@
+{% load i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_BIDI or not LANGUAGE_CODE %}rtl{% else %}ltr{% endif %}">
+<head>{% include "claude_connector/_inbox_head.html" %}<title>{% trans "صندوق الوكلاء" %} · Mouss Tec</title></head>
+<body><div class="wrap"><div class="card" style="max-width:420px;margin:40px auto">
+  <h1>{% trans "مساحة فريق موس تك" %}</h1>
+  {% if form.errors %}<div class="err">{% for e in form.non_field_errors %}{{ e }} {% empty %}{% trans "اسم المستخدم أو كلمة السر غلط." %}{% endfor %}</div>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label for="id_username">{% trans "اسم المستخدم" %}</label>
+    <input type="text" name="username" id="id_username" autocomplete="username" required autofocus>
+    <label for="id_password">{% trans "كلمة السر" %}</label>
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit">{% trans "دخول" %}</button>
+  </form>
+</div></div></body></html>

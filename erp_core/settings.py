@@ -238,6 +238,7 @@ SHARED_APPS = (
     # 🖨️ سوق المطابع — حسابات المطابع (مجاني) والعملاء بالإيميل، منتجات وعروض وبروفات.
     # SHARED لأنه سوق واحد لكل المطابع على الدومين الرئيسي.
     'print_market',
+    'claude_connector',  # 🔌 وصلة Claude (MCP) + مساحة الفريق — إعداداتها في claude_connector/security.py
 )
 
 TENANT_APPS = (
@@ -307,6 +308,7 @@ MIDDLEWARE = [
     'erp_core.middleware.ReadOnlyRoleMiddleware',        # 🔒 دور «مراجع / عرض فقط» مايعدّلش بيانات
     'django.contrib.messages.middleware.MessageMiddleware',
     'erp_core.middleware.PlatformOwnerMFAMiddleware',    # 🔐 التحقق بخطوتين لحسابات المنصة (الدومين الرئيسي)
+    'claude_connector.middleware.AgentInboxOnlyMiddleware',  # 📨 حساب الوكيل (instinct) مايشوفش غير /agent-inbox/
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'erp_core.middleware.SecurityHeadersMiddleware',       # 🛡️ CSP (آمنة) + Permissions-Policy
     'simple_history.middleware.HistoryRequestMiddleware',
