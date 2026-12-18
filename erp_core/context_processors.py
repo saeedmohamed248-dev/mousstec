@@ -256,5 +256,10 @@ def marketing(request):
 def payment_handles(request):
     """🏦 بيانات الدفع اليدوي للمنصة في كل القوالب (من الإعدادات — مكان واحد يتغيّر منه)."""
     from django.conf import settings
+    from clients.services.design_offers import design_offers_public
     return {'INSTAPAY_HANDLE': getattr(settings, 'INSTAPAY_HANDLE', ''),
-            'INSTAPAY_LINK': getattr(settings, 'INSTAPAY_LINK', '')}
+            'INSTAPAY_LINK': getattr(settings, 'INSTAPAY_LINK', ''),
+            # 🎨 عروض التصميم مقفولة؟ القوالب بتعرض سطر «كلّمنا على واتساب» مكانها
+            'DESIGN_OFFERS_PUBLIC': design_offers_public(),
+            'SUPPORT_WHATSAPP_DIGITS': ''.join(
+                ch for ch in str(getattr(settings, 'SUPPORT_WHATSAPP', '')) if ch.isdigit())}

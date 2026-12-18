@@ -15,8 +15,6 @@ unchanged.
 from __future__ import annotations
 
 import logging
-import uuid
-from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -26,6 +24,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
+from clients.services.design_offers import design_offers_public
 
 from clients.models import (
     CustomerDesign,
@@ -107,11 +106,11 @@ def design_store_generate(request):
     if daily_cap > 0:
         cache.set(global_key, global_count + 1, 86400)
 
-    # Check free trial designs first, then paid packages
+    # 🎨 عروض التصميم مقفولة للجمهور (قرار المالك) ⇒ مفيش تصاميم مجانية، الرصيد المدفوع القديم بس
     using_free_trial = False
     purchase = None
-
-    if customer.has_free_designs:
+    offers_open = design_offers_public()
+    if offers_open and customer.has_free_designs:
         using_free_trial = True
     else:
         # Find an active purchase with remaining designs
@@ -119,7 +118,8 @@ def design_store_generate(request):
                         if p.is_usable), None)
         if not purchase:
             return JsonResponse({
-                "error": "رصيدك خلص! اشتري باقة جديدة علشان تكمل تصميمات.",
+                "error": "رصيدك خلص! اشتري باقة جديدة علشان تكمل تصميمات." if offers_open else
+                         "التصميمات بقت بالتواصل معانا مباشرة — ابعتلنا على واتساب ونعملهولك.",
                 "redirect": "/marketplace/design-store/",
                 "free_used": customer.free_designs_used,
                 "free_total": customer.free_designs_total,

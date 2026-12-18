@@ -7,8 +7,9 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
+from django.conf import settings
 from django.test import override_settings
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from hr.models import Employee
 from inventory.models import InventoryMovement, PurchaseInvoice, SaleInvoice
@@ -27,6 +28,13 @@ def _staff(username, role, branch):
 
 @override_settings(ROBOT_AGENT=True, GEMINI_API_KEY="gm-key")
 class ReadsTests(_WizardFixture):
+
+    def setUp(self):
+        super().setUp()
+        # 🐛 [FIX]: لغة اختبار قبله في نفس الشارد (طلب ?lang=en) كانت بتفضل شغالة فـ «بيع» تطلع «Sale» —
+        # الاختبار بيثبّت لغة الموقع الافتراضية بدل ما يعتمد على ترتيب الاختبارات.
+        translation.activate(settings.LANGUAGE_CODE)
+        self.addCleanup(translation.deactivate)
 
     def read(self, name, employee="manager", **args):
         return agent.call(name, args, self.device, self.manager if employee == "manager" else employee)

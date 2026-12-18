@@ -1,0 +1,36 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_language_bidi as LANGUAGE_BIDI %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>{% trans "عاوز تصميم؟" %} | Mouss Tec</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Cairo', sans-serif; background: linear-gradient(135deg, #0f172a 0%, #1e1e38 100%);
+               color: #f8fafc; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+        .box { max-width: 480px; width: 100%; text-align: center; }
+        h1 { font-size: 1.5rem; font-weight: 900; margin-bottom: 10px; }
+        p.lead { color: #94a3b8; font-size: .95rem; margin-bottom: 22px; line-height: 1.8; }
+        .links { margin-top: 22px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; font-size: .85rem; }
+        .links a { color: #a5b4fc; text-decoration: none; }
+    </style>
+</head>
+<body>
+    {# 🎨 متجر التصاميم مقفول للجمهور (قرار المالك) — اللي عاوز تصميم يكلّمنا مباشرة #}
+    <div class="box">
+        <h1>{% trans "عاوز تصميم؟" %}</h1>
+        <p class="lead">{% trans "التصميمات بقت بالتواصل معانا مباشرة. ابعتلنا على واتساب اللي محتاجه وفريقنا يعملهولك." %}</p>
+        {% include "clients/_design_contact.html" %}
+        <div class="links">
+            {% if customer %}<a href="/marketplace/design-store/my-designs/"><i class="fas fa-folder-open"></i> {% trans "تصاميمي القديمة" %}</a>{% endif %}
+            <a href="/"><i class="fas fa-house"></i> {% trans "الرئيسية" %}</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -27,7 +27,7 @@ import uuid
 from decimal import Decimal
 from unittest.mock import patch, MagicMock
 
-from django.test import TestCase, RequestFactory
+from django.test import TestCase, RequestFactory, override_settings
 from django.core.cache import cache
 
 from clients.models import (
@@ -91,6 +91,8 @@ def _ok_image(engine='flux', url='https://cdn.test/img.png'):
 # ---------------------------------------------------------------------------
 # C1 — design_store_generate goes through full pipeline
 # ---------------------------------------------------------------------------
+# متجر التصاميم مقفول للجمهور افتراضياً (DESIGN_OFFERS_PUBLIC) — الاختبارات دي بتجرّب المتجر وهو مفتوح
+@override_settings(DESIGN_OFFERS_PUBLIC=True)
 class DesignStoreGeneratePipelineTests(TestCase):
     """C1: design_store_generate must invoke compose_mega_prompt with
     brand_context, then generate_design_image (Smart Router), then composite
