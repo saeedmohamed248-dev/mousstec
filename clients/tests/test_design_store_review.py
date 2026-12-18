@@ -38,7 +38,7 @@ def _designer_pkg(slug='d20'):
     return pkg
 
 
-@override_settings(ALLOWED_HOSTS=['*'])
+@override_settings(ALLOWED_HOSTS=['*'], DESIGN_OFFERS_PUBLIC=True)
 class DesignStorePageTests(_TenantDomainMixin, TestCase):
 
     def setUp(self):
@@ -82,7 +82,7 @@ class DesignStorePageTests(_TenantDomainMixin, TestCase):
         self.assertIn('7.45', html)   # 149 / 20 — كانت بتظهر 7
 
 
-@override_settings(ALLOWED_HOSTS=['*'])
+@override_settings(ALLOWED_HOSTS=['*'], DESIGN_OFFERS_PUBLIC=True)
 class DesignStorePurchaseTests(_TenantDomainMixin, TestCase):
 
     def setUp(self):

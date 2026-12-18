@@ -133,6 +133,7 @@
                 <p class="text-slate-400 text-sm leading-relaxed">{% trans "مساعد ذكي يرد على عملاء المطبعة فوراً 24/7 — معرفة كاملة بكتالوجك وأسعارك وأوقات التسليم." %}</p>
             </div>
 
+            {% if DESIGN_OFFERS_PUBLIC %}
             <div class="bg-gradient-to-br from-amber-900/40 to-slate-900/60 border border-amber-500/40 rounded-2xl p-7 card-hover relative">
                 <span class="absolute top-3 left-3 text-[10px] font-black bg-amber-500/20 text-amber-200 px-2 py-1 rounded">Escrow</span>
                 <div class="w-12 h-12 bg-amber-500/15 rounded-xl flex items-center justify-center mb-4">
@@ -141,6 +142,7 @@
                 <h3 class="text-white font-bold text-lg mb-2">{% trans "سوق تصاميم بضمان دفع آمن" %}</h3>
                 <p class="text-slate-400 text-sm leading-relaxed">{% trans "بيع تصاميمك للعملاء عبر منصتنا — العمولة تُحتجز في Escrow ولا تُحوَّل إلا بعد رضا العميل، مع مؤشرات ثقة لكل مصمم." %}</p>
             </div>
+            {% endif %}
 
             <div class="bg-gradient-to-br from-emerald-900/40 to-slate-900/60 border border-emerald-500/40 rounded-2xl p-7 card-hover">
                 <div class="w-12 h-12 bg-emerald-500/15 rounded-xl flex items-center justify-center mb-4">
@@ -203,6 +205,8 @@
     </div>
 </section>
 
+{# 🎨 متجر التصاميم وباقاته مقفولين للجمهور (قرار المالك) — اللي عاوز تصميم يكلّمنا #}
+{% if DESIGN_OFFERS_PUBLIC %}
 <!-- AI Design Store Section -->
 <section class="py-20">
     <div class="container mx-auto px-6">
@@ -288,6 +292,13 @@
         </div>
     </div>
 </section>
+{% else %}
+<section class="py-12">
+    <div class="container mx-auto px-6" style="max-width:560px; color:#e2e8f0;">
+        {% include "clients/_design_contact.html" %}
+    </div>
+</section>
+{% endif %}
 
 <!-- Pricing Summary -->
 <section class="py-16 bg-slate-900/50">

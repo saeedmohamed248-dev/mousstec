@@ -1,0 +1,10 @@
+{% load i18n %}
+{# 🎨 مكان عروض التصميم بعد ما اتقفلت للجمهور — اللي عاوز تصميم يكلّمنا مباشرة #}
+<a href="https://wa.me/{{ SUPPORT_WHATSAPP_DIGITS }}?text={% filter urlencode %}{% trans "عاوز تصميم" %}{% endfilter %}" target="_blank" rel="noopener"
+   class="design-contact" style="display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:14px; border:1px solid rgba(37,211,102,.35); background:rgba(37,211,102,.08); text-decoration:none; {{ extra_style }}">
+    <span style="font-size:24px; color:#25D366;"><i class="fab fa-whatsapp"></i></span>
+    <span style="text-align:right;">
+        <span style="display:block; font-weight:700; font-size:14.5px; color:inherit;">{% trans "عاوز تصميم؟ ابعتلنا على واتساب" %}</span>
+        <span style="font-size:12px; opacity:.75;">{% trans "قولنا محتاج إيه وفريقنا يعملهولك ويبعتلك السعر." %}</span>
+    </span>
+</a>

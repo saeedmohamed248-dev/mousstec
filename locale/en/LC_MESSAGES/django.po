@@ -33509,5 +33509,28 @@ msgstr "20 days"
 msgid "عدد أيام"
 msgstr "Days"
 
+<<<<<<< HEAD
 msgid "الرسالة من Gemini"
 msgstr "This message is from Gemini"
+=======
+msgid "عاوز تصميم"
+msgstr "I want a design"
+
+msgid "عاوز تصميم؟"
+msgstr "Need a design?"
+
+msgid "عاوز تصميم؟ ابعتلنا على واتساب"
+msgstr "Need a design? Message us on WhatsApp"
+
+msgid "قولنا محتاج إيه وفريقنا يعملهولك ويبعتلك السعر."
+msgstr "Tell us what you need and our team will make it and send you the price."
+
+msgid "التصميمات بقت بالتواصل معانا مباشرة. ابعتلنا على واتساب اللي محتاجه وفريقنا يعملهولك."
+msgstr "Designs are now by direct request. Message us on WhatsApp with what you need and our team will make it."
+
+msgid "تصاميمي القديمة"
+msgstr "My earlier designs"
+
+msgid "التصميمات بقت بالتواصل معانا مباشرة — ابعتلنا على واتساب."
+msgstr "Designs are now by direct request. Message us on WhatsApp."
+>>>>>>> origin/main

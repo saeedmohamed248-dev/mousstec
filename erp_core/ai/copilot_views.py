@@ -563,6 +563,12 @@ def copilot_topup_purchase(request):
 
     if audience not in _ALLOWED_AUDIENCES:
         return JsonResponse({'success': False, 'error': 'invalid_audience'}, status=400)
+    # 🎨 بيع التصاميم للجمهور (عملاء ومصممين) مقفول بقرار المالك — باقات المطابع المشتركة بس
+    from clients.services.design_offers import design_offers_public
+    if audience != 'merchant' and not design_offers_public():
+        return JsonResponse({'success': False, 'error': 'design_offers_closed',
+                             'message': _('التصميمات بقت بالتواصل معانا مباشرة — ابعتلنا على واتساب.')},
+                            status=410)
     # 🐛 [FIX]: أي نص كان بيتقبل كطريقة دفع (حتى «منحة من الإدارة»)
     if payment_method not in ('paymob', 'vodafone_cash', 'instapay'):
         return JsonResponse({'success': False, 'message': _('طريقة الدفع غير متاحة.'),

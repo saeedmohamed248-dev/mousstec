@@ -225,6 +225,8 @@
         <!-- 3. باقات الذكاء الاصطناعي (Design Store — دفعة واحدة) -->
         <!-- ═══════════════════════════════════════════════════ -->
 
+        {# 🎨 باقات التصاميم مقفولة للجمهور (قرار المالك) #}
+        {% if DESIGN_OFFERS_PUBLIC %}
         <!-- 3a. باقات العملاء -->
         <h2 class="text-xl font-black text-white mb-2"><i class="fas fa-wand-magic-sparkles text-pink-400 ml-2"></i>باقات تصاميم الذكاء الاصطناعي — للعملاء</h2>
         <p class="text-slate-500 text-sm mb-5">تصاميم احترافية بالذكاء الاصطناعي — دفعة واحدة بدون اشتراك شهري</p>
@@ -292,6 +294,7 @@
             </div>
             {% endfor %}
         </div>
+        {% endif %}
 
         <!-- 🛟 الدعم الفني — خط الأولوية لباقات Empire / Enterprise -->
         <div class="bg-slate-800/60 border {% if priority_support %}border-amber-500/40{% else %}border-slate-700/60{% endif %} rounded-2xl p-5 mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -402,8 +405,6 @@
                 <span><i class="fas fa-money-bill-transfer text-blue-400 ml-1"></i> إنستاباي</span>
                 {% if card_payments_enabled %}
                 <a href="/pricing/?shop={{ tenant.schema_name }}" class="text-emerald-300 hover:text-emerald-200"><i class="fab fa-cc-visa text-emerald-400 ml-1"></i> {% trans "فيزا / ماستركارد — تفعيل فوري" %}</a>
-                {% else %}
-                <span class="opacity-50"><i class="fab fa-cc-visa text-slate-500 ml-1"></i> فيزا / ماستركارد <span class="text-[10px] bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded">قريباً</span></span>
                 {% endif %}
             </div>
             <p class="text-slate-600 text-xs mt-3">تواصل معنا على واتساب للاشتراك أو التجديد — سيتم تفعيلك فوراً</p>

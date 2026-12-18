@@ -29,6 +29,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
+from clients.services.design_offers import design_offers_public
 from billing.services.paymob import paymob_cache
 
 from clients.models import (
@@ -211,6 +212,14 @@ def design_store_home(request):
     الـ catalog هو single source of truth، والـ DB بتسجّل المشتريات فقط.
     """
     customer = _marketplace_auth(request)
+    # 🎨 عروض التصميم مقفولة للجمهور (قرار المالك): صفحة «كلّمنا على واتساب» —
+    # إلا لو العميل عنده رصيد مدفوع لسه ما خلصش، يكمّل يستخدمه عادي
+    if not design_offers_public():
+        paid_left = sum(p.designs_remaining for p in customer.design_purchases.filter(status='paid')
+                        if p.is_usable) if customer else 0
+        if not paid_left:
+            return render(request, 'clients/marketplace/design_store_closed.html', {'customer': customer})
+
     gate = _enforce_printing_sector(request, customer)
     if gate is not None:
         return gate
@@ -259,6 +268,10 @@ def design_store_buy(request, package_slug):
 
     if request.method != 'POST':
         return JsonResponse({"error": "POST only"}, status=405)
+    # 🎨 بيع باقات التصاميم مقفول للجمهور (قرار المالك) — مفيش شراء جديد
+    if not design_offers_public():
+        return JsonResponse({"error": _("التصميمات بقت بالتواصل معانا مباشرة — ابعتلنا على واتساب."),
+                             "redirect": "/marketplace/design-store/"}, status=410)
 
     package = get_object_or_404(DesignPackage, slug=package_slug, is_active=True)
     payment_method = request.POST.get('payment_method', 'paymob')
