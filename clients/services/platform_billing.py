@@ -60,7 +60,7 @@ def _revision_for(plan):
 @transaction.atomic
 def issue_subscription_invoice(tenant, plan, months=1, *, paid=True, gift=False,
                                provider='manual_admin', reference='', notes='', user=None,
-                               payment_provider_always=False, kind='subscription'):
+                               payment_provider_always=False, kind='subscription', days=None):
     """Issue (and optionally settle) a subscription invoice for ``months``.
 
     * ``paid``  → ``mark_paid()``: extends the subscription from the later of
@@ -83,6 +83,10 @@ def issue_subscription_invoice(tenant, plan, months=1, *, paid=True, gift=False,
     today = timezone.localdate()
     start = period_anchor(tenant, today)
     end = start + timedelta(days=PERIOD_DAYS[months])
+    # 🎁 مدة مخصّصة بالأيام (هدية/تجربة يوم أو ٣ أو ٢٠ يوم…) — بتتجاهل المدة بالشهور
+    if days:
+        days = max(1, min(366, int(days)))
+        end = start + timedelta(days=days)
 
     addons = Decimal('0.00') if gift else addons_amount(tenant, months)
     subtotal = (Decimal(str(plan.monthly_price)) * months).quantize(Decimal('0.01')) + addons

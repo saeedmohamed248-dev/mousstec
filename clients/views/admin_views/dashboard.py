@@ -155,6 +155,15 @@ def super_admin_dashboard(request):
                          'semi_annual': _t('نصف سنوي'), 'annual': _t('سنوي')}
             months = {'monthly': 1, 'quarterly': 3, 'semi_annual': 6, 'annual': 12}.get(billing_period, 1)
             gift = request.POST.get('payment_mode') == 'gift'
+            # 🎁 هدية بعدد أيام مخصّص (يوم، ٣ أيام، ٢٠ يوم…) بدل شهور كاملة
+            gift_days = None
+            if gift:
+                try:
+                    gift_days = int(request.POST.get('gift_days') or 0) or None
+                except (TypeError, ValueError):
+                    gift_days = None
+                if gift_days is not None and not 1 <= gift_days <= 366:
+                    gift_days = None
             # 🐛 [FIX]: المودال كان بيبعت silver/gold/empire (قيم Client.plan القديمة) والباقات في
             #    الـ DB اسمها auto-silver/auto-gold… ⇒ «الباقة غير موجودة» على طول وزرار «اشتراك»
             #    عمره ما اشتغل. دلوقتي المودال بيبعت الـ slug الحقيقي، والقديم بيتترجم برضه.
@@ -163,22 +172,25 @@ def super_admin_dashboard(request):
                 messages.error(request, _t('الباقة غير موجودة أو موقوفة.'))
             else:
                 inv = issue_subscription_invoice(
-                    target, plan_full, months, gift=gift, user=request.user,
-                    notes=(request.POST.get('notes') or '').strip()[:300] or 'تفعيل يدوي من لوحة المنصة')
+                    target, plan_full, 1 if gift_days else months, gift=gift, user=request.user,
+                    notes=(request.POST.get('notes') or '').strip()[:300] or
+                    (f'هدية {gift_days} يوم' if gift_days else 'تفعيل يدوي من لوحة المنصة'),
+                    days=gift_days)
                 target.refresh_from_db()
                 PlatformEvent.objects.create(
                     event_type='subscription', tenant_schema=target.schema_name,
                     tenant_name=target.name, user_name=request.user.username,
-                    description=(f"تفعيل اشتراك «{target.name}» — {plan} {period_labels.get(billing_period)} — "
+                    description=(f"تفعيل اشتراك «{target.name}» — {plan} "
+                                 f"{f'{gift_days} يوم' if gift_days else period_labels.get(billing_period)} — "
                                  f"{'هدية' if gift else f'{inv.total} {_sym()}'} — فاتورة {inv.invoice_number}"),
                     metadata={'plan': plan, 'period': billing_period, 'total': str(inv.total),
-                              'invoice': inv.invoice_number, 'gift': gift},
+                              'invoice': inv.invoice_number, 'gift': gift, 'gift_days': gift_days},
                 )
                 messages.success(request, _t(
                     'تم تفعيل اشتراك «%(name)s» — باقة %(plan)s (%(period)s) — %(amount)s — فاتورة %(invoice)s — '
                     'ينتهي %(end)s') % {
                     'name': target.name, 'plan': target.get_plan_display(),
-                    'period': period_ui.get(billing_period, billing_period),
+                    'period': (_t('%(n)s يوم') % {'n': gift_days}) if gift_days else period_ui.get(billing_period, billing_period),
                     'amount': _t('🎁 هدية') if gift else f'{inv.total} {_sym()}',
                     'invoice': inv.invoice_number, 'end': target.subscription_end_date})
 
