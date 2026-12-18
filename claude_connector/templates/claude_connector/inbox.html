@@ -1,4 +1,4 @@
-{% load i18n %}<!doctype html>
+{% load i18n l10n %}<!doctype html>
 <html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_BIDI or not LANGUAGE_CODE %}rtl{% else %}ltr{% endif %}">
 <head>{% include "claude_connector/_inbox_head.html" %}<title>{% trans "مساحة فريق موس تك" %}</title></head>
 <body><div class="wrap">
@@ -183,7 +183,7 @@
   var T={online:"{% trans "متصل دلوقتي" %}",seen:"{% trans "آخر ظهور" %}",typing:"{% trans "بيكتب…" %}",
          min:"{% trans "دقيقة" %}",hour:"{% trans "ساعة" %}",now:"{% trans "دلوقتي" %}",
          newMsg:"{% trans "رسالة جديدة" %}"};
-  var threadId={% if thread %}{{ thread.pk }}{% else %}null{% endif %};
+  var threadId={% if thread %}{{ thread.pk|unlocalize }}{% else %}null{% endif %};
   var isList={% if tab == 'inbox' and not thread %}true{% else %}false{% endif %};
   var people=JSON.parse(document.getElementById('presence-data').textContent);
   var peopleEl=document.getElementById('live-people'), typingEl=document.getElementById('live-typing');
