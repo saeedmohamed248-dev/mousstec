@@ -96,6 +96,9 @@ def post_message(thread, *, body, user=None, author_name='', from_claude=False, 
             from_claude=from_claude, body=body, attachment_name=name, attachment_type=kind, attachment_data=data)
         thread.status = status or 'open'
         thread.save(update_fields=['status', 'updated_at'])
+        # ⚡ اللي فاتحين الصفحة يشوفوها في ساعتها (بعد الحفظ)
+        from . import live
+        live.notify_message(msg)
     return msg
 
 
@@ -178,6 +181,9 @@ def _speaker(request) -> str:
 
 def _page(request, ctx, status=200):
     ctx.setdefault('sections', getattr(request, 'team_sections', []))
+    if not ctx.get('forbidden'):
+        from . import live
+        ctx.setdefault('presence', live.presence())
     return render(request, 'claude_connector/inbox.html', ctx, status=status)
 
 
@@ -215,6 +221,8 @@ def inbox_thread(request, pk):
         if request.POST.get('action') in ('open', 'answered'):
             thread.status = request.POST['action']
             thread.save(update_fields=['status', 'updated_at'])
+            from . import live
+            live.notify_thread(thread)
             return redirect(f'{INBOX_URL}{thread.pk}/')
         try:
             attachment = read_upload(request.FILES.get('attachment'))
@@ -224,8 +232,11 @@ def inbox_thread(request, pk):
             return redirect(f'{INBOX_URL}{thread.pk}/')
         except ValidationError as e:
             error = ' '.join(e.messages)
-    msgs = thread.messages.defer('attachment_data')
-    return _page(request, {'tab': 'inbox', 'thread': thread, 'msgs': msgs, 'error': error})
+    from . import live
+    msgs = list(thread.messages.defer('attachment_data').order_by('created_at', 'pk'))
+    live.mark_read(thread, request.user)
+    rows = live.ticks_for(msgs, live.others_marks(thread, request.user), request.user)
+    return _page(request, {'tab': 'inbox', 'thread': thread, 'msgs': msgs, 'rows': rows, 'error': error})
 
 
 @never_cache

@@ -20,7 +20,7 @@
 | `ai_rooms` | public (مشتركة للمنصة) | 1 |
 | `blog` | public (مشتركة للمنصة) | 1 |
 | `bmw_ecu` | جوه schema كل شركة | 17 |
-| `claude_connector` | public (مشتركة للمنصة) | 8 |
+| `claude_connector` | public (مشتركة للمنصة) | 9 |
 | `clients` | public (مشتركة للمنصة) | 84 |
 | `diagnostics_catalog` | public (مشتركة للمنصة) | 5 |
 | `hr` | جوه schema كل شركة | 13 |
@@ -81,6 +81,7 @@
 | `AuthorizationCode` | `claude_connector_authorizationcode` | auth.User |
 | `CustomerNote` | `claude_connector_customernote` | clients.Client |
 | `InboxMessage` | `claude_connector_inboxmessage` | auth.User |
+| `InboxReadMark` | `claude_connector_inboxreadmark` | auth.User |
 | `InboxThread` | `claude_connector_inboxthread` | — |
 | `OAuthClient` | `claude_connector_oauthclient` | — |
 | `TeamGoal` | `claude_connector_teamgoal` | — |
