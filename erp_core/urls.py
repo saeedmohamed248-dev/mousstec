@@ -390,6 +390,9 @@ urlpatterns = [
     # 🔒 فحص شهادات HTTPS التلقائية (Caddy on-demand TLS) — لازم يفضل في الأول
     path('internal/tls-check/', ops_views.caddy_tls_check, name='caddy_tls_check'),
 
+    # 🔌 وصلة Claude (MCP + OAuth) — بتشتغل على الدومين الرئيسي بس، والسوبر أدمن بس اللي يقدر يسمح بيها
+    path('', include('claude_connector.urls')),
+
     # 🔒 ملفات خاصة (كشوف بنك، وشوش موظفين، ملفات مستوردة...) — بتسجيل دخول ولشركتها بس
     re_path(private_media.URL_PATTERN, private_media.private_media, name='private_media'),
 

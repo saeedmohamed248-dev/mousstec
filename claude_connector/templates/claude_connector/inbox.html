@@ -1,0 +1,120 @@
+{% load i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_BIDI or not LANGUAGE_CODE %}rtl{% else %}ltr{% endif %}">
+<head>{% include "claude_connector/_inbox_head.html" %}<title>{% trans "مساحة فريق موس تك" %}</title></head>
+<body><div class="wrap">
+{% if forbidden %}
+  <div class="card"><h1>{% trans "مالكش صلاحية على الصفحة دي" %}</h1></div>
+{% else %}
+  <div class="row card">
+    <h1 style="margin:0">{% trans "مساحة فريق موس تك" %}</h1>
+    <form method="post" action="/agent-inbox/logout/">{% csrf_token %}<button class="sec" type="submit">{% trans "خروج" %}</button></form>
+  </div>
+  <nav class="tabs">
+    <a href="/agent-inbox/" class="{% if tab == 'inbox' %}on{% endif %}">📨 {% trans "الرسايل" %}</a>
+    {% if 'goals' in sections %}<a href="/agent-inbox/goals/" class="{% if tab == 'goals' %}on{% endif %}">🎯 {% trans "الأهداف" %}</a>{% endif %}
+    {% if 'trials' in sections %}<a href="/agent-inbox/trials/" class="{% if tab == 'trials' %}on{% endif %}">🧪 {% trans "متابعة التجارب" %}</a>{% endif %}
+  </nav>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+  {% if tab == 'goals' %}
+    <div class="card">
+      <div class="row"><h2>{% trans "أهداف الشهر" %} <span dir="ltr">{{ goals.month }}</span></h2>
+        <span class="muted">{% blocktrans with n=goals.days_left %}فاضل {{ n }} يوم{% endblocktrans %}</span></div>
+      {% for g in goals.goals %}
+        <div style="margin:14px 0">
+          <div class="row"><strong>{{ g.label }}</strong><span><strong>{{ g.value }}</strong> / {{ g.target }}</span></div>
+          <div class="bar"><span style="width:{{ g.percent }}%"></span></div>
+          {% if g.remaining %}<div class="muted">{% blocktrans with r=g.remaining d=g.per_day_needed %}فاضل {{ r }} — يعني حوالي {{ d }} في اليوم{% endblocktrans %}</div>
+          {% else %}<div class="muted">✅ {% trans "الهدف اتحقق" %}</div>{% endif %}
+          {% if g.metric == 'new_paid_subscribers' %}
+            {% for c in g.detail.customers %}<div class="muted">• {{ c.name }}</div>{% endfor %}
+          {% else %}
+            <div class="muted">{% blocktrans with a=g.detail.catalog_quote_requests b=g.detail.print_market_orders c=g.detail.still_open_requests_this_month %}طلبات أسعار اتنفّذت: {{ a }} · أوردرات سوق الطباعة: {{ b }} · طلبات لسه مفتوحة: {{ c }}{% endblocktrans %}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if can_edit_goals %}
+    <div class="card"><h2>{% trans "تعديل الأهداف" %}</h2>
+      <form method="post">{% csrf_token %}
+        {% for g in goals.goals %}<label>{{ g.label }}</label><input type="text" inputmode="numeric" name="{{ g.metric }}" value="{{ g.target }}">{% endfor %}
+        <button type="submit">{% trans "حفظ" %}</button>
+      </form>
+    </div>
+    {% endif %}
+
+  {% elif tab == 'trials' %}
+    <div class="card">
+      <h2>{% trans "عملا في التجربة أو خلصت تجربتهم ومااشتركوش" %}</h2>
+      {% for r in trials %}
+        <div class="t">
+          <div class="row"><strong>{{ r.tenant.name }}</strong><span class="badge">{{ r.verdict_label }}</span></div>
+          <div class="muted">
+            <span dir="ltr">{{ r.tenant.phone }}</span>{% if r.wa_phone %} · <a href="https://wa.me/{{ r.wa_phone }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+            · {% trans "آخر دخول" %}: {% if r.last_login %}<span dir="ltr">{{ r.last_login|date:"Y-m-d" }}</span>{% else %}—{% endif %}
+            · {% trans "مستندات آخر ٧ أيام" %}: {{ r.docs_7d }}
+          </div>
+          {% if r.last_note %}<div class="muted">📝 {{ r.last_note.author }}: {{ r.last_note.note|truncatechars:160 }}</div>{% endif %}
+          <form method="post" class="row" style="margin-top:6px">{% csrf_token %}
+            <input type="hidden" name="customer_id" value="{{ r.tenant.pk }}">
+            <input type="text" name="note" maxlength="2000" placeholder="{% trans "ملاحظة متابعة" %}" style="flex:1;margin:0">
+            <button type="submit">{% trans "حفظ" %}</button>
+          </form>
+        </div>
+      {% empty %}<p class="muted">{% trans "مفيش عملا تجريبيين دلوقتي." %}</p>{% endfor %}
+    </div>
+
+  {% elif thread %}
+    <div class="card">
+      <div class="row"><h2>{{ thread.subject }}</h2><span class="badge {{ thread.status }}">{{ thread.get_status_display }}</span></div>
+      {% for m in msgs %}
+        <div class="msg{% if m.from_claude %} claude{% endif %}">
+          <div class="muted">{{ m.author_name }}{% if m.from_claude %} (Claude){% endif %} · <span dir="ltr">{{ m.created_at|date:"Y-m-d H:i" }}</span></div>
+          {{ m.body }}
+          {% if m.has_attachment %}
+            {% if m.is_image %}<a href="/agent-inbox/file/{{ m.pk }}/" target="_blank" rel="noopener"><img src="/agent-inbox/file/{{ m.pk }}/" alt="{{ m.attachment_name }}"></a>
+            {% else %}<div><a href="/agent-inbox/file/{{ m.pk }}/">📎 {{ m.attachment_name }}</a></div>{% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <h2>{% trans "رد" %}</h2>
+      <form method="post" enctype="multipart/form-data">{% csrf_token %}
+        <textarea name="body" aria-label="{% trans "الرسالة" %}"></textarea>
+        <input type="file" name="attachment" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf">
+        <p><label><input type="checkbox" name="mark_answered" value="1"> {% trans "اعتبرها اترد عليها" %}</label></p>
+        <button type="submit">{% trans "ابعت" %}</button>
+      </form>
+      <form method="post" style="margin-top:10px">{% csrf_token %}
+        {% if thread.status == 'open' %}<button class="sec" name="action" value="answered">{% trans "اقفلها (اترد عليها)" %}</button>
+        {% else %}<button class="sec" name="action" value="open">{% trans "افتحها تاني" %}</button>{% endif %}
+      </form>
+    </div>
+  {% else %}
+    <div class="card">
+      <div class="row">
+        <h2>{% trans "المحادثات" %}</h2>
+        <div class="muted"><a href="?">{% trans "الكل" %}</a> · <a href="?status=open">{% trans "مفتوحة" %}</a> · <a href="?status=answered">{% trans "اترد عليها" %}</a></div>
+      </div>
+      {% for r in rows %}
+        <a class="t" href="/agent-inbox/{{ r.thread.pk }}/">
+          <div class="row"><strong>{{ r.thread.subject }}</strong><span class="badge {{ r.thread.status }}">{{ r.thread.get_status_display }}</span></div>
+          {% if r.last %}<div class="muted">{{ r.last.author_name }}{% if r.last.from_claude %} (Claude){% endif %}: {{ r.last.body|truncatechars:120 }}</div>{% endif %}
+        </a>
+      {% empty %}
+        <p class="muted">{% trans "مفيش محادثات لسه." %}</p>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <h2>{% trans "محادثة جديدة" %}</h2>
+      <form method="post" enctype="multipart/form-data">{% csrf_token %}
+        <input type="text" name="subject" maxlength="200" placeholder="{% trans "الموضوع" %}" value="{{ form.subject|default:'' }}" required>
+        <textarea name="body" placeholder="{% trans "الرسالة" %}">{{ form.body|default:'' }}</textarea>
+        <input type="file" name="attachment" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf">
+        <p><button type="submit">{% trans "ابعت" %}</button></p>
+      </form>
+    </div>
+  {% endif %}
+{% endif %}
+</div></body></html>
