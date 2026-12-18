@@ -2,12 +2,15 @@
 #
 #   lint     سريع ومن غير قاعدة بيانات (سينتاكس + قوالب + ruff)
 #   checks   فحوصات Django (مهاجرات ناقصة + قوالب حرجة)
-#   tests    السويت كاملة (~٢٣٠٠ اختبار) مقسومة على ٤ أجهزة بالتوازي
+#   tests    السويت كاملة (~٢٣٠٠ اختبار) مقسومة على ٨ أجهزة بالتوازي
 #            (scripts/test_shards.py) — كل جهاز بـ Postgres وRedis خاصين بيه
 #   e2e      Playwright: الشاشات الأساسية بالعربي والإنجليزي + بيع حقيقي من نقطة البيع
 #   kiosk    اختبارات روبوت الكشك (smart_robot — مشروع FastAPI منفصل بـ pytest)
 #   firmware بناء فيرموير الروبوت (التحديث الأوتوماتيك للبوردات) — مش بيوقف الـ CI لو فشل
 #   ci-ok    حالة واحدة تجمع الكل — هي اللي تتحط «Required» في حماية فرع main
+#   tested   ⚡ على main بس: لو نفس الكود بالظبط (نفس الـ tree) عدّى CI كامل في PR من الريبو ده
+#            ⇒ مابنعيدش السويت (~٣٥ دقيقة) وبنروح للنشر على طول. لو main اتحرّك قبل الدمج
+#            الـ tree بيختلف ⇒ CI كامل زي الأول.
 name: CI
 
 on:
@@ -38,8 +41,45 @@ env:
   ENABLE_AI_PREDICTIONS: '0'
 
 jobs:
+  # ⚡ تسريع النشر: الـ PR بيتختبر على «PR + main» (merge ref). لما يتدمج squash وmain ماتحرّكش،
+  #    الكومِت الجديد على main بيبقى نفس الـ tree بالظبط ⇒ نتيجته معروفة. ci-ok في أي تشغيل ناجح
+  #    بيسيب علامة (artifact) باسم الـ tree، والـ job ده بيدوّر عليها. أي اختلاف ولو حرف ⇒ تشغيل كامل.
+  tested:
+    name: ⚡ الكود ده اتختبر قبل كده؟
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      skip: ${{ steps.find.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: دوّر على علامة نجاح لنفس الـ tree
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_MAIN_PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree: $tree"
+          if [ "$IS_MAIN_PUSH" != "true" ]; then echo "skip=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # العلامة لازم تكون من تشغيل جوه الريبو ده نفسه (مش fork) ولسه صالحة
+          found="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ci-passed-$tree&per_page=20" \
+            --jq "[.artifacts[] | select(.expired == false
+                   and .workflow_run.repository_id == ${{ github.repository_id }}
+                   and .workflow_run.head_repository_id == ${{ github.repository_id }})] | length" || echo 0)"
+          if [ "${found:-0}" -gt 0 ]; then
+            echo "::notice::⚡ نفس الكود ده عدّى CI كامل قبل الدمج — مش هنعيد السويت."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=0" >> "$GITHUB_OUTPUT"
+          fi
+
   lint:
     name: 🧹 لينت (سينتاكس + قوالب + ruff)
+    needs: tested
+    if: needs.tested.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -64,6 +104,8 @@ jobs:
 
   checks:
     name: ✅ فحوصات Django (مهاجرات + قوالب)
+    needs: tested
+    if: needs.tested.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -86,13 +128,15 @@ jobs:
         run: python manage.py check_templates
 
   tests:
-    name: 🧪 الاختبارات (${{ matrix.shard }}/4)
+    name: 🧪 الاختبارات (${{ matrix.shard }}/8)
+    needs: tested
+    if: needs.tested.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:16
@@ -117,13 +161,15 @@ jobs:
       - name: موديولات الـ shard ده
         id: plan
         run: |
-          python scripts/test_shards.py --shards 4 --plan
-          echo "labels=$(python scripts/test_shards.py --shards 4 --index ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
+          python scripts/test_shards.py --shards 8 --plan
+          echo "labels=$(python scripts/test_shards.py --shards 8 --index ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
       - name: تشغيل الاختبارات
         run: python manage.py test ${{ steps.plan.outputs.labels }} --noinput
 
   e2e:
     name: 🎭 اختبارات المتصفح (عربي + إنجليزي)
+    needs: tested
+    if: needs.tested.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -180,6 +226,8 @@ jobs:
 
   kiosk:
     name: 🤖 روبوت الكشك (pytest)
+    needs: tested
+    if: needs.tested.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -230,16 +278,38 @@ jobs:
   ci-ok:
     name: ✅ CI أخضر
     if: always()
-    needs: [lint, checks, tests, e2e, kiosk]
+    needs: [tested, lint, checks, tests, e2e, kiosk]
     runs-on: ubuntu-latest
     steps:
       - name: كل الـ jobs نجحت؟
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo '${{ toJSON(needs) }}' | python3 -c "
+          echo "$NEEDS" | python3 -c "
           import json, sys
-          bad = {k: v['result'] for k, v in json.load(sys.stdin).items() if v['result'] != 'success'}
+          needs = json.load(sys.stdin)
+          tested = needs.pop('tested')
+          # ⚡ مسموح تتخطى بس لو «tested» نجح ولقى إن نفس الكود عدّى CI كامل قبل كده
+          ok = {'success', 'skipped'} if tested['result'] == 'success' and tested['outputs'].get('skip') == '1' else {'success'}
+          bad = {k: v['result'] for k, v in needs.items() if v['result'] not in ok}
+          if tested['result'] != 'success':
+              bad['tested'] = tested['result']
           print('❌', bad) if bad else print('✅ كله أخضر')
           sys.exit(1 if bad else 0)"
+      - uses: actions/checkout@v7
+        if: success() && needs.tested.outputs.skip != '1'
+      - name: علامة نجاح باسم الـ tree (عشان النشر بعد الدمج مايعيدش السويت)
+        if: success() && needs.tested.outputs.skip != '1'
+        run: |
+          mkdir -p ci-passed
+          git rev-parse 'HEAD^{tree}' > ci-passed/tree
+          echo "CI_TREE=$(cat ci-passed/tree)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        if: success() && needs.tested.outputs.skip != '1'
+        with:
+          name: ci-passed-${{ env.CI_TREE }}
+          path: ci-passed/
+          retention-days: 14
 
   # 🚀 النشر جوه الـ CI نفسه (مش workflow_run): الحدث ده كان أحياناً مابيوصلش بعد الدمج
   #    (الدمج من الـ API/الموبايل) ⇒ CI أخضر والموقع مااتحدّثش. دلوقتي: push على main + كله أخضر ⇒ نشر.
