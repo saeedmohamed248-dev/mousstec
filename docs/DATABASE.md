@@ -20,6 +20,7 @@
 | `ai_rooms` | public (مشتركة للمنصة) | 1 |
 | `blog` | public (مشتركة للمنصة) | 1 |
 | `bmw_ecu` | جوه schema كل شركة | 17 |
+| `claude_connector` | public (مشتركة للمنصة) | 8 |
 | `clients` | public (مشتركة للمنصة) | 84 |
 | `diagnostics_catalog` | public (مشتركة للمنصة) | 5 |
 | `hr` | جوه schema كل شركة | 13 |
@@ -70,6 +71,19 @@
 | `TenantFeatureGrant` | `bmw_ecu_tenantfeaturegrant` | — |
 | `TenantPackageGrant` | `bmw_ecu_tenantpackagegrant` | — |
 | `WizardSession` | `bmw_ecu_wizardsession` | — |
+
+### `claude_connector` — public (مشتركة للمنصة)
+
+| الموديل | الجدول | علاقات بتطبيقات تانية |
+|---|---|---|
+| `AccessToken` | `claude_connector_accesstoken` | auth.User |
+| `AuditLog` | `claude_connector_auditlog` | auth.User |
+| `AuthorizationCode` | `claude_connector_authorizationcode` | auth.User |
+| `CustomerNote` | `claude_connector_customernote` | clients.Client |
+| `InboxMessage` | `claude_connector_inboxmessage` | auth.User |
+| `InboxThread` | `claude_connector_inboxthread` | — |
+| `OAuthClient` | `claude_connector_oauthclient` | — |
+| `TeamGoal` | `claude_connector_teamgoal` | — |
 
 ### `clients` — public (مشتركة للمنصة)
 

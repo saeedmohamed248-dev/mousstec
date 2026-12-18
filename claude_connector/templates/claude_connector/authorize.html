@@ -1,0 +1,51 @@
+{% load i18n %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_BIDI or not LANGUAGE_CODE %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{% trans "ربط Claude بـ Mouss Tec" %}</title>
+<style>
+  body{font-family:Cairo,Tahoma,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
+  .card{background:#1e293b;border-radius:16px;padding:28px;max-width:440px;width:92%;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  h1{font-size:1.3rem;margin:0 0 12px}
+  p,li{line-height:1.8;color:#cbd5e1}
+  ul{padding-inline-start:20px}
+  .row{display:flex;gap:10px;margin-top:20px}
+  button{flex:1;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
+  .allow{background:#22c55e;color:#052e16}
+  .deny{background:#334155;color:#e2e8f0}
+  .muted{font-size:.85rem;color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="card">
+{% if error %}
+  <h1>{% trans "الرابط ده مش صحيح" %}</h1>
+  <p>{% trans "طلب الربط ناقص أو جاي من مكان مش مسموح بيه. ارجع لـ Claude وابدأ الربط من الأول." %}</p>
+{% elif forbidden %}
+  <h1>{% trans "الحساب ده مايقدرش يربط Claude" %}</h1>
+  <p>{% trans "الربط متاح لحساب صاحب المنصة (السوبر أدمن) بس." %}</p>
+{% else %}
+  <h1>{% trans "تسمح لـ Claude يدخل على Mouss Tec؟" %}</h1>
+  <p>{% trans "Claude هيقدر:" %}</p>
+  <ul>
+    <li>{% trans "يقرا العملا والاشتراكات والتجارب وطلبات الأسعار والمطابع وحالة السيستم." %}</li>
+    <li>{% trans "يكتب ملاحظة داخلية على عميل، ويمدّ التجربة لحد ١٤ يوم." %}</li>
+    <li>{% trans "يعمل كود خصم لعميل لحد ٤٠٪ على الاشتراك." %}</li>
+    <li>{% trans "يتابع تفعيل اشتراك بعد ما إيصال الدفع يتأكّد من الأدمن بس." %}</li>
+    <li>{% trans "يقرا ويكتب في صندوق الوكلاء (الرسايل مع instinct)." %}</li>
+  </ul>
+  <p>{% trans "مش هيقدر يمسح بيانات، ولا يغيّر كلمات سر أو صلاحيات، ولا يرجّع أو يحوّل فلوس. كل عملية بتتسجّل." %}</p>
+  <p class="muted">{% trans "هيرجعك على:" %} <span dir="ltr">{{ redirect_host }}</span></p>
+  <form method="post">{% csrf_token %}
+    {% for k, v in params.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="row">
+      <button class="allow" type="submit" name="decision" value="allow">{% trans "اسمح" %}</button>
+      <button class="deny" type="submit" name="decision" value="deny">{% trans "لا" %}</button>
+    </div>
+  </form>
+{% endif %}
+</div>
+</body>
+</html>

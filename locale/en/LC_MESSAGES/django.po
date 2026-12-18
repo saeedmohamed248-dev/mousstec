@@ -33288,3 +33288,207 @@ msgstr "Without Gemini"
 #: robot_store/templates/robot_store/admin/brain.html
 msgid "من %(n)s جملة"
 msgstr "of %(n)s sentences"
+
+msgid "Claude هيقدر:"
+msgstr "Claude will be able to:"
+
+msgid "اسمح"
+msgstr "Allow"
+
+msgid "الحساب ده مايقدرش يربط Claude"
+msgstr "This account can't connect Claude"
+
+msgid "الرابط ده مش صحيح"
+msgstr "This link isn't valid"
+
+msgid "الربط متاح لحساب صاحب المنصة (السوبر أدمن) بس."
+msgstr "Only the platform owner (superadmin) account can connect."
+
+msgid "تسمح لـ Claude يدخل على Mouss Tec؟"
+msgstr "Allow Claude to access Mouss Tec?"
+
+msgid "ربط Claude بـ Mouss Tec"
+msgstr "Connect Claude to Mouss Tec"
+
+msgid "طلب الربط ناقص أو جاي من مكان مش مسموح بيه. ارجع لـ Claude وابدأ الربط من الأول."
+msgstr "The connection request is incomplete or comes from a place that isn't allowed. Go back to Claude and start connecting again."
+
+msgid "لا"
+msgstr "No"
+
+msgid "مش هيقدر يمسح بيانات، ولا يغيّر كلمات سر أو صلاحيات، ولا يرجّع أو يحوّل فلوس. كل عملية بتتسجّل."
+msgstr "It can't delete data, change passwords or roles, or refund or move money. Every action is logged."
+
+msgid "هيرجعك على:"
+msgstr "You'll be sent back to:"
+
+msgid "يتابع تفعيل اشتراك بعد ما إيصال الدفع يتأكّد من الأدمن بس."
+msgstr "Finish activating a subscription only after an admin has confirmed the payment receipt."
+
+msgid "يعمل كود خصم لعميل لحد ٤٠٪ على الاشتراك."
+msgstr "Create a customer discount code of up to 40% on the subscription."
+
+msgid "يقرا العملا والاشتراكات والتجارب وطلبات الأسعار والمطابع وحالة السيستم."
+msgstr "Read customers, subscriptions, trials, quote requests, print shops and system health."
+
+msgid "يكتب ملاحظة داخلية على عميل، ويمدّ التجربة لحد ١٤ يوم."
+msgstr "Add an internal note to a customer, and extend a trial by up to 14 days."
+
+msgid "الكاتب"
+msgstr "Author"
+
+msgid "الملاحظة"
+msgstr "Note"
+
+msgid "النتيجة"
+msgstr "Result"
+
+msgid "بتغيّر بيانات"
+msgstr "Changes data"
+
+msgid "توكن Claude"
+msgstr "Claude token"
+
+msgid "توكنات Claude"
+msgstr "Claude tokens"
+
+msgid "سجل وصلة Claude"
+msgstr "Claude connector log"
+
+msgid "عملاء OAuth"
+msgstr "OAuth clients"
+
+msgid "عميل OAuth"
+msgstr "OAuth client"
+
+msgid "ملاحظة داخلية على عميل"
+msgstr "Internal customer note"
+
+msgid "نجحت"
+msgstr "Succeeded"
+
+msgid "📜 سجل وصلة Claude"
+msgstr "📜 Claude connector log"
+
+msgid "📝 ملاحظات داخلية على العملا"
+msgstr "📝 Internal customer notes"
+
+msgid "🔌 وصلة Claude (MCP)"
+msgstr "🔌 Claude connector (MCP)"
+
+msgid "اترد عليها"
+msgstr "Answered"
+
+msgid "اسم المستخدم أو كلمة السر غلط."
+msgstr "Wrong username or password."
+
+msgid "اعتبرها اترد عليها"
+msgstr "Mark as answered"
+
+msgid "افتحها تاني"
+msgstr "Reopen"
+
+msgid "اقفلها (اترد عليها)"
+msgstr "Close (answered)"
+
+msgid "اكتب رسالة أو ارفع ملف."
+msgstr "Write a message or attach a file."
+
+msgid "اكتب موضوع."
+msgstr "Write a subject."
+
+msgid "الحساب ده مالوش صلاحية على صندوق الوكلاء."
+msgstr "This account has no access to the agent inbox."
+
+msgid "المحادثات"
+msgstr "Threads"
+
+msgid "المسموح صور (PNG / JPG / WEBP / GIF) أو PDF بس."
+msgstr "Only images (PNG / JPG / WEBP / GIF) or PDF are allowed."
+
+msgid "الملف أكبر من ٥ ميجا."
+msgstr "The file is larger than 5 MB."
+
+msgid "بدأها"
+msgstr "Started by"
+
+msgid "صندوق الوكلاء"
+msgstr "Agent inbox"
+
+msgid "مالكش صلاحية على الصفحة دي"
+msgstr "You don't have access to this page"
+
+msgid "محادثة جديدة"
+msgstr "New thread"
+
+msgid "محادثة في صندوق الوكلاء"
+msgstr "Agent inbox thread"
+
+msgid "مفيش محادثات لسه."
+msgstr "No threads yet."
+
+msgid "يقرا ويكتب في صندوق الوكلاء (الرسايل مع instinct)."
+msgstr "Read and write in the agent inbox (messages with instinct)."
+
+msgid "📨 صندوق الوكلاء"
+msgstr "📨 Agent inbox"
+
+msgid "أهداف الشهر"
+msgstr "This month's goals"
+
+msgid "أوردرات اتنفّذت"
+msgstr "Completed orders"
+
+msgid "أول يوم في الشهر"
+msgstr "First day of the month"
+
+msgid "الأهداف"
+msgstr "Goals"
+
+msgid "الرسايل"
+msgstr "Messages"
+
+msgid "المقياس"
+msgstr "Metric"
+
+msgid "الهدف"
+msgstr "Target"
+
+msgid "الهدف اتحقق"
+msgstr "Goal reached"
+
+msgid "تعديل الأهداف"
+msgstr "Edit goals"
+
+#, python-format
+msgid "طلبات أسعار اتنفّذت: %(a)s · أوردرات سوق الطباعة: %(b)s · طلبات لسه مفتوحة: %(c)s"
+msgstr "Quote requests done: %(a)s · Print market orders: %(b)s · Requests still open: %(c)s"
+
+msgid "عملا في التجربة أو خلصت تجربتهم ومااشتركوش"
+msgstr "Customers on trial, or whose trial ended without subscribing"
+
+#, python-format
+msgid "فاضل %(n)s يوم"
+msgstr "%(n)s days left"
+
+#, python-format
+msgid "فاضل %(r)s — يعني حوالي %(d)s في اليوم"
+msgstr "%(r)s to go — about %(d)s a day"
+
+msgid "مساحة فريق موس تك"
+msgstr "Mouss Tec team space"
+
+msgid "مشتركين جداد دفعوا"
+msgstr "New paying subscribers"
+
+msgid "مفيش عملا تجريبيين دلوقتي."
+msgstr "No trial customers right now."
+
+msgid "ملاحظة متابعة"
+msgstr "Follow-up note"
+
+msgid "هدف الفريق"
+msgstr "Team goal"
+
+msgid "🎯 أهداف الفريق"
+msgstr "🎯 Team goals"

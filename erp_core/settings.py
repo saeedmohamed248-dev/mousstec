@@ -238,6 +238,9 @@ SHARED_APPS = (
     # 🖨️ سوق المطابع — حسابات المطابع (مجاني) والعملاء بالإيميل، منتجات وعروض وبروفات.
     # SHARED لأنه سوق واحد لكل المطابع على الدومين الرئيسي.
     'print_market',
+
+    # 🔌 وصلة Claude (MCP) — /mcp/ على الدومين الرئيسي بس، محمية بـ OAuth (حساب السوبر أدمن).
+    'claude_connector',
 )
 
 TENANT_APPS = (
@@ -307,6 +310,7 @@ MIDDLEWARE = [
     'erp_core.middleware.ReadOnlyRoleMiddleware',        # 🔒 دور «مراجع / عرض فقط» مايعدّلش بيانات
     'django.contrib.messages.middleware.MessageMiddleware',
     'erp_core.middleware.PlatformOwnerMFAMiddleware',    # 🔐 التحقق بخطوتين لحسابات المنصة (الدومين الرئيسي)
+    'claude_connector.middleware.AgentInboxOnlyMiddleware',  # 📨 حساب الوكيل (instinct) مايشوفش غير /agent-inbox/
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'erp_core.middleware.SecurityHeadersMiddleware',       # 🛡️ CSP (آمنة) + Permissions-Policy
     'simple_history.middleware.HistoryRequestMiddleware',
@@ -743,6 +747,18 @@ WHATSAPP_OUTREACH_TEMPLATE = env.str('WHATSAPP_OUTREACH_TEMPLATE', '')
 WHATSAPP_OUTREACH_TEMPLATE_LANG = env.str('WHATSAPP_OUTREACH_TEMPLATE_LANG', 'ar')
 # ⏳ خصم عرض «اشترك قبل ما التجربة تخلص» (آخر يومين) — صفر = تذكير من غير خصم
 TRIAL_END_OFFER_PERCENT = env.int('TRIAL_END_OFFER_PERCENT', 20)
+
+# 🔌 وصلة Claude (MCP) — claude_connector/. صاحب المنصة بيضيف https://<BASE_DOMAIN>/mcp/ في Claude
+#    (Settings ← Connectors ← Add custom connector) ويسجّل دخول بحساب السوبر أدمن. مفيش secrets.
+CLAUDE_CONNECTOR_ENABLED = env.bool('CLAUDE_CONNECTOR_ENABLED', default=True)
+CLAUDE_CONNECTOR_BASE_URL = env.str('CLAUDE_CONNECTOR_BASE_URL', default=f'https://{BASE_DOMAIN}').rstrip('/')
+# روابط الرجوع المسموحة بعد الدخول (Claude بس) — أي عميل OAuth تاني بيترفض وقت التسجيل
+CLAUDE_CONNECTOR_REDIRECT_URIS = env.list('CLAUDE_CONNECTOR_REDIRECT_URIS', default=[
+    'https://claude.ai/api/mcp/auth_callback',
+    'https://claude.com/api/mcp/auth_callback',
+])
+# فاضي = أي سوبر أدمن على الدومين الرئيسي. أو اسم المستخدم/الإيميل لحسابات معيّنة بس.
+CLAUDE_CONNECTOR_USERS = env.list('CLAUDE_CONNECTOR_USERS', default=[])
 
 # 🧹 [tech-debt 2026-06-05]: حذف FEATURE_FLAGS dict + الـ 3 env vars
 # (FLAG_AI_BIDDING, FLAG_OCR_INVOICE, FLAG_CRYPTO_PAYMENTS) — كانوا مُعلَنين
