@@ -10,11 +10,14 @@ jobs بتشتغل مع بعض، كل واحد بقاعدة Postgres وRedis خا
 • الاكتشاف أوتوماتيك: أي ملف test*.py جوه <pkg>/tests/ أو <pkg>/tests.py لأي
   باكدج في جذر المشروع (زي ما `manage.py test` بيلاقيها) بيدخل لوحده —
   مافيش قائمة يدوية تتنسي.
-• الوزن تقديري: الكلاس اللي بيعمل شركة (tenant) هو الأغلى (نسخ القالب + بيانات)،
-  وبعده كلاسات قاعدة البيانات، والاختبار نفسه رخيص.
+• الوزن = الوقت الحقيقي للموديول من آخر تشغيل في CI (scripts/test_timings.json —
+  بيتحدّث بـ scripts/collect_test_timings.py). الموديول الجديد اللي لسه مالوش وقت
+  بياخد وزن تقديري: الكلاس اللي بيعمل شركة (tenant) هو الأغلى، وبعده كلاسات قاعدة
+  البيانات، والاختبار نفسه رخيص.
 • التقسيم ثابت (deterministic): نفس الملفات ⇒ نفس الـ shards في كل تشغيل.
 """
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -44,7 +47,23 @@ def discover():
     return labels
 
 
+def _measured():
+    try:
+        return json.loads((ROOT / 'scripts' / 'test_timings.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+MEASURED = _measured()
+
+
 def weight(label):
+    if label in MEASURED:
+        return max(float(MEASURED[label]), 0.1)
+    return estimate(label)
+
+
+def estimate(label):
     path = ROOT.joinpath(*label.split('.')).with_suffix('.py')
     src = path.read_text(encoding='utf-8')
     tests = len(_TEST_RE.findall(src))
