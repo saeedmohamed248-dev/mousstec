@@ -257,6 +257,8 @@ class MockConsumer(AsyncWebsocketConsumer):
 from smart_diagnostics.routing import websocket_urlpatterns as _diag_ws_patterns
 # 🤖 «مخ موس» — صوت الزبون بيطلع أول بأول وهو بيتكلم
 from robot.routing import websocket_urlpatterns as _robot_ws_patterns
+# ⚡ مساحة فريق موس تك — الرسايل في ساعتها و«بيكتب…»
+from claude_connector.routing import websocket_urlpatterns as _team_ws_patterns
 
 application = ProtocolTypeRouter({
     "http": django_asgi_app,
@@ -269,6 +271,7 @@ application = ProtocolTypeRouter({
                 path("ws/notifications/", MockConsumer.as_asgi()),
                 *_diag_ws_patterns,
                 *_robot_ws_patterns,
+                *_team_ws_patterns,
             ])
         )
     ),

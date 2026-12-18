@@ -171,6 +171,18 @@ class InboxMessage(models.Model):
         return self.attachment_type.startswith('image/')
 
 
+
+class InboxReadMark(models.Model):
+    """✓✓ آخر رسالة كل عضو شافها في محادثة — منها علامات القراءة زي واتساب."""
+    thread = models.ForeignKey(InboxThread, on_delete=models.CASCADE, related_name='read_marks')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    last_read_id = models.PositiveBigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['thread', 'user'], name='uniq_inbox_read_mark')]
+
+
 # ─────────────────────── 🎯 مساحة الفريق: الأهداف والأقسام ───────────────────────
 # كل قسم في مساحة الفريق ليه مجموعة — صاحب المنصة بيضيف الحساب للمجموعة اللي عايزها من لوحة الأدمن.
 TEAM_SECTION_GROUPS = {
