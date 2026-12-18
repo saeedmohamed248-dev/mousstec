@@ -83,6 +83,7 @@
       <form method="post" enctype="multipart/form-data">{% csrf_token %}
         <textarea name="body" aria-label="{% trans "الرسالة" %}"></textarea>
         <input type="file" name="attachment" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf">
+        <p><label><input type="checkbox" name="from_gemini" value="1"> {% trans "الرسالة من Gemini" %}</label></p>
         <p><label><input type="checkbox" name="mark_answered" value="1"> {% trans "اعتبرها اترد عليها" %}</label></p>
         <button type="submit">{% trans "ابعت" %}</button>
       </form>
@@ -112,6 +113,7 @@
         <input type="text" name="subject" maxlength="200" placeholder="{% trans "الموضوع" %}" value="{{ form.subject|default:'' }}" required>
         <textarea name="body" placeholder="{% trans "الرسالة" %}">{{ form.body|default:'' }}</textarea>
         <input type="file" name="attachment" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf">
+        <p><label><input type="checkbox" name="from_gemini" value="1"> {% trans "الرسالة من Gemini" %}</label></p>
         <p><button type="submit">{% trans "ابعت" %}</button></p>
       </form>
     </div>

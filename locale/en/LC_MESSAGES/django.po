@@ -33508,3 +33508,6 @@ msgstr "20 days"
 
 msgid "عدد أيام"
 msgstr "Days"
+
+msgid "الرسالة من Gemini"
+msgstr "This message is from Gemini"

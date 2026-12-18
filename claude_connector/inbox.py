@@ -167,6 +167,15 @@ def _section(name):
     return deco
 
 
+def _speaker(request) -> str:
+    """🤖 Gemini في الفريق: instinct هو اللي بيشغّله وبيوصّل رأيه وصوره — فالرسالة بتتكتب باسمه.
+    مفيش حساب لـ Gemini؛ علامة «من Gemini» في الفورم بتسمّي الكاتب «Gemini (عن طريق instinct)»."""
+    name = request.user.get_username()
+    if request.POST.get('from_gemini'):
+        return f'Gemini (عن طريق {name})'
+    return name
+
+
 def _page(request, ctx, status=200):
     ctx.setdefault('sections', getattr(request, 'team_sections', []))
     return render(request, 'claude_connector/inbox.html', ctx, status=status)
@@ -181,7 +190,7 @@ def inbox_list(request):
         try:
             attachment = read_upload(request.FILES.get('attachment'))
             thread = start_thread(subject=request.POST.get('subject'), body=request.POST.get('body'),
-                                  user=request.user, attachment=attachment)
+                                  user=request.user, author_name=_speaker(request), attachment=attachment)
             return redirect(f'{INBOX_URL}{thread.pk}/')
         except ValidationError as e:
             error = ' '.join(e.messages)
@@ -209,7 +218,8 @@ def inbox_thread(request, pk):
             return redirect(f'{INBOX_URL}{thread.pk}/')
         try:
             attachment = read_upload(request.FILES.get('attachment'))
-            post_message(thread, body=request.POST.get('body'), user=request.user, attachment=attachment,
+            post_message(thread, body=request.POST.get('body'), user=request.user, author_name=_speaker(request),
+                         attachment=attachment,
                          status='answered' if request.POST.get('mark_answered') else 'open')
             return redirect(f'{INBOX_URL}{thread.pk}/')
         except ValidationError as e:

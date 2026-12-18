@@ -461,6 +461,21 @@ class AgentInboxTests(ConnectorTestBase):
         self.assertEqual(self.call(access, 'list_inbox_threads')['structuredContent']['count'], 1)
         self.assertTrue(AuditLog.objects.filter(action='post_inbox_reply', is_write=True).exists())
 
+    def test_instinct_posts_for_gemini_with_an_image(self):
+        """Gemini في الفريق من غير حساب: instinct بيعلّم «من Gemini» وClaude يشوف مين قال إيه."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.login_agent()
+        r = self.browser.post('/agent-inbox/', {
+            'subject': 'رأي Gemini في التصميم', 'body': 'شايف اللون الأزرق أحسن', 'from_gemini': '1',
+            'attachment': SimpleUploadedFile('g.png', PNG, content_type='image/png')})
+        self.assertEqual(r.status_code, 302)
+        self.browser.post(r['Location'], {'body': 'وأنا موافقه'})
+        _, body = self.connect()
+        tid = self.call(body['access_token'], 'list_inbox_threads')['structuredContent']['threads'][0]['thread_id']
+        msgs = self.call(body['access_token'], 'read_inbox_thread', thread_id=tid)['structuredContent']['messages']
+        self.assertEqual([m['author'] for m in msgs], ['Gemini (عن طريق instinct_agent)', 'instinct_agent'])
+        self.assertContains(self.browser.get(r['Location']), 'Gemini (عن طريق instinct_agent)')
+
     def test_claude_starts_thread(self):
         _, body = self.connect()
         res = self.call(body['access_token'], 'start_inbox_thread', subject='طلب سعر', body='١٠٠٠ كارت')
