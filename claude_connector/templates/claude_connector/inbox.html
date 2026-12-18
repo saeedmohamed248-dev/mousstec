@@ -13,6 +13,7 @@
     <a href="/agent-inbox/" class="{% if tab == 'inbox' %}on{% endif %}">📨 {% trans "الرسايل" %}</a>
     {% if 'goals' in sections %}<a href="/agent-inbox/goals/" class="{% if tab == 'goals' %}on{% endif %}">🎯 {% trans "الأهداف" %}</a>{% endif %}
     {% if 'trials' in sections %}<a href="/agent-inbox/trials/" class="{% if tab == 'trials' %}on{% endif %}">🧪 {% trans "متابعة التجارب" %}</a>{% endif %}
+    {% if 'members' in sections %}<a href="/agent-inbox/members/" class="{% if tab == 'members' %}on{% endif %}">👥 {% trans "أعضاء الفريق" %}</a>{% endif %}
   </nav>
   {% if error %}<div class="err">{{ error }}</div>{% endif %}
 
@@ -64,6 +65,58 @@
       {% empty %}<p class="muted">{% trans "مفيش عملا تجريبيين دلوقتي." %}</p>{% endfor %}
     </div>
 
+  {% elif tab == 'members' %}
+    {% if added %}
+    <div class="card" style="border:1px solid #22c55e">
+      <strong>✅ {% blocktrans with u=added.username %}اتضاف {{ u }}{% endblocktrans %}</strong>
+      <div class="muted">{% trans "ابعتله اسم الدخول والباسورد اللي كتبته، ويدخل من هنا:" %} <span dir="ltr">{{ login_url }}</span></div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <h2>{% trans "أعضاء الفريق" %}</h2>
+      {% for r in members %}
+        <div class="t">
+          <div class="row">
+            <div><strong>{{ r.user.get_full_name|default:r.user.username }}</strong>
+              <span class="muted" dir="ltr">{{ r.user.username }}</span></div>
+            <span class="badge{% if not r.user.is_active %} open{% endif %}">{% if r.user.is_active %}{{ r.role_label }}{% else %}{% trans "موقوف" %}{% endif %}</span>
+          </div>
+          {% if r.manageable %}
+          <div class="row" style="margin-top:8px">
+            <form method="post" class="row" style="gap:6px">{% csrf_token %}
+              <input type="hidden" name="action" value="role"><input type="hidden" name="user_id" value="{{ r.user.pk }}">
+              <select name="role" aria-label="{% trans "الدور" %}">{% for k, label in roles %}<option value="{{ k }}"{% if k == r.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+              <button class="sec" type="submit">{% trans "غيّر الدور" %}</button>
+            </form>
+            <form method="post">{% csrf_token %}<input type="hidden" name="user_id" value="{{ r.user.pk }}">
+              {% if r.user.is_active %}<button class="sec" name="action" value="deactivate">{% trans "أوقف الحساب" %}</button>
+              {% else %}<button name="action" value="activate">{% trans "شغّل الحساب" %}</button>{% endif %}
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="muted">{% trans "مفيش أعضاء لسه." %}</p>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <h2>{% trans "ضيف عضو" %}</h2>
+      <form method="post" autocomplete="off">{% csrf_token %}
+        <input type="hidden" name="action" value="add">
+        <label>{% trans "الاسم" %}</label>
+        <input type="text" name="name" maxlength="150" value="{{ form.name|default:'' }}">
+        <label>{% trans "اسم الدخول (إنجليزي من غير مسافات)" %}</label>
+        <input type="text" name="username" maxlength="150" dir="ltr" autocapitalize="none" value="{{ form.username|default:'' }}" required>
+        <label>{% trans "الدور" %}</label>
+        <select name="role">{% for k, label in roles %}<option value="{{ k }}"{% if k == form.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <label>{% trans "الباسورد" %}</label>
+        <input type="password" name="password" autocomplete="new-password" required>
+        <label>{% trans "أكّد الباسورد" %}</label>
+        <input type="password" name="password2" autocomplete="new-password" required>
+        <p class="muted">{% trans "العضو بيدخل مساحة الفريق بس، ومالوش أي دخول على لوحة الأدمن." %}</p>
+        <button type="submit">{% trans "ضيف العضو" %}</button>
+      </form>
+    </div>
   {% elif thread %}
     <div class="card">
       <div class="row"><h2>{{ thread.subject }}</h2><span class="badge {{ thread.status }}">{{ thread.get_status_display }}</span></div>
