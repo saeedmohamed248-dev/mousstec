@@ -71,13 +71,13 @@ make run
 | | الأمر | ملاحظات |
 |---|---|---|
 | تطبيق واحد | `make test-app APP=hr` | الأسرع وانت شغّال |
-| زي CI | `make test-shard SHARD=1` (١ لـ ٤) | `scripts/test_shards.py` بيقسّم السويت |
+| زي CI | `make test-shard SHARD=1` (١ لـ ٨) | `scripts/test_shards.py` بيقسّم السويت |
 | كلها | `make test` | ~٢٣٠٠ اختبار — محتاج Redis وإلا كل كلاس بيستنى دقيقة |
 | المتصفح | `make e2e-server` ثم `make e2e` | عربي + إنجليزي — [e2e/README.md](e2e/README.md) |
 | لينت | `make lint` و `make check` | نفس اللي في CI (و`make check` بيتأكد إن خريطة الداتابيز متحدّثة — `make db-map`) |
 
 كل PR على `main` بيشغّل CI كامل (`.github/workflows/ci.yml`): لينت، مهاجرات، السويت
-كاملة على ٤ أجهزة، اختبارات المتصفح، واختبارات الكشك. **ماحدش ينشر غير لو CI أخضر.**
+كاملة على ٨ أجهزة، اختبارات المتصفح، واختبارات الكشك. **ماحدش ينشر غير لو CI أخضر.**
 
 ---
 
