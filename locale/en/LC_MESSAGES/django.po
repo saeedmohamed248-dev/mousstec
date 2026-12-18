@@ -33611,3 +33611,12 @@ msgstr "Agent + trial follow-up"
 
 msgid "وكيل الفريق — رسايل + أهداف"
 msgstr "Team agent — messages + goals"
+
+msgid "بيكتب…"
+msgstr "is typing…"
+
+msgid "متصل دلوقتي"
+msgstr "Online now"
+
+msgid "شافها"
+msgstr "Seen by"
