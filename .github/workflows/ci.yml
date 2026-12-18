@@ -256,12 +256,22 @@ jobs:
       ESP32_INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
     steps:
       - uses: actions/checkout@v7
+      # ⚡ الفيرموير بيتبني من بصمة الكود (نفس الكود ⇒ نفس الـ build)، فلو اتبنى قبل كده بنفس
+      #    الكود والنسخة بناخده من الكاش بدل ~٢.٥ دقيقة تنزيل وبناء — والنشر بعد الدمج مايستناهوش.
+      - name: فيرموير متبني قبل كده بنفس الكود؟
+        id: fwcache
+        uses: actions/cache@v4
+        with:
+          path: robot-firmware
+          key: robot-firmware-${{ env.ESP32_CORE }}-${{ hashFiles('robot/firmware/**/*.ino', 'robot/firmware/**/*.h', 'robot/firmware/**/*.cpp', 'robot/firmware/**/*.csv', 'scripts/build_robot_firmware.py') }}
       - name: arduino-cli
+        if: steps.fwcache.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$HOME/.local/bin"
           curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$HOME/.local/bin" sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: البوردات والمكتبات
+        if: steps.fwcache.outputs.cache-hit != 'true'
         run: |
           # بعض أدوات ESP32 بتتنزل من سيرفرات بتقع ساعات (HTTP 618) — نحاول ٣ مرات قبل ما نستسلم
           try() { for n in 1 2 3; do "$@" && return 0; echo "::warning::محاولة $n فشلت: $*"; sleep $((n * 20)); done; return 1; }
@@ -269,6 +279,7 @@ jobs:
           try arduino-cli core install "esp32:esp32@$ESP32_CORE" arduino:avr --additional-urls "$ESP32_INDEX"
           try arduino-cli lib install "ArduinoJson@6.21.5"
       - name: بناء
+        if: steps.fwcache.outputs.cache-hit != 'true'
         run: python3 scripts/build_robot_firmware.py robot-firmware
       - uses: actions/upload-artifact@v7
         with:
