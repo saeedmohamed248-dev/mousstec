@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 
 from django.conf import settings
@@ -23,8 +24,34 @@ LIMITS = {
 }
 
 
+# ⚙️ الإعدادات هنا مش في settings.py (عشان حد حجم الملف) — كلها اختيارية ومفيش secrets.
+#   CLAUDE_CONNECTOR_ENABLED=0 بيقفل الوصلة كلها.
+#   CLAUDE_CONNECTOR_BASE_URL — افتراضياً https://<BASE_DOMAIN>
+#   CLAUDE_CONNECTOR_REDIRECT_URIS — روابط الرجوع المسموحة (Claude بس)، مفصولة بفاصلة
+#   CLAUDE_CONNECTOR_USERS — فاضي = أي سوبر أدمن؛ أو أسماء/إيميلات معيّنة مفصولة بفاصلة
+DEFAULT_REDIRECT_URIS = ['https://claude.ai/api/mcp/auth_callback',
+                         'https://claude.com/api/mcp/auth_callback']
+
+
+def _env_list(name):
+    return [x.strip() for x in os.getenv(name, '').split(',') if x.strip()]
+
+
+def conf(name, default=None):
+    """قيمة الإعداد: من settings لو متحدّدة (الاختبارات بتستخدم override_settings) وإلا من env."""
+    if hasattr(settings, name):
+        return getattr(settings, name)
+    if name == 'CLAUDE_CONNECTOR_ENABLED':
+        return os.getenv(name, '1').strip().lower() not in ('0', 'false', 'no', 'off', '')
+    if name == 'CLAUDE_CONNECTOR_REDIRECT_URIS':
+        return _env_list(name) or list(DEFAULT_REDIRECT_URIS)
+    if name == 'CLAUDE_CONNECTOR_USERS':
+        return _env_list(name)
+    return os.getenv(name, default if default is not None else '')
+
+
 def enabled() -> bool:
-    return bool(getattr(settings, 'CLAUDE_CONNECTOR_ENABLED', True))
+    return bool(conf('CLAUDE_CONNECTOR_ENABLED'))
 
 
 def on_public_schema() -> bool:
@@ -32,7 +59,7 @@ def on_public_schema() -> bool:
 
 
 def base_url() -> str:
-    return getattr(settings, 'CLAUDE_CONNECTOR_BASE_URL', '').rstrip('/') or \
+    return (conf('CLAUDE_CONNECTOR_BASE_URL') or '').rstrip('/') or \
         f"https://{getattr(settings, 'BASE_DOMAIN', 'mousstec.com')}"
 
 
@@ -73,7 +100,7 @@ def user_allowed(user) -> bool:
         return False
     if not user.is_active or not user.is_superuser or not on_public_schema():
         return False
-    allowed = [a.strip().lower() for a in getattr(settings, 'CLAUDE_CONNECTOR_USERS', []) if a.strip()]
+    allowed = [a.strip().lower() for a in conf('CLAUDE_CONNECTOR_USERS') if a.strip()]
     if allowed:
         return (user.get_username() or '').lower() in allowed or (user.email or '').lower() in allowed
     return True

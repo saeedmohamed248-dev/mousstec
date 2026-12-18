@@ -17,7 +17,6 @@ import json
 from datetime import timedelta
 from urllib.parse import urlencode, urlsplit
 
-from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
 from django.http import Http404, HttpResponseRedirect, JsonResponse
@@ -91,7 +90,7 @@ def authorization_server_metadata(request, suffix=''):
 
 
 def _allowed_redirect(uri: str) -> bool:
-    allowed = [u.strip() for u in getattr(settings, 'CLAUDE_CONNECTOR_REDIRECT_URIS', []) if u.strip()]
+    allowed = [u.strip() for u in security.conf('CLAUDE_CONNECTOR_REDIRECT_URIS') if u.strip()]
     return bool(uri) and uri in allowed
 
 
