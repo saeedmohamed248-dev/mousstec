@@ -163,8 +163,9 @@ jobs:
         run: |
           python scripts/test_shards.py --shards 16 --plan
           echo "labels=$(python scripts/test_shards.py --shards 16 --index ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
+      # -v 2: كل اختبار في سطر — منها بنحدّث أوقات الموديولات (scripts/collect_test_timings.py) فالتقسيم يفضل متوازن
       - name: تشغيل الاختبارات
-        run: python manage.py test ${{ steps.plan.outputs.labels }} --noinput
+        run: python manage.py test ${{ steps.plan.outputs.labels }} --noinput --timing -v 2
 
   e2e:
     name: 🎭 اختبارات المتصفح (عربي + إنجليزي)
