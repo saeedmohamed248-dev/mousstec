@@ -429,7 +429,7 @@ class CostModelV2Tests(SimpleTestCase):
         self.assertEqual(q.price_total, D('2522.50'))       # 250 × 10.09
         self.assertFalse(q.cost_complete)
         self.assertEqual(q.cost.per_meter.quantize(D('0.01')), D('61.05'))   # 21.05 + 40
-        self.assertIn('الحبر الملون', q.cost.missing_lines)
+        self.assertTrue(any(m.startswith('الحبر الملون') for m in q.cost.missing_lines))
 
     def test_machine_depreciation_by_years_or_meters(self):
         years = meter_cost(_p(machine_price=D('600000'), machine_life_years=D('5'), monthly_meters=D('50')))
@@ -437,7 +437,7 @@ class CostModelV2Tests(SimpleTestCase):
         meters = meter_cost(_p(machine_life_m=D('30000')))
         self.assertEqual(next(ln for ln in meters.lines if ln.key == 'machine').value, D('20'))   # الأمتار أولى
         none = meter_cost(_p(machine_life_years=None))
-        self.assertIn('إهلاك الماكينة', none.missing_lines)
+        self.assertTrue(any(m.startswith('إهلاك الماكينة') for m in none.missing_lines))
 
     def test_head_life_in_months(self):
         c = meter_cost(_p(head_life_m=None, head_life_months=D('6')))
@@ -643,3 +643,50 @@ class PolishTests(ERPTenantTestCase):
         self.assertEqual(r.status_code, 200)
         self.assertNotContains(r, 'اختر سعر منتج لتغييره')
         self.assertContains(r, 'قايمة الأسعار')
+
+
+# ملاحظات Instinct بعد الاختبار البصري (رسالة ٤٩)
+class InstinctReviewTests(SimpleTestCase):
+    def test_empty_press_price_does_not_fake_a_loss(self):
+        q = quote_job(_p(press_price_per_press=None), designs=TSHIRT, pieces=50, pressing=True)
+        self.assertTrue(q.press_excluded)
+        no_press = quote_job(_p(press_price_per_press=None), designs=TSHIRT, pieces=50)
+        self.assertEqual(q.cost_total, no_press.cost_total)   # تكلفة الكبس برا زي سعره
+
+    def test_missing_line_names_the_exact_field(self):
+        c = meter_cost(_p(run_length_m=None))
+        self.assertIn('هالك الفيلم (ناقص: متوسط طول التشغيلة', ' '.join(c.missing_lines))
+
+
+@override_settings(ALLOWED_HOSTS=["*"])
+class InstinctReviewPageTests(ERPTenantTestCase):
+    setUp = Phase2PageTests.setUp
+
+    def test_profit_is_marked_provisional_when_cost_is_incomplete(self):
+        RollCostProfile.objects.filter(pk=self.p.pk).update(monthly_labor=None)
+        r = self.c.post(self.url, self.job, HTTP_HOST=self.host)
+        self.assertContains(r, 'مبدئي: الحقيقي أقل')
+        RollCostProfile.objects.filter(pk=self.p.pk).update(monthly_labor=D('20000'))
+        r = self.c.post(self.url, self.job, HTTP_HOST=self.host)
+        self.assertNotContains(r, 'مبدئي: الحقيقي أقل')
+
+    def test_white_share_label_is_translated(self):
+        from django.utils import translation
+        self.c.cookies['django_language'] = 'en'
+        with translation.override('ar'):   # الطلب بيفعّل الإنجليزي؛ مايسيبوش مفعّل لباقي الاختبارات
+            r = self.c.post(self.url, self.job, HTTP_HOST=self.host, HTTP_ACCEPT_LANGUAGE='en')
+        self.assertContains(r, 'White share in this job')
+
+    def test_save_and_turn_into_order_in_one_step(self):
+        from printing.models import PrintOrder
+        r = self.c.post(self.url, {**self.job, 'save': 'order'}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        order = PrintOrder.objects.get()
+        self.assertIn(f'/{order.pk}/', r['Location'])
+        self.assertEqual(RollQuote.objects.get().print_job.order, order)
+
+    def test_save_and_turn_into_quotation_in_one_step(self):
+        from printing.models import PriceQuotation
+        r = self.c.post(self.url, {**self.job, 'save': 'quote'}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(PriceQuotation.objects.get().subtotal, D('4027'))

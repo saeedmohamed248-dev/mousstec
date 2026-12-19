@@ -29,7 +29,7 @@
 | `mobile_api` | جوه schema كل شركة | 1 |
 | `omnichannel` | public (مشتركة للمنصة) | 3 |
 | `print_market` | public (مشتركة للمنصة) | 10 |
-| `printing` | جوه schema كل شركة | 38 |
+| `printing` | جوه schema كل شركة | 39 |
 | `repair_atlas` | جوه schema كل شركة | 5 |
 | `robot` | جوه schema كل شركة | 25 |
 | `robot_store` | public (مشتركة للمنصة) | 14 |
@@ -352,6 +352,7 @@
 | `PrintVatReturn` | `printing_printvatreturn` | auth.User |
 | `ProductType` | `printing_producttype` | — |
 | `QuotationLine` | `printing_quotationline` | — |
+| `RollConsumption` | `printing_rollconsumption` | — |
 | `RollCostProfile` | `printing_rollcostprofile` | — |
 | `RollPriceTier` | `printing_rollpricetier` | — |
 | `RollQuote` | `printing_rollquote` | auth.User |

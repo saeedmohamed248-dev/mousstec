@@ -17,6 +17,7 @@
     .mc-three small{display:block;color:var(--mt-muted);font-weight:700;font-size:12px}
     .mc-three b{display:block;font-size:20px;font-weight:900;margin-top:2px}
     .mc-miss{color:#b45309;font-weight:700}
+    .mc-prelim{display:block;color:#b45309!important;font-weight:900!important;font-size:13px!important;margin-top:2px}
     .mc-bad{color:var(--mt-bad)!important}
     .mc-good{color:#047857!important}
     .mc-table{width:100%;font-size:14px}
@@ -55,6 +56,9 @@
         </div>
     </form>
 
+    {% for level, text in machine_alerts %}
+    <div class="qi-note" style="{% if level == 'bad' %}background:#FEF2F2;border-color:#FCA5A5;color:#991B1B;{% else %}background:#FFFBEB;border-color:#FCD34D;color:#92400E;{% endif %}font-weight:700;">{{ text }}{% if can_edit %} — <a href="{% url 'admin:printing_rollcostprofile_changelist' %}">{% trans "سجّلها" %}</a>{% endif %}</div>
+    {% endfor %}
     {# 1) التلات أرقام: التكلفة | سعرك | ربحك — والتكلفة جزئين: مباشرة + نصيب من الثابت #}
     <div class="qi-card">
         <h6>💰 {% trans "المتر الطولي" %}{% if profile.roll_width_cm %} <span class="qi-hint" dir="ltr">({{ profile.roll_width_cm|num:1 }} cm)</span>{% endif %}</h6>
@@ -64,7 +68,7 @@
             <div><small>{% trans "سعر بيعك" %}</small>
                 {% if profile.sell_price_per_m is not None %}<b dir="ltr">{{ profile.sell_price_per_m|amount }}</b>{% else %}<b class="mc-miss" style="font-size:14px;">{% trans "مش متسجل" %}</b>{% endif %}</div>
             <div><small>{% trans "ربحك من سعر البيع" %}</small>
-                {% if margin is not None %}<b dir="ltr" class="{% if margin < 0 %}mc-bad{% else %}mc-good{% endif %}">{{ margin }}%</b>{% else %}<b>—</b>{% endif %}</div>
+                {% if margin is not None %}<b dir="ltr" class="{% if not cost.complete %}mc-miss{% elif margin < 0 %}mc-bad{% else %}mc-good{% endif %}">{{ margin }}%</b>{% if not cost.complete %}<small class="mc-prelim">{% trans "مبدئي: الحقيقي أقل" %}</small>{% endif %}{% else %}<b>—</b>{% endif %}</div>
         </div>
         {% if cost.per_meter is not None %}
         <div class="qi-row2" style="margin-top:8px;text-align:center;">
@@ -196,7 +200,7 @@
             <div class="mc-three" style="margin-top:10px;">
                 <div><small>{% trans "التكلفة" %}</small><b dir="ltr">{% if q.cost_total is not None %}{{ q.cost_total|amount }}{% else %}—{% endif %}</b></div>
                 <div><small>{% trans "سعرك للعميل" %}</small><b dir="ltr">{{ q.price_total|amount }}</b></div>
-                <div><small>{% trans "ربحك" %}{% if q.missing %} *{% endif %}</small><b dir="ltr" class="{% if q.profit_total < 0 %}mc-bad{% else %}mc-good{% endif %}">{% if q.profit_total is not None %}{{ q.profit_total|amount }}{% else %}—{% endif %}</b></div>
+                <div><small>{% trans "ربحك" %}</small><b dir="ltr" class="{% if q.missing %}mc-miss{% elif q.profit_total < 0 %}mc-bad{% else %}mc-good{% endif %}">{% if q.profit_total is not None %}{{ q.profit_total|amount }}{% else %}—{% endif %}</b>{% if q.missing and q.profit_total is not None %}<small class="mc-prelim">{% trans "مبدئي: الحقيقي أقل" %}</small>{% endif %}</div>
             </div>
             {% if q.pieces %}
             <div class="qi-total" style="margin-top:8px;"><span>{% trans "سعر القطعة" %}</span><b dir="ltr">{{ q.price_per_piece|amount }} {{ cur }}</b></div>
@@ -204,7 +208,7 @@
             {% endif %}
             <div class="qi-total"><span>{% trans "سعر المتر" %}{% if q.price_source == 'job' %} ({% trans "سعر خاص" %}){% elif q.price_source == 'tier' %} ({% blocktrans with m=q.tier_min|num:2 %}شريحة {{ m }}+ متر{% endblocktrans %}){% endif %}</span><span dir="ltr">{{ q.price_per_m|amount }}</span></div>
             {% if last %}<div class="qi-total"><span>{% blocktrans with d=last.created_at|date:"j/n/Y" %}آخر سعر للعميل ده ({{ d }}){% endblocktrans %}</span><span dir="ltr">{{ last.price_per_m|amount }}</span></div>{% endif %}
-            {% if q.margin is not None %}<div class="qi-total"><span>{% trans "ربحك من سعر البيع" %}</span><b dir="ltr" class="{% if q.margin < 0 %}mc-bad{% else %}mc-good{% endif %}">{{ q.margin }}%</b></div>{% endif %}
+            {% if q.margin is not None %}<div class="qi-total"><span>{% trans "ربحك من سعر البيع" %}{% if q.missing %} <b class="mc-miss">({% trans "مبدئي" %})</b>{% endif %}</span><b dir="ltr" class="{% if q.missing %}mc-miss{% elif q.margin < 0 %}mc-bad{% else %}mc-good{% endif %}">{{ q.margin }}%</b></div>{% endif %}
             <div class="qi-total big"><span>{% trans "الإجمالي للعميل" %}</span><b dir="ltr">{{ q.price_total|amount }} {{ cur }}</b></div>
 
             {% if lower_than_last %}
@@ -235,6 +239,11 @@
         <button type="submit" class="qi-save">🧮 {% trans "احسب" %}</button>
         {% if can_save and q and q.complete %}
         <button type="submit" name="save" value="1" class="qi-add" style="min-height:48px;">💾 {% trans "احفظ عرض السعر في سجل العميل" %}</button>
+        {# 🔗 من غير خطوة حفظ لوحدها: احفظ وحوّل على طول (P0-3) #}
+        <div class="qi-row2" style="margin-top:8px;">
+            {% if perms.printing.add_pricequotation %}<button type="submit" name="save" value="quote" class="qi-add" style="min-height:48px;margin:0;">📄 {% trans "احفظ وحوّل لعرض سعر" %}</button>{% endif %}
+            {% if can_order %}<button type="submit" name="save" value="order" class="qi-add" style="min-height:48px;margin:0;">📦 {% trans "احفظ وحوّل لأوردر" %}</button>{% endif %}
+        </div>
         {% endif %}
     </form>
 

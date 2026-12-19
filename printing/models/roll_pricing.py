@@ -110,6 +110,32 @@ class RollCostProfile(models.Model):
         default=False, verbose_name=_("موافق إن سعر البيع أقل من التكلفة"),
         help_text=_("لازم تعلّم هنا عشان تحفظ سعر بيع أقل من تكلفة المتر."))
 
+    # 📦 الخصم من المخزون لما الشغل يتطبع (printing/roll_stock.py) — كل صنف برصيده بالوحدة المكتوبة
+    film_material = models.ForeignKey(
+        'printing.PrintMaterial', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        verbose_name=_("صنف الفيلم في المخزن"), help_text=_("رصيده لازم يبقى بالمتر."))
+    ink_cmyk_material = models.ForeignKey(
+        'printing.PrintMaterial', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        verbose_name=_("صنف الحبر الملون في المخزن"), help_text=_("رصيده لازم يبقى بالمل (لتر = 1000 مل)."))
+    ink_white_material = models.ForeignKey(
+        'printing.PrintMaterial', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        verbose_name=_("صنف الحبر الأبيض في المخزن"), help_text=_("رصيده لازم يبقى بالمل (لتر = 1000 مل)."))
+    powder_material = models.ForeignKey(
+        'printing.PrintMaterial', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        verbose_name=_("صنف البودر في المخزن"), help_text=_("رصيده لازم يبقى بالجرام (كيلو = 1000 جرام)."))
+
+    # 🧮 عداد الماكينة: بيزيد لوحده كل ما شغل يتطبع، والهيد والصيانة بيتحسبوا منه
+    meters_printed = models.DecimalField(max_digits=12, decimal_places=2, default=0, editable=False,
+                                         verbose_name=_("عداد الأمتار"))
+    head_changed_at_m = models.DecimalField(max_digits=12, decimal_places=2, default=0, editable=False,
+                                            verbose_name=_("العداد وقت تغيير الهيد"))
+    head_changed_on = models.DateField(null=True, blank=True, verbose_name=_("تاريخ تركيب الهيد الحالي"),
+                                       help_text=_("بيتحسب منه عمر الهيد لو مكتوب بالشهور."))
+    maintenance_every_m = _dec(_("صيانة كل كام متر"),
+                               _("مثلاً تغيير الدمبرات. فاضية = مفيش تنبيه صيانة."), 10, 0)
+    last_maintenance_m = models.DecimalField(max_digits=12, decimal_places=2, default=0, editable=False,
+                                             verbose_name=_("العداد وقت آخر صيانة"))
+
     is_active = models.BooleanField(default=True, verbose_name=_("شغّال"))
     notes = models.TextField(blank=True, verbose_name=_("ملاحظات"))
     created_at = models.DateTimeField(auto_now_add=True)
@@ -170,6 +196,8 @@ class RollQuote(models.Model):
                                      verbose_name=_("أجر التصميم للشغلانة"))
     price_quotation = models.OneToOneField('printing.PriceQuotation', on_delete=models.SET_NULL, null=True,
                                            blank=True, related_name='roll_quote', verbose_name=_("عرض السعر الرسمي"))
+    print_job = models.ForeignKey('printing.PrintJob', on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='roll_quotes', verbose_name=_("مهمة الطباعة"))
     # 🎨 إعدادات الطباعة (اختيارية) — عشان إعادة الطلب بعد شهور تطلع بنفس النتيجة
     film_type = models.CharField(max_length=80, blank=True, verbose_name=_("نوع الفيلم"))
     white_percent = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True,
@@ -191,3 +219,31 @@ class RollQuote(models.Model):
 
     def __str__(self):
         return f"{self.customer_name or '—'} · {self.meters} m · {self.price_total}"
+
+
+class RollConsumption(models.Model):
+    """📦 اللي اتخصم من المخزون لشغلانة متر لما اتطبعت (مرة واحدة) — وأساس فرق الاستهلاك بعدين."""
+    quote = models.OneToOneField(RollQuote, on_delete=models.CASCADE, related_name='consumption',
+                                 verbose_name=_("عرض المتر"))
+    profile = models.ForeignKey(RollCostProfile, on_delete=models.PROTECT, related_name='consumptions',
+                                verbose_name=_("خط الإنتاج"))
+    job = models.ForeignKey('printing.PrintJob', on_delete=models.SET_NULL, null=True, blank=True,
+                            related_name='+', verbose_name=_("المهمة"))
+    meters_run = models.DecimalField(max_digits=10, decimal_places=2, verbose_name=_("أمتار على الماكينة"))
+    film_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name=_("فيلم (متر)"))
+    ink_cmyk_ml = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                      verbose_name=_("حبر ملون (مل)"))
+    ink_white_ml = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                       verbose_name=_("حبر أبيض (مل)"))
+    powder_g = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                   verbose_name=_("بودر (جرام)"))
+    warnings = models.TextField(blank=True, verbose_name=_("ماتخصمش"))
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("التاريخ"))
+
+    class Meta:
+        verbose_name = _("استهلاك شغلانة متر")
+        verbose_name_plural = _("📦 استهلاك شغل المتر (اتخصم من المخزون)")
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.profile} · {self.meters_run} m"

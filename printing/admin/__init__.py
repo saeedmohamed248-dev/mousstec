@@ -63,7 +63,7 @@ from .pricing import (  # noqa: F401
     PrintPriceRuleAdmin, PrintPriceTierInline,
 )
 from .roll_pricing import (  # noqa: F401
-    RollCostProfileAdmin, RollPriceTierInline, RollQuoteAdmin,
+    RollConsumptionAdmin, RollCostProfileAdmin, RollPriceTierInline, RollQuoteAdmin,
 )
 
 # مساعدات بشرطة تحتية (مش في القوايم اللي فوق) ومستخدمة برا الحزمة

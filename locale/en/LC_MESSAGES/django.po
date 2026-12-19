@@ -34647,3 +34647,139 @@ msgstr "New design for this job (designer fee, once)"
 
 msgid "داخل في التكلفة مرة واحدة على الشغلانة كلها، مش على المتر."
 msgstr "Included in the cost once for the whole job, not per meter."
+
+msgid "نسبة الأبيض في الشغلانة دي (%%)"
+msgstr "White share in this job (%%)"
+
+msgid "ناقص"
+msgstr "missing"
+
+msgid "سجّلها"
+msgstr "Record it"
+
+msgid "مبدئي: الحقيقي أقل"
+msgstr "Provisional: the real figure is lower"
+
+msgid "مبدئي"
+msgstr "provisional"
+
+msgid "صنف الفيلم في المخزن"
+msgstr "Film stock item"
+
+msgid "رصيده لازم يبقى بالمتر."
+msgstr "Its stock must be kept in meters."
+
+msgid "صنف الحبر الملون في المخزن"
+msgstr "Colour ink stock item"
+
+msgid "رصيده لازم يبقى بالمل (لتر = 1000 مل)."
+msgstr "Its stock must be kept in ml (1 liter = 1000 ml)."
+
+msgid "صنف الحبر الأبيض في المخزن"
+msgstr "White ink stock item"
+
+msgid "صنف البودر في المخزن"
+msgstr "Powder stock item"
+
+msgid "رصيده لازم يبقى بالجرام (كيلو = 1000 جرام)."
+msgstr "Its stock must be kept in grams (1 kg = 1000 g)."
+
+msgid "عداد الأمتار"
+msgstr "Meter counter"
+
+msgid "العداد وقت تغيير الهيد"
+msgstr "Counter at head change"
+
+msgid "تاريخ تركيب الهيد الحالي"
+msgstr "Current head installed on"
+
+msgid "بيتحسب منه عمر الهيد لو مكتوب بالشهور."
+msgstr "Used for head life when it is given in months."
+
+msgid "صيانة كل كام متر"
+msgstr "Maintenance every (meters)"
+
+msgid "مثلاً تغيير الدمبرات. فاضية = مفيش تنبيه صيانة."
+msgstr "For example changing the dampers. Empty = no maintenance alert."
+
+msgid "العداد وقت آخر صيانة"
+msgstr "Counter at last maintenance"
+
+msgid "مهمة الطباعة"
+msgstr "Print job"
+
+msgid "عرض المتر"
+msgstr "Meter quote"
+
+msgid "أمتار على الماكينة"
+msgstr "Meters on the machine"
+
+msgid "فيلم (متر)"
+msgstr "Film (m)"
+
+msgid "حبر ملون (مل)"
+msgstr "Colour ink (ml)"
+
+msgid "حبر أبيض (مل)"
+msgstr "White ink (ml)"
+
+msgid "بودر (جرام)"
+msgstr "Powder (g)"
+
+msgid "ماتخصمش"
+msgstr "Not deducted"
+
+msgid "استهلاك شغلانة متر"
+msgstr "Meter job consumption"
+
+msgid "📦 استهلاك شغل المتر (اتخصم من المخزون)"
+msgstr "📦 Meter job consumption (deducted from stock)"
+
+msgid "📦 الخصم من المخزون لما الشغل يتطبع"
+msgstr "📦 Stock deduction when the job is printed"
+
+msgid "🧮 العداد والهيد والصيانة"
+msgstr "🧮 Counter, head and maintenance"
+
+msgid "🖨️ ركّبت هيد جديد النهاردة"
+msgstr "🖨️ I installed a new head today"
+
+msgid "🔧 عملت الصيانة النهاردة"
+msgstr "🔧 I did the maintenance today"
+
+msgid "العداد بيبدأ يتحسب أول ما شغل يتطبع."
+msgstr "The counter starts once a job is printed."
+
+msgid "على الهيد الحالي"
+msgstr "On the current head"
+
+msgid "من آخر صيانة"
+msgstr "Since last maintenance"
+
+msgid "غيّرت الهيد أو عملت صيانة؟ علّم الخط من القايمة واختار الإجراء من «إجراء»."
+msgstr "Changed the head or did maintenance? Tick the line in the list and pick it from “Action”."
+
+msgid "اتسجّل الهيد الجديد، وعداده بدأ من الصفر."
+msgstr "The new head is recorded and its counter starts from zero."
+
+msgid "اتسجّلت الصيانة."
+msgstr "Maintenance recorded."
+
+#, python-format
+msgid "%(m)s: مش مربوط بصنف في المخزن"
+msgstr "%(m)s: not linked to a stock item"
+
+#, python-format
+msgid "🖨️ الهيد اشتغل %(u)s متر من عمره %(l)s متر — جهّز هيد جديد."
+msgstr "🖨️ The head has printed %(u)s m of its %(l)s m life — get a new head ready."
+
+#, python-format
+msgid "🖨️ الهيد بقاله %(u)s شهر من عمره %(l)s شهر — جهّز هيد جديد."
+msgstr "🖨️ The head has run %(u)s of its %(l)s months — get a new head ready."
+
+#, python-format
+msgid "🔧 ميعاد الصيانة: %(s)s متر من آخر صيانة (كل %(e)s متر)."
+msgstr "🔧 Maintenance due: %(s)s m since the last one (every %(e)s m)."
+
+msgid "الفيلم"
+msgstr "Film"
