@@ -83,7 +83,9 @@ def pricing_text_for_bot() -> str:
     parts.append(f"📌 تجربة مجانية: {f['trial_days']} يوم بكل مزايا أعلى باقة بدون دفع — ولو اشترك أثناء "
                  f"التجربة، المدة المدفوعة بتبدأ بعد ما التجربة تخلص")
     parts.append("📌 تغيير الباقة: الترقية فورية بفرق السعر عن الأيام الفاضلة، والتخفيض بيبدأ بعد المدة الحالية")
-    if f['design_customer'] or f['design_designer']:
+    # 🐛 [FIX]: متجر التصميم مقفول للجمهور (قرار المالك) — البوت مايعرضش باقاته طول ما العروض مقفولة
+    from clients.services.design_offers import design_offers_public
+    if design_offers_public() and (f['design_customer'] or f['design_designer']):
         parts += ["", "📌 باقات متجر التصميم بالذكاء الاصطناعي (دفعة واحدة):"]
         if f['design_customer']:
             parts.append("👤 للعملاء: " + " | ".join(f"{n} تصميم = {_num(p)} ج.م" for n, p in f['design_customer']))

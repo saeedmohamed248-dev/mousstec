@@ -17,6 +17,7 @@ from __future__ import annotations
 
 ADDON = ('إضافة باشتراك منفصل', 'Paid add-on')
 DESIGN_STORE_TITLE = 'متجر التصاميم'   # بيتخبّى طول ما عروض التصميم مقفولة للجمهور
+AI_DESIGNS_TITLE = 'تصاميم بالذكاء الاصطناعي'   # 🐛 [FIX]: كمان بيتخبّى طول ما العروض مقفولة
 DEVICE = ('بيحتاج جهاز', 'Needs hardware')
 
 # (id, icon, color, (title ar, en), (intro ar, en), industry or None, [items])
@@ -325,7 +326,7 @@ def build_sections(*, is_en, plans=(), only=None):
 
     from clients.services.design_offers import design_offers_public
     # 🐛 [FIX]: متجر التصاميم اتقفل للجمهور (قرار المالك) بس كان لسه بيتعلن عنه في صفحة المطابع والمميزات
-    hidden = set() if design_offers_public() else {DESIGN_STORE_TITLE}
+    hidden = set() if design_offers_public() else {DESIGN_STORE_TITLE, AI_DESIGNS_TITLE}
 
     out = []
     for sid, icon, color, title, intro, industry, items in SECTIONS:

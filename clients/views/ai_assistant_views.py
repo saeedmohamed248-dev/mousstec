@@ -68,8 +68,7 @@ Mouss Tec شركة مصرية متخصصة في الأتمتة الذكية وأ
 - مخزون الخامات: ورق، أحبار، خامات تيشرت — مع تنبيه نقص تلقائي
 - ملفات المشاريع: رفع ملفات التصميم وحفظها مع كل طلب
 - صلاحيات الموظفين: تحكم كامل — مين يشوف الخزينة، مين يعدل الطلبات
-- AI Studio: توليد تصاميم بالذكاء الاصطناعي + علامة مائية ذكية — في كل الباقات بعدد تصاميم في الشهر (10 / 50 / 100 / 300)
-- مستشار ذكي (AI Copilot): بوت داخلي متصل بالداتابيز — اسأله "بيعنا كام؟" ويرد من بياناتك الحقيقية
+{AI_STUDIO_LINE}- مستشار ذكي (AI Copilot): بوت داخلي متصل بالداتابيز — اسأله "بيعنا كام؟" ويرد من بياناتك الحقيقية
 
 {LIVE_PRICING}
 
@@ -95,6 +94,9 @@ Mouss Tec شركة مصرية متخصصة في الأتمتة الذكية وأ
 """
 
 
+AI_STUDIO_LINE = '- AI Studio: توليد تصاميم بالذكاء الاصطناعي + علامة مائية ذكية — في كل الباقات بعدد تصاميم في الشهر (10 / 50 / 100 / 300)\n'
+
+
 def landing_bot_knowledge() -> str:
     """🐛 [FIX]: الأسعار والخصومات والتجربة كانت مكتوبة في البرومبت بأرقام قديمة (سيلفر 780، Empire
     1,800، تجربة 7 أيام…) — البوت كان بيوعد العملاء بأسعار غير اللي بيتحاسبوا عليها. دلوقتي من الداتابيز."""
@@ -105,7 +107,12 @@ def landing_bot_knowledge() -> str:
     except Exception:
         logger.exception("[AI ASSISTANT] live pricing failed")
         live = "💰 الأسعار: اطلع على صفحة الأسعار https://mousstec.com/pricing/"
+    # 🐛 [FIX]: عروض التصميم مقفولة للجمهور (قرار المالك) — البوت مايوعدش بـ AI Studio ولا بتصاميم
+    from clients.services.design_offers import design_offers_public
+    ai_line = (AI_STUDIO_LINE if design_offers_public() else
+               "- التصاميم: مش ضمن الباقات؛ اللي محتاج تصميم يكلّمنا على واتساب ونتفق معاه\n")
     return (LANDING_BOT_KNOWLEDGE.replace('{LIVE_PRICING}', live)
+            .replace('{AI_STUDIO_LINE}', ai_line)
             .replace('{TRIAL_DAYS}', str(TRIAL_DAYS)))
 
 

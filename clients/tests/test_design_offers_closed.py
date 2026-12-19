@@ -159,3 +159,36 @@ class AiDesignLinesHiddenTests(_TenantDomainMixin, TestCase):
         self.assertIn('ai-studio-section', home)
         self.assertIn('شوف عينات تصميم', home)
         self.assertIn('تصميم AI/شهر', Client().get('/pricing/').content.decode())
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class PrintingAiStudioHiddenTests(_TenantDomainMixin, TestCase):
+    """🎨 «اه» (المالك، ١٩ ديسمبر): صفحة المطابع والبوت من غير AI Studio ولا «تصاميم بالذكاء الاصطناعي»."""
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=False)
+    def test_printing_page_has_no_ai_studio(self):
+        r = Client().get('/printing/')
+        self.assertEqual(r.status_code, 200)
+        body = r.content.decode()
+        self.assertNotIn('AI Studio', body)
+        self.assertNotIn('تصاميم بالذكاء الاصطناعي', body)
+        self.assertNotIn('توليد تصاميم بالذكاء الاصطناعي', body)
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=False)
+    def test_feature_catalog_and_bot_hide_ai_designs(self):
+        from clients.services.feature_catalog import build_sections
+        from clients.views._shared import _landing_bot_local_reply
+        from clients.views.ai_assistant_views import landing_bot_knowledge
+        titles = [row['title'] for sec in build_sections(is_en=False) for row in sec['items']]
+        self.assertNotIn('تصاميم بالذكاء الاصطناعي', titles)
+        for text in (_landing_bot_local_reply('عندكم نظام للمطابع؟'), landing_bot_knowledge()):
+            self.assertNotIn('AI Studio', text)
+            self.assertNotIn('تصميم AI مجاني', text)
+            self.assertNotIn('متجر التصميم', text)
+        self.assertNotIn('{AI_STUDIO_LINE}', landing_bot_knowledge())
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=True)
+    def test_back_when_design_offers_reopen(self):
+        from clients.views.ai_assistant_views import landing_bot_knowledge
+        self.assertIn('AI Studio', Client().get('/printing/').content.decode())
+        self.assertIn('AI Studio', landing_bot_knowledge())
