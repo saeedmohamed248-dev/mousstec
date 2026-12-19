@@ -114,3 +114,28 @@ class DesignStoreFeatureLineTests(TestCase):
     @override_settings(DESIGN_OFFERS_PUBLIC=True)
     def test_back_when_reopened(self):
         self.assertIn('متجر التصاميم', self._titles())
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class AiDesignLinesHiddenTests(_TenantDomainMixin, TestCase):
+    """🎨 «شيلهم» (المالك، ١٩ ديسمبر): AI Studio و«عينات تصميم» و«N تصميم AI/شهر» مش على الصفحات العامة."""
+
+    PAGES = ('/pricing/', '/printing/')
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=False)
+    def test_hidden_while_design_offers_are_closed(self):
+        home = Client().get('/').content.decode()
+        self.assertNotIn('شوف عينات تصميم', home)
+        self.assertNotIn('ai-studio-section', home)
+        self.assertNotIn('صمم احترافياً بالذكاء الاصطناعي', home)
+        for url in self.PAGES:
+            r = Client().get(url)
+            self.assertEqual(r.status_code, 200, url)
+            self.assertNotIn('تصميم AI/شهر', r.content.decode(), url)
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=True)
+    def test_back_when_design_offers_reopen(self):
+        home = Client().get('/').content.decode()
+        self.assertIn('ai-studio-section', home)
+        self.assertIn('شوف عينات تصميم', home)
+        self.assertIn('تصميم AI/شهر', Client().get('/pricing/').content.decode())

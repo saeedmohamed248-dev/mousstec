@@ -33623,3 +33623,6 @@ msgstr "Online now"
 
 msgid "شافها"
 msgstr "Seen by"
+
+msgid "لوجو، كروت بزنس، فلاير، بوستر، تيشرتات، ماجات — اطلب اللي تحتاجه واطبع باللي يناسبك."
+msgstr "Logos, business cards, flyers, posters, t-shirts, mugs — order what you need and print with whoever suits you."

@@ -181,12 +181,13 @@
                 <ul class="space-y-3 mb-8 text-sm">
                     <li class="flex items-center gap-3 text-slate-300"><i class="fas fa-check {% if plan.is_popular %}text-purple-400{% else %}text-emerald-400{% endif %} w-4"></i> {# 🐛 [FIX]: «1 branches · 1 treasuries» بالإنجليزي — المفرد ليه جملة لوحده #}{% if plan.max_branches == 1 and plan.max_treasuries == 1 %}{% trans "فرع واحد · خزينة واحدة" %}{% else %}{% blocktrans with b=plan.max_branches t=plan.max_treasuries %}{{ b }} فرع · {{ t }} خزينة{% endblocktrans %}{% endif %}</li>
                     <li class="flex items-center gap-3 text-slate-300"><i class="fas fa-check {% if plan.is_popular %}text-purple-400{% else %}text-emerald-400{% endif %} w-4"></i> {% if plan.max_users == 1 %}{% trans "مستخدم واحد" %}{% else %}{% blocktrans with u=plan.max_users %}{{ u }} مستخدم{% endblocktrans %}{% endif %}</li>
-                    {% if plan.monthly_ai_designs_quota %}
+                    {# 🎨 سطر «تصميم AI/شهر» بيختفي من الكارت طول ما عروض التصميم مقفولة للجمهور #}
+                    {% if plan.monthly_ai_designs_quota and DESIGN_OFFERS_PUBLIC %}
                     <li class="flex items-center gap-3 text-slate-300"><i class="fas fa-check {% if plan.is_popular %}text-purple-400{% else %}text-emerald-400{% endif %} w-4"></i> {% blocktrans with q=plan.monthly_ai_designs_quota %}{{ q }} تصميم AI/شهر{% endblocktrans %}</li>
                     {% endif %}
                     {% for line in plan.features %}
                     {# 🐛 [FIX]: سطر «تصميم AI/شهر» كان بيتكرر — مرة من الحصة ومرة من مميزات الباقة #}
-                    {% if plan.monthly_ai_designs_quota and 'AI/شهر' in line and 'تصم' in line %}{% else %}
+                    {% if 'AI/شهر' in line and 'تصم' in line %}{% if DESIGN_OFFERS_PUBLIC and not plan.monthly_ai_designs_quota %}<li class="flex items-center gap-3 text-slate-300"><i class="fas fa-check {% if plan.is_popular %}text-purple-400{% else %}text-emerald-400{% endif %} w-4"></i> {{ line }}</li>{% endif %}{% else %}
                     <li class="flex items-center gap-3 text-slate-300"><i class="fas fa-check {% if plan.is_popular %}text-purple-400{% else %}text-emerald-400{% endif %} w-4"></i> {{ line }}</li>
                     {% endif %}
                     {% endfor %}
