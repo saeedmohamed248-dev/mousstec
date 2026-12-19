@@ -79,6 +79,7 @@
         {% if tiers %}
         <div class="qi-hint" style="margin-top:8px;">📉 {% trans "شرايح الكمية:" %}{% for t in tiers %} <span dir="ltr" style="white-space:nowrap;">{{ t.min_meters|num:2 }}+ m = {{ t.price_per_m|amount }}</span>{% if not forloop.last %} ·{% endif %}{% endfor %}</div>
         {% endif %}
+        <div class="qi-hint" style="margin-top:8px;"><a href="{% url 'printing:break_even_report' %}" style="font-weight:800;">📊 {% trans "نقطة التعادل: كام متر في الشهر يغطّوا مصاريفك؟" %}</a></div>
         {% if cost.per_meter is not None and profile.sell_price_per_m is not None and margin < 0 %}
         <div class="mc-warn" style="margin:10px 0 0;">⛔ {% blocktrans with p=profile.sell_price_per_m|amount c=cost.per_meter|amount %}سعر بيعك للمتر ({{ p }}) أقل من تكلفته الحقيقية ({{ c }}) — بتخسر في كل متر.{% endblocktrans %}</div>
         {% endif %}

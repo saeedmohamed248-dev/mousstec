@@ -684,3 +684,78 @@ def to_print_order(saved, *, user=None, confirm_below=False):
         q.status = 'accepted'
         q.save(update_fields=['status'])
     return convert_quotation(q, user=user)
+
+
+# ═════════════════════════════════════════════════════════════════════
+# 📊 نقطة التعادل (تقرير لوحده — طلب سعيد في ملاحظات Instinct): كام متر في الشهر
+# لازم تتباع عشان المصاريف الثابتة تتغطى. مبنية على نفس أرقام المطبعة ومن غير أي رقم من عندنا.
+# ═════════════════════════════════════════════════════════════════════
+@dataclass
+class BreakEven:
+    price_per_m: Decimal | None
+    variable_per_m: Decimal | None       # بيزيد مع كل متر: خامات + هالك + إعادة طباعة + إهلاك بالأمتار
+    fixed_monthly: Decimal | None        # بيتدفع كل شهر مهما اشتغلت
+    fixed_items: list                    # [(الاسم، المبلغ في الشهر)]
+    missing: list
+    contribution: Decimal | None = None  # اللي بيفضل من المتر بعد المتغيّر
+    meters: Decimal | None = None        # أمتار التعادل في الشهر
+    monthly_meters: Decimal | None = None
+    monthly_profit: Decimal | None = None  # على أمتار الشهر المعتادة
+    impossible: bool = False             # السعر مابيغطيش حتى المتغيّر
+
+    @property
+    def complete(self):
+        return self.meters is not None and not self.missing
+
+
+def break_even(profile, price_per_m=None) -> BreakEven:
+    cost = meter_cost(profile)
+    missing = []
+    variable = [ln.value for ln in cost.direct_lines if ln.key != 'purge' and ln.value is not None]
+    missing += [m for ln in cost.direct_lines if ln.key != 'purge' for m in ln.missing]
+
+    fixed = []
+    for label, name in ((_("الإيجار"), 'monthly_rent'), (_("الكهربا"), 'monthly_electricity'),
+                        (_("العمالة"), 'monthly_labor')):
+        v = getattr(profile, name)
+        if v is None:
+            missing.append(_label(profile, name))
+        else:
+            fixed.append((label, Decimal(v)))
+    ml, days, ink = profile.ink_purge_ml_per_day, profile.work_days_per_month, profile.ink_cmyk_price_per_liter
+    if ml is not None and days is not None and ink is not None:
+        fixed.append((_("حبر التنظيف"), Decimal(ml) * Decimal(days) * Decimal(ink) / 1000))
+    else:
+        missing += [_label(profile, n) for n, v in (('ink_purge_ml_per_day', ml), ('work_days_per_month', days),
+                                                    ('ink_cmyk_price_per_liter', ink)) if v is None]
+    # الإهلاك: لو عمره بالأمتار يبقى متغيّر مع كل متر، ولو بالزمن يبقى مبلغ ثابت كل شهر
+    for label, price_n, life_m_n, life_t_n, months_per in (
+            (_("إهلاك الماكينة"), 'machine_price', 'machine_life_m', 'machine_life_years', 12),
+            (_("الهيد"), 'head_price', 'head_life_m', 'head_life_months', 1)):
+        price, life_m, life_t = (getattr(profile, n) for n in (price_n, life_m_n, life_t_n))
+        if price is None:
+            missing.append(_label(profile, price_n))
+        elif life_m:
+            variable.append(Decimal(price) / Decimal(life_m))
+        elif life_t:
+            fixed.append((label, Decimal(price) / (Decimal(life_t) * months_per)))
+        else:
+            missing.append(_("%(a)s أو %(b)s") % {'a': _label(profile, life_m_n), 'b': _label(profile, life_t_n)})
+
+    price = Decimal(price_per_m) if price_per_m is not None else (
+        Decimal(profile.sell_price_per_m) if profile.sell_price_per_m is not None else None)
+    if price is None:
+        missing.append(_label(profile, 'sell_price_per_m'))
+    be = BreakEven(price_per_m=price, variable_per_m=_q(sum(variable, Decimal('0'))) if variable else None,
+                   fixed_monthly=_q(sum((v for _l, v in fixed), Decimal('0'))) if fixed else None,
+                   fixed_items=[(lbl, _q(v)) for lbl, v in fixed], missing=list(dict.fromkeys(missing)),
+                   monthly_meters=profile.monthly_meters)
+    if price is not None and be.variable_per_m is not None:
+        be.contribution = _q(price - be.variable_per_m)
+        if be.contribution <= 0:
+            be.impossible = True
+        elif be.fixed_monthly is not None:
+            be.meters = (be.fixed_monthly / be.contribution).quantize(Decimal('1'), rounding=ROUND_CEILING)
+            if be.monthly_meters:
+                be.monthly_profit = _q(be.contribution * Decimal(be.monthly_meters) - be.fixed_monthly)
+    return be

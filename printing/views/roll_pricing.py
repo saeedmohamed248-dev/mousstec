@@ -20,7 +20,7 @@ from erp_core.decorators import tenant_or_404
 
 from .quick import _ctx
 
-__all__ = ['meter_calculator']
+__all__ = ['meter_calculator', 'break_even_report']
 
 MAX_ROWS = 8
 SETTINGS_FIELDS = ('film_type', 'white_percent', 'press_temp_c', 'press_seconds', 'file_link')
@@ -220,3 +220,25 @@ def meter_calculator(request):
         last=last, lower_than_last=lower_than_last, alternatives=alternatives, history=history,
         just_saved=bool(saved_from and request.GET.get('saved')),
         customers=list(PrintCustomer.objects.order_by('name').values_list('name', flat=True)[:500])))
+
+
+@login_required
+@tenant_or_404
+def break_even_report(request):
+    """📊 نقطة التعادل لكل خط: كام متر في الشهر يغطّوا المصاريف الثابتة، ومكسبك على أمتارك المعتادة."""
+    from printing.models import RollCostProfile
+    from printing.roll_pricing import break_even, parse_decimal
+
+    if not request.user.has_perm('printing.view_rollcostprofile'):
+        return HttpResponseForbidden(_("لا تملك صلاحية تسعير المتر."))
+    profiles = list(RollCostProfile.objects.filter(is_active=True).select_related('machine'))
+    try_price = None
+    raw = request.GET.get('price', '').strip()
+    if raw:
+        try:
+            try_price = parse_decimal(raw, label=_("سعر المتر"), positive=True)
+        except ValidationError:
+            try_price = None
+    rows = [(p, break_even(p, try_price)) for p in profiles]
+    return render(request, 'printing/break_even.html', _ctx(
+        request, title=_("📊 نقطة التعادل"), rows=rows, try_price=try_price, raw_price=raw))

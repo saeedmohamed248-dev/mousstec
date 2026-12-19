@@ -34589,3 +34589,46 @@ msgstr "• %(l)s: %(w)s×%(h)s cm × %(n)s per piece"
 #, python-format
 msgid "📏 شغل بالمتر — %(n)s (%(p)s)"
 msgstr "📏 Per-meter job — %(n)s (%(p)s)"
+
+msgid "الهيد"
+msgstr "Print head"
+
+msgid "📊 نقطة التعادل"
+msgstr "📊 Break-even"
+
+msgid "كام متر لازم تبيع في الشهر عشان الإيجار والكهربا والعمالة والإهلاك يتغطّوا. اللي بعد كده هو مكسبك. الحسبة بأرقامك إنت بس."
+msgstr "How many meters you need to sell each month to cover rent, electricity, labor and depreciation. Everything after that is your profit. Only your own numbers are used."
+
+msgid "جرّب سعر متر تاني (اختياري)"
+msgstr "Try another price per meter (optional)"
+
+msgid "أمتار التعادل في الشهر"
+msgstr "Break-even meters per month"
+
+msgid "أمتارك المعتادة"
+msgstr "Your usual meters"
+
+msgid "مكسب الشهر على أمتارك"
+msgstr "Monthly profit at your meters"
+
+msgid "متغيّر مع كل متر (خامات وهالك وإعادة طباعة وإهلاك بالأمتار)"
+msgstr "Variable per meter (materials, waste, reprints and per-meter depreciation)"
+
+msgid "بيفضل من كل متر"
+msgstr "Left from each meter"
+
+msgid "الثابت في الشهر"
+msgstr "Fixed per month"
+
+msgid "الحسبة ناقصة — مش داخل فيها:"
+msgstr "Incomplete — not included:"
+
+msgid "لسه مفيش خط إنتاج متسجل."
+msgstr "No production line yet."
+
+#, python-format
+msgid "سعر المتر (%(pr)s) مابيغطيش حتى الخامات والهالك (%(v)s) — كل ما تبيع أكتر تخسر أكتر."
+msgstr "The price per meter (%(pr)s) does not even cover materials and waste (%(v)s) — the more you sell, the more you lose."
+
+msgid "نقطة التعادل: كام متر في الشهر يغطّوا مصاريفك؟"
+msgstr "Break-even: how many meters a month cover your costs?"

@@ -24,6 +24,7 @@ from printing.roll_pricing import (
     Design, check_sell_price, check_tier_prices, compare_lines, margin_percent, meter_cost, nest,
     platform_customer_price, quote_job, whatsapp_quote,
 )
+from printing.roll_pricing import break_even
 
 User = get_user_model()
 
@@ -540,3 +541,65 @@ class QuoteToOrderTests(ERPTenantTestCase):
         r = self.c.get(f'{self.url}?from={saved.pk}&saved=1', HTTP_HOST=self.host)
         self.assertContains(r, 'حوّل لعرض سعر')
         self.assertContains(r, 'حوّل لأوردر')
+
+
+# ═════════════════════════════════════════════════════════════════════
+# الدفعة ٤: نقطة التعادل (تقرير لوحده)
+# ═════════════════════════════════════════════════════════════════════
+class BreakEvenTests(SimpleTestCase):
+    def test_full_profile(self):
+        be = break_even(_p())
+        # متغيّر: مباشرة 150.80625 − تنظيف 0.625 + هيد بالأمتار 20 = 170.18
+        self.assertEqual(be.variable_per_m, D('170.18'))
+        # ثابت: إيجار 7000 + كهربا 3000 + عمالة 20000 + تنظيف 625 + ماكينة (600000 ÷ 60) 10000
+        self.assertEqual(be.fixed_monthly, D('40625'))
+        self.assertEqual(be.contribution, D('129.82'))
+        self.assertEqual(be.meters, D('313'))
+        self.assertEqual(be.monthly_profit, D('89195'))
+        self.assertTrue(be.complete)
+
+    def test_machine_by_meters_is_variable(self):
+        be = break_even(_p(machine_life_years=None, machine_life_m=D('60000')))
+        self.assertEqual(be.variable_per_m, D('180.18'))
+        self.assertEqual(be.fixed_monthly, D('30625'))
+
+    def test_head_by_months_is_fixed(self):
+        be = break_even(_p(head_life_m=None, head_life_months=D('12')))
+        self.assertEqual(be.fixed_monthly, D('45625'))
+
+    def test_missing_rent_still_computes_with_warning(self):
+        be = break_even(_p(monthly_rent=None))
+        self.assertEqual(be.fixed_monthly, D('33625'))
+        self.assertIsNotNone(be.meters)
+        self.assertFalse(be.complete)
+        self.assertEqual(len(be.missing), 1)
+
+    def test_no_price_means_no_answer(self):
+        be = break_even(_p(sell_price_per_m=None))
+        self.assertIsNone(be.meters)
+        self.assertTrue(be.missing)
+
+    def test_price_under_variable_is_impossible(self):
+        be = break_even(_p(), D('150'))
+        self.assertTrue(be.impossible)
+        self.assertIsNone(be.meters)
+
+
+@override_settings(ALLOWED_HOSTS=["*"])
+class BreakEvenPageTests(ERPTenantTestCase):
+    setUp = Phase2PageTests.setUp
+
+    def test_page_shows_each_line(self):
+        r = self.c.get(reverse('printing:break_even_report'), HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'DTF 60')
+        self.assertContains(r, '313 m')
+        r = self.c.get(reverse('printing:break_even_report') + '?price=١٥٠', HTTP_HOST=self.host)
+        self.assertContains(r, 'مابيغطيش حتى الخامات')
+
+    def test_needs_permission(self):
+        u = User.objects.create_user('be_nobody', 'n@x.com', 'x', is_staff=True)
+        c = Client()
+        c.force_login(u)
+        r = c.get(reverse('printing:break_even_report'), HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 403)
