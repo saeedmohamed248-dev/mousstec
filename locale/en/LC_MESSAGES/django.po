@@ -34783,3 +34783,6 @@ msgstr "🔧 Maintenance due: %(s)s m since the last one (every %(e)s m)."
 
 msgid "الفيلم"
 msgstr "Film"
+
+msgid "نقطة التعادل"
+msgstr "Break-even"

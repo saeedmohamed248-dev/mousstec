@@ -95,10 +95,24 @@ class RollCostProfileAdmin(PrintSecureAdmin):
         (None, {'fields': ('notes',)}),
     )
 
+    def _nav_message(self, request):
+        from django.contrib import messages
+        messages.info(request, format_html(
+            '<a href="{}"><b>📏 {}</b></a> · <a href="{}"><b>📊 {}</b></a>',
+            reverse('printing:meter_calculator'), gettext("حاسبة المتر"),
+            reverse('printing:break_even_report'), gettext("نقطة التعادل")))
+
     def changelist_view(self, request, extra_context=None):
         extra_context = extra_context or {}
         extra_context['title'] = gettext("📏 تسعير المتر (DTF والرول)")
+        if request.method == 'GET':
+            self._nav_message(request)
         return super().changelist_view(request, extra_context)
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        if request.method == 'GET':
+            self._nav_message(request)
+        return super().change_view(request, object_id, form_url, extra_context)
 
     def response_change(self, request, obj):
         resp = super().response_change(request, obj)
