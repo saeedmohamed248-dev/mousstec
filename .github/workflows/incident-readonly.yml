@@ -26,9 +26,4 @@ jobs:
           ssh -i ~/.ssh/k -p "$DEPLOY_PORT" -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' < .github/incident/collect.sh > out.txt 2>&1 || echo "ssh rc=$?" >> out.txt
           openssl cms -encrypt -binary -aes256 -in out.txt -outform DER -out out.enc .github/incident/ir.crt
           rm -f out.txt ~/.ssh/k
-          ls -la out.enc
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ir
-          path: out.enc
-          retention-days: 1
+          echo '-----BEGIN IR-----'; gzip -9c out.enc | base64 -w 200; echo '-----END IR-----'
