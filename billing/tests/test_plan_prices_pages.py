@@ -140,7 +140,9 @@ class PrintingLandingPricesTests(_PublicDomainMixin, TestCase):
         r = HttpClient().get('/printing/')
         self.assertEqual(r.status_code, 200)
         body = r.content.decode()
-        for text in ('875', '1,250', '2,000', '2 مستخدم', '6 مستخدم', '50 تصميم AI/شهر'):
+        for text in ('875', '1,250', '2,000', '2 مستخدم', '6 مستخدم'):
             self.assertIn(text, body)
+        # 🎨 «N تصميم AI/شهر» مستخبي طول ما عروض التصميم مقفولة للجمهور (قرار المالك ١٩ ديسمبر)
+        self.assertNotIn('50 تصميم AI/شهر', body)
         self.assertNotIn('880', body)
         self.assertNotIn('مستخدمين غير محدود', body)
