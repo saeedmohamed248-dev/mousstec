@@ -128,8 +128,17 @@ def meter_calculator(request):
             errors = [_("لا تملك صلاحية عمل عروض أسعار.")]
         elif act == 'to_order' and not _can_see_money(request.user, 'can_create_orders'):
             errors = [_("لا تملك صلاحية إنشاء طلبات.")]
+        elif act == 'to_order' and not (rq.customer_id or rq.customer_name.strip()
+                                        or request.POST.get('customer', '').strip()):
+            errors = [_("اكتب اسم العميل جنب زرار «حوّل لأوردر» — الأوردر لازم يتعمل باسم حد.")]
         else:
             try:
+                name = request.POST.get('customer', '').strip()[:150]
+                if name and not (rq.customer_id or rq.customer_name.strip()):
+                    # اسم اتكتب في سطر التحويل: يتسجّل على الشغلانة (ومنها على العرض والأوردر)
+                    rq.customer = _customer(name)
+                    rq.customer_name = '' if rq.customer else name
+                    rq.save(update_fields=['customer', 'customer_name'])
                 if act == 'to_quote':
                     pq = to_price_quotation(rq, user=request.user)
                     return redirect(reverse('admin:printing_pricequotation_change', args=[pq.pk]))
@@ -185,7 +194,10 @@ def meter_calculator(request):
                     alternatives = []
 
         if P.get('save') and q and not errors:
-            if not can_save:
+            if P.get('save') == 'order' and not form.get('customer', '').strip():
+                errors = [_("اكتب اسم العميل فوق الأول — الأوردر لازم يتعمل باسم حد.")]
+                form['customer_missing'] = True
+            elif not can_save:
                 errors = [_("لا تملك صلاحية حفظ عروض الأسعار.")]
             elif not q.complete:
                 errors = [_("مش هيتحفظ عرض سعر من غير سعر كامل.")]

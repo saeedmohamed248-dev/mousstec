@@ -34824,3 +34824,30 @@ msgstr "Link it in the line settings"
 
 msgid "أول ما مهمة جاية من حاسبة المتر تدخل مرحلة «طباعة»، الفيلم بيتخصم بالمتر (ومعاه هالك التشغيلة)، والحبر بالمل، والبودر بالجرام. الصنف اللي مش مربوط مابيتخصمش، والمهمة والحاسبة بيقولوا كده."
 msgstr "As soon as a job from the meter calculator enters the “Printing” stage, film is deducted in meters (with the run waste), ink in ml and powder in grams. An item that isn't linked is not deducted, and the job and the calculator say so."
+
+msgid "اكتب اسم العميل جنب زرار «حوّل لأوردر» — الأوردر لازم يتعمل باسم حد."
+msgstr "Enter the customer's name next to the “Turn into an order” button. An order needs a customer name."
+
+msgid "اكتب اسم العميل فوق الأول — الأوردر لازم يتعمل باسم حد."
+msgstr "Enter the customer's name above first. An order needs a customer name."
+
+msgid "مطلوب لو هتحوّل لأوردر."
+msgstr "Required if you'll turn it into an order."
+
+msgid "اسم العميل (للأوردر)"
+msgstr "Customer name (for the order)"
+
+msgid "الكمية اللي عندك دلوقتي (رصيد أول المدة)"
+msgstr "Quantity you have now (opening stock)"
+
+msgid "بنفس الوحدة اللي فوق: لو الوحدة «متر» اكتب عدد الأمتار. بعد الحفظ الرصيد بيتحرك بفواتير الشراء والصرف على الشغل وتسويات الجرد بس."
+msgstr "In the unit above: if the unit is “m”, enter the number of meters. After saving, stock only moves through purchase invoices, materials used on jobs and stock adjustments."
+
+msgid "سعر الوحدة الواحدة (المتر، المل…) مش الرول كله."
+msgstr "The price of one unit (one meter, one ml…), not the whole roll."
+
+msgid "اكتب الوحدة اللي بتصرف بيها: متر للفيلم، مل للحبر، جرام للبودر."
+msgstr "Enter the unit you use it in: meters for film, ml for ink, grams for powder."
+
+msgid "اتسجّل «%(n)s» برصيد افتتاحي %(q)s %(u)s."
+msgstr "“%(n)s” was added with an opening stock of %(q)s %(u)s."
