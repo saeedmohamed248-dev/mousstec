@@ -56,8 +56,11 @@ def parse_decimal(raw, *, label, allow_blank=True, positive=False):
 
 
 # ─────────────────────────────────────────────────────────────────────
-# 💰 تكلفة المتر — بند بند
+# 💰 تكلفة المتر — بند بند، جزئين: مباشرة + نصيب المتر من الثابت
 # ─────────────────────────────────────────────────────────────────────
+DIRECT, FIXED = 'direct', 'fixed'
+
+
 @dataclass
 class CostLine:
     key: str
@@ -65,6 +68,7 @@ class CostLine:
     formula: str = ''
     value: Decimal | None = None
     missing: list = field(default_factory=list)
+    group: str = DIRECT
 
     @property
     def display(self):
@@ -73,13 +77,40 @@ class CostLine:
 
 @dataclass
 class MeterCost:
+    """تكلفة المتر من اللي المطبعة دخّلته (قرار المالك: الرقم الناقص مايمنعش الحساب).
+
+    per_meter = مجموع السطور اللي اتحسبت بس، وcomplete بيقول لو فيه سطور ناقصة (missing)."""
     lines: list
-    per_meter: Decimal | None            # None = المدخلات مش كاملة
+    per_meter: Decimal | None            # None = ولا سطر اتحسب
     missing: list                        # أسامي الخانات الناقصة (من غير تكرار)
 
     @property
     def complete(self):
-        return self.per_meter is not None
+        return self.per_meter is not None and not self.missing
+
+    def _sum(self, group):
+        vals = [ln.value for ln in self.lines if ln.group == group and ln.value is not None]
+        return sum(vals, Decimal('0')) if vals else None
+
+    @property
+    def direct(self):
+        return self._sum(DIRECT)
+
+    @property
+    def fixed(self):
+        return self._sum(FIXED)
+
+    @property
+    def missing_lines(self):
+        return [ln.label for ln in self.lines if ln.value is None]
+
+    @property
+    def direct_lines(self):
+        return [ln for ln in self.lines if ln.group == DIRECT]
+
+    @property
+    def fixed_lines(self):
+        return [ln for ln in self.lines if ln.group == FIXED]
 
 
 def _need(profile, *names):
@@ -89,61 +120,129 @@ def _need(profile, *names):
     return vals, missing
 
 
-def _ratio_line(profile, key, label, num, den, fmt):
-    (a, b), missing = _need(profile, num, den)
-    if not missing and b == 0:
-        missing = [_label(profile, den)]
-    if missing:
-        return CostLine(key, label, missing=missing)
-    return CostLine(key, label, fmt.format(a=_num(a), b=_num(b)), Decimal(a) / Decimal(b))
-
-
-def _consumption_line(profile, key, label, qty_name, price_name, unit):
-    """استهلاك (مل أو جرام للمتر) × سعر (اللتر أو الكيلو) ÷ 1000."""
-    (q, p), missing = _need(profile, qty_name, price_name)
-    if missing:
-        return CostLine(key, label, missing=missing)
-    return CostLine(key, label, f"{_num(q)} {unit} × {_num(p)} ÷ 1000", Decimal(q) * Decimal(p) / THOUSAND)
-
-
 def _num(v):
     """رقم مقروء من غير أصفار زيادة: 2500.00 ⇒ 2,500 و 0.50 ⇒ 0.5"""
     s = f"{Decimal(v):,f}"
     return s.rstrip('0').rstrip('.') if '.' in s else s
 
 
-def meter_cost(profile) -> MeterCost:
-    lines = [
-        _ratio_line(profile, 'film', _("الفيلم/الورق"), 'film_roll_price', 'film_roll_length_m', "{a} ÷ {b} " + _("متر")),
-        _consumption_line(profile, 'ink', _("الحبر الملون"), 'ink_cmyk_ml_per_m', 'ink_cmyk_price_per_liter', _("مل")),
-    ]
-    if profile.uses_white():
-        lines.append(_consumption_line(profile, 'white', _("الحبر الأبيض"), 'ink_white_ml_per_m',
-                                       'ink_white_price_per_liter', _("مل")))
-    if profile.uses_powder():
-        lines.append(_consumption_line(profile, 'powder', _("البودر"), 'powder_g_per_m', 'powder_price_per_kg', _("جم")))
-    lines.append(_ratio_line(profile, 'head', _("إهلاك الهيد"), 'head_price', 'head_life_m', "{a} ÷ {b} " + _("متر")))
-    for key, label, name in (('electricity', _("الكهربا"), 'monthly_electricity'),
-                             ('labor', _("العمالة"), 'monthly_labor'),
-                             ('rent', _("الإيجار"), 'monthly_rent')):
-        lines.append(_ratio_line(profile, key, label, name, 'monthly_meters', "{a} ÷ {b} " + _("متر في الشهر")))
+def _div_line(profile, key, label, num, den, unit, group, zero_den_name=None):
+    """قسمة خانتين (سعر ÷ عمر أو مصروف ÷ أمتار)."""
+    (a, b), missing = _need(profile, num, den)
+    if not missing and b == 0:
+        missing = [_label(profile, zero_den_name or den)]
+    if missing:
+        return CostLine(key, label, missing=missing, group=group)
+    return CostLine(key, label, f"{_num(a)} ÷ {_num(b)} {unit}", Decimal(a) / Decimal(b), group=group)
 
-    printed = None if any(ln.value is None for ln in lines) else sum((ln.value for ln in lines), Decimal('0'))
-    w = profile.waste_percent
-    waste = CostLine('waste', _("الهدر"), missing=[] if w is not None else [_label(profile, 'waste_percent')])
-    if w is not None and printed is not None:
-        waste.formula, waste.value = f"{_num(w)}% × {_q(printed)}", printed * Decimal(w) / HUNDRED
-    lines.append(waste)
-    r = profile.reprint_percent
-    reprint = CostLine('reprint', _("احتياطي إعادة الطباعة"), missing=[] if r is not None else [_label(profile, 'reprint_percent')])
-    if r is not None and waste.value is not None:
-        base = printed + waste.value
-        reprint.formula, reprint.value = f"{_num(r)}% × {_q(base)}", base * Decimal(r) / HUNDRED
+
+def _consumption_line(profile, key, label, qty, qty_name, price_name, unit, factor=None, factor_txt=''):
+    """استهلاك (مل أو جرام للمتر) × سعر (اللتر أو الكيلو) ÷ 1000 [× نسبة]."""
+    p = getattr(profile, price_name)
+    missing = ([] if qty is not None else [_label(profile, qty_name)]) + \
+              ([] if p is not None else [_label(profile, price_name)])
+    if missing:
+        return CostLine(key, label, missing=missing)
+    v = Decimal(qty) * Decimal(p) / THOUSAND
+    f = f"{_num(qty)} {unit} × {_num(p)} ÷ 1000"
+    if factor is not None:
+        v, f = v * factor, f + factor_txt
+    return CostLine(key, label, f, v)
+
+
+def _per_month_meters(profile, monthly_value):
+    """مصروف شهري ÷ أمتار الشهر."""
+    mm = profile.monthly_meters
+    if mm is None or mm == 0:
+        return None, [_label(profile, 'monthly_meters')]
+    return Decimal(monthly_value) / Decimal(mm), []
+
+
+def meter_cost(profile, *, white_percent=None) -> MeterCost:
+    """تكلفة المتر للمطبعة. white_percent: نسبة الأبيض في الشغلانة (فاضية ⇒ النسبة المعتادة في الإعدادات)."""
+    lines = []
+    # ── التكلفة المباشرة ──
+    film = _div_line(profile, 'film', _("الفيلم/الورق"), 'film_roll_price', 'film_roll_length_m', _("متر"), DIRECT)
+    lines.append(film)
+    w, r = profile.film_waste_m_per_run, profile.run_length_m
+    fw = CostLine('film_waste', _("هالك الفيلم"))
+    if w is None:
+        fw.missing = [_label(profile, 'film_waste_m_per_run')]
+    elif r is None or r == 0:
+        fw.missing = [_label(profile, 'run_length_m')]
+    elif film.value is None:
+        fw.missing = list(film.missing)
+    else:
+        fw.value = Decimal(w) / Decimal(r) * film.value
+        fw.formula = f"{_num(w)} ÷ {_num(r)} {_('متر')} × {_q(film.value)}"
+    lines.append(fw)
+    lines.append(_consumption_line(profile, 'ink', _("الحبر الملون"), profile.ink_cmyk_ml_per_m,
+                                   'ink_cmyk_ml_per_m', 'ink_cmyk_price_per_liter', _("مل")))
+    if profile.uses_white():
+        pct = white_percent if white_percent is not None else profile.white_percent_default
+        if pct is None:
+            lines.append(CostLine('white', _("الحبر الأبيض"), missing=[_label(profile, 'white_percent_default')]))
+        else:
+            lines.append(_consumption_line(profile, 'white', _("الحبر الأبيض"), profile.ink_white_ml_per_m,
+                                           'ink_white_ml_per_m', 'ink_white_price_per_liter', _("مل"),
+                                           Decimal(pct) / HUNDRED, f" × {_num(pct)}%"))
+    if profile.uses_powder():
+        lines.append(_consumption_line(profile, 'powder', _("البودر"), profile.powder_g_per_m,
+                                       'powder_g_per_m', 'powder_price_per_kg', _("جم")))
+    purge = CostLine('purge', _("حبر التنظيف"))
+    (ml, days, price), miss = _need(profile, 'ink_purge_ml_per_day', 'work_days_per_month', 'ink_cmyk_price_per_liter')
+    per_m, miss_m = (None, []) if miss else _per_month_meters(profile, Decimal(ml) * Decimal(days) * Decimal(price) / THOUSAND)
+    if miss or miss_m:
+        purge.missing = miss or miss_m
+    else:
+        purge.value = per_m
+        purge.formula = f"{_num(ml)} {_('مل')} × {_num(days)} {_('يوم')} × {_num(price)} ÷ 1000 ÷ {_num(profile.monthly_meters)} {_('متر')}"
+    lines.append(purge)
+    direct = [ln.value for ln in lines if ln.value is not None]
+    rp = profile.reprint_percent
+    reprint = CostLine('reprint', _("إعادة الطباعة"))
+    if rp is None:
+        reprint.missing = [_label(profile, 'reprint_percent')]
+    elif direct:
+        base = sum(direct, Decimal('0'))
+        reprint.value, reprint.formula = base * Decimal(rp) / HUNDRED, f"{_num(rp)}% × {_q(base)}"
+    else:
+        reprint.missing = [_("التكلفة المباشرة")]
     lines.append(reprint)
 
+    # ── نصيب المتر من التكلفة الثابتة ──
+    for key, label, name in (('rent', _("الإيجار"), 'monthly_rent'),
+                             ('electricity', _("الكهربا"), 'monthly_electricity'),
+                             ('labor', _("العمالة"), 'monthly_labor')):
+        lines.append(_div_line(profile, key, label, name, 'monthly_meters', _("متر في الشهر"), FIXED))
+    lines.append(_life_line(profile, 'machine', _("إهلاك الماكينة"), 'machine_price', 'machine_life_m',
+                            'machine_life_years', Decimal('12')))
+    lines.append(_life_line(profile, 'head', _("إهلاك الهيد"), 'head_price', 'head_life_m', 'head_life_months', Decimal('1')))
+
     missing = list(dict.fromkeys(m for ln in lines for m in ln.missing))
-    total = None if missing else sum((ln.value for ln in lines), Decimal('0'))
-    return MeterCost(lines, total, missing)
+    vals = [ln.value for ln in lines if ln.value is not None]
+    return MeterCost(lines, sum(vals, Decimal('0')) if vals else None, missing)
+
+
+def _life_line(profile, key, label, price_name, life_m_name, life_t_name, months_per_unit):
+    """إهلاك بالعمر: بالأمتار (السعر ÷ الأمتار) أو بالزمن (السعر ÷ الشهور ÷ أمتار الشهر). الأمتار أولى."""
+    price, life_m, life_t = (getattr(profile, n) for n in (price_name, life_m_name, life_t_name))
+    ln = CostLine(key, label, group=FIXED)
+    if price is None:
+        ln.missing = [_label(profile, price_name)]
+    elif life_m:
+        ln.value, ln.formula = Decimal(price) / Decimal(life_m), f"{_num(price)} ÷ {_num(life_m)} {_('متر')}"
+    elif life_t:
+        months = Decimal(life_t) * months_per_unit
+        per_m, miss = _per_month_meters(profile, Decimal(price) / months)
+        if miss:
+            ln.missing = miss
+        else:
+            ln.value = per_m
+            ln.formula = f"{_num(price)} ÷ {_num(months)} {_('شهر')} ÷ {_num(profile.monthly_meters)} {_('متر')}"
+    else:
+        ln.missing = [_("%(a)s أو %(b)s") % {'a': _label(profile, life_m_name), 'b': _label(profile, life_t_name)}]
+    return ln
 
 
 def margin_percent(cost, price):
@@ -160,6 +259,11 @@ def _tiers(profile, tiers=None):
     return sorted(((Decimal(m), Decimal(p)) for m, p in tiers), key=lambda t: t[0])
 
 
+def _below(cost, price):
+    """السعر تحت التكلفة؟ حتى التكلفة الناقصة لو هي لوحدها أكبر من السعر يبقى أكيد تحت التكلفة."""
+    return cost.per_meter is not None and Decimal(price) < cost.per_meter
+
+
 def check_tier_prices(profile, tiers, cost: MeterCost | None = None):
     """كل شريحة: مش أقل من «أقل سعر للمتر»، ومش أقل من التكلفة من غير تأكيد صريح. بيرجّع رسايل الغلط."""
     cost = cost or meter_cost(profile)
@@ -168,7 +272,7 @@ def check_tier_prices(profile, tiers, cost: MeterCost | None = None):
         if profile.floor_price_per_m is not None and p < profile.floor_price_per_m:
             errors.append(_("شريحة %(m)s متر: السعر (%(p)s) أقل من أقل سعر للمتر (%(f)s).")
                           % {'m': _num(m), 'p': _q(p), 'f': _q(profile.floor_price_per_m)})
-        elif cost.complete and p < cost.per_meter and not profile.below_cost_confirmed:
+        elif _below(cost, p) and not profile.below_cost_confirmed:
             errors.append(_("⛔ شريحة %(m)s متر: السعر (%(p)s) أقل من تكلفة المتر (%(c)s). لو ده مقصود علّم "
                             "«موافق إن سعر البيع أقل من التكلفة».")
                           % {'m': _num(m), 'p': _q(p), 'c': _q(cost.per_meter)})
@@ -179,12 +283,12 @@ def check_sell_price(profile, cost: MeterCost | None = None):
     """الحفظ بسعر بيع أقل من التكلفة محتاج تأكيد صريح (below_cost_confirmed)."""
     cost = cost or meter_cost(profile)
     p = profile.sell_price_per_m
-    if p is None or not cost.complete:
+    if p is None:
         return
     if profile.floor_price_per_m is not None and p < profile.floor_price_per_m:
         raise ValidationError({'sell_price_per_m': _("سعر البيع (%(p)s) أقل من أقل سعر للمتر اللي حطيته (%(f)s).")
                                % {'p': _q(p), 'f': _q(profile.floor_price_per_m)}})
-    if p < cost.per_meter and not profile.below_cost_confirmed:
+    if _below(cost, p) and not profile.below_cost_confirmed:
         raise ValidationError({'sell_price_per_m': _(
             "⛔ سعر بيعك للمتر (%(p)s) أقل من تكلفته الحقيقية (%(c)s) — يعني بتخسر %(l)s في كل متر. "
             "لو ده مقصود علّم «موافق إن سعر البيع أقل من التكلفة».")
@@ -298,18 +402,27 @@ class JobQuote:
     pieces: int | None = None
     layout: Layout | None = None
     pressing: bool = False
+    presses: int | None = None             # الكبسات = القطع × أماكن الطباعة على القطعة
+    locations: int | None = None           # أماكن الطباعة على القطعة
+    press_excluded: bool = False           # سعر الكبسة مش متسجل ⇒ العرض من غير كبس
     price_per_m: Decimal | None = None
     price_source: str = 'profile'          # profile / tier / job
     tier_min: Decimal | None = None        # الشريحة اللي اتطبقت (من كام متر)
-    cost_total: Decimal | None = None
+    cost_total: Decimal | None = None      # من اللي اتسجل بس (ممكن تبقى ناقصة)
     price_total: Decimal | None = None
-    missing: list = field(default_factory=list)
+    missing: list = field(default_factory=list)       # خانات تكلفة ناقصة (مابتوقفش السعر)
+    blocking: list = field(default_factory=list)      # خانات من غيرها مفيش سعر (العرض، سعر البيع)
     below_cost: bool = False
     min_applied: bool = False
 
     @property
     def complete(self):
-        return not self.missing and self.price_total is not None
+        """فيه سعر للعميل (حتى لو التكلفة ناقصة — قرار المالك)."""
+        return not self.blocking and self.price_total is not None
+
+    @property
+    def cost_complete(self):
+        return not self.missing and self.cost_total is not None
 
     @property
     def cost_per_piece(self):
@@ -337,13 +450,15 @@ class JobQuote:
 
 
 def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, price_per_m=None,
-              tiers=None) -> JobQuote:
+              tiers=None, white_percent=None) -> JobQuote:
     """تسعير شغلانة: إما بالمتر مباشرة (meters)، أو بالقطعة من رص التصميمات (designs + pieces).
 
-    price_per_m: سعر للشغلانة دي بدل سعر المطبعة الأساسي (خصم/عرض) — مايقلش عن «أقل سعر للمتر»."""
-    cost = meter_cost(profile)
+    price_per_m: سعر للشغلانة دي بدل سعر المطبعة الأساسي (خصم/عرض) — مايقلش عن «أقل سعر للمتر».
+    white_percent: نسبة الأبيض في الشغلانة (لون القماش) — فاضية ⇒ النسبة المعتادة في الإعدادات.
+    الخانات الناقصة في التكلفة مابتوقفش السعر؛ بيوقفه بس اللي من غيره مفيش أمتار أو مفيش سعر بيع."""
+    cost = meter_cost(profile, white_percent=white_percent)
     q = JobQuote(cost=cost, pressing=bool(pressing))
-    missing = list(cost.missing)
+    missing, blocking = list(cost.missing), []
 
     if designs:
         if not pieces or int(pieces) <= 0:
@@ -353,14 +468,14 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
         if len(designs) > MAX_DESIGNS:
             raise ValidationError(_("أقصى عدد تصميمات في الشغلانة %(n)s.") % {'n': MAX_DESIGNS})
         q.pieces = int(pieces)
+        q.locations = sum(int(d.per_piece) for d in designs)
         net, miss_w = usable_width(profile)
-        gap = profile.gap_cm
-        if gap is None:
+        if profile.gap_cm is None:
             miss_w = miss_w + [_label(profile, 'gap_cm')]
         if miss_w:
-            missing += miss_w
+            blocking += miss_w
         else:
-            q.layout = nest(designs, pieces=q.pieces, width_cm=net, gap_cm=gap)
+            q.layout = nest(designs, pieces=q.pieces, width_cm=net, gap_cm=profile.gap_cm)
             q.meters = q.layout.meters
     elif meters is not None:
         if Decimal(meters) <= 0:
@@ -390,29 +505,33 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
         elif profile.sell_price_per_m is not None:
             q.price_per_m = Decimal(profile.sell_price_per_m)
         else:
-            missing.append(_label(profile, 'sell_price_per_m'))
+            blocking.append(_label(profile, 'sell_price_per_m'))
 
     if q.pressing:
         if not q.pieces:
             raise ValidationError(_("الكبس بيتحسب بالقطعة — اكتب مقاسات التصميمات وعدد القطع."))
-        for name in ('press_cost_per_piece', 'press_price_per_piece'):
-            if getattr(profile, name) is None:
-                missing.append(_label(profile, name))
+        q.presses = q.pieces * q.locations
+        if profile.press_cost_per_press is None:
+            missing.append(_label(profile, 'press_cost_per_press'))
+        if profile.press_price_per_press is None:
+            missing.append(_label(profile, 'press_price_per_press'))
+            q.press_excluded = True
 
     q.missing = list(dict.fromkeys(missing))
+    q.blocking = list(dict.fromkeys(blocking))
     if q.billable_m is not None:
-        if cost.complete:
+        if cost.per_meter is not None:
             ct = cost.per_meter * q.billable_m
-            if q.pressing and profile.press_cost_per_piece is not None:
-                ct += Decimal(profile.press_cost_per_piece) * q.pieces
+            if q.pressing and profile.press_cost_per_press is not None:
+                ct += Decimal(profile.press_cost_per_press) * q.presses
             q.cost_total = _q(ct)
-        if q.price_per_m is not None and not q.missing:
+        if q.price_per_m is not None and not q.blocking:
             pt = q.price_per_m * q.billable_m
-            if q.pressing:
-                pt += Decimal(profile.press_price_per_piece) * q.pieces
+            if q.pressing and not q.press_excluded:
+                pt += Decimal(profile.press_price_per_press) * q.presses
             q.price_total = _q(pt)
-    if cost.complete and q.price_per_m is not None:
-        q.below_cost = q.price_per_m < cost.per_meter
+    if q.price_per_m is not None:
+        q.below_cost = _below(cost, q.price_per_m)
     return q
 
 
@@ -465,7 +584,7 @@ def whatsapp_quote(profile, q: JobQuote, *, customer_name='', lead_time='', curr
     if q.min_applied:
         lines.append(_("  (أقل طول بنحاسب عليه %(m)s متر)") % {'m': _num(q.billable_m)})
     lines.append(_("• سعر المتر: %(p)s %(c)s") % {'p': _q(q.price_per_m), 'c': currency})
-    if q.pressing:
+    if q.pressing and not q.press_excluded:
         lines.append(_("• شامل الكبس والقص"))
     if q.pieces:
         lines.append(_("• سعر القطعة: %(p)s %(c)s") % {'p': q.price_per_piece, 'c': currency})

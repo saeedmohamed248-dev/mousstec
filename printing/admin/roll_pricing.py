@@ -69,14 +69,19 @@ class RollCostProfileAdmin(PrintSecureAdmin):
     fieldsets = (
         (None, {'fields': ('name', 'process', 'machine', 'is_active')}),
         (_("📐 الرول والرص"), {'fields': ('roll_width_cm', 'side_margin_cm', 'gap_cm', 'min_billable_m')}),
-        (_("🎞️ الخامات"), {'fields': ('film_roll_price', 'film_roll_length_m',
-                                      'ink_cmyk_price_per_liter', 'ink_cmyk_ml_per_m',
-                                      'ink_white_price_per_liter', 'ink_white_ml_per_m',
-                                      'powder_price_per_kg', 'powder_g_per_m')}),
-        (_("🖨️ الهيد ومصاريف الشهر"), {'fields': ('head_price', 'head_life_m', 'monthly_meters',
-                                                  'monthly_electricity', 'monthly_labor', 'monthly_rent')}),
-        (_("♻️ الهدر والكبس"), {'fields': ('waste_percent', 'reprint_percent',
-                                          'press_cost_per_piece', 'press_price_per_piece')}),
+        (_("🎞️ الخامات (تكلفة مباشرة)"), {'fields': ('film_roll_price', 'film_roll_length_m',
+                                                    'ink_cmyk_price_per_liter', 'ink_cmyk_ml_per_m',
+                                                    'ink_white_price_per_liter', 'ink_white_ml_per_m',
+                                                    'white_percent_default',
+                                                    'powder_price_per_kg', 'powder_g_per_m')}),
+        (_("♻️ الهالك"), {'fields': ('film_waste_m_per_run', 'run_length_m', 'ink_purge_ml_per_day',
+                                    'work_days_per_month', 'reprint_percent')}),
+        (_("🏭 التكلفة الثابتة في الشهر"), {'fields': ('monthly_meters', 'monthly_rent', 'monthly_electricity',
+                                                     'monthly_labor')}),
+        (_("🖨️ الماكينة والهيد (إهلاك)"), {'fields': ('machine_price', 'machine_life_years', 'machine_life_m',
+                                                     'head_price', 'head_life_m', 'head_life_months')}),
+        (_("🔥 الكبس والقص"), {'fields': ('press_cost_per_press', 'press_price_per_press'),
+                              'description': _("الكبسات = عدد القطع × أماكن الطباعة على القطعة (صدر وضهر = كبستين).")}),
         (_("💲 سعر بيعك"), {'fields': ('sell_price_per_m', 'floor_price_per_m', 'below_cost_confirmed')}),
         (_("🧮 تكلفة المتر بالتفصيل"), {'fields': ('breakdown',)}),
         (None, {'fields': ('notes',)}),
@@ -107,8 +112,11 @@ class RollCostProfileAdmin(PrintSecureAdmin):
 
     def cost_display(self, obj):
         c = self._cost(obj)
+        if c.per_meter is None:
+            return format_html('<span style="color:#b45309;">{}</span>', gettext("مش متسجل"))
         if not c.complete:
-            return format_html('<span style="color:#b45309;">{}</span>', gettext("ناقص %(n)s خانة") % {'n': len(c.missing)})
+            return format_html('{} <span style="color:#b45309;">({})</span>', f"{c.per_meter:,.2f}",
+                               gettext("ناقص %(n)s بند") % {'n': len(c.missing_lines)})
         return f"{c.per_meter:,.2f}"
     cost_display.short_description = _("تكلفة المتر")
 
@@ -120,22 +128,33 @@ class RollCostProfileAdmin(PrintSecureAdmin):
             return '—'
         color = '#dc2626' if m < 0 else '#047857'
         return format_html('<b style="color:{};" dir="ltr">{}%</b>', color, m)
-    margin_display.short_description = _("ربحك")
+    margin_display.short_description = _("ربحك من سعر البيع")
 
     def breakdown(self, obj):
         if not obj:
             return gettext("احفظ الأول.")
         c = self._cost(obj)
-        rows = format_html_join('', '<tr><td>{}</td><td dir="ltr" style="color:#64748b;">{}</td><td dir="ltr">{}</td></tr>', (
-            (ln.label, ln.formula,
-             format_html('<b>{}</b>', f"{ln.display:,.2f}") if ln.value is not None
-             else format_html('<span style="color:#b45309;">{}</span>', gettext("مش متسجل")))
-            for ln in c.lines))
-        total = (format_html('<b>{}</b>', f"{c.per_meter:,.2f}") if c.complete
-                 else format_html('<span style="color:#b45309;">{}</span>', gettext("مش هيطلع غير لما تكمّل الخانات")))
-        return format_html('<table class="table table-sm" style="max-width:560px;"><tr><th>{}</th><th>{}</th><th>{}</th></tr>{}'
-                           '<tr><th>{}</th><th></th><th dir="ltr">{}</th></tr></table>',
-                           gettext('البند'), gettext('الحسبة'), gettext('للمتر'), rows, gettext('تكلفة المتر'), total)
+
+        def rows(lines):
+            return format_html_join('', '<tr><td>{}</td><td dir="ltr" style="color:#64748b;">{}</td><td dir="ltr">{}</td></tr>', (
+                (ln.label, ln.formula,
+                 format_html('<b>{}</b>', f"{ln.display:,.2f}") if ln.value is not None
+                 else format_html('<span style="color:#b45309;">{}</span>', gettext("مش متسجل")))
+                for ln in lines))
+
+        def money(v):
+            return format_html('<b>{}</b>', f"{v:,.2f}") if v is not None else '—'
+        warn = (format_html('<p style="color:#b45309;font-weight:700;">⚠️ {} {}</p>',
+                            gettext("التكلفة ناقصة — مش داخل فيها:"), '، '.join(c.missing_lines))
+                if c.missing_lines else '')
+        return format_html(
+            '{}<table class="table table-sm" style="max-width:600px;">'
+            '<tr><th colspan="3">{}</th></tr>{}<tr><th>{}</th><th></th><th dir="ltr">{}</th></tr>'
+            '<tr><th colspan="3">{}</th></tr>{}<tr><th>{}</th><th></th><th dir="ltr">{}</th></tr>'
+            '<tr><th>{}</th><th></th><th dir="ltr">{}</th></tr></table>',
+            warn, gettext('التكلفة المباشرة للمتر'), rows(c.direct_lines), gettext('المباشرة'), money(c.direct),
+            gettext('نصيب المتر من التكلفة الثابتة'), rows(c.fixed_lines), gettext('الثابتة'), money(c.fixed),
+            gettext('تكلفة المتر'), money(c.per_meter))
     breakdown.short_description = _("التفصيل")
 
 

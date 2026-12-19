@@ -135,6 +135,7 @@ def meter_calculator(request):
                 if not designs:
                     raise ValidationError(_("اكتب مقاس تصميم واحد على الأقل (العرض × الارتفاع بالسنتيمتر)."))
                 job = {'designs': designs, 'pieces': int(pieces), 'pressing': form['pressing']}
+            job['white_percent'] = settings_['white_percent']
             q = quote_job(profile, price_per_m=price, **job)
         except ValidationError as exc:
             errors, q = exc.messages, None
@@ -180,11 +181,11 @@ def meter_calculator(request):
               else hq.filter(customer__isnull=True, customer_name__iexact=saved_from.customer_name))
         history = list(hq.order_by('-created_at')[:8])
 
-    cost = meter_cost(profile) if profile else None
+    cost = (q.cost if q else meter_cost(profile)) if profile else None
     lower_than_last = bool(q and q.complete and last and q.price_per_m < last.price_per_m)
     return render(request, 'printing/meter_calculator.html', _ctx(
         request, title=_("📏 حاسبة المتر"), profiles=profiles, profile=profile, cost=cost,
-        margin=margin_percent(cost.per_meter, profile.sell_price_per_m) if cost and cost.complete else None,
+        margin=margin_percent(cost.per_meter, profile.sell_price_per_m) if cost and cost.per_meter is not None else None,
         tiers=list(profile.tiers.all()) if profile else [],
         can_edit=can_edit, can_save=can_save, form=form, errors=errors, q=q, wa_text=wa_text,
         wa_link=('https://wa.me/?text=' + quote(wa_text)) if wa_text else '',
