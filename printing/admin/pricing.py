@@ -34,6 +34,8 @@ class PrintPriceRuleAdmin(PrintSecureAdmin):
             url = reverse('printing:print_shop')
             messages.info(request, format_html('{}: <a href="{}" target="_blank"><b dir="ltr">{}</b></a>',
                                                gettext('🛒 متجر المطبعة الأونلاين'), url, request.build_absolute_uri(url)))
+        # 🐛 [FIX] (ملاحظات Instinct): العنوان كان افتراضي Django «اختر سعر منتج لتغييره»
+        extra_context = {'title': gettext('💲 قايمة الأسعار (حاسبة التسعير)'), **(extra_context or {})}
         return super().changelist_view(request, extra_context)
 
     def get_queryset(self, request):

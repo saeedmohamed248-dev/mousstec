@@ -624,3 +624,22 @@ class DesignFeeTests(SimpleTestCase):
         q = quote_job(_p(), meters=D('10'), design=True)
         self.assertTrue(q.complete)
         self.assertIn('أجر التصميم للشغلانة', q.missing)
+
+
+# الدفعة ٥ (P2): عنوان قايمة الأسعار، وشعار Django في لوحة الإنتاج
+@override_settings(ALLOWED_HOSTS=["*"])
+class PolishTests(ERPTenantTestCase):
+    setUp = Phase2PageTests.setUp
+
+    def test_production_board_has_no_django_branding(self):
+        r = self.c.get(reverse('printing:production_board'), HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'جانغو')
+        self.assertNotContains(r, 'Django site admin')
+        self.assertContains(r, 'Mouss Tec')
+
+    def test_price_list_title_is_not_the_django_placeholder(self):
+        r = self.c.get(reverse('admin:printing_printpricerule_changelist'), HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'اختر سعر منتج لتغييره')
+        self.assertContains(r, 'قايمة الأسعار')
