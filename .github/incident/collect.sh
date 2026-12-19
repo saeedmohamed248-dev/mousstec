@@ -1,35 +1,25 @@
 #!/usr/bin/env bash
-# Read-only incident collection. Changes nothing on the server.
-s(){ echo; echo "######## $*"; timeout 60 bash -c "$*" 2>&1 | head -n 400; }
-s 'date -u; hostname; uptime; uname -a; cat /etc/os-release | head -3'
-s 'who; w'
-s 'last -n 40 -F -i'
-s 'lastb -n 20 -F -i 2>/dev/null | head -20; echo; echo failed-total: $(lastb 2>/dev/null | wc -l)'
-s 'sshd -T 2>/dev/null | grep -Ei "^(permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication|port) "'
-s 'ls -la /etc/ssh/sshd_config.d/; grep -rEi "PasswordAuth|PermitRoot" /etc/ssh/sshd_config /etc/ssh/sshd_config.d/ 2>/dev/null'
-s 'zgrep -hE "Accepted (password|publickey)" /var/log/auth.log* 2>/dev/null | awk "{print \$1,\$2,\$3,\$6,\$7,\$9,\$11}" | sort | uniq -c | sort -k2M -k3n | tail -80'
-s 'journalctl -u ssh -u sshd --since "-14 days" --no-pager 2>/dev/null | grep -E "Accepted" | awk "{print \$1,\$2,\$3,\$6,\$7,\$9,\$11}" | tail -60'
-s 'zgrep -hcE "Failed password" /var/log/auth.log* 2>/dev/null; zgrep -hE "Failed password for root" /var/log/auth.log 2>/dev/null | tail -3'
-s 'awk -F: "(\$3==0 || \$7 !~ /(nologin|false|sync)\$/){print}" /etc/passwd; echo; ls -la --time-style=full-iso /etc/passwd /etc/shadow /etc/sudoers /etc/sudoers.d/ 2>/dev/null'
-s 'for d in /root /home/*; do f=$d/.ssh/authorized_keys; [ -f $f ] && { echo "== $f"; ls -la --time-style=full-iso $f; awk "{print \$1, substr(\$2,1,16)\"...\"substr(\$2,length(\$2)-10), \$3, \$4}" $f; }; done; ls -la --time-style=full-iso /root/.ssh/'
-s 'ps -eo pid,ppid,user,lstart,%cpu,%mem,etime,cmd --sort=-%cpu | head -50'
-s 'ps -eo pid,user,lstart,cmd | grep -vE "\[|docker|containerd|python|celery|gunicorn|postgres|redis|caddy|node|nginx" | head -80'
-s 'echo outbound-ssh-count: $(ss -Htn state established "( dport = :22 )" | wc -l); echo syn-sent-22: $(ss -Htn state syn-sent "( dport = :22 )" | wc -l); ss -Htnp "( dport = :22 )" | awk "{print \$NF}" | sort | uniq -c | sort -rn | head'
-s 'for p in $(ss -Htnp "( dport = :22 )" | grep -o "pid=[0-9]*" | cut -d= -f2 | sort -u | head -10); do echo "== pid $p"; ls -l /proc/$p/exe; ls -l /proc/$p/cwd; tr "\0" " " </proc/$p/cmdline; echo; cat /proc/$p/status | grep -E "^(PPid|Uid)"; done'
-s 'ss -Htlnp'
-s 'crontab -l -u root 2>&1; for u in $(cut -d: -f1 /etc/passwd); do c=$(crontab -l -u $u 2>/dev/null); [ -n "$c" ] && [ $u != root ] && echo "== $u" && echo "$c"; done; echo; cat /etc/crontab; ls -la --time-style=full-iso /etc/cron.d /etc/cron.hourly /etc/cron.daily /var/spool/cron/crontabs 2>/dev/null; for f in /etc/cron.d/*; do echo "== $f"; grep -v "^#" $f; done'
-s 'systemctl list-units --type=service --state=running --no-pager --no-legend | awk "{print \$1}"'
-s 'ls -la --time-style=full-iso /etc/systemd/system/ /lib/systemd/system/ | sort -k6,7 | tail -25; systemctl list-timers --all --no-pager | head -30'
-s 'cat /etc/ld.so.preload 2>/dev/null; ls -la /etc/ld.so.preload 2>/dev/null; echo; cat /etc/rc.local 2>/dev/null'
-s 'find /tmp /var/tmp /dev/shm /run/user -xdev -type f -ls 2>/dev/null | head -60; find /tmp /var/tmp /dev/shm -name ".*" -ls 2>/dev/null | head -30'
-s 'find /root /usr/bin /usr/sbin /usr/local /etc /opt /var/tmp /tmp -xdev -type f -mtime -21 -perm -u+x -printf "%TY-%Tm-%Td %TH:%TM %u %s %p\n" 2>/dev/null | grep -vE "/opt/dify/(volumes|docker/volumes)|/root/mousstec/mousstec/" | sort | tail -80'
-s 'ls -la --time-style=full-iso /root; tail -n 60 /root/.bash_history'
-s 'dpkg -V openssh-server openssh-client procps coreutils util-linux iproute2 net-tools passwd login 2>&1 | head -30'
-s 'docker ps -a --format "{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"'
-s 'docker ps -q | xargs -r docker inspect -f "{{.Name}} privileged={{.HostConfig.Privileged}} mounts={{range .Mounts}}{{.Source}}:{{.Destination}} {{end}}"'
-s 'docker images --format "{{.Repository}}:{{.Tag}} {{.CreatedSince}}" | head -40'
-s 'for c in $(docker ps -q); do n=$(docker inspect -f "{{.Name}}" $c); t=$(docker top $c -eo pid,user,args 2>/dev/null | grep -Ei "ssh|xmr|kdevtmp|kinsing|\.x|/tmp/|masscan|zmap|hydra|brute" | head -5); [ -n "$t" ] && echo "== $n" && echo "$t"; done; echo done'
-s 'ufw status verbose 2>&1 | head -20; iptables -S 2>/dev/null | head -40; iptables -S OUTPUT 2>/dev/null'
-s 'ls -la /opt/dify/docker 2>/dev/null | head; grep -nE "^\s+- \"?[0-9.]*:?[0-9]+:[0-9]+" /opt/dify/docker/docker-compose.yaml 2>/dev/null | head; grep -E "^(EXPOSE_|NGINX_PORT|NGINX_SSL_PORT|EXPOSE_NGINX)" /opt/dify/docker/.env 2>/dev/null'
-s 'ls -la --time-style=full-iso /root/mousstec-backups 2>/dev/null | tail -8; tail -15 /var/log/mousstec-backup.log 2>/dev/null; which rclone; rclone listremotes 2>/dev/null'
-s 'df -h / ; free -m'
+# Read-only incident collection, round 2. Changes nothing on the server.
+s(){ echo; echo "######## $*"; timeout 60 bash -c "$*" 2>&1 | head -n 300; }
+D=/usr/libexec/sys-agentd
+s "ls -la --time-style=full-iso $D; stat $D $D/* | grep -E 'File|Size|Modify|Change|Birth'"
+s "sha256sum $D/* 2>/dev/null; file $D/* 2>/dev/null"
+s "for f in $D/*; do case \$(file -b \$f) in *text*) echo == \$f; head -c 3000 \$f; echo;; esac; done"
+s "strings -n 8 $D/sys-agentd 2>/dev/null | grep -Ei 'http|ssh|pass|user|root|/tmp|/usr|\.sh|key|wallet|pool|cnc|\.onion|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | sort -u | head -80"
+s "systemctl cat sys-agentd.service; systemctl status sys-agentd --no-pager | head -15; ls -la --time-style=full-iso /etc/systemd/system/sys-agentd.service /lib/systemd/system/sys-agentd.service /etc/systemd/system/multi-user.target.wants/ 2>&1 | head -40"
+s "journalctl -u sys-agentd --no-pager -o short-iso | head -20; echo ...; journalctl -u sys-agentd --no-pager -o short-iso | tail -10; journalctl --list-boots --no-pager | head"
+s "dpkg -S $D 2>&1; ls -la --time-style=full-iso /proc/1575251/fd 2>/dev/null | grep -v socket | head -20"
+s "cat /proc/1575251/environ 2>/dev/null | tr '\0' '\n' | grep -vEi 'key|secret|token|pass' | head -20"
+s "ls -la /proc/1575251/cwd/ 2>/dev/null"
+s "for f in /var/log/auth.log*; do echo == \$f \$(zcat -f \$f | head -1 | cut -c1-25) .. \$(zcat -f \$f | tail -1 | cut -c1-25); done"
+s "zgrep -h 'Accepted password' /var/log/auth.log* 2>/dev/null | sort | head -40; echo count: \$(zgrep -h 'Accepted password' /var/log/auth.log* 2>/dev/null | wc -l)"
+s "zgrep -h 'Accepted publickey' /var/log/auth.log* | grep -oE 'from [0-9.]+|ED25519 SHA256:[A-Za-z0-9+/]+|RSA SHA256:[A-Za-z0-9+/]+' | paste - - | awk '{print \$3}' | sort | uniq -c"
+s "zgrep -h 'Accepted publickey' /var/log/auth.log* | grep -vE 'from (20|4|40|48|52|68|9|13[45]|172|3)\.' | sort | head -30"
+s "ssh-keygen -lf /root/.ssh/authorized_keys; ssh-keygen -lf /root/.ssh/mousstec_deploy.pub; sshd -T | grep -i authorizedkeys"
+s "systemctl list-unit-files --state=enabled --no-pager --no-legend | awk '{print \$1}' | tr '\n' ' '"
+s "find /etc/systemd /lib/systemd /usr/lib/systemd /etc/init.d /etc/profile.d /etc/update-motd.d /root/.config/systemd -xdev -newermt 2026-11-20 -type f -printf '%TY-%Tm-%Td %TH:%TM %p\n' 2>/dev/null | sort | head -60"
+s "find / -xdev \( -path /proc -o -path /var/lib/docker -o -path /root/mousstec -o -path /opt/dify -o -path /var/log -o -path /var/cache -o -path /var/lib/apt -o -path /var/lib/dpkg -o -path /usr/share -o -path /usr/lib/python3 -o -path /root/mousstec-backups -o -path /root/backups \) -prune -o -type f -newermt '2026-12-09 10:00' ! -newermt '2026-12-09 13:20' -printf '%TY-%Tm-%Td %TH:%TM %p\n' 2>/dev/null | sort | head -60"
+s "cat /etc/sudoers.d/90-cloud-init-users; ls -la --time-style=full-iso /etc/sudoers.d/; cat /root/.bashrc | tail -5; cat /etc/profile.d/*.sh 2>/dev/null | grep -Ei 'curl|wget|/dev/tcp|base64' | head"
+s "ls -la --time-style=full-iso /root/backups | tail -6; tail -5 /var/log/mousstec-backup.log; rclone lsl gdrive:mousstec-backups 2>&1 | sort -k2,3 | tail -6"
+s "grep -c . /root/.bash_history; grep -nE 'passwd|chpasswd|useradd|sys-agentd|curl .*\| *sh|wget' /root/.bash_history | head -20"
+s "zgrep -h 'password changed\|chpasswd\|passwd\[' /var/log/auth.log* 2>/dev/null | head"
