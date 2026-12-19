@@ -205,7 +205,11 @@ def system_health(args, ctx):
         errors_24h = SystemErrorLog.objects.filter(created_at__gte=since).count()
     except Exception:
         errors_24h = None
-    return {'checks': checks, 'errors_last_24h': errors_24h,
+    try:   # أكتر الأخطاء تكراراً، عشان الرقم الكبير يبقى ليه سبب ظاهر (نفس recent_errors من غير بيانات خاصة)
+        top = recent_errors({'hours': 24, 'limit': 8}, ctx)['groups']
+    except Exception:
+        top = None
+    return {'checks': checks, 'errors_last_24h': errors_24h, 'top_errors_24h': top,
             'healthy': all(c.get('status') == 'ok' for c in checks)}
 
 
@@ -510,7 +514,7 @@ TOOLS = {
             'status': {'type': 'string', 'enum': ['pending', 'confirmed', 'rejected', 'all']}, 'limit': _LIMIT}}),
     'system_health': dict(
         fn=system_health, write=False, annotations=_RO,
-        description='Platform health: database, cache, disk/memory checks and error count in the last 24h.',
+        description='Platform health: database, cache, disk/memory checks, error count in the last 24h and the most frequent error groups.',
         schema={'type': 'object', 'properties': {}}),
     'recent_errors': dict(
         fn=recent_errors, write=False, annotations=_RO,
