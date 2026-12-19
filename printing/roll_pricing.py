@@ -153,6 +153,28 @@ def margin_percent(cost, price):
     return ((Decimal(price) - Decimal(cost)) / Decimal(price) * HUNDRED).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)
 
 
+def _tiers(profile, tiers=None):
+    """شرايح الكمية [(من متر، سعر المتر)] مترتبة — من المدخلات أو من الداتابيز."""
+    if tiers is None:
+        tiers = [(t.min_meters, t.price_per_m) for t in profile.tiers.all()] if profile.pk else []
+    return sorted(((Decimal(m), Decimal(p)) for m, p in tiers), key=lambda t: t[0])
+
+
+def check_tier_prices(profile, tiers, cost: MeterCost | None = None):
+    """كل شريحة: مش أقل من «أقل سعر للمتر»، ومش أقل من التكلفة من غير تأكيد صريح. بيرجّع رسايل الغلط."""
+    cost = cost or meter_cost(profile)
+    errors = []
+    for m, p in _tiers(profile, tiers):
+        if profile.floor_price_per_m is not None and p < profile.floor_price_per_m:
+            errors.append(_("شريحة %(m)s متر: السعر (%(p)s) أقل من أقل سعر للمتر (%(f)s).")
+                          % {'m': _num(m), 'p': _q(p), 'f': _q(profile.floor_price_per_m)})
+        elif cost.complete and p < cost.per_meter and not profile.below_cost_confirmed:
+            errors.append(_("⛔ شريحة %(m)s متر: السعر (%(p)s) أقل من تكلفة المتر (%(c)s). لو ده مقصود علّم "
+                            "«موافق إن سعر البيع أقل من التكلفة».")
+                          % {'m': _num(m), 'p': _q(p), 'c': _q(cost.per_meter)})
+    return errors
+
+
 def check_sell_price(profile, cost: MeterCost | None = None):
     """الحفظ بسعر بيع أقل من التكلفة محتاج تأكيد صريح (below_cost_confirmed)."""
     cost = cost or meter_cost(profile)
@@ -277,7 +299,8 @@ class JobQuote:
     layout: Layout | None = None
     pressing: bool = False
     price_per_m: Decimal | None = None
-    price_source: str = 'profile'          # profile / job
+    price_source: str = 'profile'          # profile / tier / job
+    tier_min: Decimal | None = None        # الشريحة اللي اتطبقت (من كام متر)
     cost_total: Decimal | None = None
     price_total: Decimal | None = None
     missing: list = field(default_factory=list)
@@ -313,7 +336,8 @@ class JobQuote:
         return _q(self.price_total - self.cost_total)
 
 
-def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, price_per_m=None) -> JobQuote:
+def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, price_per_m=None,
+              tiers=None) -> JobQuote:
     """تسعير شغلانة: إما بالمتر مباشرة (meters)، أو بالقطعة من رص التصميمات (designs + pieces).
 
     price_per_m: سعر للشغلانة دي بدل سعر المطبعة الأساسي (خصم/عرض) — مايقلش عن «أقل سعر للمتر»."""
@@ -355,10 +379,18 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
         if profile.floor_price_per_m is not None and q.price_per_m < profile.floor_price_per_m:
             raise ValidationError(_("السعر ده (%(p)s للمتر) أقل من أقل سعر للمتر في إعدادات «%(n)s» (%(f)s).")
                                   % {'p': _q(q.price_per_m), 'n': profile.name, 'f': _q(profile.floor_price_per_m)})
-    elif profile.sell_price_per_m is not None:
-        q.price_per_m = Decimal(profile.sell_price_per_m)
     else:
-        missing.append(_label(profile, 'sell_price_per_m'))
+        tier = None
+        if q.billable_m is not None:
+            for m, p in _tiers(profile, tiers):       # أعلى شريحة الأمتار وصلتلها
+                if m <= q.billable_m:
+                    tier = (m, p)
+        if tier:
+            q.price_per_m, q.price_source, q.tier_min = tier[1], 'tier', tier[0]
+        elif profile.sell_price_per_m is not None:
+            q.price_per_m = Decimal(profile.sell_price_per_m)
+        else:
+            missing.append(_label(profile, 'sell_price_per_m'))
 
     if q.pressing:
         if not q.pieces:
@@ -382,6 +414,33 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
     if cost.complete and q.price_per_m is not None:
         q.below_cost = q.price_per_m < cost.per_meter
     return q
+
+
+def compare_lines(profiles, **job):
+    """نفس الشغلانة على كل خطوط الإنتاج اللي مدخلاتها كاملة ⇒ [(profile, quote)] الأرخص للعميل الأول.
+    الخط اللي الشغل مايدخلش عليه (تصميم أعرض من الرول) أو ناقص بيانات مابيظهرش."""
+    out = []
+    for p in profiles:
+        try:
+            q = quote_job(p, **job)
+        except ValidationError:
+            continue
+        if q.complete:
+            out.append((p, q))
+    return sorted(out, key=lambda pq: (pq[1].price_total, pq[1].meters))
+
+
+def last_customer_quote(profile, *, customer=None, customer_name=''):
+    """آخر عرض سعر متحفظ لنفس العميل على نفس خط الإنتاج (سجل أسعار العميل)."""
+    from printing.models import RollQuote
+    qs = RollQuote.objects.filter(profile=profile)
+    if customer is not None:
+        qs = qs.filter(customer=customer)
+    elif customer_name:
+        qs = qs.filter(customer__isnull=True, customer_name__iexact=customer_name.strip())
+    else:
+        return None
+    return qs.order_by('-created_at').first()
 
 
 # ─────────────────────────────────────────────────────────────────────

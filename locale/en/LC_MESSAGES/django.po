@@ -34149,3 +34149,131 @@ msgstr "🖨️ Print head and monthly expenses"
 
 msgid "🧮 تكلفة المتر بالتفصيل"
 msgstr "🧮 Cost per meter in detail"
+
+# 📏 حاسبة المتر — المرحلة ٢
+#, python-format
+msgid "«%(f)s» لازم يبقى رقم صحيح."
+msgstr "\"%(f)s\" must be a whole number."
+
+#, python-format
+msgid "آخر سعر للعميل ده (%(d)s)"
+msgstr "Last price for this customer (%(d)s)"
+
+msgid "إعادة الطلب"
+msgstr "Reorder"
+
+msgid "إعدادات الطباعة (بتتحفظ عشان الإعادة تطلع بنفس اللون)"
+msgstr "Print settings (saved so a reorder comes out the same color)"
+
+msgid "اتحفظ عرض السعر في سجل العميل. اضغط «احسب» تاني لو عايز تطلّعه."
+msgstr "The quote is saved in the customer's history. Press \"Calculate\" again to get it."
+
+msgid "احفظ عرض السعر في سجل العميل"
+msgstr "Save the quote to the customer's history"
+
+msgid "استخدمه"
+msgstr "Use it"
+
+msgid "اسم العميل (اختياري — عشان سجل أسعاره)"
+msgstr "Customer name (optional — for their price history)"
+
+msgid "الأمتار"
+msgstr "Meters"
+
+msgid "التصميمات"
+msgstr "Designs"
+
+msgid "التكلفة وقتها"
+msgstr "Cost at the time"
+
+#, python-format
+msgid "السعر ده (%(o)s للمتر) أقل من آخر سعر اتباع بيه للعميل ده (%(n)s)."
+msgstr "This price (%(o)s per meter) is lower than the last price sold to this customer (%(n)s)."
+
+msgid "ثواني الكبس"
+msgstr "Press seconds"
+
+msgid "حرارة الكبس"
+msgstr "Press temperature"
+
+msgid "حرارة الكبس (°م)"
+msgstr "Press temperature (°C)"
+
+msgid "رابط الملف"
+msgstr "File link"
+
+msgid "رابط الملف لازم يبدأ بـ https://"
+msgstr "The file link must start with https://"
+
+msgid "سجل عروض الأسعار"
+msgstr "Quote history"
+
+msgid "شرايح الكمية (كل ما الأمتار تزيد السعر يقل)"
+msgstr "Quantity tiers (the more meters, the lower the price)"
+
+msgid "شرايح الكمية:"
+msgstr "Quantity tiers:"
+
+#, python-format
+msgid "شريحة %(m)s متر: السعر (%(p)s) أقل من أقل سعر للمتر (%(f)s)."
+msgstr "Tier %(m)s m: the price (%(p)s) is below the minimum price per meter (%(f)s)."
+
+#, python-format
+msgid "شريحة %(m)s+ متر"
+msgstr "tier %(m)s+ m"
+
+msgid "شريحة سعر بالمتر"
+msgstr "Meter price tier"
+
+msgid "عرض سعر بالمتر"
+msgstr "Meter quote"
+
+msgid "عروض أسعار العميل ده"
+msgstr "This customer's quotes"
+
+msgid "علّم «عارف إني بخسر» الأول عشان تحفظ عرض سعر أقل من التكلفة."
+msgstr "Tick \"I know I lose money\" first to save a quote below cost."
+
+msgid "فيه شريحتين بنفس عدد الأمتار."
+msgstr "Two tiers have the same number of meters."
+
+msgid "لا تملك صلاحية حفظ عروض الأسعار."
+msgstr "You do not have permission to save quotes."
+
+msgid "مش هيتحفظ عرض سعر من غير سعر كامل."
+msgstr "A quote can't be saved without a complete price."
+
+msgid "من (متر)"
+msgstr "From (m)"
+
+msgid "نسبة الأبيض"
+msgstr "White share"
+
+msgid "نسبة الأبيض (%)"
+msgstr "White share (%)"
+
+msgid "نسبة الأبيض مابتزيدش عن 100%."
+msgstr "The white share can't be more than 100%."
+
+msgid "نفس الشغل تاني"
+msgstr "Same job again"
+
+msgid "نفس الشغلانة على باقي الخطوط"
+msgstr "The same job on your other lines"
+
+#, python-format
+msgid "نفس شغل يوم %(d)s بإعداداته — راجعه واضغط «احسب»."
+msgstr "The same job as on %(d)s with its settings — check it and press \"Calculate\"."
+
+msgid "نوع الفيلم"
+msgstr "Film type"
+
+#, python-format
+msgid "⛔ شريحة %(m)s متر: السعر (%(p)s) أقل من تكلفة المتر (%(c)s). لو ده مقصود علّم «موافق إن سعر البيع أقل من التكلفة»."
+msgstr "⛔ Tier %(m)s m: the price (%(p)s) is below the cost per meter (%(c)s). If that is intended, tick \"I accept a selling price below cost\"."
+
+msgid "⭐ الأرخص للعميل. كل خط بسعره وشرايحه."
+msgstr "⭐ Cheapest for the customer. Each line uses its own price and tiers."
+
+msgid "📏 عروض أسعار المتر (سجل الأسعار)"
+msgstr "📏 Meter quotes (price history)"

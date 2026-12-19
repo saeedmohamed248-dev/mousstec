@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext, gettext_lazy as _
 
-from ..models import RollCostProfile
+from ..models import RollCostProfile, RollPriceTier, RollQuote
 from ._common import PrintSecureAdmin
 
 
@@ -32,9 +32,36 @@ class RollCostProfileForm(forms.ModelForm):
         return data
 
 
+class RollPriceTierFormSet(forms.BaseInlineFormSet):
+    """الشرايح: مش تحت «أقل سعر للمتر»، ومش تحت التكلفة من غير تأكيد صريح (نفس قاعدة سعر البيع)."""
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        from printing.roll_pricing import check_tier_prices
+        tiers = [(f.cleaned_data['min_meters'], f.cleaned_data['price_per_m']) for f in self.forms
+                 if f.cleaned_data and not f.cleaned_data.get('DELETE')
+                 and f.cleaned_data.get('min_meters') is not None and f.cleaned_data.get('price_per_m') is not None]
+        mins = [m for m, _p in tiers]
+        if len(mins) != len(set(mins)):
+            raise ValidationError(gettext("فيه شريحتين بنفس عدد الأمتار."))
+        errors = check_tier_prices(self.instance, tiers)
+        if errors:
+            raise ValidationError(errors)
+
+
+class RollPriceTierInline(admin.TabularInline):
+    model = RollPriceTier
+    formset = RollPriceTierFormSet
+    extra = 3
+    fields = ('min_meters', 'price_per_m')
+
+
 @admin.register(RollCostProfile)
 class RollCostProfileAdmin(PrintSecureAdmin):
     form = RollCostProfileForm
+    inlines = [RollPriceTierInline]
     list_display = ('name', 'process', 'roll_width_cm', 'cost_display', 'sell_price_per_m', 'margin_display', 'is_active')
     list_filter = ('process', 'is_active')
     search_fields = ('name',)
@@ -110,3 +137,26 @@ class RollCostProfileAdmin(PrintSecureAdmin):
                            '<tr><th>{}</th><th></th><th dir="ltr">{}</th></tr></table>',
                            gettext('البند'), gettext('الحسبة'), gettext('للمتر'), rows, gettext('تكلفة المتر'), total)
     breakdown.short_description = _("التفصيل")
+
+
+@admin.register(RollQuote)
+class RollQuoteAdmin(PrintSecureAdmin):
+    """سجل عروض أسعار المتر (بتتعمل من الحاسبة) — للمراجعة وإعادة الطلب."""
+    list_display = ('created_at', 'customer_label', 'profile', 'meters', 'pieces', 'price_per_m', 'price_total',
+                    'reorder_link')
+    list_filter = ('profile',)
+    search_fields = ('customer_name', 'customer__name', 'customer__phone', 'notes')
+    date_hierarchy = 'created_at'
+    readonly_fields = [f.name for f in RollQuote._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def customer_label(self, obj):
+        return obj.customer.name if obj.customer_id else (obj.customer_name or '—')
+    customer_label.short_description = _("العميل")
+
+    def reorder_link(self, obj):
+        return format_html('<a href="{}?from={}">🔁 {}</a>', reverse('printing:meter_calculator'), obj.pk,
+                           gettext("نفس الشغل تاني"))
+    reorder_link.short_description = _("إعادة الطلب")
