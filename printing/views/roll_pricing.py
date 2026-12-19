@@ -203,6 +203,19 @@ def meter_calculator(request):
                     press_price_per_press=profile.press_price_per_press if q.pressing and not q.press_excluded else None,
                     below_cost=q.below_cost, design_fee=q.design_fee,
                     notes=form.get('notes', '').strip()[:300], created_by=request.user, **settings_)
+                then = P.get('save')
+                if then in ('quote', 'order'):
+                    from printing.roll_pricing import to_price_quotation, to_print_order
+                    from printing.views.finance import _can_see_money
+                    try:
+                        if then == 'quote' and request.user.has_perm('printing.add_pricequotation'):
+                            pq = to_price_quotation(saved, user=request.user)
+                            return redirect(reverse('admin:printing_pricequotation_change', args=[pq.pk]))
+                        if then == 'order' and _can_see_money(request.user, 'can_create_orders'):
+                            order = to_print_order(saved, user=request.user, confirm_below=form['confirm_below'])
+                            return redirect(reverse('admin:printing_printorder_change', args=[order.pk]))
+                    except ValidationError:
+                        pass   # العرض اتحفظ؛ صفحة العرض المتحفظ بتوري الأزرار والسبب
                 return redirect(f"{reverse('printing:meter_calculator')}?from={saved.pk}&saved=1")
 
     history = []
@@ -221,11 +234,17 @@ def meter_calculator(request):
         margin=margin_percent(cost.per_meter, profile.sell_price_per_m) if cost and cost.per_meter is not None else None,
         tiers=list(profile.tiers.all()) if profile else [],
         machine_alerts=machine_alerts(profile) if profile else [],
+        can_order=_can_order(request.user),
         can_edit=can_edit, can_save=can_save, form=form, errors=errors, q=q, wa_text=wa_text,
         wa_link=('https://wa.me/?text=' + quote(wa_text)) if wa_text else '',
         last=last, lower_than_last=lower_than_last, alternatives=alternatives, history=history,
         just_saved=bool(saved_from and request.GET.get('saved')),
         customers=list(PrintCustomer.objects.order_by('name').values_list('name', flat=True)[:500])))
+
+
+def _can_order(user):
+    from printing.views.finance import _can_see_money
+    return _can_see_money(user, 'can_create_orders')
 
 
 @login_required

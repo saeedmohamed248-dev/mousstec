@@ -102,7 +102,14 @@ class MeterCost:
 
     @property
     def missing_lines(self):
-        return [ln.label for ln in self.lines if ln.value is None]
+        """السطور اللي ماتحسبتش، وجنب كل سطر الخانة الناقصة بالظبط لو اسمها غير اسم السطر."""
+        out = []
+        for ln in self.lines:
+            if ln.value is not None:
+                continue
+            fields = [m for m in ln.missing if not m.startswith(ln.label)]
+            out.append(f"{ln.label} ({_('ناقص')}: {'، '.join(fields)})" if fields else ln.label)
+        return out
 
     @property
     def direct_lines(self):
@@ -531,7 +538,8 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
     if q.billable_m is not None:
         if cost.per_meter is not None:
             ct = cost.per_meter * q.billable_m
-            if q.pressing and profile.press_cost_per_press is not None:
+            # سعر الكبسة مش متسجل ⇒ العرض من غير كبس، فتكلفة الكبس كمان برا (من غير كده بتطلع خسارة وهمية)
+            if q.pressing and not q.press_excluded and profile.press_cost_per_press is not None:
                 ct += Decimal(profile.press_cost_per_press) * q.presses
             if q.design_fee is not None:
                 ct += q.design_fee
