@@ -10,6 +10,7 @@
 """
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -105,3 +106,58 @@ class RollCostProfile(models.Model):
 
     def uses_powder(self):
         return self.process in self.POWDER_PROCESSES
+
+
+class RollPriceTier(models.Model):
+    """شرايح الكمية على سعر المتر: كل ما الأمتار تزيد السعر يقل — المطبعة بتحطها بنفسها."""
+    profile = models.ForeignKey(RollCostProfile, on_delete=models.CASCADE, related_name='tiers')
+    min_meters = models.DecimalField(max_digits=8, decimal_places=2, validators=_POS, verbose_name=_("من (متر)"))
+    price_per_m = models.DecimalField(max_digits=12, decimal_places=2, validators=_POS, verbose_name=_("سعر المتر"))
+
+    class Meta:
+        verbose_name = _("شريحة سعر بالمتر")
+        verbose_name_plural = _("شرايح الكمية (كل ما الأمتار تزيد السعر يقل)")
+        ordering = ['min_meters']
+        constraints = [models.UniqueConstraint(fields=['profile', 'min_meters'], name='roll_price_tier_unique_meters')]
+
+    def __str__(self):
+        return f"{self.min_meters}+ m × {self.price_per_m}"
+
+
+class RollQuote(models.Model):
+    """عرض سعر متحفظ من حاسبة المتر: سجل أسعار العميل + إعدادات الطباعة عشان إعادة الطلب تطلع بنفس اللون."""
+    profile = models.ForeignKey(RollCostProfile, on_delete=models.PROTECT, related_name='quotes',
+                                verbose_name=_("خط الإنتاج"))
+    customer = models.ForeignKey('printing.PrintCustomer', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='roll_quotes', verbose_name=_("العميل"))
+    customer_name = models.CharField(max_length=150, blank=True, verbose_name=_("اسم العميل"))
+    mode = models.CharField(max_length=10, default='pieces', verbose_name=_("الطريقة"))
+    designs = models.JSONField(default=list, blank=True, verbose_name=_("التصميمات"))
+    pieces = models.PositiveIntegerField(null=True, blank=True, verbose_name=_("عدد القطع"))
+    pressing = models.BooleanField(default=False, verbose_name=_("كبس وقص"))
+    meters = models.DecimalField(max_digits=10, decimal_places=2, verbose_name=_("الأمتار"))
+    price_per_m = models.DecimalField(max_digits=12, decimal_places=2, verbose_name=_("سعر المتر"))
+    price_total = models.DecimalField(max_digits=14, decimal_places=2, verbose_name=_("الإجمالي"))
+    cost_total = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
+                                     verbose_name=_("التكلفة وقتها"))
+    # 🎨 إعدادات الطباعة (اختيارية) — عشان إعادة الطلب بعد شهور تطلع بنفس النتيجة
+    film_type = models.CharField(max_length=80, blank=True, verbose_name=_("نوع الفيلم"))
+    white_percent = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True,
+                                        validators=_PCT, verbose_name=_("نسبة الأبيض (%)"))
+    press_temp_c = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_("حرارة الكبس (°م)"))
+    press_seconds = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_("ثواني الكبس"))
+    file_link = models.URLField(max_length=500, blank=True, verbose_name=_("رابط الملف"))
+    lead_time = models.CharField(max_length=60, blank=True, verbose_name=_("مدة التنفيذ"))
+    notes = models.CharField(max_length=300, blank=True, verbose_name=_("ملاحظات"))
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("التاريخ"))
+
+    class Meta:
+        verbose_name = _("عرض سعر بالمتر")
+        verbose_name_plural = _("📏 عروض أسعار المتر (سجل الأسعار)")
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['customer', 'profile', '-created_at'], name='roll_quote_cust_idx')]
+
+    def __str__(self):
+        return f"{self.customer_name or '—'} · {self.meters} m · {self.price_total}"

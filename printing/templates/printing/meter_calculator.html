@@ -66,6 +66,9 @@
             <div><small>{% trans "ربحك" %}</small>
                 {% if margin is not None %}<b dir="ltr" class="{% if margin < 0 %}mc-bad{% else %}mc-good{% endif %}">{{ margin }}%</b>{% else %}<b>—</b>{% endif %}</div>
         </div>
+        {% if tiers %}
+        <div class="qi-hint" style="margin-top:8px;">📉 {% trans "شرايح الكمية:" %}{% for t in tiers %} <span dir="ltr" style="white-space:nowrap;">{{ t.min_meters|num:2 }}+ m = {{ t.price_per_m|amount }}</span>{% if not forloop.last %} ·{% endif %}{% endfor %}</div>
+        {% endif %}
         {% if cost.complete and profile.sell_price_per_m is not None and margin < 0 %}
         <div class="mc-warn" style="margin:10px 0 0;">⛔ {% blocktrans with p=profile.sell_price_per_m|amount c=cost.per_meter|amount %}سعر بيعك للمتر ({{ p }}) أقل من تكلفته الحقيقية ({{ c }}) — بتخسر في كل متر.{% endblocktrans %}</div>
         {% endif %}
@@ -86,12 +89,19 @@
     </div>
 
     {# 2) شغل العميل #}
+    {% if just_saved %}<div class="qi-note" style="background:#F0FDF4;border-color:#A7F3D0;color:#065F46;">✅ {% trans "اتحفظ عرض السعر في سجل العميل. اضغط «احسب» تاني لو عايز تطلّعه." %}</div>
+    {% elif form.from_quote %}<div class="qi-note">🔁 {% blocktrans with d=form.from_quote.created_at|date:"j/n/Y" %}نفس شغل يوم {{ d }} بإعداداته — راجعه واضغط «احسب».{% endblocktrans %}</div>{% endif %}
     {% if errors %}<div class="alert alert-danger" style="border-radius:12px;">{% for e in errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
     <form method="post" id="mcForm" novalidate>
         {% csrf_token %}
         <input type="hidden" name="profile" value="{{ profile.pk }}">
         <div class="qi-card">
             <h6>🧾 {% trans "شغل العميل" %}</h6>
+            <div style="margin-bottom:12px;">
+                <label>{% trans "العميل" %}</label>
+                <input class="form-control" name="customer" list="mcCustomers" value="{{ form.customer|default:'' }}" placeholder="{% trans 'اسم العميل (اختياري — عشان سجل أسعاره)' %}" autocomplete="off">
+                <datalist id="mcCustomers">{% for n in customers %}<option value="{{ n }}">{% endfor %}</datalist>
+            </div>
             <div class="qi-toggle" style="margin-bottom:12px;">
                 <label><input type="radio" name="mode" value="pieces" {% if form.mode != 'meters' %}checked{% endif %}><span>👕 {% trans "بالقطعة (تيشيرتات…)" %}</span></label>
                 <label><input type="radio" name="mode" value="meters" {% if form.mode == 'meters' %}checked{% endif %}><span>📏 {% trans "بالمتر (فيلم مطبوع)" %}</span></label>
@@ -124,11 +134,19 @@
                     <label>{% trans "سعر المتر للشغلانة دي (اختياري)" %}</label>
                     <input class="form-control" name="price_per_m" value="{{ form.price_per_m|default:'' }}" inputmode="decimal" dir="ltr" placeholder="{% if profile.sell_price_per_m is not None %}{{ profile.sell_price_per_m|amount }}{% endif %}">
                     <div class="qi-hint">{% if profile.floor_price_per_m is not None %}{% blocktrans with f=profile.floor_price_per_m|amount %}مايقلش عن {{ f }} (أقل سعر للمتر).{% endblocktrans %}{% else %}{% trans "فاضي = سعر بيعك العادي." %}{% endif %}</div>
-                    <div class="qi-row2" style="margin-top:10px;">
-                        <div><label>{% trans "اسم العميل" %}</label><input class="form-control" name="customer" value="{{ form.customer|default:'' }}"></div>
-                        <div><label>{% trans "مدة التنفيذ" %}</label><input class="form-control" name="lead_time" value="{{ form.lead_time|default:'' }}" placeholder="{% trans 'يومين' %}"></div>
-                    </div>
+                    <div style="margin-top:10px;"><label>{% trans "مدة التنفيذ" %}</label><input class="form-control" name="lead_time" value="{{ form.lead_time|default:'' }}" placeholder="{% trans 'يومين' %}"></div>
                 </div>
+            </details>
+            <details style="margin-top:12px;" {% if form.film_type or form.white_percent or form.press_temp_c or form.file_link %}open{% endif %}>
+                <summary style="font-weight:700;cursor:pointer;">🎨 {% trans "إعدادات الطباعة (بتتحفظ عشان الإعادة تطلع بنفس اللون)" %}</summary>
+                <div class="qi-row2" style="margin-top:10px;">
+                    <div><label>{% trans "نوع الفيلم" %}</label><input class="form-control" name="film_type" value="{{ form.film_type|default:'' }}" placeholder="Hot peel / Cold peel"></div>
+                    <div><label>{% trans "نسبة الأبيض (%)" %}</label><input class="form-control" name="white_percent" value="{{ form.white_percent|default:'' }}" inputmode="decimal" dir="ltr"></div>
+                    <div><label>{% trans "حرارة الكبس (°م)" %}</label><input class="form-control" name="press_temp_c" value="{{ form.press_temp_c|default:'' }}" inputmode="numeric" dir="ltr"></div>
+                    <div><label>{% trans "ثواني الكبس" %}</label><input class="form-control" name="press_seconds" value="{{ form.press_seconds|default:'' }}" inputmode="numeric" dir="ltr"></div>
+                </div>
+                <div style="margin-top:10px;"><label>{% trans "رابط الملف" %}</label><input class="form-control" name="file_link" value="{{ form.file_link|default:'' }}" dir="ltr" placeholder="https://"></div>
+                <div style="margin-top:10px;"><label>{% trans "ملاحظات" %}</label><input class="form-control" name="notes" value="{{ form.notes|default:'' }}"></div>
             </details>
         </div>
 
@@ -156,10 +174,14 @@
             <div class="qi-total" style="margin-top:8px;"><span>{% trans "سعر القطعة" %}</span><b dir="ltr">{{ q.price_per_piece|amount }} {{ cur }}</b></div>
             {% if q.cost_per_piece is not None %}<div class="qi-total"><span>{% trans "تكلفة القطعة" %}</span><span dir="ltr">{{ q.cost_per_piece|amount }}</span></div>{% endif %}
             {% endif %}
-            <div class="qi-total"><span>{% trans "سعر المتر" %}{% if q.price_source == 'job' %} ({% trans "سعر خاص" %}){% endif %}</span><span dir="ltr">{{ q.price_per_m|amount }}</span></div>
+            <div class="qi-total"><span>{% trans "سعر المتر" %}{% if q.price_source == 'job' %} ({% trans "سعر خاص" %}){% elif q.price_source == 'tier' %} ({% blocktrans with m=q.tier_min|num:2 %}شريحة {{ m }}+ متر{% endblocktrans %}){% endif %}</span><span dir="ltr">{{ q.price_per_m|amount }}</span></div>
+            {% if last %}<div class="qi-total"><span>{% blocktrans with d=last.created_at|date:"j/n/Y" %}آخر سعر للعميل ده ({{ d }}){% endblocktrans %}</span><span dir="ltr">{{ last.price_per_m|amount }}</span></div>{% endif %}
             {% if q.margin is not None %}<div class="qi-total"><span>{% trans "هامش ربحك" %}</span><b dir="ltr" class="{% if q.margin < 0 %}mc-bad{% else %}mc-good{% endif %}">{{ q.margin }}%</b></div>{% endif %}
             <div class="qi-total big"><span>{% trans "الإجمالي للعميل" %}</span><b dir="ltr">{{ q.price_total|amount }} {{ cur }}</b></div>
 
+            {% if lower_than_last %}
+            <div class="qi-note" style="margin-top:12px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% blocktrans with n=last.price_per_m|amount o=q.price_per_m|amount %}السعر ده ({{ o }} للمتر) أقل من آخر سعر اتباع بيه للعميل ده ({{ n }}).{% endblocktrans %}</div>
+            {% endif %}
             {% if q.below_cost %}
             <div class="mc-warn" style="margin-top:12px;">⛔ {% trans "السعر ده أقل من تكلفة المتر — يعني بتخسر في الشغلانة دي." %}
                 <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700;"><input type="checkbox" name="confirm_below" value="1" {% if form.confirm_below %}checked{% endif %}> {% trans "عارف إني بخسر وعايز أطلع عرض السعر" %}</label>
@@ -169,7 +191,23 @@
         </div>
         {% endif %}
 
+        {% if alternatives %}
+        <div class="qi-card">
+            <h6>🖨️ {% trans "نفس الشغلانة على باقي الخطوط" %}</h6>
+            <table class="mc-table">
+                {% for p, aq in alternatives %}
+                <tr><td>{% if forloop.first %}⭐ {% endif %}<b>{{ p.name }}</b><span class="f" style="text-align:inherit;">{{ aq.meters|num:2 }} m{% if p.roll_width_cm %} · {{ p.roll_width_cm|num:0 }} cm{% endif %}</span></td>
+                    <td class="v"><span dir="ltr">{{ aq.price_total|amount }}</span>{% if p.pk != profile.pk %}<br><button type="submit" name="profile" value="{{ p.pk }}" class="qi-paidall">{% trans "استخدمه" %}</button>{% endif %}</td></tr>
+                {% endfor %}
+            </table>
+            <div class="qi-hint">{% trans "⭐ الأرخص للعميل. كل خط بسعره وشرايحه." %}</div>
+        </div>
+        {% endif %}
+
         <button type="submit" class="qi-save">🧮 {% trans "احسب" %}</button>
+        {% if can_save and q and q.complete %}
+        <button type="submit" name="save" value="1" class="qi-add" style="min-height:48px;">💾 {% trans "احفظ عرض السعر في سجل العميل" %}</button>
+        {% endif %}
     </form>
 
     {% if wa_text %}
@@ -184,7 +222,19 @@
     </div>
     {% endif %}
 
-    {% if can_edit %}<p class="qi-more"><a href="{% url 'admin:printing_rollcostprofile_add' %}">➕ {% trans "خط إنتاج تاني (ماكينة أو عرض رول تاني)" %}</a> · <a href="{% url 'admin:printing_rollcostprofile_changelist' %}">{% trans "كل خطوط الإنتاج" %}</a></p>{% endif %}
+    {% if history %}
+    <div class="qi-card" style="margin-top:14px;">
+        <h6>🗂️ {% trans "عروض أسعار العميل ده" %}</h6>
+        <table class="mc-table">
+            {% for h in history %}
+            <tr><td>{{ h.created_at|date:"j/n/Y" }} · {{ h.profile.name }}<span class="f" style="text-align:inherit;">{{ h.meters|num:2 }} m{% if h.pieces %} · {{ h.pieces }} {% trans "قطعة" %}{% endif %}{% if h.film_type %} · {{ h.film_type }}{% endif %}</span></td>
+                <td class="v"><span dir="ltr">{{ h.price_per_m|amount }}/m</span><br><a href="?from={{ h.pk }}" style="font-weight:700;font-size:13px;">🔁 {% trans "نفس الشغل تاني" %}</a></td></tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% endif %}
+
+    {% if can_edit %}<p class="qi-more"><a href="{% url 'admin:printing_rollcostprofile_add' %}">➕ {% trans "خط إنتاج تاني (ماكينة أو عرض رول تاني)" %}</a> · <a href="{% url 'admin:printing_rollcostprofile_changelist' %}">{% trans "كل خطوط الإنتاج" %}</a> · <a href="{% url 'admin:printing_rollquote_changelist' %}">{% trans "سجل عروض الأسعار" %}</a></p>{% endif %}
     {% endif %}
 </div>
 {% endwith %}

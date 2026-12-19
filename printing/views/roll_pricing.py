@@ -1,15 +1,19 @@
 """📏 حاسبة المتر (DTF والرول): المطبعة تدخل مقاسات شغل العميل ⇒ الأمتار، سعر المتر والقطعة، وعرض سعر للواتساب.
 
-* التكلفة وربح المطبعة بيظهروا للي عنده صلاحية يشوف إعدادات تكلفة المتر بس.
+* الصفحة للي عنده صلاحية يشوف إعدادات تكلفة المتر (التكلفة وربح المطبعة بيظهروا هنا بس).
 * عرض السعر للعميل مافيهوش أي بند تكلفة.
 * مفيش سعر بيطلع من غير مدخلات المطبعة نفسها (printing/roll_pricing.py).
+* المرحلة ٢: شرايح الكمية، سجل أسعار العميل (وتنبيه لو السعر الجديد أقل من آخر مرة)، حفظ إعدادات
+  الطباعة لإعادة الطلب، ومقارنة خطوط الإنتاج لنفس الشغلانة.
 """
 from urllib.parse import quote
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.http import HttpResponseForbidden
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from erp_core.decorators import tenant_or_404
@@ -19,6 +23,7 @@ from .quick import _ctx
 __all__ = ['meter_calculator']
 
 MAX_ROWS = 8
+SETTINGS_FIELDS = ('film_type', 'white_percent', 'press_temp_c', 'press_seconds', 'file_link')
 
 
 def _designs_from(post, parse):
@@ -40,54 +45,149 @@ def _designs_from(post, parse):
     return designs, rows
 
 
+def _job_settings(P, parse):
+    """إعدادات الطباعة الاختيارية اللي بتتحفظ مع العرض (نوع الفيلم، الأبيض، الكبس، رابط الملف)."""
+    out = {'film_type': P.get('film_type', '').strip()[:80], 'file_link': P.get('file_link', '').strip()[:500]}
+    white = parse(P.get('white_percent'), label=_("نسبة الأبيض"))
+    if white is not None and white > 100:
+        raise ValidationError(_("نسبة الأبيض مابتزيدش عن 100%."))
+    out['white_percent'] = white
+    for name, label in (('press_temp_c', _("حرارة الكبس")), ('press_seconds', _("ثواني الكبس"))):
+        v = parse(P.get(name), label=label)
+        if v is not None and (v != int(v) or v > 999):
+            raise ValidationError(_("«%(f)s» لازم يبقى رقم صحيح.") % {'f': label})
+        out[name] = int(v) if v is not None else None
+    if out['file_link']:
+        try:
+            URLValidator(schemes=['http', 'https'])(out['file_link'])
+        except ValidationError:
+            raise ValidationError(_("رابط الملف لازم يبدأ بـ https://"))
+    return out
+
+
+def _customer(name):
+    from printing.models import PrintCustomer
+    name = (name or '').strip()
+    if not name:
+        return None
+    return PrintCustomer.objects.filter(name__iexact=name).order_by('pk').first()
+
+
+def _prefill(saved):
+    """فورم الحاسبة من عرض سعر متحفظ (إعادة الطلب)."""
+    form = {'mode': saved.mode, 'pieces': saved.pieces or '', 'meters': saved.meters if saved.mode == 'meters' else '',
+            'pressing': saved.pressing, 'customer': saved.customer.name if saved.customer_id else saved.customer_name,
+            'lead_time': saved.lead_time, 'from_quote': saved}
+    rows = [{'label': d.get('label', ''), 'w': d.get('w', ''), 'h': d.get('h', ''), 'n': d.get('n', 1)}
+            for d in (saved.designs or [])][:MAX_ROWS]
+    form['designs'] = rows + [{} for _i in range(max(0, 3 - len(rows)))]
+    for f in SETTINGS_FIELDS:
+        v = getattr(saved, f)
+        form[f] = '' if v is None else v
+    return form
+
+
 @login_required
 @tenant_or_404
 def meter_calculator(request):
-    from printing.models import RollCostProfile
-    from printing.roll_pricing import parse_decimal, quote_job, whatsapp_quote
+    from printing.models import PrintCustomer, RollCostProfile, RollQuote
+    from printing.roll_pricing import (
+        compare_lines, last_customer_quote, margin_percent, meter_cost, parse_decimal, quote_job, whatsapp_quote,
+    )
 
     if not request.user.has_perm('printing.view_rollcostprofile'):
         return HttpResponseForbidden(_("لا تملك صلاحية تسعير المتر."))
     can_edit = request.user.has_perm('printing.change_rollcostprofile')
-    profiles = list(RollCostProfile.objects.filter(is_active=True).select_related('machine'))
+    can_save = request.user.has_perm('printing.add_rollquote')
+    profiles = list(RollCostProfile.objects.filter(is_active=True).select_related('machine').prefetch_related('tiers'))
     data = request.POST if request.method == 'POST' else request.GET
-    profile = next((p for p in profiles if str(p.pk) == str(data.get('profile', ''))), profiles[0] if profiles else None)
 
     form = {'mode': data.get('mode') or 'pieces', 'designs': [{} for _i in range(3)]}
-    errors, q, wa_text = [], None, ''
+    saved_from = None
+    if request.method == 'GET' and data.get('from', '').isdigit():
+        saved_from = RollQuote.objects.select_related('customer', 'profile').filter(pk=data['from']).first()
+        if saved_from:
+            form = _prefill(saved_from)
+    wanted = data.get('profile') or (saved_from.profile_id if saved_from else '')
+    profile = next((p for p in profiles if str(p.pk) == str(wanted)), profiles[0] if profiles else None)
+
+    errors, q, wa_text, saved, last, alternatives = [], None, '', None, None, []
     if request.method == 'POST' and profile:
         P = request.POST
-        form.update({k: P.get(k, '') for k in ('mode', 'meters', 'pieces', 'price_per_m', 'customer', 'lead_time')})
+        form.update({k: P.get(k, '') for k in ('mode', 'meters', 'pieces', 'price_per_m', 'customer', 'lead_time',
+                                               'film_type', 'white_percent', 'press_temp_c', 'press_seconds',
+                                               'file_link', 'notes')})
         form['pressing'] = bool(P.get('pressing'))
         form['confirm_below'] = bool(P.get('confirm_below'))
+        job = {}
         try:
             designs, rows = _designs_from(P, parse_decimal)
             form['designs'] = rows + [{} for _i in range(max(0, 3 - len(rows)))]
+            settings_ = _job_settings(P, parse_decimal)
             price = parse_decimal(form['price_per_m'], label=_("سعر المتر للشغلانة دي"))
             if form['mode'] == 'meters':
-                q = quote_job(profile, meters=parse_decimal(form['meters'], label=_("عدد الأمتار"),
-                                                            allow_blank=False, positive=True),
-                              price_per_m=price)
+                job = {'meters': parse_decimal(form['meters'], label=_("عدد الأمتار"), allow_blank=False,
+                                               positive=True)}
             else:
                 pieces = parse_decimal(form['pieces'], label=_("عدد القطع"), allow_blank=False, positive=True)
                 if pieces != int(pieces):
                     raise ValidationError(_("عدد القطع لازم يبقى رقم صحيح."))
                 if not designs:
                     raise ValidationError(_("اكتب مقاس تصميم واحد على الأقل (العرض × الارتفاع بالسنتيمتر)."))
-                q = quote_job(profile, designs=designs, pieces=int(pieces), pressing=form['pressing'],
-                              price_per_m=price)
+                job = {'designs': designs, 'pieces': int(pieces), 'pressing': form['pressing']}
+            q = quote_job(profile, price_per_m=price, **job)
         except ValidationError as exc:
-            errors = exc.messages
-            q = None
-        if q and q.complete and (not q.below_cost or form['confirm_below']):
-            wa_text = whatsapp_quote(profile, q, customer_name=form.get('customer', ''),
-                                     lead_time=form.get('lead_time', ''),
-                                     currency=getattr(request, 'tenant_currency_symbol', None) or 'ج.م')
+            errors, q = exc.messages, None
 
-    from printing.roll_pricing import meter_cost, margin_percent
+        customer = _customer(form.get('customer'))
+        if q and q.complete:
+            last = last_customer_quote(profile, customer=customer, customer_name=form.get('customer', ''))
+            if not q.below_cost or form['confirm_below']:
+                wa_text = whatsapp_quote(profile, q, customer_name=form.get('customer', ''),
+                                         lead_time=form.get('lead_time', ''),
+                                         currency=getattr(request, 'tenant_currency_symbol', None) or 'ج.م')
+            # نفس الشغلانة على باقي خطوط نفس النوع (من غير سعر خاص — كل خط بسعره وشرايحه)
+            same = [p for p in profiles if p.process == profile.process and p.pk != profile.pk]
+            if same and not errors:
+                alternatives = compare_lines([profile] + same, **job)
+                if len(alternatives) < 2:
+                    alternatives = []
+
+        if P.get('save') and q and not errors:
+            if not can_save:
+                errors = [_("لا تملك صلاحية حفظ عروض الأسعار.")]
+            elif not q.complete:
+                errors = [_("مش هيتحفظ عرض سعر من غير سعر كامل.")]
+            elif q.below_cost and not form['confirm_below']:
+                errors = [_("علّم «عارف إني بخسر» الأول عشان تحفظ عرض سعر أقل من التكلفة.")]
+            else:
+                saved = RollQuote.objects.create(
+                    profile=profile, customer=customer, customer_name=form.get('customer', '').strip()[:150],
+                    mode='meters' if form['mode'] == 'meters' else 'pieces',
+                    designs=[{'label': r['label'], 'w': r['w'], 'h': r['h'], 'n': r['n'] or '1'} for r in rows]
+                    if form['mode'] != 'meters' else [],
+                    pieces=q.pieces, pressing=q.pressing, meters=q.billable_m, price_per_m=q.price_per_m,
+                    price_total=q.price_total, cost_total=q.cost_total, lead_time=form.get('lead_time', '')[:60],
+                    notes=form.get('notes', '').strip()[:300], created_by=request.user, **settings_)
+                return redirect(f"{reverse('printing:meter_calculator')}?from={saved.pk}&saved=1")
+
+    history = []
+    cust_for_history = (saved_from.customer if saved_from and saved_from.customer_id else
+                        _customer(form.get('customer')) if form.get('customer') else None)
+    if profile and (cust_for_history or (saved_from and saved_from.customer_name)):
+        hq = RollQuote.objects.filter(profile__in=profiles).select_related('profile')
+        hq = (hq.filter(customer=cust_for_history) if cust_for_history
+              else hq.filter(customer__isnull=True, customer_name__iexact=saved_from.customer_name))
+        history = list(hq.order_by('-created_at')[:8])
+
     cost = meter_cost(profile) if profile else None
+    lower_than_last = bool(q and q.complete and last and q.price_per_m < last.price_per_m)
     return render(request, 'printing/meter_calculator.html', _ctx(
         request, title=_("📏 حاسبة المتر"), profiles=profiles, profile=profile, cost=cost,
         margin=margin_percent(cost.per_meter, profile.sell_price_per_m) if cost and cost.complete else None,
-        can_edit=can_edit, form=form, errors=errors, q=q, wa_text=wa_text,
-        wa_link=('https://wa.me/?text=' + quote(wa_text)) if wa_text else ''))
+        tiers=list(profile.tiers.all()) if profile else [],
+        can_edit=can_edit, can_save=can_save, form=form, errors=errors, q=q, wa_text=wa_text,
+        wa_link=('https://wa.me/?text=' + quote(wa_text)) if wa_text else '',
+        last=last, lower_than_last=lower_than_last, alternatives=alternatives, history=history,
+        just_saved=bool(saved_from and request.GET.get('saved')),
+        customers=list(PrintCustomer.objects.order_by('name').values_list('name', flat=True)[:500])))

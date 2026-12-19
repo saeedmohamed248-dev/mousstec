@@ -19,9 +19,10 @@ from django.test import Client, SimpleTestCase, override_settings
 from django.urls import reverse
 
 from inventory.tests.base import ERPTenantTestCase
-from printing.models import RollCostProfile
+from printing.models import PrintCustomer, RollCostProfile, RollPriceTier, RollQuote
 from printing.roll_pricing import (
-    Design, check_sell_price, margin_percent, meter_cost, nest, platform_customer_price, quote_job, whatsapp_quote,
+    Design, check_sell_price, check_tier_prices, compare_lines, margin_percent, meter_cost, nest,
+    platform_customer_price, quote_job, whatsapp_quote,
 )
 
 User = get_user_model()
@@ -248,7 +249,8 @@ class MeterCalculatorPageTests(ERPTenantTestCase):
         p = RollCostProfile.objects.create(**FULL)
         url = reverse('admin:printing_rollcostprofile_change', args=[p.pk])
         data = {k: ('' if v is None else str(v)) for k, v in FULL.items()}
-        data.update({'sell_price_per_m': '200', 'is_active': 'on'})
+        data.update({'sell_price_per_m': '200', 'is_active': 'on', 'tiers-TOTAL_FORMS': '0', 'tiers-INITIAL_FORMS': '0',
+                     'tiers-MIN_NUM_FORMS': '0', 'tiers-MAX_NUM_FORMS': '1000'})
         r = self.c.post(url, data, HTTP_HOST=self.host)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, '221.18')
@@ -260,3 +262,133 @@ class MeterCalculatorPageTests(ERPTenantTestCase):
         self.assertIn(self.url, r['Location'])
         p.refresh_from_db()
         self.assertEqual(p.sell_price_per_m, D('200'))
+
+
+
+# ═════════════════════════════════════════════════════════════════════
+# المرحلة ٢: شرايح الكمية، سجل أسعار العميل، إعدادات الطباعة، مقارنة الخطوط
+# ═════════════════════════════════════════════════════════════════════
+TIERS = [(D('1'), D('300')), (D('20'), D('260')), (D('50'), D('240'))]
+
+
+class TierTests(SimpleTestCase):
+    def test_price_follows_the_meters(self):
+        p = _p()
+        self.assertEqual(quote_job(p, meters=D('5'), tiers=TIERS).price_per_m, D('300'))
+        q = quote_job(p, meters=D('25'), tiers=TIERS)
+        self.assertEqual((q.price_per_m, q.price_source, q.tier_min), (D('260'), 'tier', D('20')))
+        self.assertEqual(quote_job(p, meters=D('80'), tiers=TIERS).price_total, D('19200.00'))
+
+    def test_below_first_tier_uses_the_base_price(self):
+        q = quote_job(_p(), meters=D('3'), tiers=[(D('10'), D('280'))])
+        self.assertEqual((q.price_per_m, q.price_source), (D('300'), 'profile'))
+
+    def test_tiers_alone_are_enough_without_a_base_price(self):
+        q = quote_job(_p(sell_price_per_m=None), meters=D('3'), tiers=[(D('1'), D('290'))])
+        self.assertTrue(q.complete)
+        self.assertIn('سعر بيعك للمتر', quote_job(_p(sell_price_per_m=None), meters=D('3'), tiers=[]).missing)
+
+    def test_job_price_overrides_the_tier(self):
+        q = quote_job(_p(), meters=D('25'), tiers=TIERS, price_per_m=D('280'))
+        self.assertEqual((q.price_per_m, q.price_source), (D('280'), 'job'))
+
+    def test_tier_guards(self):
+        self.assertEqual(check_tier_prices(_p(), TIERS), [])
+        self.assertTrue(check_tier_prices(_p(), [(D('100'), D('200'))]))           # تحت التكلفة 221
+        self.assertEqual(check_tier_prices(_p(below_cost_confirmed=True), [(D('100'), D('200'))]), [])
+        self.assertTrue(check_tier_prices(_p(floor_price_per_m=D('250')), TIERS))   # 240 تحت الحد
+
+
+class CompareLinesTests(SimpleTestCase):
+    def test_cheapest_complete_line_first_and_incomplete_lines_hidden(self):
+        a = _p(name='DTF 60 — ماكينة 1')
+        b = _p(name='DTF 60 — ماكينة 2', sell_price_per_m=D('280'))
+        c = _p(name='DTF 30', roll_width_cm=D('30'))           # الضهر 28 يدخل على 28 صافي بالظبط
+        empty = RollCostProfile(name='فاضي', process='dtf')
+        rows = compare_lines([a, b, c, empty], designs=TSHIRT, pieces=50)
+        self.assertEqual([p.name for p, _q in rows][0], 'DTF 60 — ماكينة 2')
+        self.assertNotIn('فاضي', [p.name for p, _q in rows])
+        narrow = _p(name='ضيق', roll_width_cm=D('20'))         # الضهر مايدخلش ⇒ مابيظهرش
+        self.assertNotIn('ضيق', [p.name for p, _q in compare_lines([a, narrow], designs=TSHIRT, pieces=50)])
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class Phase2PageTests(ERPTenantTestCase):
+    def setUp(self):
+        super().setUp()
+        connection.set_tenant(self.tenant)
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(industry='printing')
+        cache.clear()
+        self.host = self.domain.domain
+        self.boss = User.objects.create_superuser('meter_boss2', 'm2@x.com', 'x')
+        self.c = Client()
+        self.c.force_login(self.boss)
+        self.url = reverse('printing:meter_calculator')
+        self.p = RollCostProfile.objects.create(**FULL)
+        for m, pr in TIERS:
+            RollPriceTier.objects.create(profile=self.p, min_meters=m, price_per_m=pr)
+        self.ahmed = PrintCustomer.objects.create(name='أحمد للملابس', phone='01011112222')
+        self.job = {'profile': self.p.pk, 'mode': 'pieces', 'pieces': '50', 'pressing': '1', 'customer': 'أحمد للملابس',
+                    'd0_label': 'صدر', 'd0_w': '10', 'd0_h': '10', 'd0_n': '1',
+                    'd1_label': 'ضهر', 'd1_w': '28', 'd1_h': '35', 'd1_n': '1',
+                    'film_type': 'Hot peel', 'white_percent': '80', 'press_temp_c': '160', 'press_seconds': '15',
+                    'file_link': 'https://drive.example.com/f/1'}
+
+    def test_save_quote_with_print_settings_then_reorder(self):
+        r = self.c.post(self.url, {**self.job, 'save': '1'}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        saved = RollQuote.objects.get()
+        self.assertEqual(saved.customer, self.ahmed)
+        self.assertEqual((saved.meters, saved.price_per_m), (D('10.09'), D('300')))
+        self.assertEqual((saved.film_type, saved.white_percent, saved.press_temp_c), ('Hot peel', D('80'), 160))
+        self.assertEqual(saved.designs[1]['w'], '28')
+        r = self.c.get(f'{self.url}?from={saved.pk}', HTTP_HOST=self.host)
+        self.assertContains(r, 'value="Hot peel"')
+        self.assertContains(r, 'value="28"')
+        self.assertContains(r, 'نفس شغل يوم')
+
+    def test_tier_applies_and_shows(self):
+        r = self.c.post(self.url, {'profile': self.p.pk, 'mode': 'meters', 'meters': '25'}, HTTP_HOST=self.host)
+        self.assertEqual(r.context['q'].price_per_m, D('260'))
+        self.assertContains(r, 'شريحة 20')
+
+    def test_warns_when_price_is_lower_than_last_time(self):
+        RollQuote.objects.create(profile=self.p, customer=self.ahmed, customer_name=self.ahmed.name, mode='meters',
+                                 meters=D('5'), price_per_m=D('320'), price_total=D('1600'))
+        r = self.c.post(self.url, {'profile': self.p.pk, 'mode': 'meters', 'meters': '5', 'customer': 'أحمد للملابس'},
+                        HTTP_HOST=self.host)
+        self.assertTrue(r.context['lower_than_last'])
+        self.assertContains(r, 'أقل من آخر سعر اتباع بيه')
+        self.assertContains(r, 'عروض أسعار العميل ده')
+
+    def test_below_cost_quote_is_not_saved_without_confirmation(self):
+        r = self.c.post(self.url, {'profile': self.p.pk, 'mode': 'meters', 'meters': '3', 'price_per_m': '200',
+                                   'save': '1'}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(RollQuote.objects.exists())
+        r = self.c.post(self.url, {'profile': self.p.pk, 'mode': 'meters', 'meters': '3', 'price_per_m': '200',
+                                   'save': '1', 'confirm_below': '1'}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+
+    def test_bad_file_link_is_refused(self):
+        r = self.c.post(self.url, {**self.job, 'file_link': 'javascript:alert(1)', 'save': '1'}, HTTP_HOST=self.host)
+        self.assertContains(r, 'رابط الملف لازم يبدأ')
+        self.assertFalse(RollQuote.objects.exists())
+
+    def test_other_lines_are_compared(self):
+        RollCostProfile.objects.create(**{**FULL, 'name': 'DTF 60 — ماكينة 2', 'sell_price_per_m': D('280')})
+        r = self.c.post(self.url, self.job, HTTP_HOST=self.host)
+        names = [p.name for p, _q in r.context['alternatives']]
+        self.assertEqual(names[0], 'DTF 60 — ماكينة 2')
+        self.assertContains(r, 'نفس الشغلانة على باقي الخطوط')
+
+    def test_admin_refuses_a_tier_under_cost(self):
+        url = reverse('admin:printing_rollcostprofile_change', args=[self.p.pk])
+        data = {k: ('' if v is None else str(v)) for k, v in FULL.items()}
+        data.update({'is_active': 'on', 'tiers-TOTAL_FORMS': '1', 'tiers-INITIAL_FORMS': '0',
+                     'tiers-MIN_NUM_FORMS': '0', 'tiers-MAX_NUM_FORMS': '1000',
+                     'tiers-0-min_meters': '100', 'tiers-0-price_per_m': '150'})
+        r = self.c.post(url, data, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'شريحة 100 متر')
+        self.assertFalse(RollPriceTier.objects.filter(min_meters=D('100')).exists())

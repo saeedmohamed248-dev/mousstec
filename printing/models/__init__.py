@@ -32,7 +32,7 @@ from .pricing import (  # noqa: F401
     PrintPriceRule, PrintPriceTier,
 )
 from .roll_pricing import (  # noqa: F401
-    RollCostProfile,
+    RollCostProfile, RollPriceTier, RollQuote,
 )
 from .materials import (  # noqa: F401
     PrintJobMaterial, PrintMaterial, PrintStockAdjustment,
