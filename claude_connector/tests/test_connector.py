@@ -290,6 +290,24 @@ class ToolTests(ConnectorTestBase):
         self.assertTrue(h['healthy'])
         self.assertIsNotNone(h['errors_last_24h'])
 
+    def test_recent_errors_grouped_without_private_data(self):
+        from clients.models import SystemErrorLog
+        for i in range(3):
+            SystemErrorLog.objects.create(path=f'/printing/orders/{i}/?token=abc', method='GET', status_code=500,
+                                          exception_class='KeyError', message="'x'", fingerprint='aaa',
+                                          traceback='Traceback\n  File "a.py"\nKeyError: x',
+                                          request_data={'password': 'p'}, ip_address='1.2.3.4', username='u')
+        SystemErrorLog.objects.create(path='/b/', method='POST', status_code=403, fingerprint='bbb')
+        r = self.data(self.call(self.access, 'recent_errors', hours=24))
+        self.assertEqual(r['total'], 4)
+        top = r['groups'][0]
+        self.assertEqual((top['count'], top['exception'], top['example_path']), (3, 'KeyError', '/printing/orders/2/'))
+        self.assertIn('KeyError: x', top['traceback_tail'])
+        blob = str(r)
+        for secret in ('token=abc', '1.2.3.4', "'password'"):
+            self.assertNotIn(secret, blob)
+        self.assertEqual(sum(h['count'] for h in r['per_hour']), 4)
+
     def test_read_lists(self):
         for name in ('list_quote_requests', 'list_print_shops', 'list_payment_receipts'):
             self.data(self.call(self.access, name))

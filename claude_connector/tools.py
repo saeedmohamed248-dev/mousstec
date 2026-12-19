@@ -209,6 +209,34 @@ def system_health(args, ctx):
             'healthy': all(c.get('status') == 'ok' for c in checks)}
 
 
+def recent_errors(args, ctx):
+    """أخطاء آخر ساعات متجمّعة بالبصمة: عدد، نوع، مسار مثال، رسالة قصيرة، وآخر سطور الـtraceback.
+    من غير بيانات الطلب ولا IP ولا اسم المستخدم."""
+    from django.db.models import Count, Max, Min
+    from clients.models import SystemErrorLog
+    hours = max(1, min(int(args.get('hours') or 24), 168))
+    since = timezone.now() - timedelta(hours=hours)
+    qs = SystemErrorLog.objects.filter(created_at__gte=since)
+    groups = list(qs.values('fingerprint', 'status_code', 'exception_class')
+                  .annotate(n=Count('id'), tenants=Count('tenant_schema', distinct=True),
+                            first=Min('created_at'), last=Max('created_at'))
+                  .order_by('-n')[:_limit(args, 15)])
+    out = []
+    for g in groups:
+        ex = (qs.filter(fingerprint=g['fingerprint'], status_code=g['status_code'],
+                        exception_class=g['exception_class'])
+              .order_by('-created_at').values('path', 'method', 'message', 'traceback').first()) or {}
+        tb = [ln for ln in (ex.get('traceback') or '').strip().splitlines() if ln.strip()][-12:]
+        out.append({'count': g['n'], 'status_code': g['status_code'], 'exception': g['exception_class'],
+                    'tenants': g['tenants'], 'first_seen': g['first'], 'last_seen': g['last'],
+                    'example_path': (ex.get('path') or '').split('?')[0][:200], 'method': ex.get('method'),
+                    'message': (ex.get('message') or '')[:300], 'traceback_tail': '\n'.join(tb)[:2500]})
+    from django.db.models.functions import TruncHour
+    by_hour = list(qs.annotate(h=TruncHour('created_at')).values('h').annotate(n=Count('id')).order_by('h'))
+    return {'hours': hours, 'total': qs.count(), 'groups': out,
+            'per_hour': [{'hour': r['h'], 'count': r['n']} for r in by_hour]}
+
+
 # ─────────────────────────── كتابة محدودة ───────────────────────────
 def add_customer_note(args, ctx):
     from .models import CustomerNote
@@ -484,6 +512,13 @@ TOOLS = {
         fn=system_health, write=False, annotations=_RO,
         description='Platform health: database, cache, disk/memory checks and error count in the last 24h.',
         schema={'type': 'object', 'properties': {}}),
+    'recent_errors': dict(
+        fn=recent_errors, write=False, annotations=_RO,
+        description='Errors logged in the last N hours (default 24, max 168), grouped by fingerprint, most '
+                    'frequent first: count, status, exception, an example path, a short message, the last lines '
+                    'of the traceback, and a per-hour count. No request data, IPs or usernames.',
+        schema={'type': 'object', 'properties': {
+            'hours': {'type': 'integer', 'minimum': 1, 'maximum': 168}, 'limit': _LIMIT}}),
     'add_customer_note': dict(
         fn=add_customer_note, write=True, annotations=_W,
         description='Add an internal note to a customer (never shown to the customer).',
