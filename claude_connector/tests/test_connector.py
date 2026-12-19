@@ -289,7 +289,20 @@ class ToolTests(ConnectorTestBase):
             h = self.data(self.call(self.access, 'system_health'))
         self.assertTrue(h['healthy'])
         self.assertIsNotNone(h['errors_last_24h'])
-        self.assertEqual(h['top_errors_24h'], [])
+        self.assertEqual(h['top_open_errors_24h'], [])
+        self.assertEqual(h['server_errors_24h'], 0)
+
+    def test_system_health_separates_bot_noise(self):
+        from clients.models import SystemErrorLog
+        SystemErrorLog.objects.create(path='/.env', method='GET', status_code=403, fingerprint='bot', is_resolved=True)
+        SystemErrorLog.objects.create(path='/x/', method='GET', status_code=500, fingerprint='real',
+                                      exception_class='KeyError')
+        with mock.patch('clients.services.ops_alerts.collect_checks', return_value=[]):
+            h = self.data(self.call(self.access, 'system_health'))
+        self.assertEqual((h['errors_last_24h'], h['needs_attention_24h'], h['auto_closed_noise_24h'],
+                          h['server_errors_24h']), (2, 1, 1, 1))
+        self.assertEqual(h['by_status_24h'], {'403': 1, '500': 1})
+        self.assertEqual([g['exception'] for g in h['top_open_errors_24h']], ['KeyError'])
 
     def test_recent_errors_grouped_without_private_data(self):
         from clients.models import SystemErrorLog
