@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 ADDON = ('إضافة باشتراك منفصل', 'Paid add-on')
+DESIGN_STORE_TITLE = 'متجر التصاميم'   # بيتخبّى طول ما عروض التصميم مقفولة للجمهور
 DEVICE = ('بيحتاج جهاز', 'Needs hardware')
 
 # (id, icon, color, (title ar, en), (intro ar, en), industry or None, [items])
@@ -322,12 +323,18 @@ def build_sections(*, is_en, plans=(), only=None):
         # «Gold — جولد» ⇒ «Gold»: الشارة قصيرة ومفهومة في اللغتين
         return ((p.name_en or p.name) if is_en else p.name).split(' — ')[0].strip()
 
+    from clients.services.design_offers import design_offers_public
+    # 🐛 [FIX]: متجر التصاميم اتقفل للجمهور (قرار المالك) بس كان لسه بيتعلن عنه في صفحة المطابع والمميزات
+    hidden = set() if design_offers_public() else {DESIGN_STORE_TITLE}
+
     out = []
     for sid, icon, color, title, intro, industry, items in SECTIONS:
         if only and sid not in only:
             continue
         rows = []
         for i_icon, i_title, i_desc, code, badge in items:
+            if i_title[0] in hidden:
+                continue
             tier = None
             if code:
                 where = lowest.get(code, {})

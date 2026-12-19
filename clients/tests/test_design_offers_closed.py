@@ -45,6 +45,7 @@ class DesignOffersClosedTests(_TenantDomainMixin, TestCase):
         self.assertNotIn('AI Design Store', html)
         self.assertNotIn('تصميم واحد مجاني', html)
         self.assertNotIn('سوق تصاميم بضمان دفع آمن', html)
+        self.assertNotIn('باقات تصاميم جاهزة تشتريها', html)
         self.assertIn('عاوز تصميم؟ ابعتلنا على واتساب', html)
 
     def test_store_shows_contact_page_without_paid_balance(self):
@@ -97,3 +98,19 @@ class NoCardPaymentTests(_TenantDomainMixin, TestCase):
         for path in ('/terms/', '/terms/?lang=en'):
             html = Client().get(path).content.decode()
             self.assertNotIn('Paymob', html)
+
+
+class DesignStoreFeatureLineTests(TestCase):
+    """🐛 [FIX]: سطر «متجر التصاميم» في كتالوج المميزات بيختفي طول ما العروض مقفولة."""
+
+    def _titles(self):
+        from clients.services.feature_catalog import build_sections
+        return [row['title'] for sec in build_sections(is_en=False) for row in sec['items']]
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=False)
+    def test_hidden_while_closed(self):
+        self.assertNotIn('متجر التصاميم', self._titles())
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=True)
+    def test_back_when_reopened(self):
+        self.assertIn('متجر التصاميم', self._titles())
