@@ -297,10 +297,12 @@ class WalkthroughFixesTests(ERPTenantTestCase):
     def test_new_company_gets_one_welcome_gift_only(self):
         from clients.models import AIBonusGrant
         connection.set_schema_to_public()
+        self.addCleanup(connection.set_tenant, self.tenant)   # يرجّع السكيمة حتى لو الاختبار فشل
         grants = AIBonusGrant.objects.filter(tenant=self.tenant)
         self.assertEqual(grants.count(), 1)
-        self.assertEqual(grants.get().granted_designs, 10)
-        connection.set_tenant(self.tenant)
+        # 🎁 عروض التصميم مقفولة (قرار المالك، ١٩ ديسمبر) ⇒ الهدية من غير تصاميم
+        self.assertEqual(grants.get().granted_designs, 0)
+        self.assertEqual(grants.get().granted_whatsapp, 5)
 
     def test_logged_in_user_opening_login_goes_to_his_panel(self):
         r = self.get('/login/')

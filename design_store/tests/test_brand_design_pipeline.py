@@ -1552,6 +1552,9 @@ class DesignChatMessageTests(_TenantDomainProvisionMixin, TestCase):
             }
 
             customer = _make_customer()
+            # 🎁 هدية التسجيل اتقفلت (قرار المالك) ⇒ الاختبار يدّي رصيد تصميم بنفسه
+            customer.free_designs_total = 1
+            customer.save(update_fields=['free_designs_total'])
             conv = self._start_conv(customer)
             conv.accumulated_context = {
                 'raw_idea': 'تيشرت أزرق', 'selections': {}, 'history': [],
