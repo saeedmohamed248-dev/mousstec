@@ -533,6 +533,10 @@
             <a class="pc-btn" href="{% url 'admin:printing_pricequotation_add' %}"><i class="fas fa-file-signature"></i>
                 <span><b>{% trans "عرض سعر" %}</b><small>{% trans "يتحوّل لطلب لما العميل يوافق" %}</small></span></a>
             {% endif %}
+            {% if perms.printing.view_rollcostprofile %}
+            <a class="pc-btn" href="{% url 'printing:meter_calculator' %}"><i class="fas fa-ruler-horizontal"></i>
+                <span><b>{% trans "حاسبة المتر" %}</b><small>{% trans "DTF والرول: سعر المتر والقطعة" %}</small></span></a>
+            {% endif %}
             <a class="pc-btn" href="{% url 'admin:printing_printcustomer_changelist' %}"><i class="fas fa-user-tie"></i>
                 <span><b>{% trans "العملاء ومديونياتهم" %}</b><small>{% trans "كشف حساب كل عميل" %}</small></span></a>
         </div>

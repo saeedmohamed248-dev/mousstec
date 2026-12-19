@@ -77,6 +77,7 @@ urlpatterns = [
     path('order/<int:order_id>/eta.json', views.print_eta_order_json, name='eta_order_json'),
 
     # 💰 Price Quotations (عروض الأسعار)
+    path('pricing/meter/', views.meter_calculator, name='meter_calculator'),  # 📏 تسعير المتر (DTF والرول)
     path('quotation/create/', views.quotation_create, name='quotation_create'),
     path('quotation/view/<uuid:share_token>/', views.quotation_public_view, name='quotation_public_view'),
     path('quotation/view/<uuid:share_token>/respond/', views.quotation_respond, name='quotation_respond'),

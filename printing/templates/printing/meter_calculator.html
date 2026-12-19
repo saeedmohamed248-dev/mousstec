@@ -1,0 +1,203 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | {{ site_title|default:"Mouss Tec" }}{% endblock %}
+{% block breadcrumbs %}
+<ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">{% trans "الرئيسية" %}</a></li>
+    <li class="breadcrumb-item active">{{ title }}</li>
+</ol>
+{% endblock %}
+{% block content_title %}{{ title }}{% endblock %}
+{% block content %}
+{# 📏 تسعير الرول بالمتر: تكلفة المتر بالتفصيل + مقاسات شغل العميل ⇒ أمتار وسعر قطعة + عرض سعر واتساب (printing/roll_pricing.py) #}
+{% include 'printing/_quick_styles.html' %}
+<style>
+    .mc-three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+    .mc-three div{background:var(--mt-card-2);border:1px solid var(--mt-line);border-radius:12px;padding:10px 6px}
+    .mc-three small{display:block;color:var(--mt-muted);font-weight:700;font-size:12px}
+    .mc-three b{display:block;font-size:20px;font-weight:900;margin-top:2px}
+    .mc-miss{color:#b45309;font-weight:700}
+    .mc-bad{color:var(--mt-bad)!important}
+    .mc-good{color:#047857!important}
+    .mc-table{width:100%;font-size:14px}
+    .mc-table td{padding:6px 2px;border-bottom:1px dashed var(--mt-line);vertical-align:top}
+    .mc-table td.v{text-align:left;white-space:nowrap;font-weight:800}
+    html[dir="rtl"] .mc-table td.v{text-align:left}
+    .mc-table .f{display:block;font-size:12px;color:var(--mt-muted);direction:ltr;text-align:right}
+    .mc-design{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;align-items:end;padding:8px 0;border-bottom:1px dashed var(--mt-line)}
+    .mc-design:last-child{border-bottom:0}
+    .mc-warn{background:#FEF2F2;border:2px solid #FCA5A5;color:#991B1B;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+    .mc-wa{width:100%;min-height:220px;font-size:15px;border-radius:12px;border:1px solid var(--mt-line-2);padding:10px;white-space:pre-wrap}
+    .mc-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+    .mc-actions a,.mc-actions button{min-height:46px;border-radius:12px;font-weight:800;border:0;display:flex;align-items:center;justify-content:center;gap:6px}
+    .mc-copy{background:var(--mt-card-2);color:var(--mt-brand);border:1px solid var(--mt-line-2)!important}
+    .mc-share{background:#25D366;color:#fff!important;text-decoration:none!important}
+    @media (max-width:575px){.mc-design{grid-template-columns:1fr 1fr 1fr}.mc-design .mc-dl{grid-column:1/-1}.mc-three b{font-size:17px}}
+</style>
+{% with cur=tenant_currency_symbol|default:'ج.م' %}
+<div class="qi">
+    {% if not profiles %}
+    <div class="qi-card" style="text-align:center;">
+        <h6>📏 {% trans "سعّر شغل الرول بالمتر الطولي" %}</h6>
+        <p class="qi-hint" style="font-size:14px;">{% trans "DTF وسبليميشن وستيكر رول وفينيل: اكتب تكلفتك مرة واحدة (الفيلم والحبر والبودر والهيد ومصاريف الشهر) وسعر بيعك، وبعدها أي شغلانة تطلع بالأمتار وسعر القطعة وعرض سعر جاهز للواتساب." %}</p>
+        <p class="qi-hint">{% trans "مفيش أي أرقام جاهزة من عندنا: الحسبة بتشتغل بأرقامك إنت بس." %}</p>
+        {% if can_edit %}<a class="qi-save" style="display:flex;align-items:center;justify-content:center;margin-top:10px;" href="{% url 'admin:printing_rollcostprofile_add' %}">➕ {% trans "اكتب تكلفة المتر عندك" %}</a>{% endif %}
+    </div>
+    {% else %}
+
+    <form method="get" class="qi-card" style="padding:12px 16px;">
+        <label for="mcProfile">{% trans "خط الإنتاج" %}</label>
+        <div style="display:flex;gap:8px;">
+            <select id="mcProfile" name="profile" class="form-control" onchange="this.form.submit()">
+                {% for p in profiles %}<option value="{{ p.pk }}" {% if p.pk == profile.pk %}selected{% endif %}>{{ p.name }} — {{ p.get_process_display }}</option>{% endfor %}
+            </select>
+            {% if can_edit %}<a class="qi-add" style="width:auto;margin:0;padding:0 14px;display:flex;align-items:center;white-space:nowrap;" href="{% url 'admin:printing_rollcostprofile_change' profile.pk %}">✏️ {% trans "تعديل التكلفة" %}</a>{% endif %}
+        </div>
+    </form>
+
+    {# 1) التلات أرقام: التكلفة | سعرك | ربحك #}
+    <div class="qi-card">
+        <h6>💰 {% trans "المتر الطولي" %}{% if profile.roll_width_cm %} <span class="qi-hint" dir="ltr">({{ profile.roll_width_cm|num:1 }} cm)</span>{% endif %}</h6>
+        <div class="mc-three">
+            <div><small>{% trans "تكلفته عليك" %}</small>
+                {% if cost.complete %}<b dir="ltr">{{ cost.per_meter|amount }}</b>{% else %}<b class="mc-miss" style="font-size:14px;">{% trans "ناقص بيانات" %}</b>{% endif %}</div>
+            <div><small>{% trans "سعر بيعك" %}</small>
+                {% if profile.sell_price_per_m is not None %}<b dir="ltr">{{ profile.sell_price_per_m|amount }}</b>{% else %}<b class="mc-miss" style="font-size:14px;">{% trans "مش متسجل" %}</b>{% endif %}</div>
+            <div><small>{% trans "ربحك" %}</small>
+                {% if margin is not None %}<b dir="ltr" class="{% if margin < 0 %}mc-bad{% else %}mc-good{% endif %}">{{ margin }}%</b>{% else %}<b>—</b>{% endif %}</div>
+        </div>
+        {% if cost.complete and profile.sell_price_per_m is not None and margin < 0 %}
+        <div class="mc-warn" style="margin:10px 0 0;">⛔ {% blocktrans with p=profile.sell_price_per_m|amount c=cost.per_meter|amount %}سعر بيعك للمتر ({{ p }}) أقل من تكلفته الحقيقية ({{ c }}) — بتخسر في كل متر.{% endblocktrans %}</div>
+        {% endif %}
+        <details style="margin-top:12px;" {% if not cost.complete %}open{% endif %}>
+            <summary style="font-weight:800;cursor:pointer;">{% trans "تكلفة المتر بالتفصيل" %}</summary>
+            <table class="mc-table" style="margin-top:8px;">
+                {% for ln in cost.lines %}
+                <tr><td>{{ ln.label }}{% if ln.formula %}<span class="f">{{ ln.formula }}</span>{% endif %}</td>
+                    <td class="v">{% if ln.value is not None %}<span dir="ltr">{{ ln.display|amount }}</span>{% else %}<span class="mc-miss">{% trans "مش متسجل" %}</span>{% endif %}</td></tr>
+                {% endfor %}
+                <tr><td><b>{% trans "تكلفة المتر" %}</b></td><td class="v">{% if cost.complete %}<span dir="ltr">{{ cost.per_meter|amount }}</span>{% else %}—{% endif %}</td></tr>
+            </table>
+            {% if cost.missing %}
+            <div class="qi-note" style="margin-top:10px;">{% trans "عشان التكلفة تطلع، اكتب:" %} {{ cost.missing|join:"، " }}
+                {% if can_edit %} — <a href="{% url 'admin:printing_rollcostprofile_change' profile.pk %}">{% trans "اكتبها دلوقتي" %}</a>{% endif %}</div>
+            {% endif %}
+        </details>
+    </div>
+
+    {# 2) شغل العميل #}
+    {% if errors %}<div class="alert alert-danger" style="border-radius:12px;">{% for e in errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
+    <form method="post" id="mcForm" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="profile" value="{{ profile.pk }}">
+        <div class="qi-card">
+            <h6>🧾 {% trans "شغل العميل" %}</h6>
+            <div class="qi-toggle" style="margin-bottom:12px;">
+                <label><input type="radio" name="mode" value="pieces" {% if form.mode != 'meters' %}checked{% endif %}><span>👕 {% trans "بالقطعة (تيشيرتات…)" %}</span></label>
+                <label><input type="radio" name="mode" value="meters" {% if form.mode == 'meters' %}checked{% endif %}><span>📏 {% trans "بالمتر (فيلم مطبوع)" %}</span></label>
+            </div>
+
+            <div data-mode="pieces">
+                <label>{% trans "مقاسات التصميمات في القطعة الواحدة (سم)" %}</label>
+                {% for d in form.designs %}
+                <div class="mc-design">
+                    <div class="mc-dl"><input class="form-control" name="d{{ forloop.counter0 }}_label" value="{{ d.label|default:'' }}" placeholder="{% if forloop.first %}{% trans 'صدر' %}{% elif forloop.counter == 2 %}{% trans 'ضهر' %}{% else %}{% trans 'كم' %}{% endif %}"></div>
+                    <div><small class="qi-hint">{% trans "العرض" %}</small><input class="form-control" name="d{{ forloop.counter0 }}_w" value="{{ d.w|default:'' }}" inputmode="decimal" dir="ltr" placeholder="cm"></div>
+                    <div><small class="qi-hint">{% trans "الارتفاع" %}</small><input class="form-control" name="d{{ forloop.counter0 }}_h" value="{{ d.h|default:'' }}" inputmode="decimal" dir="ltr" placeholder="cm"></div>
+                    <div><small class="qi-hint">{% trans "في القطعة" %}</small><input class="form-control" name="d{{ forloop.counter0 }}_n" value="{{ d.n|default:'' }}" inputmode="numeric" dir="ltr" placeholder="1"></div>
+                </div>
+                {% endfor %}
+                <div class="qi-row2" style="margin-top:12px;">
+                    <div><label>{% trans "عدد القطع" %}</label><input class="form-control" name="pieces" value="{{ form.pieces|default:'' }}" inputmode="numeric" dir="ltr" placeholder="50"></div>
+                    <div><label>&nbsp;</label><div class="qi-list"><label style="min-height:46px;padding:8px 12px;"><span>🔥 {% trans "كبس وقص" %}</span><input type="checkbox" name="pressing" value="1" {% if form.pressing %}checked{% endif %}></label></div></div>
+                </div>
+            </div>
+
+            <div data-mode="meters">
+                <label>{% trans "عدد الأمتار" %}</label>
+                <input class="form-control" name="meters" value="{{ form.meters|default:'' }}" inputmode="decimal" dir="ltr" placeholder="10">
+            </div>
+
+            <details style="margin-top:12px;" {% if form.price_per_m or form.customer or form.lead_time %}open{% endif %}>
+                <summary style="font-weight:700;cursor:pointer;">{% trans "سعر خاص وبيانات عرض السعر" %}</summary>
+                <div style="margin-top:10px;">
+                    <label>{% trans "سعر المتر للشغلانة دي (اختياري)" %}</label>
+                    <input class="form-control" name="price_per_m" value="{{ form.price_per_m|default:'' }}" inputmode="decimal" dir="ltr" placeholder="{% if profile.sell_price_per_m is not None %}{{ profile.sell_price_per_m|amount }}{% endif %}">
+                    <div class="qi-hint">{% if profile.floor_price_per_m is not None %}{% blocktrans with f=profile.floor_price_per_m|amount %}مايقلش عن {{ f }} (أقل سعر للمتر).{% endblocktrans %}{% else %}{% trans "فاضي = سعر بيعك العادي." %}{% endif %}</div>
+                    <div class="qi-row2" style="margin-top:10px;">
+                        <div><label>{% trans "اسم العميل" %}</label><input class="form-control" name="customer" value="{{ form.customer|default:'' }}"></div>
+                        <div><label>{% trans "مدة التنفيذ" %}</label><input class="form-control" name="lead_time" value="{{ form.lead_time|default:'' }}" placeholder="{% trans 'يومين' %}"></div>
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        {# 3) النتيجة #}
+        {% if q %}
+        <div class="qi-card" id="mcResult">
+            <h6>📊 {% trans "النتيجة" %}</h6>
+            {% if q.layout %}
+            <div class="qi-total"><span>{% trans "الطول المطلوب" %}</span><b dir="ltr">{{ q.meters|num:2 }} m</b></div>
+            <div class="qi-total"><span>{% trans "قطع في المتر" %}</span><b dir="ltr">{{ q.pieces_per_meter|num:1 }}</b></div>
+            <div class="qi-hint">{% blocktrans with r=q.layout.rows w=q.layout.usable_width_cm|num:1 %}{{ r }} صف على عرض صافي {{ w }} سم{% endblocktrans %}{% for label, w, h, rot, per_row, count in q.layout.placements %} · {{ label|default:_("تصميم") }}: {{ per_row }}/{% trans "صف" %}{% if rot %} ↻{% endif %}{% endfor %}</div>
+            {% endif %}
+            {% if q.min_applied %}<div class="qi-hint">{% blocktrans with m=q.billable_m|num:2 %}الشغل أقصر من أقل طول بيتحاسب، فبيتحسب {{ m }} متر.{% endblocktrans %}</div>{% endif %}
+
+            {% if q.missing %}
+            <div class="qi-note" style="margin-top:10px;">⚠️ {% trans "مش هيطلع سعر غير بمدخلاتك. ناقص:" %} {{ q.missing|join:"، " }}
+                {% if can_edit %} — <a href="{% url 'admin:printing_rollcostprofile_change' profile.pk %}">{% trans "اكتبها" %}</a>{% endif %}</div>
+            {% else %}
+            <div class="mc-three" style="margin-top:10px;">
+                <div><small>{% trans "التكلفة" %}</small><b dir="ltr">{% if q.cost_total is not None %}{{ q.cost_total|amount }}{% else %}—{% endif %}</b></div>
+                <div><small>{% trans "سعرك للعميل" %}</small><b dir="ltr">{{ q.price_total|amount }}</b></div>
+                <div><small>{% trans "ربحك" %}</small><b dir="ltr" class="{% if q.profit_total < 0 %}mc-bad{% else %}mc-good{% endif %}">{% if q.profit_total is not None %}{{ q.profit_total|amount }}{% else %}—{% endif %}</b></div>
+            </div>
+            {% if q.pieces %}
+            <div class="qi-total" style="margin-top:8px;"><span>{% trans "سعر القطعة" %}</span><b dir="ltr">{{ q.price_per_piece|amount }} {{ cur }}</b></div>
+            {% if q.cost_per_piece is not None %}<div class="qi-total"><span>{% trans "تكلفة القطعة" %}</span><span dir="ltr">{{ q.cost_per_piece|amount }}</span></div>{% endif %}
+            {% endif %}
+            <div class="qi-total"><span>{% trans "سعر المتر" %}{% if q.price_source == 'job' %} ({% trans "سعر خاص" %}){% endif %}</span><span dir="ltr">{{ q.price_per_m|amount }}</span></div>
+            {% if q.margin is not None %}<div class="qi-total"><span>{% trans "هامش ربحك" %}</span><b dir="ltr" class="{% if q.margin < 0 %}mc-bad{% else %}mc-good{% endif %}">{{ q.margin }}%</b></div>{% endif %}
+            <div class="qi-total big"><span>{% trans "الإجمالي للعميل" %}</span><b dir="ltr">{{ q.price_total|amount }} {{ cur }}</b></div>
+
+            {% if q.below_cost %}
+            <div class="mc-warn" style="margin-top:12px;">⛔ {% trans "السعر ده أقل من تكلفة المتر — يعني بتخسر في الشغلانة دي." %}
+                <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700;"><input type="checkbox" name="confirm_below" value="1" {% if form.confirm_below %}checked{% endif %}> {% trans "عارف إني بخسر وعايز أطلع عرض السعر" %}</label>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <button type="submit" class="qi-save">🧮 {% trans "احسب" %}</button>
+    </form>
+
+    {% if wa_text %}
+    <div class="qi-card" style="margin-top:14px;">
+        <h6>💬 {% trans "عرض السعر للعميل" %}</h6>
+        <div class="qi-hint" style="margin-bottom:8px;">{% trans "مافيهوش أي تكلفة — بس المواصفات والسعر. تقدر تعدّل فيه قبل ما تبعته." %}</div>
+        <textarea class="mc-wa" id="mcWa">{{ wa_text }}</textarea>
+        <div class="mc-actions">
+            <button type="button" class="mc-copy" onclick="navigator.clipboard.writeText(document.getElementById('mcWa').value).then(()=>{this.textContent='✅ {% trans "اتنسخ" %}';});">📋 {% trans "نسخ" %}</button>
+            <a class="mc-share" href="{{ wa_link }}" target="_blank" rel="noopener" onclick="this.href='https://wa.me/?text='+encodeURIComponent(document.getElementById('mcWa').value)">🟢 {% trans "ابعت واتساب" %}</a>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if can_edit %}<p class="qi-more"><a href="{% url 'admin:printing_rollcostprofile_add' %}">➕ {% trans "خط إنتاج تاني (ماكينة أو عرض رول تاني)" %}</a> · <a href="{% url 'admin:printing_rollcostprofile_changelist' %}">{% trans "كل خطوط الإنتاج" %}</a></p>{% endif %}
+    {% endif %}
+</div>
+{% endwith %}
+<script>
+(function(){
+    const form = document.getElementById('mcForm'); if (!form) return;
+    function sync(){
+        const mode = (form.querySelector('input[name=mode]:checked')||{}).value || 'pieces';
+        form.querySelectorAll('[data-mode]').forEach(el => { el.style.display = el.dataset.mode === mode ? '' : 'none'; });
+    }
+    form.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', sync));
+    sync();
+    const res = document.getElementById('mcResult'); if (res) res.scrollIntoView({behavior:'smooth', block:'start'});
+})();
+</script>
+{% endblock %}

@@ -62,6 +62,9 @@ from .cheques import (  # noqa: F401
 from .pricing import (  # noqa: F401
     PrintPriceRuleAdmin, PrintPriceTierInline,
 )
+from .roll_pricing import (  # noqa: F401
+    RollCostProfileAdmin,
+)
 
 # مساعدات بشرطة تحتية (مش في القوايم اللي فوق) ومستخدمة برا الحزمة
 from ._common import _money, _amount_html, _CreatedByFormsetMixin, _SafeSaveDeleteMixin  # noqa: F401

@@ -33629,3 +33629,523 @@ msgstr "Logos, business cards, flyers, posters, t-shirts, mugs — order what yo
 
 msgid "إدارة شركتك بالكامل، والتواصل مع عملاء جدد كل يوم — كله من نظام واحد."
 msgstr "Run your whole business and reach new customers every day — all from one system."
+
+# 📏 حاسبة المتر (DTF والرول)
+#, python-format
+msgid "  (أقل طول بنحاسب عليه %(m)s متر)"
+msgstr "  (minimum billed length %(m)s m)"
+
+msgid "DTF على القماش"
+msgstr "DTF on fabric"
+
+msgid "DTF والرول: سعر المتر والقطعة"
+msgstr "DTF & roll: price per meter and per piece"
+
+msgid "DTF وسبليميشن وستيكر رول وفينيل: اكتب تكلفتك مرة واحدة (الفيلم والحبر والبودر والهيد ومصاريف الشهر) وسعر بيعك، وبعدها أي شغلانة تطلع بالأمتار وسعر القطعة وعرض سعر جاهز للواتساب."
+msgstr "DTF, sublimation, roll stickers and vinyl: enter your costs once (film, ink, powder, print head and monthly expenses) and your selling price, then every job comes out in meters, price per piece and a ready WhatsApp quote."
+
+#, python-format
+msgid "%(r)s صف على عرض صافي %(w)s سم"
+msgstr "%(r)s rows on a printable width of %(w)s cm"
+
+#, python-format
+msgid "«%(f)s» لازم يبقى رقم أكبر من صفر."
+msgstr "\"%(f)s\" must be a number greater than zero."
+
+#, python-format
+msgid "«%(f)s» لازم يبقى رقم."
+msgstr "\"%(f)s\" must be a number."
+
+#, python-format
+msgid "أقصى عدد تصميمات في الشغلانة %(n)s."
+msgstr "A job can have at most %(n)s designs."
+
+msgid "أقل سعر للمتر"
+msgstr "Minimum price per meter"
+
+msgid "أقل طول بيتحاسب (متر)"
+msgstr "Minimum billed length (m)"
+
+msgid "أمتار الشهر"
+msgstr "Meters per month"
+
+msgid "إعدادات تكلفة المتر"
+msgstr "Meter cost settings"
+
+msgid "إهلاك الهيد"
+msgstr "Print head wear"
+
+msgid "ابعت واتساب"
+msgstr "Send on WhatsApp"
+
+msgid "احتياطي إعادة الطباعة"
+msgstr "Reprint reserve"
+
+msgid "احتياطي إعادة الطباعة (%)"
+msgstr "Reprint reserve (%)"
+
+msgid "احفظ الأول."
+msgstr "Save first."
+
+#, python-format
+msgid "ارتفاع «%(n)s»"
+msgstr "Height of \"%(n)s\""
+
+msgid "استهلاك الأبيض (مل/متر)"
+msgstr "White ink use (ml/m)"
+
+msgid "استهلاك البودر (جرام/متر)"
+msgstr "Powder use (g/m)"
+
+msgid "استهلاك الحبر الملون (مل/متر)"
+msgstr "Color ink use (ml/m)"
+
+#, python-format
+msgid "اكتب %(f)s."
+msgstr "Enter %(f)s."
+
+msgid "اكتب تكلفة المتر عندك"
+msgstr "Enter your meter costs"
+
+msgid "اكتب عدد الأمتار."
+msgstr "Enter the number of meters."
+
+msgid "اكتب عدد الأمتار، أو مقاسات التصميمات وعدد القطع."
+msgstr "Enter the number of meters, or the design sizes and number of pieces."
+
+msgid "اكتب عدد القطع."
+msgstr "Enter the number of pieces."
+
+msgid "اكتب مقاس تصميم واحد على الأقل (العرض × الارتفاع بالسنتيمتر)."
+msgstr "Enter at least one design size (width × height in cm)."
+
+msgid "اكتبها"
+msgstr "Enter them"
+
+msgid "اكتبها دلوقتي"
+msgstr "Enter them now"
+
+msgid "الأبيض أكبر بند في الـDTF: القماش الغامق بياخد أبيض أكتر بكتير من الفاتح."
+msgstr "White is the biggest DTF cost: dark fabric takes far more white than light fabric."
+
+#, python-format
+msgid "الإجمالي: %(t)s %(c)s"
+msgstr "Total: %(t)s %(c)s"
+
+msgid "الإيجار"
+msgstr "Rent"
+
+msgid "الإيجار في الشهر"
+msgstr "Monthly rent"
+
+msgid "الارتفاع"
+msgstr "Height"
+
+msgid "البودر"
+msgstr "Powder"
+
+#, python-format
+msgid "التصميم «%(l)s» (%(w)s×%(h)s سم) أعرض من العرض الصافي للرول (%(n)s سم)."
+msgstr "Design \"%(l)s\" (%(w)s×%(h)s cm) is wider than the roll's printable width (%(n)s cm)."
+
+msgid "التفصيل"
+msgstr "Breakdown"
+
+msgid "الجزء اللي الماكينة مابتطبعش عليه من كل جنب. العرض الصافي = العرض − الهامش × 2."
+msgstr "The unprinted strip on each side. Printable width = width − margin × 2."
+
+msgid "الحبر الأبيض"
+msgstr "White ink"
+
+msgid "الحبر الملون"
+msgstr "Color ink"
+
+msgid "الحسبة"
+msgstr "Formula"
+
+#, python-format
+msgid "السعر ده (%(p)s للمتر) أقل من أقل سعر للمتر في إعدادات «%(n)s» (%(f)s)."
+msgstr "This price (%(p)s per meter) is below the minimum price per meter in \"%(n)s\" (%(f)s)."
+
+msgid "السعر ده أقل من تكلفة المتر — يعني بتخسر في الشغلانة دي."
+msgstr "This price is below the cost per meter — you lose money on this job."
+
+#, python-format
+msgid "الشغل أقصر من أقل طول بيتحاسب، فبيتحسب %(m)s متر."
+msgstr "The job is shorter than the minimum billed length, so %(m)s m is charged."
+
+msgid "الطول المطلوب"
+msgstr "Length needed"
+
+msgid "العمالة"
+msgstr "Labor"
+
+msgid "العمالة في الشهر"
+msgstr "Monthly labor"
+
+msgid "الفراغ اللي بتسيبه بين كل تصميم والتاني عشان القص."
+msgstr "The space you leave between designs for cutting."
+
+msgid "الفيلم/الورق"
+msgstr "Film/paper"
+
+msgid "الكبس بيتحسب بالقطعة — اكتب مقاسات التصميمات وعدد القطع."
+msgstr "Pressing is charged per piece — enter the design sizes and number of pieces."
+
+msgid "الكهربا"
+msgstr "Electricity"
+
+msgid "الكهربا في الشهر"
+msgstr "Monthly electricity"
+
+msgid "اللي بتاخده من العميل على الكبس."
+msgstr "What you charge the customer for pressing."
+
+msgid "المتر الطولي"
+msgstr "Linear meter"
+
+msgid "المسافة بين التصميمات (سم)"
+msgstr "Gap between designs (cm)"
+
+#, python-format
+msgid "الهامش أكبر من عرض الرول — راجع إعدادات «%(n)s»."
+msgstr "The margin is wider than the roll — check the settings of \"%(n)s\"."
+
+msgid "الهامش من كل ناحية (سم)"
+msgstr "Side margin (cm)"
+
+msgid "الهدر"
+msgstr "Waste"
+
+msgid "الهدر (%)"
+msgstr "Waste (%)"
+
+msgid "بالقطعة (تيشيرتات…)"
+msgstr "By piece (T-shirts…)"
+
+msgid "بالمتر (فيلم مطبوع)"
+msgstr "By meter (printed film)"
+
+msgid "بداية الرول وظبط الفيد والفراغات. اكتب 0 لو مفيش."
+msgstr "Roll start, feed adjustment and gaps. Enter 0 if none."
+
+#, python-format
+msgid "تصميم %(i)s"
+msgstr "Design %(i)s"
+
+msgid "تعديل التكلفة"
+msgstr "Edit costs"
+
+msgid "تكلفة القطعة"
+msgstr "Cost per piece"
+
+msgid "تكلفة الكبس والقص للقطعة"
+msgstr "Pressing & cutting cost per piece"
+
+msgid "تكلفة المتر"
+msgstr "Cost per meter"
+
+msgid "تكلفة المتر بالتفصيل"
+msgstr "Cost per meter, line by line"
+
+msgid "تكلفته عليك"
+msgstr "Your cost"
+
+msgid "جم"
+msgstr "g"
+
+msgid "حاسبة المتر"
+msgstr "Meter calculator"
+
+msgid "خط إنتاج تاني (ماكينة أو عرض رول تاني)"
+msgstr "Another production line (another machine or roll width)"
+
+msgid "خط الإنتاج"
+msgstr "Production line"
+
+msgid "ربحك"
+msgstr "Your profit"
+
+msgid "سبليميشن"
+msgstr "Sublimation"
+
+msgid "ستيكر رول"
+msgstr "Roll stickers"
+
+#, python-format
+msgid "سعر البيع (%(p)s) أقل من أقل سعر للمتر اللي حطيته (%(f)s)."
+msgstr "The selling price (%(p)s) is below your minimum price per meter (%(f)s)."
+
+msgid "سعر القطعة"
+msgstr "Price per piece"
+
+msgid "سعر الكبس والقص للقطعة"
+msgstr "Pressing & cutting price per piece"
+
+msgid "سعر المتر"
+msgstr "Price per meter"
+
+msgid "سعر المتر للشغلانة دي"
+msgstr "Price per meter for this job"
+
+msgid "سعر المتر للشغلانة دي (اختياري)"
+msgstr "Price per meter for this job (optional)"
+
+msgid "سعر بيعك"
+msgstr "Your price"
+
+msgid "سعر بيعك للمتر"
+msgstr "Your selling price per meter"
+
+#, python-format
+msgid "سعر بيعك للمتر (%(p)s) أقل من تكلفته الحقيقية (%(c)s) — بتخسر في كل متر."
+msgstr "Your price per meter (%(p)s) is below its real cost (%(c)s) — you lose money on every meter."
+
+msgid "سعر خاص"
+msgstr "special price"
+
+msgid "سعر خاص وبيانات عرض السعر"
+msgstr "Special price and quote details"
+
+msgid "سعر رأس الطباعة (الهيد)"
+msgstr "Print head price"
+
+msgid "سعر رول الفيلم/الورق"
+msgstr "Film/paper roll price"
+
+msgid "سعر كيلو البودر"
+msgstr "Powder price per kg"
+
+msgid "سعر لتر الحبر الأبيض"
+msgstr "White ink price per liter"
+
+msgid "سعر لتر الحبر الملون (CMYK)"
+msgstr "Color ink (CMYK) price per liter"
+
+msgid "سعرك للعميل"
+msgstr "Your price to the customer"
+
+msgid "سعّر شغل الرول بالمتر الطولي"
+msgstr "Price roll work by the linear meter"
+
+msgid "شغل العميل"
+msgstr "Customer job"
+
+msgid "صدر"
+msgstr "Chest"
+
+msgid "صف"
+msgstr "row"
+
+msgid "ضهر"
+msgstr "Back"
+
+msgid "طول الرول (متر)"
+msgstr "Roll length (m)"
+
+msgid "عارف إني بخسر وعايز أطلع عرض السعر"
+msgstr "I know I lose money and want the quote anyway"
+
+#, python-format
+msgid "عدد «%(n)s» في القطعة"
+msgstr "Count of \"%(n)s\" per piece"
+
+#, python-format
+msgid "عدد «%(n)s» في القطعة لازم يبقى رقم صحيح."
+msgstr "The count of \"%(n)s\" per piece must be a whole number."
+
+msgid "عدد الأمتار"
+msgstr "Meters"
+
+msgid "عدد القطع كبير قوي — راجع الرقم."
+msgstr "That is a very large number of pieces — check it."
+
+msgid "عدد القطع لازم يبقى رقم صحيح."
+msgstr "The number of pieces must be a whole number."
+
+#, python-format
+msgid "عرض «%(n)s»"
+msgstr "Width of \"%(n)s\""
+
+msgid "عرض الرول (سم)"
+msgstr "Roll width (cm)"
+
+msgid "عرض السعر للعميل"
+msgstr "Quote for the customer"
+
+#, python-format
+msgid "عرض سعر — %(p)s"
+msgstr "Quote — %(p)s"
+
+msgid "عشان التكلفة تطلع، اكتب:"
+msgstr "To get the cost, enter:"
+
+msgid "عمر الهيد (متر)"
+msgstr "Print head life (m)"
+
+msgid "فاضي = سعر بيعك العادي."
+msgstr "Empty = your normal price."
+
+msgid "في القطعة"
+msgstr "Per piece"
+
+msgid "قطع في المتر"
+msgstr "Pieces per meter"
+
+msgid "كام متر بتطبع في الشهر في المتوسط — بيتوزّع عليها الكهربا والعمالة والإيجار."
+msgstr "Average meters you print per month — electricity, labor and rent are spread over them."
+
+msgid "كام متر بتطبعه قبل ما تغيّر الهيد."
+msgstr "How many meters you print before replacing the head."
+
+msgid "كبس وقص"
+msgstr "Pressing & cutting"
+
+msgid "كل خطوط الإنتاج"
+msgstr "All production lines"
+
+msgid "كهربا المكبس ووقت العامل والقص."
+msgstr "Press electricity, worker time and cutting."
+
+msgid "لا تملك صلاحية تسعير المتر."
+msgstr "You do not have permission to price by the meter."
+
+msgid "لازم تعلّم هنا عشان تحفظ سعر بيع أقل من تكلفة المتر."
+msgstr "Tick this to save a selling price below the cost per meter."
+
+#, python-format
+msgid "للأستاذ/ة: %(n)s"
+msgstr "For: %(n)s"
+
+msgid "للمتر"
+msgstr "Per meter"
+
+msgid "لو الشغل أقصر من كده بيتحاسب بالطول ده. فاضي = مفيش حد أدنى."
+msgstr "Shorter jobs are charged at this length. Empty = no minimum."
+
+msgid "مافيهوش أي تكلفة — بس المواصفات والسعر. تقدر تعدّل فيه قبل ما تبعته."
+msgstr "It has no costs in it — only the specs and the price. You can edit it before sending."
+
+#, python-format
+msgid "مايقلش عن %(f)s (أقل سعر للمتر)."
+msgstr "Not below %(f)s (minimum price per meter)."
+
+msgid "متر"
+msgstr "m"
+
+msgid "متر في الشهر"
+msgstr "m per month"
+
+msgid "متوسط اللي بتصرفه على المتر في شغلك العادي."
+msgstr "Your average use per meter on normal work."
+
+msgid "مثال: 30 أو 60 للـDTF، و60/110/160 للسبليميشن."
+msgstr "For example 30 or 60 for DTF, and 60/110/160 for sublimation."
+
+msgid "مثال: DTF رول 60 — ماكينة 1"
+msgstr "For example: DTF roll 60 — machine 1"
+
+msgid "محدش من الموظفين يقدر يسعّر شغلانة بأقل من كده."
+msgstr "No staff member can price a job below this."
+
+msgid "مدة التنفيذ"
+msgstr "Lead time"
+
+#, python-format
+msgid "مدة التنفيذ: %(d)s"
+msgstr "Lead time: %(d)s"
+
+msgid "مش متسجل"
+msgstr "Not entered"
+
+msgid "مش هيطلع سعر غير بمدخلاتك. ناقص:"
+msgstr "No price without your own inputs. Missing:"
+
+msgid "مش هيطلع غير لما تكمّل الخانات"
+msgstr "Shown once the fields are complete"
+
+msgid "مفيش أي أرقام جاهزة من عندنا: الحسبة بتشتغل بأرقامك إنت بس."
+msgstr "No ready-made numbers from us: the calculation uses only your numbers."
+
+msgid "مقاسات التصميمات في القطعة الواحدة (سم)"
+msgstr "Design sizes on one piece (cm)"
+
+msgid "مل"
+msgstr "ml"
+
+msgid "موافق إن سعر البيع أقل من التكلفة"
+msgstr "I accept a selling price below cost"
+
+#, python-format
+msgid "ناقص %(n)s خانة"
+msgstr "%(n)s fields missing"
+
+msgid "ناقص بيانات"
+msgstr "Data missing"
+
+msgid "نسبة الشغل اللي بيتعاد. اكتب 0 لو مفيش."
+msgstr "Share of work that gets reprinted. Enter 0 if none."
+
+msgid "نوع الشغل"
+msgstr "Process"
+
+msgid "هامش ربحك"
+msgstr "Your margin"
+
+msgid "يومين"
+msgstr "two days"
+
+#, python-format
+msgid "• %(l)s: %(w)s×%(h)s سم"
+msgstr "• %(l)s: %(w)s×%(h)s cm"
+
+#, python-format
+msgid "• الطول: %(m)s متر"
+msgstr "• Length: %(m)s m"
+
+#, python-format
+msgid "• سعر القطعة: %(p)s %(c)s"
+msgstr "• Price per piece: %(p)s %(c)s"
+
+#, python-format
+msgid "• سعر المتر: %(p)s %(c)s"
+msgstr "• Price per meter: %(p)s %(c)s"
+
+msgid "• شامل الكبس والقص"
+msgstr "• Pressing & cutting included"
+
+#, python-format
+msgid "• عدد القطع: %(n)s"
+msgstr "• Pieces: %(n)s"
+
+#, python-format
+msgid "• عرض الرول: %(w)s سم"
+msgstr "• Roll width: %(w)s cm"
+
+msgid "♻️ الهدر والكبس"
+msgstr "♻️ Waste and pressing"
+
+#, python-format
+msgid "⛔ سعر بيعك للمتر (%(p)s) أقل من تكلفته الحقيقية (%(c)s) — يعني بتخسر %(l)s في كل متر. لو ده مقصود علّم «موافق إن سعر البيع أقل من التكلفة»."
+msgstr "⛔ Your price per meter (%(p)s) is below its real cost (%(c)s) — you lose %(l)s on every meter. If that is intended, tick \"I accept a selling price below cost\"."
+
+msgid "🎞️ الخامات"
+msgstr "🎞️ Materials"
+
+msgid "💲 سعر بيعك"
+msgstr "💲 Your price"
+
+msgid "📏 تسعير المتر (DTF والرول)"
+msgstr "📏 Meter pricing (DTF & roll)"
+
+msgid "📏 حاسبة المتر"
+msgstr "📏 Meter calculator"
+
+msgid "📐 الرول والرص"
+msgstr "📐 Roll and layout"
+
+msgid "🖨️ الهيد ومصاريف الشهر"
+msgstr "🖨️ Print head and monthly expenses"
+
+msgid "🧮 تكلفة المتر بالتفصيل"
+msgstr "🧮 Cost per meter in detail"
