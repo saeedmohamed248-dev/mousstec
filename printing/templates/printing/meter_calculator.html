@@ -59,6 +59,9 @@
     {% for level, text in machine_alerts %}
     <div class="qi-note" style="{% if level == 'bad' %}background:#FEF2F2;border-color:#FCA5A5;color:#991B1B;{% else %}background:#FFFBEB;border-color:#FCD34D;color:#92400E;{% endif %}font-weight:700;">{{ text }}{% if can_edit %} — <a href="{% url 'admin:printing_rollcostprofile_changelist' %}">{% trans "سجّلها" %}</a>{% endif %}</div>
     {% endfor %}
+    {% if stock_gaps %}
+    <div class="qi-note" style="background:#FFFBEB;border-color:#FCD34D;color:#92400E;font-weight:700;">📦 {% blocktrans with g=stock_gaps|join:"، " %}المخزون مش هيتخصم لما الشغل يتطبع: {{ g }} مش مربوط بصنف في المخزن.{% endblocktrans %}{% if can_edit %} <a href="{% url 'admin:printing_rollcostprofile_change' profile.pk %}">{% trans "اربطه من إعدادات الخط" %}</a>{% endif %}</div>
+    {% endif %}
     {# 1) التلات أرقام: التكلفة | سعرك | ربحك — والتكلفة جزئين: مباشرة + نصيب من الثابت #}
     <div class="qi-card">
         <h6>💰 {% trans "المتر الطولي" %}{% if profile.roll_width_cm %} <span class="qi-hint" dir="ltr">({{ profile.roll_width_cm|num:1 }} cm)</span>{% endif %}</h6>

@@ -599,6 +599,9 @@ def convert_quotation(quote, *, user=None):
         quote.status = 'converted'
         quote.converted_order = order
         quote.save(update_fields=['status', 'converted_order'])
+        # 📏 عرض جاي من حاسبة المتر ⇒ اربط المهمة بالشغلانة (الخصم + العداد + الماكينة)
+        from printing.roll_stock import link_converted_order
+        link_converted_order(quote, order)
     return order
 
 

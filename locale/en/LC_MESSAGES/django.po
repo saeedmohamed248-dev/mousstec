@@ -34800,3 +34800,27 @@ msgstr "%(m)s: already recorded on the job by hand, so it was not deducted again
 #, python-format
 msgid "«%(name)s» اتخصم تلقائي من حاسبة المتر لما المهمة دي اتطبعت. لو الاستهلاك الحقيقي مختلف، عدّل السطر الموجود بدل ما تضيف سطر جديد."
 msgstr "“%(name)s” was deducted automatically by the meter calculator when this job was printed. If the real usage differs, edit the existing line instead of adding a new one."
+
+msgid "المخزون ماتخصمش من شغلانة المتر دي — حصلت مشكلة. بلّغ الدعم."
+msgstr "Stock was not deducted for this meter job because something went wrong. Please contact support."
+
+msgid "اتخصم من المخزون: %(d)s."
+msgstr "Deducted from stock: %(d)s."
+
+msgid "ماتخصمش: %(w)s"
+msgstr "Not deducted: %(w)s"
+
+msgid "اربط الأصناف من إعدادات خط الإنتاج (تبويب خصم المخزون) وظبط الرصيد بالإيد للشغلانة دي."
+msgstr "Link the items in the production line settings (Stock deduction tab), and adjust the stock by hand for this job."
+
+msgid "المخزون مش هيتخصم لـ: %(g)s، لأنهم مش مربوطين بأصناف في خط «%(line)s». اربطهم من إعدادات الخط (تبويب خصم المخزون) قبل ما المهمة تدخل الطباعة."
+msgstr "Stock will not be deducted for: %(g)s, because they are not linked to stock items on the line “%(line)s”. Link them in the line settings (Stock deduction tab) before the job goes to printing."
+
+msgid "المخزون مش هيتخصم لما الشغل يتطبع: %(g)s مش مربوط بصنف في المخزن."
+msgstr "Stock will not be deducted when this work is printed: %(g)s is not linked to a stock item."
+
+msgid "اربطه من إعدادات الخط"
+msgstr "Link it in the line settings"
+
+msgid "أول ما مهمة جاية من حاسبة المتر تدخل مرحلة «طباعة»، الفيلم بيتخصم بالمتر (ومعاه هالك التشغيلة)، والحبر بالمل، والبودر بالجرام. الصنف اللي مش مربوط مابيتخصمش، والمهمة والحاسبة بيقولوا كده."
+msgstr "As soon as a job from the meter calculator enters the “Printing” stage, film is deducted in meters (with the run waste), ink in ml and powder in grams. An item that isn't linked is not deducted, and the job and the calculator say so."
