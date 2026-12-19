@@ -136,3 +136,35 @@ class ConsumptionTests(ERPTenantTestCase):
         c.force_login(u)
         r = c.get(reverse('printing:meter_calculator'), HTTP_HOST=self.domain.domain)
         self.assertContains(r, 'جهّز هيد جديد')
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class DoubleDeductionGuardTests(ConsumptionTests):
+    """سؤال Instinct: المهمة تتخصم مرتين لو اتسجّلت بالإيد كمان؟ لأ، من الناحيتين."""
+
+    def test_manual_line_before_printing_is_not_deducted_again(self):
+        PrintJobMaterial.objects.create(job=self.job, material=self.film, quantity=D('12'))
+        self._printed()
+        self.film.refresh_from_db()
+        self.assertEqual(self.film.quantity, D('88.00'))        # 100 − 12 بالإيد، مفيش 10.5 تانيين
+        cons = RollConsumption.objects.get()
+        self.assertIn('بالإيد', cons.warnings)
+        self.assertEqual(PrintJobMaterial.objects.filter(job=self.job, material=self.film).count(), 1)
+
+    def test_admin_refuses_adding_an_auto_deducted_material_again(self):
+        from printing.admin.production import PrintJobMaterialForm
+        self._printed()
+        form = PrintJobMaterialForm(data={'material': self.film.pk, 'quantity': '5'},
+                                    instance=PrintJobMaterial(job=self.job))
+        self.assertFalse(form.is_valid())
+        self.assertIn('اتخصم تلقائي', str(form.errors))
+        other = PrintMaterial.objects.create(name='شريط', unit='متر', quantity=D('10'))
+        ok = PrintJobMaterialForm(data={'material': other.pk, 'quantity': '1'},
+                                  instance=PrintJobMaterial(job=self.job))
+        self.assertTrue(ok.is_valid())
+
+    # الاختبارات الموروثة من ConsumptionTests مش محتاجة تتعاد هنا
+    test_order_links_the_meters_job = None
+    test_printing_deducts_once_and_counts_meters = None
+    test_head_and_maintenance_marks = None
+    test_calculator_shows_machine_alerts = None

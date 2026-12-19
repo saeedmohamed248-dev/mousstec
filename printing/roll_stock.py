@@ -66,6 +66,10 @@ def apply_consumption(job):
             if material_id is None:
                 warnings.append(_("%(m)s: مش مربوط بصنف في المخزن") % {'m': _(label)})
                 continue
+            # 🛡️ حد سجّل الصنف ده على المهمة بالإيد قبل الطباعة ⇒ مانخصمش مرتين
+            if PrintJobMaterial.objects.filter(job=job, material_id=material_id).exists():
+                warnings.append(_("%(m)s: متسجّل على المهمة بالإيد، فماتخصمش تاني") % {'m': _(label)})
+                continue
             try:
                 with transaction.atomic():
                     PrintJobMaterial.objects.create(job=job, material_id=material_id, quantity=qty)
@@ -75,6 +79,18 @@ def apply_consumption(job):
                                               warnings='\n'.join(warnings), **usage)
         RollCostProfile.objects.filter(pk=p.pk).update(meters_printed=models.F('meters_printed') + run)
         return cons
+
+
+def auto_deducted_material_ids(job_id):
+    """الأصناف اللي حاسبة المتر خصمتها تلقائي على المهمة دي (عشان محدش يسجّلها تاني بالإيد)."""
+    from printing.models import PrintJobMaterial, RollConsumption
+    cons = RollConsumption.objects.filter(job_id=job_id).select_related('profile').first()
+    if cons is None:
+        return set()
+    p = cons.profile
+    linked = {p.film_material_id, p.ink_cmyk_material_id, p.ink_white_material_id, p.powder_material_id} - {None}
+    return set(PrintJobMaterial.objects.filter(job_id=job_id, material_id__in=linked)
+               .values_list('material_id', flat=True))
 
 
 def on_job_saved(job):

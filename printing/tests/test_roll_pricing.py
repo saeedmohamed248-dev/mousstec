@@ -676,6 +676,8 @@ class InstinctReviewPageTests(ERPTenantTestCase):
         with translation.override('ar'):   # الطلب بيفعّل الإنجليزي؛ مايسيبوش مفعّل لباقي الاختبارات
             r = self.c.post(self.url, self.job, HTTP_HOST=self.host, HTTP_ACCEPT_LANGUAGE='en')
         self.assertContains(r, 'White share in this job')
+        self.assertContains(r, 'Save and turn into a quotation')
+        self.assertContains(r, 'Save and turn into an order')
 
     def test_save_and_turn_into_order_in_one_step(self):
         from printing.models import PrintOrder

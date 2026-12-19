@@ -658,6 +658,14 @@ class PrintJobMaterialForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         material, qty = data.get('material'), data.get('quantity')
+        job_id = getattr(self.instance, 'job_id', None)
+        if material and job_id and not self.instance.pk:
+            # 🛡️ حاسبة المتر خصمت الصنف ده تلقائي لما المهمة اتطبعت ⇒ تسجيله تاني = خصم مرتين
+            from printing.roll_stock import auto_deducted_material_ids
+            if material.pk in auto_deducted_material_ids(job_id):
+                raise ValidationError(gettext(
+                    "«%(name)s» اتخصم تلقائي من حاسبة المتر لما المهمة دي اتطبعت. لو الاستهلاك الحقيقي "
+                    "مختلف، عدّل السطر الموجود بدل ما تضيف سطر جديد.") % {'name': material.name})
         if material and qty:
             available = material.quantity
             inst = self.instance
