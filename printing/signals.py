@@ -385,3 +385,10 @@ def recalc_quote_on_line_delete(sender, instance, **kwargs):
     quote = PriceQuotation.objects.filter(pk=instance.quotation_id).first()
     if quote is not None:
         quote.recalc_totals()
+
+
+# 📦 شغل المتر: أول ما المهمة تعدّي «طباعة» يتخصم استهلاكها من المخزون ويزيد عداد الماكينة
+@receiver(post_save, sender=PrintJob)
+def roll_job_printed(sender, instance, **kwargs):
+    from printing.roll_stock import on_job_saved
+    on_job_saved(instance)

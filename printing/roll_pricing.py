@@ -694,7 +694,11 @@ def to_print_order(saved, *, user=None, confirm_below=False):
     if q.status != 'accepted':
         q.status = 'accepted'
         q.save(update_fields=['status'])
-    return convert_quotation(q, user=user)
+    order = convert_quotation(q, user=user)
+    # أول مهمة = بند الأمتار (عرض السعر بيتعمل بالترتيب ده) — منها بيتخصم المخزون لما تتطبع
+    saved.print_job = order.jobs.order_by('pk').first()
+    saved.save(update_fields=['print_job'])
+    return order
 
 
 # ═════════════════════════════════════════════════════════════════════

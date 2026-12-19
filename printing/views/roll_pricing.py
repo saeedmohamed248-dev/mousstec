@@ -94,6 +94,7 @@ def meter_calculator(request):
     from printing.roll_pricing import (
         compare_lines, last_customer_quote, margin_percent, meter_cost, parse_decimal, quote_job, whatsapp_quote,
     )
+    from printing.roll_stock import machine_alerts
 
     if not request.user.has_perm('printing.view_rollcostprofile'):
         return HttpResponseForbidden(_("لا تملك صلاحية تسعير المتر."))
@@ -219,6 +220,7 @@ def meter_calculator(request):
         request, title=_("📏 حاسبة المتر"), profiles=profiles, profile=profile, cost=cost,
         margin=margin_percent(cost.per_meter, profile.sell_price_per_m) if cost and cost.per_meter is not None else None,
         tiers=list(profile.tiers.all()) if profile else [],
+        machine_alerts=machine_alerts(profile) if profile else [],
         can_edit=can_edit, can_save=can_save, form=form, errors=errors, q=q, wa_text=wa_text,
         wa_link=('https://wa.me/?text=' + quote(wa_text)) if wa_text else '',
         last=last, lower_than_last=lower_than_last, alternatives=alternatives, history=history,

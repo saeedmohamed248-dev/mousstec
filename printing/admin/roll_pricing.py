@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import gettext, gettext_lazy as _
 
-from ..models import RollCostProfile, RollPriceTier, RollQuote
+from ..models import RollConsumption, RollCostProfile, RollPriceTier, RollQuote
 from ._common import PrintSecureAdmin
 
 
@@ -62,10 +62,13 @@ class RollPriceTierInline(admin.TabularInline):
 class RollCostProfileAdmin(PrintSecureAdmin):
     form = RollCostProfileForm
     inlines = [RollPriceTierInline]
-    list_display = ('name', 'process', 'roll_width_cm', 'cost_display', 'sell_price_per_m', 'margin_display', 'is_active')
+    list_display = ('name', 'process', 'roll_width_cm', 'cost_display', 'sell_price_per_m', 'margin_display',
+                    'counter_display', 'is_active')
     list_filter = ('process', 'is_active')
     search_fields = ('name',)
-    readonly_fields = ('breakdown',)
+    readonly_fields = ('breakdown', 'counter_status')
+    autocomplete_fields = ('film_material', 'ink_cmyk_material', 'ink_white_material', 'powder_material')
+    actions = ('action_head_changed', 'action_maintenance_done')
     fieldsets = (
         (None, {'fields': ('name', 'process', 'machine', 'is_active')}),
         (_("📐 الرول والرص"), {'fields': ('roll_width_cm', 'side_margin_cm', 'gap_cm', 'min_billable_m')}),
@@ -84,6 +87,11 @@ class RollCostProfileAdmin(PrintSecureAdmin):
                               'description': _("الكبسات = عدد القطع × أماكن الطباعة على القطعة (صدر وضهر = كبستين).")}),
         (_("💲 سعر بيعك"), {'fields': ('sell_price_per_m', 'floor_price_per_m', 'below_cost_confirmed')}),
         (_("🧮 تكلفة المتر بالتفصيل"), {'fields': ('breakdown',)}),
+        (_("📦 الخصم من المخزون لما الشغل يتطبع"), {
+            'fields': ('film_material', 'ink_cmyk_material', 'ink_white_material', 'powder_material'),
+            'description': _("لما مهمة جاية من حاسبة المتر تعدّي مرحلة «طباعة»، الفيلم بيتخصم بالمتر (ومعاه هالك "
+                             "التشغيلة)، والحبر بالمل، والبودر بالجرام. الصنف اللي مش مربوط مابيتخصمش.")}),
+        (_("🧮 العداد والهيد والصيانة"), {'fields': ('counter_status', 'head_changed_on', 'maintenance_every_m')}),
         (None, {'fields': ('notes',)}),
     )
 
@@ -156,6 +164,62 @@ class RollCostProfileAdmin(PrintSecureAdmin):
             gettext('نصيب المتر من التكلفة الثابتة'), rows(c.fixed_lines), gettext('الثابتة'), money(c.fixed),
             gettext('تكلفة المتر'), money(c.per_meter))
     breakdown.short_description = _("التفصيل")
+
+
+    def counter_display(self, obj):
+        from printing.roll_stock import machine_alerts
+        alerts = machine_alerts(obj)
+        counter = format_html('<span dir="ltr">{} m</span>', f"{obj.meters_printed:,.0f}")
+        if not alerts:
+            return counter
+        return format_html('{}<br>{}', counter, format_html_join(
+            '<br>', '<b style="color:{};">{}</b>',
+            (('#dc2626' if lvl == 'bad' else '#b45309', txt) for lvl, txt in alerts)))
+    counter_display.short_description = _("العداد")
+
+    def counter_status(self, obj):
+        from printing.roll_stock import machine_alerts
+        if not obj or not obj.pk:
+            return gettext("العداد بيبدأ يتحسب أول ما شغل يتطبع.")
+        rows = [(gettext("عداد الأمتار"), f"{obj.meters_printed:,.2f} m"),
+                (gettext("على الهيد الحالي"), f"{obj.meters_printed - obj.head_changed_at_m:,.2f} m"),
+                (gettext("من آخر صيانة"), f"{obj.meters_printed - obj.last_maintenance_m:,.2f} m")]
+        alerts = machine_alerts(obj)
+        return format_html('{}{}<div class="help">{}</div>', format_html_join(
+            '', '<div>{}: <b dir="ltr">{}</b></div>', rows),
+            format_html_join('', '<div style="color:#b45309;font-weight:700;">{}</div>', ((t,) for _l, t in alerts)),
+            gettext("غيّرت الهيد أو عملت صيانة؟ علّم الخط من القايمة واختار الإجراء من «إجراء»."))
+    counter_status.short_description = _("العداد")
+
+    @admin.action(description=_("🖨️ ركّبت هيد جديد النهاردة"))
+    def action_head_changed(self, request, queryset):
+        from printing.roll_stock import mark_head_changed
+        for p in queryset:
+            mark_head_changed(p)
+        self.message_user(request, gettext("اتسجّل الهيد الجديد، وعداده بدأ من الصفر."))
+
+    @admin.action(description=_("🔧 عملت الصيانة النهاردة"))
+    def action_maintenance_done(self, request, queryset):
+        from printing.roll_stock import mark_maintenance
+        for p in queryset:
+            mark_maintenance(p)
+        self.message_user(request, gettext("اتسجّلت الصيانة."))
+
+
+@admin.register(RollConsumption)
+class RollConsumptionAdmin(PrintSecureAdmin):
+    """اللي اتخصم من المخزون لكل شغلانة متر اتطبعت — للمراجعة بس."""
+    list_display = ('created_at', 'profile', 'quote', 'meters_run', 'film_m', 'ink_cmyk_ml', 'ink_white_ml',
+                    'powder_g', 'warnings')
+    list_filter = ('profile',)
+    date_hierarchy = 'created_at'
+    readonly_fields = [f.name for f in RollConsumption._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(RollQuote)
