@@ -168,3 +168,76 @@ class DoubleDeductionGuardTests(ConsumptionTests):
     test_printing_deducts_once_and_counts_meters = None
     test_head_and_maintenance_marks = None
     test_calculator_shows_machine_alerts = None
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class QuotationPathDeductionTests(ERPTenantTestCase):
+    """بج Instinct على 569: الشغلانة اتحوّلت عرض سعر ← أوردر من صفحة العروض، ودخلت «طباعة»،
+    والفيلم فضل زي ما هو ومفيش ولا رسالة."""
+
+    def setUp(self):
+        from printing.models import MachineProfile
+        from printing.roll_pricing import to_price_quotation
+        from printing.views.finance import convert_quotation
+        ERPTenantTestCase.setUp(self)
+        connection.set_tenant(self.tenant)
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(industry='printing')
+        cache.clear()
+        self.film = PrintMaterial.objects.create(name='فيلم DTF 60', category='other', unit='متر',
+                                                 quantity=D('95'), cost_per_unit=D('21'))
+        self.machine = MachineProfile.objects.create(name='ماكينة DTF 60')
+        self.p = RollCostProfile.objects.create(**FULL, film_material=self.film, machine=self.machine)
+        self.cust = PrintCustomer.objects.create(name='أحمد', phone='01000000002')
+        self.q = RollQuote.objects.create(profile=self.p, customer=self.cust, mode='meters', meters=D('10'),
+                                          price_per_m=D('300'), price_total=D('3000'))
+        quotation = to_price_quotation(self.q, accepted=True)
+        self.order = convert_quotation(quotation)   # نفس زرار «حوّل لأوردر» في صفحة العرض
+        self.job = self.order.jobs.order_by('pk').first()
+        self.job.refresh_from_db()
+
+    def _to(self, stage):
+        self.job.proof_waived = True
+        self.job.stage = stage
+        self.job.save()
+
+    def test_conversion_from_quotation_page_links_job_and_machine(self):
+        self.q.refresh_from_db()
+        self.assertEqual(self.q.print_job_id, self.job.pk)
+        self.assertEqual(self.job.machine_id, self.machine.pk)
+
+    def test_entering_printing_deducts_film(self):
+        from printing.roll_stock import stock_report
+        self._to('printing')
+        self.film.refresh_from_db()
+        self.assertEqual(self.film.quantity, D('84.50'))     # 95 − (10 + هالك 0.5)
+        self.assertEqual(RollConsumption.objects.count(), 1)
+        level, text = stock_report(self.job)
+        self.assertEqual(level, 'warning')                   # الحبر والبودر مش مربوطين
+        self.assertIn('الفيلم 10.5', text)
+        self.assertIn('الحبر الملون', text)
+        self._to('finishing')
+        self.film.refresh_from_db()
+        self.assertEqual(self.film.quantity, D('84.50'))     # مرة واحدة بس
+
+    def test_old_unlinked_order_is_picked_up_on_next_save(self):
+        RollQuote.objects.filter(pk=self.q.pk).update(print_job=None)   # أوردرات اتعملت قبل التصليح
+        self._to('printing')
+        self.film.refresh_from_db()
+        self.assertEqual(self.film.quantity, D('84.50'))
+
+    def test_unlinked_film_is_said_on_the_job_and_the_calculator(self):
+        RollCostProfile.objects.filter(pk=self.p.pk).update(film_material=None)
+        u = User.objects.create_superuser('film_boss', 'f@x.com', 'x')
+        c = Client()
+        c.force_login(u)
+        r = c.get(reverse('admin:printing_printjob_change', args=[self.job.pk]), HTTP_HOST=self.domain.domain)
+        self.assertContains(r, 'المخزون مش هيتخصم')
+        r = c.get(reverse('printing:meter_calculator'), HTTP_HOST=self.domain.domain)
+        self.assertContains(r, 'مش مربوط بصنف في المخزن')
+        # والنقل لـ«طباعة» من لوحة الإنتاج بيقول اللي ماتخصمش
+        self.job.proof_waived = True
+        self.job.stage = 'proof'
+        self.job.save()
+        r = c.post(reverse('printing:production_job_advance', args=[self.job.pk]), HTTP_HOST=self.domain.domain,
+                   follow=True)
+        self.assertContains(r, 'ماتخصمش')

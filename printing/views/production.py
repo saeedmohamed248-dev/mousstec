@@ -139,6 +139,7 @@ def production_job_advance(request, job_id):
     if not request.user.has_perm('printing.change_printjob'):
         return HttpResponseForbidden(_("لا تملك صلاحية تعديل مهام الطباعة."))
     job = get_object_or_404(PrintJob, pk=job_id)
+    old_stage = job.stage
     try:
         nxt = job.advance_stage()
     except ValidationError as exc:
@@ -146,6 +147,8 @@ def production_job_advance(request, job_id):
     else:
         _messages.success(request, _("«%(job)s» اتنقلت لـ «%(stage)s».")
                           % {'job': job.description[:60], 'stage': dict(PrintJob.STAGE_CHOICES)[nxt]})
+        from printing.roll_stock import flash_stock_report
+        flash_stock_report(request, job, old_stage)
     url = reverse('printing:production_board')
     machine = request.POST.get('machine', '')
     return redirect(f"{url}?machine={machine}" if machine.isdigit() else url)

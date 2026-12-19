@@ -1,6 +1,6 @@
 """📦 شغل المتر بعد البيع: الخصم من المخزون، عداد الماكينة، وتنبيهات الهيد والصيانة.
 
-لحظة ما مهمة الطباعة اللي جاية من حاسبة المتر تعدّي مرحلة «طباعة» (تشطيب أو خلصت)، بيتخصم مرة واحدة:
+لحظة ما مهمة الطباعة اللي جاية من حاسبة المتر تدخل مرحلة «طباعة» (أو أي مرحلة بعدها)، بيتخصم مرة واحدة:
 فيلم بالمتر (الأمتار + هالك التشغيلة)، وحبر ملون وأبيض بالمل، وبودر بالجرام — من الأصناف اللي المطبعة
 ربطتها بخط الإنتاج. الخصم بيعدّي على PrintJobMaterial، فالتكلفة الحقيقية للمهمة بتتحدّث كمان.
 الصنف اللي رصيده مش كفاية أو مش مربوط بيتسجّل في «ماتخصمش» ومابيوقفش الشغل.
@@ -15,7 +15,7 @@ from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
 
-PRINTED_STAGES = ('finishing', 'done')
+PRINTED_STAGES = ('printing', 'finishing', 'done')
 CENT = Decimal('0.01')
 
 
@@ -52,7 +52,7 @@ def apply_consumption(job):
 
     with transaction.atomic():
         quote = (RollQuote.objects.select_for_update(of=('self',)).select_related('profile')
-                 .filter(print_job=job).first())
+                 .filter(print_job=job).first()) or _adopt_quote(job)
         if quote is None or RollConsumption.objects.filter(quote=quote).exists():
             return None
         p = quote.profile
@@ -79,6 +79,96 @@ def apply_consumption(job):
                                               warnings='\n'.join(warnings), **usage)
         RollCostProfile.objects.filter(pk=p.pk).update(meters_printed=models.F('meters_printed') + run)
         return cons
+
+
+def _first_job_quote(job):
+    """شغلانة متر اتحوّلت لأوردر من صفحة عروض الأسعار نفسها (مش من زرار الحاسبة) ⇒ مالهاش مهمة مربوطة.
+    أول مهمة في الأوردر هي بند الأمتار، فنربطها بيها."""
+    from printing.models import RollQuote
+    first_pk = job.order.jobs.order_by('pk').values_list('pk', flat=True).first() if job.order_id else None
+    if first_pk != job.pk:
+        return None
+    return RollQuote.objects.filter(price_quotation__converted_order_id=job.order_id,
+                                    print_job__isnull=True).select_related('profile').first()
+
+
+def _adopt_quote(job):
+    from printing.models import RollQuote
+    quote = _first_job_quote(job)
+    if quote is None:
+        return None
+    RollQuote.objects.filter(pk=quote.pk, print_job__isnull=True).update(print_job=job)
+    return (RollQuote.objects.select_for_update(of=('self',)).select_related('profile')
+            .filter(pk=quote.pk, print_job=job).first())
+
+
+def link_converted_order(quotation, order):
+    """بعد تحويل أي عرض سعر لأوردر: لو العرض جاي من حاسبة المتر، اربط أول مهمة بالشغلانة
+    وخدلها ماكينة الخط لو فاضية — عشان الخصم والعداد يشتغلوا مهما كان طريق التحويل."""
+    from printing.models import RollQuote
+    quote = RollQuote.objects.filter(price_quotation=quotation).select_related('profile').first()
+    job = order.jobs.order_by('pk').first()
+    if quote is None or job is None:
+        return None
+    if quote.print_job_id is None:
+        RollQuote.objects.filter(pk=quote.pk).update(print_job=job)
+    machine_id = quote.profile.machine_id
+    if machine_id and not job.machine_id:
+        type(job).objects.filter(pk=job.pk).update(machine_id=machine_id)
+    return job
+
+
+def meter_quote_for(job):
+    """شغلانة المتر بتاعة المهمة دي، لو فيه."""
+    from printing.models import RollQuote
+    return (RollQuote.objects.filter(print_job=job).select_related('profile').first()
+            or _first_job_quote(job))
+
+
+def stock_gaps(profile):
+    """إيه اللي ناقص عشان الخصم يحصل (فاضية = كله مربوط)."""
+    gaps = []
+    if profile.film_material_id is None:
+        gaps.append(_("الفيلم"))
+    if profile.ink_cmyk_ml_per_m is not None and profile.ink_cmyk_material_id is None:
+        gaps.append(_("الحبر الملون"))
+    if profile.uses_white() and profile.ink_white_ml_per_m is not None and profile.ink_white_material_id is None:
+        gaps.append(_("الحبر الأبيض"))
+    if profile.uses_powder() and profile.powder_g_per_m is not None and profile.powder_material_id is None:
+        gaps.append(_("البودر"))
+    return gaps
+
+
+def stock_report(job):
+    """رسالة للي نقل المهمة: (مستوى، نص) أو None لو المهمة مش من حاسبة المتر أو لسه ماوصلتش الطباعة."""
+    from printing.models import RollConsumption
+    if job.stage not in PRINTED_STAGES:
+        return None
+    cons = RollConsumption.objects.filter(job=job).first()
+    if cons is None:
+        if meter_quote_for(job) is None:
+            return None
+        return ('error', _("المخزون ماتخصمش من شغلانة المتر دي — حصلت مشكلة. بلّغ الدعم."))
+    done = []
+    for key, fk, label in _LINKS:
+        qty = getattr(cons, key)
+        if qty and getattr(cons.profile, f'{fk}_id') and not any(w.startswith(_(label)) for w in cons.warnings.splitlines()):
+            done.append(f"{_(label)} {qty.normalize()}")
+    if cons.warnings:
+        head = (_("اتخصم من المخزون: %(d)s.") % {'d': '، '.join(done)}) + ' ' if done else ''
+        return ('warning', head + _("ماتخصمش: %(w)s") % {'w': '؛ '.join(cons.warnings.splitlines())}
+                + ' ' + _("اربط الأصناف من إعدادات خط الإنتاج (تبويب خصم المخزون) وظبط الرصيد بالإيد للشغلانة دي."))
+    return ('success', _("اتخصم من المخزون: %(d)s.") % {'d': '، '.join(done)})
+
+
+def flash_stock_report(request, job, old_stage):
+    """لو المهمة دخلت الطباعة دلوقتي: قول للي نقلها اتخصم إيه أو إيه اللي ماتخصمش وليه."""
+    if old_stage in PRINTED_STAGES:
+        return
+    rep = stock_report(job)
+    if rep:
+        from django.contrib import messages
+        getattr(messages, rep[0])(request, rep[1])
 
 
 def auto_deducted_material_ids(job_id):

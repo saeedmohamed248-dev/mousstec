@@ -749,12 +749,37 @@ class PrintJobAdmin(_CreatedByFormsetMixin, PrintSecureAdmin):
 
     @admin.action(description=_("➡️ انقل للمرحلة اللي بعدها (تصميم ← بروفة ← طباعة ← تشطيب ← خلصت)"))
     def advance_stage(self, request, queryset):
+        from printing.roll_stock import flash_stock_report
         for job in queryset:
+            old = job.stage
             try:
                 stage = job.advance_stage()
                 messages.success(request, f"«{job.description[:40]}» ← {dict(PrintJob.STAGE_CHOICES)[stage]}")
+                flash_stock_report(request, job, old)
             except ValidationError as exc:
                 messages.warning(request, '؛ '.join(exc.messages))
+
+    def save_model(self, request, obj, form, change):
+        from printing.roll_stock import flash_stock_report
+        old = PrintJob.objects.filter(pk=obj.pk).values_list('stage', flat=True).first() if change else None
+        super().save_model(request, obj, form, change)
+        flash_stock_report(request, obj, old)
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        # 📏 مهمة من حاسبة المتر وأصنافها مش مربوطة ⇒ قول قبل الطباعة إن المخزون مش هيتخصم
+        if request.method == 'GET':
+            from printing.models import RollConsumption
+            from printing.roll_stock import meter_quote_for, stock_gaps
+            job = PrintJob.objects.filter(pk=object_id).first()
+            quote = meter_quote_for(job) if job else None
+            if quote and not RollConsumption.objects.filter(job=job).exists():
+                gaps = stock_gaps(quote.profile)
+                if gaps:
+                    messages.warning(request, gettext(
+                        "المخزون مش هيتخصم لـ: %(g)s، لأنهم مش مربوطين بأصناف في خط «%(line)s». "
+                        "اربطهم من إعدادات الخط (تبويب خصم المخزون) قبل ما المهمة تدخل الطباعة.")
+                        % {'g': '، '.join(gaps), 'line': quote.profile.name})
+        return super().change_view(request, object_id, form_url, extra_context)
 
     def product_type_badge(self, obj):
         name = obj.product_type_text or (obj.product_type.name if obj.product_type else '-')
