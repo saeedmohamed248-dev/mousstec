@@ -34519,3 +34519,73 @@ msgstr "The print shop cost is incomplete:"
 
 msgid "سعر العميل"
 msgstr "Customer price"
+
+#, python-format
+msgid "%(p)s — %(m)s متر"
+msgstr "%(p)s — %(m)s m"
+
+#, python-format
+msgid "%(p)s — %(n)s قطعة"
+msgstr "%(p)s — %(n)s pieces"
+
+msgid "أقل من التكلفة (اتأكد)"
+msgstr "Below cost (confirmed)"
+
+msgid "الأوردر"
+msgstr "The order"
+
+msgid "السعر ده كان أقل من التكلفة — علّم «عارف إني بخسر» عشان تحوّله لأوردر."
+msgstr "This price was below cost — tick “I know I am losing” to turn it into an order."
+
+#, python-format
+msgid "الطول: %(m)s متر"
+msgstr "Length: %(m)s m"
+
+#, python-format
+msgid "الكبسات: %(n)s"
+msgstr "Presses: %(n)s"
+
+msgid "حوّل لأوردر"
+msgstr "Turn into an order"
+
+msgid "حوّل لعرض سعر"
+msgstr "Turn into a quotation"
+
+#, python-format
+msgid "طباعة %(p)s بالمتر الطولي"
+msgstr "%(p)s printing per running meter"
+
+msgid "عارف إني بخسر"
+msgstr "I know I am losing"
+
+#, python-format
+msgid "عدد القطع: %(n)s"
+msgstr "Pieces: %(n)s"
+
+#, python-format
+msgid "عرض الرول: %(w)s سم"
+msgstr "Roll width: %(w)s cm"
+
+msgid "عرض السعر الرسمي"
+msgstr "Official quotation"
+
+msgid "عرض السعر ده مش موجود."
+msgstr "This quote does not exist."
+
+#, python-format
+msgid "كبس وقص — %(n)s كبسة (القطع × أماكن الطباعة)"
+msgstr "Pressing and cutting — %(n)s presses (pieces × print locations)"
+
+msgid "لا تملك صلاحية إنشاء طلبات."
+msgstr "You do not have permission to create orders."
+
+msgid "لا تملك صلاحية عمل عروض أسعار."
+msgstr "You do not have permission to create quotations."
+
+#, python-format
+msgid "• %(l)s: %(w)s×%(h)s سم × %(n)s في القطعة"
+msgstr "• %(l)s: %(w)s×%(h)s cm × %(n)s per piece"
+
+#, python-format
+msgid "📏 شغل بالمتر — %(n)s (%(p)s)"
+msgstr "📏 Per-meter job — %(n)s (%(p)s)"

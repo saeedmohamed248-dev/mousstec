@@ -159,6 +159,12 @@ class RollQuote(models.Model):
     price_total = models.DecimalField(max_digits=14, decimal_places=2, verbose_name=_("الإجمالي"))
     cost_total = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
                                      verbose_name=_("التكلفة وقتها"))
+    presses = models.PositiveIntegerField(null=True, blank=True, verbose_name=_("الكبسات"))
+    press_price_per_press = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                                verbose_name=_("سعر الكبسة"))
+    below_cost = models.BooleanField(default=False, verbose_name=_("أقل من التكلفة (اتأكد)"))
+    price_quotation = models.OneToOneField('printing.PriceQuotation', on_delete=models.SET_NULL, null=True,
+                                           blank=True, related_name='roll_quote', verbose_name=_("عرض السعر الرسمي"))
     # 🎨 إعدادات الطباعة (اختيارية) — عشان إعادة الطلب بعد شهور تطلع بنفس النتيجة
     film_type = models.CharField(max_length=80, blank=True, verbose_name=_("نوع الفيلم"))
     white_percent = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True,
