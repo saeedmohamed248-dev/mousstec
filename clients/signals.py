@@ -71,16 +71,21 @@ def auto_setup_new_tenant(sender, instance, created, **kwargs):
         if instance.schema_name != 'public':
             try:
                 from clients.models import AIBonusGrant
+                from clients.services.design_offers import design_offers_public
+                # 🐛 [FIX]: «شيلهم» (المالك، ١٩ ديسمبر): مفيش تصاميم هدية تلقائية طول ما عروض التصميم
+                #    مقفولة — التصميم المجاني بيتعرض يدوي بس للعميل الجاهز للطباعة.
+                gift_designs = 10 if design_offers_public() else 0
                 AIBonusGrant.objects.create(
                     tenant=instance,
-                    granted_designs=10,
+                    granted_designs=gift_designs,
                     granted_whatsapp=5,
                     granted_watermarks=5,
-                    reason='🎁 هدية الترحيب الذهبية من Mouss Tec — جرّب AI Studio بدون تكلفة!',
+                    reason=('🎁 هدية الترحيب الذهبية من Mouss Tec — جرّب AI Studio بدون تكلفة!' if gift_designs
+                            else '🎁 هدية الترحيب من Mouss Tec'),
                     granted_by=None,
                     expires_at=None,  # مدى مفتوح
                 )
-                logger.info(f"🎁 [WELCOME GIFT]: Granted 10 designs + 5 whatsapp + 5 watermarks to {instance.name}")
+                logger.info(f"🎁 [WELCOME GIFT]: Granted {gift_designs} designs + 5 whatsapp + 5 watermarks to {instance.name}")
             except Exception as e:
                 logger.error(f"🔴 [WELCOME GIFT ERROR]: Failed for {instance.name} - {e}")
 
@@ -130,6 +135,9 @@ def grant_marketplace_signup_bonus(sender, instance, created, **kwargs):
     if not created:
         return
     try:
+        from clients.services.design_offers import design_offers_public
+        if not design_offers_public():
+            return   # 🐛 [FIX]: مفيش تصاميم هدية طول ما عروض التصميم مقفولة (قرار المالك)
         from erp_core.ai.credits import grant_signup_bonus_customer
         grant_signup_bonus_customer(instance)
     except Exception as e:

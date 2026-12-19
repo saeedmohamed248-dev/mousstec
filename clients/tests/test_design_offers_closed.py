@@ -194,3 +194,37 @@ class PrintingAiStudioHiddenTests(_TenantDomainMixin, TestCase):
         from clients.views.ai_assistant_views import landing_bot_knowledge
         self.assertIn('AI Studio', Client().get('/printing/').content.decode())
         self.assertIn('AI Studio', landing_bot_knowledge())
+
+
+class NoWelcomeDesignGiftTests(TestCase):
+    """🎁 «شيلهم» (المالك، ١٩ ديسمبر): مفيش تصاميم هدية تلقائية للعملاء الجداد طول ما العروض مقفولة."""
+
+    def _tenant(self, suffix):
+        from clients.models import AIBonusGrant, Client as Tenant
+        t = Tenant(schema_name=f'gift_{suffix}', name=f'Gift {suffix}', owner_name='Owner', phone='01000000000')
+        t.auto_create_schema = False
+        t.save()
+        return list(AIBonusGrant.objects.filter(tenant=t).values_list('granted_designs', 'granted_whatsapp'))
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=False)
+    def test_no_free_designs_while_closed(self):
+        self.assertEqual(self._tenant('off'), [(0, 5)])
+        self.assertEqual(_new_customer().free_designs_total or 0, 0)
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=True)
+    def test_gift_back_when_reopened(self):
+        self.assertEqual(self._tenant('on'), [(10, 5)])
+        cust = _new_customer()
+        cust.refresh_from_db()
+        self.assertGreater(cust.free_designs_total, 0)
+
+
+class TermsWithoutCardAutoRenewTests(TestCase):
+    """«شيلهم»: الشروط والخصوصية مابتتكلمش عن التجديد التلقائي بالكارت المحفوظ."""
+
+    def test_terms_and_privacy(self):
+        from django.template.loader import render_to_string
+        for name in ('terms_ar', 'terms_en', 'privacy_ar', 'privacy_en'):
+            html = render_to_string(f'clients/legal/{name}.html')
+            for text in ('التجديد التلقائي', 'حفظ الكارت', 'Auto-renewal', 'auto-renewal', 'saved-card'):
+                self.assertNotIn(text, html, name)
