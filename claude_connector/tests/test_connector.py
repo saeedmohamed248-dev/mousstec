@@ -289,6 +289,7 @@ class ToolTests(ConnectorTestBase):
             h = self.data(self.call(self.access, 'system_health'))
         self.assertTrue(h['healthy'])
         self.assertIsNotNone(h['errors_last_24h'])
+        self.assertEqual(h['top_errors_24h'], [])
 
     def test_recent_errors_grouped_without_private_data(self):
         from clients.models import SystemErrorLog
