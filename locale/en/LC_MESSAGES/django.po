@@ -34786,3 +34786,17 @@ msgstr "Film"
 
 msgid "نقطة التعادل"
 msgstr "Break-even"
+
+msgid "احفظ وحوّل لعرض سعر"
+msgstr "Save and turn into a quotation"
+
+msgid "احفظ وحوّل لأوردر"
+msgstr "Save and turn into an order"
+
+#, python-format
+msgid "%(m)s: متسجّل على المهمة بالإيد، فماتخصمش تاني"
+msgstr "%(m)s: already recorded on the job by hand, so it was not deducted again"
+
+#, python-format
+msgid "«%(name)s» اتخصم تلقائي من حاسبة المتر لما المهمة دي اتطبعت. لو الاستهلاك الحقيقي مختلف، عدّل السطر الموجود بدل ما تضيف سطر جديد."
+msgstr "“%(name)s” was deducted automatically by the meter calculator when this job was printed. If the real usage differs, edit the existing line instead of adding a new one."
