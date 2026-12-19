@@ -1,0 +1,112 @@
+"""📏 لوحة المطابع — إعدادات تكلفة المتر (DTF والرول). الحسبة: printing/roll_pricing.py"""
+from django import forms
+from django.contrib import admin
+from django.core.exceptions import ValidationError
+from django.urls import reverse
+from django.utils.html import format_html, format_html_join
+from django.utils.translation import gettext, gettext_lazy as _
+
+from ..models import RollCostProfile
+from ._common import PrintSecureAdmin
+
+
+class RollCostProfileForm(forms.ModelForm):
+    class Meta:
+        model = RollCostProfile
+        fields = '__all__'
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        from printing.roll_pricing import check_sell_price
+        obj = self.instance
+        for k, v in data.items():
+            setattr(obj, k, v)
+        try:
+            check_sell_price(obj)
+        except ValidationError as exc:
+            for f, msgs in exc.message_dict.items():
+                for m in msgs:
+                    self.add_error(f, m)
+        return data
+
+
+@admin.register(RollCostProfile)
+class RollCostProfileAdmin(PrintSecureAdmin):
+    form = RollCostProfileForm
+    list_display = ('name', 'process', 'roll_width_cm', 'cost_display', 'sell_price_per_m', 'margin_display', 'is_active')
+    list_filter = ('process', 'is_active')
+    search_fields = ('name',)
+    readonly_fields = ('breakdown',)
+    fieldsets = (
+        (None, {'fields': ('name', 'process', 'machine', 'is_active')}),
+        (_("📐 الرول والرص"), {'fields': ('roll_width_cm', 'side_margin_cm', 'gap_cm', 'min_billable_m')}),
+        (_("🎞️ الخامات"), {'fields': ('film_roll_price', 'film_roll_length_m',
+                                      'ink_cmyk_price_per_liter', 'ink_cmyk_ml_per_m',
+                                      'ink_white_price_per_liter', 'ink_white_ml_per_m',
+                                      'powder_price_per_kg', 'powder_g_per_m')}),
+        (_("🖨️ الهيد ومصاريف الشهر"), {'fields': ('head_price', 'head_life_m', 'monthly_meters',
+                                                  'monthly_electricity', 'monthly_labor', 'monthly_rent')}),
+        (_("♻️ الهدر والكبس"), {'fields': ('waste_percent', 'reprint_percent',
+                                          'press_cost_per_piece', 'press_price_per_piece')}),
+        (_("💲 سعر بيعك"), {'fields': ('sell_price_per_m', 'floor_price_per_m', 'below_cost_confirmed')}),
+        (_("🧮 تكلفة المتر بالتفصيل"), {'fields': ('breakdown',)}),
+        (None, {'fields': ('notes',)}),
+    )
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = extra_context or {}
+        extra_context['title'] = gettext("📏 تسعير المتر (DTF والرول)")
+        return super().changelist_view(request, extra_context)
+
+    def response_change(self, request, obj):
+        resp = super().response_change(request, obj)
+        if '_continue' not in request.POST and '_addanother' not in request.POST:
+            from django.shortcuts import redirect
+            return redirect(f"{reverse('printing:meter_calculator')}?profile={obj.pk}")
+        return resp
+
+    def response_add(self, request, obj, post_url_continue=None):
+        resp = super().response_add(request, obj, post_url_continue)
+        if '_continue' not in request.POST and '_addanother' not in request.POST:
+            from django.shortcuts import redirect
+            return redirect(f"{reverse('printing:meter_calculator')}?profile={obj.pk}")
+        return resp
+
+    def _cost(self, obj):
+        from printing.roll_pricing import meter_cost
+        return meter_cost(obj)
+
+    def cost_display(self, obj):
+        c = self._cost(obj)
+        if not c.complete:
+            return format_html('<span style="color:#b45309;">{}</span>', gettext("ناقص %(n)s خانة") % {'n': len(c.missing)})
+        return f"{c.per_meter:,.2f}"
+    cost_display.short_description = _("تكلفة المتر")
+
+    def margin_display(self, obj):
+        from printing.roll_pricing import margin_percent
+        c = self._cost(obj)
+        m = margin_percent(c.per_meter, obj.sell_price_per_m)
+        if m is None:
+            return '—'
+        color = '#dc2626' if m < 0 else '#047857'
+        return format_html('<b style="color:{};" dir="ltr">{}%</b>', color, m)
+    margin_display.short_description = _("ربحك")
+
+    def breakdown(self, obj):
+        if not obj:
+            return gettext("احفظ الأول.")
+        c = self._cost(obj)
+        rows = format_html_join('', '<tr><td>{}</td><td dir="ltr" style="color:#64748b;">{}</td><td dir="ltr">{}</td></tr>', (
+            (ln.label, ln.formula,
+             format_html('<b>{}</b>', f"{ln.display:,.2f}") if ln.value is not None
+             else format_html('<span style="color:#b45309;">{}</span>', gettext("مش متسجل")))
+            for ln in c.lines))
+        total = (format_html('<b>{}</b>', f"{c.per_meter:,.2f}") if c.complete
+                 else format_html('<span style="color:#b45309;">{}</span>', gettext("مش هيطلع غير لما تكمّل الخانات")))
+        return format_html('<table class="table table-sm" style="max-width:560px;"><tr><th>{}</th><th>{}</th><th>{}</th></tr>{}'
+                           '<tr><th>{}</th><th></th><th dir="ltr">{}</th></tr></table>',
+                           gettext('البند'), gettext('الحسبة'), gettext('للمتر'), rows, gettext('تكلفة المتر'), total)
+    breakdown.short_description = _("التفصيل")

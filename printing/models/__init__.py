@@ -20,6 +20,7 @@
 | cheques     | الشيكات (أوراق القبض والدفع) |
 | accounting  | الدفتر المحاسبي، الأصول الثابتة، فواتير المصروفات، فرع كل قيد |
 | pricing     | قايمة الأسعار بشرايح الكمية (حاسبة التسعير والمتجر الأونلاين) |
+| roll_pricing | تسعير الرول بالمتر الطولي (DTF والسبليميشن) — الحسبة في printing/roll_pricing.py |
 """
 from .customers import (  # noqa: F401
     PrintBranch, PrintCustomer,
@@ -29,6 +30,9 @@ from .production import (  # noqa: F401
 )
 from .pricing import (  # noqa: F401
     PrintPriceRule, PrintPriceTier,
+)
+from .roll_pricing import (  # noqa: F401
+    RollCostProfile,
 )
 from .materials import (  # noqa: F401
     PrintJobMaterial, PrintMaterial, PrintStockAdjustment,

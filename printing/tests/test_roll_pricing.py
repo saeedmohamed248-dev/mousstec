@@ -1,0 +1,262 @@
+"""📏 تسعير الرول بالمتر (DTF والسبليميشن) — printing/roll_pricing.py + حاسبة المتر.
+
+شروط القبول (سبيك Instinct + تصحيح المالك ١٩ ديسمبر ٢٠٢٦):
+* مطبعة جديدة تلاقي الحاسبة فاضية، والنظام يرفض يطلّع سعر من غير مدخلاتها هي (مفيش أي رقم من عندنا).
+* التكلفة بند بند بمعادلته، وسعر المطبعة هو سعرها هي من غير أي إضافة.
+* وضع Mouss Tec بس: سعر العميل = سعر المطبعة × 1.2 مقرّب لأقرب جنيه.
+* سعر بيع أقل من التكلفة مايتحفظش من غير تأكيد صريح، وأقل سعر للمتر بيمنع أي سعر خاص تحته.
+* من مقاسات التصميمات وعدد القطع: كام متر، وكام قطعة في المتر، وسعر القطعة — من غير آلة حاسبة.
+* عرض السعر للعميل مافيهوش أي بند تكلفة.
+(الأرقام هنا بيانات اختبار بس — مش قيم في النظام.)
+"""
+from decimal import Decimal as D
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.db import connection
+from django.test import Client, SimpleTestCase, override_settings
+from django.urls import reverse
+
+from inventory.tests.base import ERPTenantTestCase
+from printing.models import RollCostProfile
+from printing.roll_pricing import (
+    Design, check_sell_price, margin_percent, meter_cost, nest, platform_customer_price, quote_job, whatsapp_quote,
+)
+
+User = get_user_model()
+
+FULL = dict(
+    name='DTF 60', process='dtf', roll_width_cm=D('60'), side_margin_cm=D('1'), gap_cm=D('1'),
+    film_roll_price=D('3000'), film_roll_length_m=D('100'),
+    ink_cmyk_price_per_liter=D('2500'), ink_cmyk_ml_per_m=D('15'),
+    ink_white_price_per_liter=D('2500'), ink_white_ml_per_m=D('20'),
+    powder_price_per_kg=D('800'), powder_g_per_m=D('30'),
+    head_price=D('60000'), head_life_m=D('3000'), monthly_meters=D('1000'),
+    monthly_electricity=D('3000'), monthly_labor=D('20000'), monthly_rent=D('7000'),
+    waste_percent=D('10'), reprint_percent=D('5'),
+    press_cost_per_piece=D('4'), press_price_per_piece=D('10'),
+    sell_price_per_m=D('300'),
+)
+# فيلم 30 + حبر 37.5 + أبيض 50 + بودر 24 + هيد 20 + (3000+20000+7000)/1000 = 191.5
+# + هدر 10% = 210.65 + احتياطي 5% = 221.1825
+COST = D('221.1825')
+
+TSHIRT = [Design(D('10'), D('10'), 1, 'صدر'), Design(D('28'), D('35'), 1, 'ضهر')]
+
+
+def _p(**kw):
+    return RollCostProfile(**{**FULL, **kw})
+
+
+class MeterCostTests(SimpleTestCase):
+    def test_empty_profile_gives_no_price_and_lists_every_missing_field(self):
+        p = RollCostProfile(name='جديد', process='dtf')
+        c = meter_cost(p)
+        self.assertFalse(c.complete)
+        self.assertIsNone(c.per_meter)
+        self.assertTrue(all(ln.value is None for ln in c.lines))   # مفيش ولا بند اتحسب بصفر
+        self.assertIn('سعر رول الفيلم/الورق', c.missing)
+        self.assertIn('الهدر (%)', c.missing)
+        q = quote_job(p, meters=D('5'))
+        self.assertFalse(q.complete)
+        self.assertIsNone(q.price_total)
+        self.assertIn('سعر بيعك للمتر', q.missing)
+        self.assertEqual(whatsapp_quote(p, q), '')
+
+    def test_line_by_line_cost(self):
+        c = meter_cost(_p())
+        values = {ln.key: ln.value for ln in c.lines}
+        self.assertEqual(values['film'], D('30'))
+        self.assertEqual(values['ink'], D('37.5'))
+        self.assertEqual(values['white'], D('50'))
+        self.assertEqual(values['powder'], D('24'))
+        self.assertEqual(values['head'], D('20'))
+        self.assertEqual(values['labor'], D('20'))
+        self.assertEqual(values['waste'], D('19.15'))
+        self.assertEqual(c.per_meter, COST)
+        self.assertEqual(margin_percent(c.per_meter, D('300')), D('26.3'))
+
+    def test_one_missing_field_blocks_the_total_not_zero(self):
+        c = meter_cost(_p(monthly_rent=None))
+        self.assertFalse(c.complete)
+        self.assertEqual(c.missing, ['الإيجار في الشهر'])
+        self.assertIsNone(next(ln for ln in c.lines if ln.key == 'rent').value)
+
+    def test_zero_is_a_real_value(self):
+        self.assertTrue(meter_cost(_p(waste_percent=D('0'), reprint_percent=D('0'))).complete)
+
+    def test_sublimation_has_no_white_or_powder(self):
+        c = meter_cost(_p(process='sublimation', ink_white_ml_per_m=None, powder_g_per_m=None,
+                          ink_white_price_per_liter=None, powder_price_per_kg=None))
+        self.assertTrue(c.complete)
+        self.assertNotIn('white', [ln.key for ln in c.lines])
+
+
+class SellPriceGuardTests(SimpleTestCase):
+    def test_below_cost_needs_explicit_confirmation(self):
+        with self.assertRaises(ValidationError) as ctx:
+            check_sell_price(_p(sell_price_per_m=D('200')))
+        self.assertIn('221.18', str(ctx.exception))
+        check_sell_price(_p(sell_price_per_m=D('200'), below_cost_confirmed=True))
+
+    def test_floor_blocks_a_job_price_under_it(self):
+        p = _p(floor_price_per_m=D('250'))
+        with self.assertRaises(ValidationError):
+            quote_job(p, meters=D('2'), price_per_m=D('240'))
+        self.assertEqual(quote_job(p, meters=D('2'), price_per_m=D('260')).price_total, D('520.00'))
+
+    def test_job_price_under_cost_is_flagged(self):
+        q = quote_job(_p(), meters=D('2'), price_per_m=D('210'))
+        self.assertTrue(q.below_cost)
+        self.assertLess(q.profit_total, 0)
+
+
+class NestingTests(SimpleTestCase):
+    def test_fifty_tshirts_chest_and_back(self):
+        # العرض الصافي 58: الضهر 2 في الصف (25 صف × 35) والصدر 5 في الصف (10 صف × 10)
+        layout = nest(TSHIRT, pieces=50, width_cm=D('58'), gap_cm=D('1'))
+        self.assertEqual(layout.rows, 35)
+        self.assertEqual(layout.length_cm, D('1009'))        # 875 + 100 + 34 فراغ
+        self.assertEqual(layout.meters, D('10.09'))
+
+    def test_rotation_when_it_saves_length(self):
+        # 40×20 بالطول ياخد 1 في الصف؛ ملفوف (20×40) ياخد 2 ⇒ أقصر
+        layout = nest([Design(D('40'), D('20'), 1, 'A')], pieces=10, width_cm=D('58'), gap_cm=D('0'))
+        label, w, h, rot, per_row, count = layout.placements[0]
+        self.assertFalse(rot)
+        self.assertEqual(per_row, 1)
+        # 30×50: واقف = 10 صف × 50 = 500 سم، ملفوف (50×30) = 10 صف × 30 = 300 ⇒ بيتلف
+        layout = nest([Design(D('30'), D('50'), 1, 'B')], pieces=10, width_cm=D('58'), gap_cm=D('0'))
+        self.assertEqual(layout.length_cm, D('300'))
+        self.assertTrue(layout.placements[0][3])
+
+    def test_small_designs_fill_the_gap_after_big_rows(self):
+        # صف الضهر بيفضل فيه 20 سم ⇒ اللوجوهات الصغيرة بتتحط فيه من غير صفوف جديدة
+        layout = nest([Design(D('38'), D('30'), 1, 'big'), Design(D('8'), D('8'), 2, 'small')],
+                      pieces=10, width_cm=D('58'), gap_cm=D('1'))
+        self.assertEqual(layout.rows, 10)
+
+    def test_design_wider_than_the_roll(self):
+        with self.assertRaises(ValidationError):
+            nest([Design(D('70'), D('70'), 1, 'X')], pieces=1, width_cm=D('58'), gap_cm=D('1'))
+
+    def test_thousands_of_pieces_stay_fast(self):
+        layout = nest(TSHIRT, pieces=50000, width_cm=D('58'), gap_cm=D('1'))
+        self.assertGreater(layout.meters, D('9000'))
+
+
+class JobQuoteTests(SimpleTestCase):
+    def test_shop_price_is_its_own_price_no_markup(self):
+        q = quote_job(_p(), designs=TSHIRT, pieces=50)
+        self.assertEqual(q.meters, D('10.09'))
+        self.assertEqual(q.price_total, D('3027.00'))           # 300 × 10.09 بالظبط
+        self.assertEqual(q.price_per_piece, D('60.54'))
+        self.assertEqual(q.cost_total, (COST * D('10.09')).quantize(D('0.01')))
+        self.assertEqual(q.pieces_per_meter, D('5.0'))
+
+    def test_pressing_adds_per_piece(self):
+        q = quote_job(_p(), designs=TSHIRT, pieces=50, pressing=True)
+        self.assertEqual(q.price_total, D('3527.00'))           # + 10 × 50
+        q = quote_job(_p(press_price_per_piece=None), designs=TSHIRT, pieces=50, pressing=True)
+        self.assertFalse(q.complete)
+
+    def test_min_billable_length(self):
+        q = quote_job(_p(min_billable_m=D('0.5')), meters=D('0.2'))
+        self.assertTrue(q.min_applied)
+        self.assertEqual(q.price_total, D('150.00'))
+
+    def test_whatsapp_quote_has_no_cost(self):
+        p = _p()
+        q = quote_job(p, designs=TSHIRT, pieces=50, pressing=True)
+        text = whatsapp_quote(p, q, customer_name='أحمد', lead_time='يومين')
+        self.assertIn('3,527.00' if ',' in text else '3527.00', text)
+        self.assertIn('60', text)                     # عرض الرول
+        for word in ('تكلفة', 'هيد', 'هدر', 'ربح', '221'):
+            self.assertNotIn(word, text)
+
+
+class PlatformModeTests(SimpleTestCase):
+    def test_customer_price_is_shop_price_times_1_2_rounded(self):
+        self.assertEqual(platform_customer_price(D('300')), D('360'))
+        self.assertEqual(platform_customer_price(D('299.6')), D('360'))     # 359.52 ⇒ 360
+        self.assertEqual(platform_customer_price(D('162.5')), D('195'))
+
+    @override_settings(MOUSSTEC_CUSTOMER_MARKUP='1.25')
+    def test_markup_is_configurable(self):
+        self.assertEqual(platform_customer_price(D('100')), D('125'))
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class MeterCalculatorPageTests(ERPTenantTestCase):
+    def setUp(self):
+        super().setUp()
+        connection.set_tenant(self.tenant)
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(industry='printing')
+        cache.clear()
+        self.host = self.domain.domain
+        self.boss = User.objects.create_superuser('meter_boss', 'm@x.com', 'x')
+        self.c = Client()
+        self.c.force_login(self.boss)
+        self.url = reverse('printing:meter_calculator')
+
+    def test_new_shop_sees_an_empty_calculator(self):
+        r = self.c.get(self.url, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'مفيش أي أرقام جاهزة من عندنا')
+        self.assertContains(r, reverse('admin:printing_rollcostprofile_add'))
+
+    def test_profile_without_inputs_refuses_to_price(self):
+        p = RollCostProfile.objects.create(name='DTF جديد', process='dtf')
+        r = self.c.post(self.url, {'profile': p.pk, 'mode': 'meters', 'meters': '5'}, HTTP_HOST=self.host)
+        self.assertContains(r, 'مش هيطلع سعر غير بمدخلاتك')
+        self.assertNotContains(r, 'mcWa')
+
+    def test_fifty_tshirts_end_to_end(self):
+        p = RollCostProfile.objects.create(**FULL)
+        r = self.c.post(self.url, {'profile': p.pk, 'mode': 'pieces', 'pieces': '50', 'pressing': '1',
+                                   'd0_label': 'صدر', 'd0_w': '10', 'd0_h': '10', 'd0_n': '1',
+                                   'd1_label': 'ضهر', 'd1_w': '28', 'd1_h': '35', 'd1_n': '1',
+                                   'customer': 'أحمد'}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context['q'].price_total, D('3527.00'))
+        self.assertContains(r, 'mcWa')
+        self.assertNotIn('تكلفة', r.context['wa_text'])
+
+    def test_below_cost_job_needs_confirmation_before_the_quote(self):
+        p = RollCostProfile.objects.create(**FULL)
+        data = {'profile': p.pk, 'mode': 'meters', 'meters': '3', 'price_per_m': '200'}
+        r = self.c.post(self.url, data, HTTP_HOST=self.host)
+        self.assertContains(r, 'confirm_below')
+        self.assertEqual(r.context['wa_text'], '')
+        r = self.c.post(self.url, {**data, 'confirm_below': '1'}, HTTP_HOST=self.host)
+        self.assertTrue(r.context['wa_text'])
+
+    def test_bad_input_shows_a_clear_error(self):
+        p = RollCostProfile.objects.create(**FULL)
+        r = self.c.post(self.url, {'profile': p.pk, 'mode': 'pieces', 'pieces': '50', 'd0_w': 'abc', 'd0_h': '10'},
+                        HTTP_HOST=self.host)
+        self.assertContains(r, 'لازم يبقى رقم')
+
+    def test_staff_without_permission_is_refused(self):
+        clerk = User.objects.create_user('meter_clerk', 'c@x.com', 'x', is_staff=True)
+        c = Client()
+        c.force_login(clerk)
+        self.assertEqual(c.get(self.url, HTTP_HOST=self.host).status_code, 403)
+
+    def test_admin_refuses_a_sell_price_under_cost_without_confirmation(self):
+        p = RollCostProfile.objects.create(**FULL)
+        url = reverse('admin:printing_rollcostprofile_change', args=[p.pk])
+        data = {k: ('' if v is None else str(v)) for k, v in FULL.items()}
+        data.update({'sell_price_per_m': '200', 'is_active': 'on'})
+        r = self.c.post(url, data, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, '221.18')
+        p.refresh_from_db()
+        self.assertEqual(p.sell_price_per_m, D('300'))
+        data['below_cost_confirmed'] = 'on'
+        r = self.c.post(url, data, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(self.url, r['Location'])
+        p.refresh_from_db()
+        self.assertEqual(p.sell_price_per_m, D('200'))
