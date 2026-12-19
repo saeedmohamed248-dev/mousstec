@@ -205,11 +205,25 @@ def system_health(args, ctx):
         errors_24h = SystemErrorLog.objects.filter(created_at__gte=since).count()
     except Exception:
         errors_24h = None
-    try:   # أكتر الأخطاء تكراراً، عشان الرقم الكبير يبقى ليه سبب ظاهر (نفس recent_errors من غير بيانات خاصة)
-        top = recent_errors({'hours': 24, 'limit': 8}, ctx)['groups']
+    # 🔎 الرقم الكبير لوحده بيخوّف: معظمه بوتات بتتسجّل مقفولة لوحدها (is_resolved). فبنفصل
+    #    اللي محتاج حد يتصرف، وأخطاء السيرفر (5xx)، والتوزيع على أكواد الحالة.
+    try:
+        from django.db.models import Count
+        qs = SystemErrorLog.objects.filter(created_at__gte=since)
+        breakdown = {
+            'needs_attention_24h': qs.filter(is_resolved=False).count(),
+            'auto_closed_noise_24h': qs.filter(is_resolved=True).count(),
+            'server_errors_24h': qs.filter(status_code__gte=500).count(),
+            'by_status_24h': {str(r['status_code']): r['n'] for r in
+                              qs.values('status_code').annotate(n=Count('id')).order_by('-n')},
+        }
+    except Exception:
+        breakdown = {}
+    try:   # أكتر الأخطاء المفتوحة (اللي محتاجة حد) تكراراً، من غير بيانات خاصة
+        top = recent_errors({'hours': 24, 'limit': 8, 'open_only': True}, ctx)['groups']
     except Exception:
         top = None
-    return {'checks': checks, 'errors_last_24h': errors_24h, 'top_errors_24h': top,
+    return {'checks': checks, 'errors_last_24h': errors_24h, **breakdown, 'top_open_errors_24h': top,
             'healthy': all(c.get('status') == 'ok' for c in checks)}
 
 
@@ -221,6 +235,8 @@ def recent_errors(args, ctx):
     hours = max(1, min(int(args.get('hours') or 24), 168))
     since = timezone.now() - timedelta(hours=hours)
     qs = SystemErrorLog.objects.filter(created_at__gte=since)
+    if args.get('open_only'):
+        qs = qs.filter(is_resolved=False)
     groups = list(qs.values('fingerprint', 'status_code', 'exception_class')
                   .annotate(n=Count('id'), tenants=Count('tenant_schema', distinct=True),
                             first=Min('created_at'), last=Max('created_at'))
@@ -522,7 +538,9 @@ TOOLS = {
                     'frequent first: count, status, exception, an example path, a short message, the last lines '
                     'of the traceback, and a per-hour count. No request data, IPs or usernames.',
         schema={'type': 'object', 'properties': {
-            'hours': {'type': 'integer', 'minimum': 1, 'maximum': 168}, 'limit': _LIMIT}}),
+            'hours': {'type': 'integer', 'minimum': 1, 'maximum': 168},
+            'open_only': {'type': 'boolean', 'description': 'Only errors not auto-closed as bot noise.'},
+            'limit': _LIMIT}}),
     'add_customer_note': dict(
         fn=add_customer_note, write=True, annotations=_W,
         description='Add an internal note to a customer (never shown to the customer).',
