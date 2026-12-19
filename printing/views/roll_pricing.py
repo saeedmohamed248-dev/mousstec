@@ -20,7 +20,7 @@ from erp_core.decorators import tenant_or_404
 
 from .quick import _ctx
 
-__all__ = ['meter_calculator']
+__all__ = ['meter_calculator', 'break_even_report']
 
 MAX_ROWS = 8
 SETTINGS_FIELDS = ('film_type', 'white_percent', 'press_temp_c', 'press_seconds', 'file_link')
@@ -76,7 +76,7 @@ def _customer(name):
 def _prefill(saved):
     """فورم الحاسبة من عرض سعر متحفظ (إعادة الطلب)."""
     form = {'mode': saved.mode, 'pieces': saved.pieces or '', 'meters': saved.meters if saved.mode == 'meters' else '',
-            'pressing': saved.pressing, 'customer': saved.customer.name if saved.customer_id else saved.customer_name,
+            'pressing': saved.pressing, 'design': False, 'customer': saved.customer.name if saved.customer_id else saved.customer_name,
             'lead_time': saved.lead_time, 'from_quote': saved}
     rows = [{'label': d.get('label', ''), 'w': d.get('w', ''), 'h': d.get('h', ''), 'n': d.get('n', 1)}
             for d in (saved.designs or [])][:MAX_ROWS]
@@ -110,6 +110,9 @@ def meter_calculator(request):
             form = _prefill(saved_from)
     wanted = data.get('profile') or (saved_from.profile_id if saved_from else '')
     profile = next((p for p in profiles if str(p.pk) == str(wanted)), profiles[0] if profiles else None)
+    if 'design' not in form:
+        # شغلانة جديدة غالباً فيها تصميم جديد؛ إعادة الطلب («نفس الشغل تاني») مافيهاش
+        form['design'] = bool(profile and profile.design_fee_per_job is not None)
 
     errors, q, wa_text, saved, last, alternatives = [], None, '', None, None, []
     # 🔗 عرض متر متحفظ ⇒ عرض سعر رسمي / أوردر (من غير ما حد يكتب الرقم تاني)
@@ -143,6 +146,7 @@ def meter_calculator(request):
                                                'film_type', 'white_percent', 'press_temp_c', 'press_seconds',
                                                'file_link', 'notes')})
         form['pressing'] = bool(P.get('pressing'))
+        form['design'] = bool(P.get('design'))
         form['confirm_below'] = bool(P.get('confirm_below'))
         job = {}
         try:
@@ -161,7 +165,7 @@ def meter_calculator(request):
                     raise ValidationError(_("اكتب مقاس تصميم واحد على الأقل (العرض × الارتفاع بالسنتيمتر)."))
                 job = {'designs': designs, 'pieces': int(pieces), 'pressing': form['pressing']}
             job['white_percent'] = settings_['white_percent']
-            q = quote_job(profile, price_per_m=price, **job)
+            q = quote_job(profile, price_per_m=price, design=form['design'], **job)
         except ValidationError as exc:
             errors, q = exc.messages, None
 
@@ -196,7 +200,7 @@ def meter_calculator(request):
                     price_total=q.price_total, cost_total=q.cost_total, lead_time=form.get('lead_time', '')[:60],
                     presses=q.presses if q.pressing and not q.press_excluded else None,
                     press_price_per_press=profile.press_price_per_press if q.pressing and not q.press_excluded else None,
-                    below_cost=q.below_cost,
+                    below_cost=q.below_cost, design_fee=q.design_fee,
                     notes=form.get('notes', '').strip()[:300], created_by=request.user, **settings_)
                 return redirect(f"{reverse('printing:meter_calculator')}?from={saved.pk}&saved=1")
 
@@ -220,3 +224,25 @@ def meter_calculator(request):
         last=last, lower_than_last=lower_than_last, alternatives=alternatives, history=history,
         just_saved=bool(saved_from and request.GET.get('saved')),
         customers=list(PrintCustomer.objects.order_by('name').values_list('name', flat=True)[:500])))
+
+
+@login_required
+@tenant_or_404
+def break_even_report(request):
+    """📊 نقطة التعادل لكل خط: كام متر في الشهر يغطّوا المصاريف الثابتة، ومكسبك على أمتارك المعتادة."""
+    from printing.models import RollCostProfile
+    from printing.roll_pricing import break_even, parse_decimal
+
+    if not request.user.has_perm('printing.view_rollcostprofile'):
+        return HttpResponseForbidden(_("لا تملك صلاحية تسعير المتر."))
+    profiles = list(RollCostProfile.objects.filter(is_active=True).select_related('machine'))
+    try_price = None
+    raw = request.GET.get('price', '').strip()
+    if raw:
+        try:
+            try_price = parse_decimal(raw, label=_("سعر المتر"), positive=True)
+        except ValidationError:
+            try_price = None
+    rows = [(p, break_even(p, try_price)) for p in profiles]
+    return render(request, 'printing/break_even.html', _ctx(
+        request, title=_("📊 نقطة التعادل"), rows=rows, try_price=try_price, raw_price=raw))

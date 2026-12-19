@@ -98,6 +98,9 @@ class RollCostProfile(models.Model):
     # 🔥 الكبس والقص: الكبسات = عدد القطع × أماكن الطباعة على القطعة
     press_cost_per_press = _dec(_("تكلفة الكبسة"), _("كهربا المكبس ووقت العامل والقص، للكبسة الواحدة."), 10, 2)
     press_price_per_press = _dec(_("سعر الكبسة"), _("اللي بتاخده من العميل على الكبسة الواحدة."), 10, 2)
+    design_fee_per_job = _dec(_("أجر التصميم للشغلانة"),
+                              _("اللي بتدفعه للمصمم في الشغلانة الواحدة. بيتحسب مرة واحدة على الشغلانة كلها، "
+                                "مش على المتر ولا على القطعة."), 10, 2)
 
     # 💲 سعر البيع (بتاع المطبعة نفسها)
     sell_price_per_m = _dec(_("سعر بيعك للمتر"))
@@ -163,6 +166,8 @@ class RollQuote(models.Model):
     press_price_per_press = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
                                                 verbose_name=_("سعر الكبسة"))
     below_cost = models.BooleanField(default=False, verbose_name=_("أقل من التكلفة (اتأكد)"))
+    design_fee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                     verbose_name=_("أجر التصميم للشغلانة"))
     price_quotation = models.OneToOneField('printing.PriceQuotation', on_delete=models.SET_NULL, null=True,
                                            blank=True, related_name='roll_quote', verbose_name=_("عرض السعر الرسمي"))
     # 🎨 إعدادات الطباعة (اختيارية) — عشان إعادة الطلب بعد شهور تطلع بنفس النتيجة

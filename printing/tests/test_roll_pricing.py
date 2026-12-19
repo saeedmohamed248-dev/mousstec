@@ -24,6 +24,7 @@ from printing.roll_pricing import (
     Design, check_sell_price, check_tier_prices, compare_lines, margin_percent, meter_cost, nest,
     platform_customer_price, quote_job, whatsapp_quote,
 )
+from printing.roll_pricing import break_even
 
 User = get_user_model()
 
@@ -540,3 +541,105 @@ class QuoteToOrderTests(ERPTenantTestCase):
         r = self.c.get(f'{self.url}?from={saved.pk}&saved=1', HTTP_HOST=self.host)
         self.assertContains(r, 'حوّل لعرض سعر')
         self.assertContains(r, 'حوّل لأوردر')
+
+
+# ═════════════════════════════════════════════════════════════════════
+# الدفعة ٤: نقطة التعادل (تقرير لوحده)
+# ═════════════════════════════════════════════════════════════════════
+class BreakEvenTests(SimpleTestCase):
+    def test_full_profile(self):
+        be = break_even(_p())
+        # متغيّر: مباشرة 150.80625 − تنظيف 0.625 + هيد بالأمتار 20 = 170.18
+        self.assertEqual(be.variable_per_m, D('170.18'))
+        # ثابت: إيجار 7000 + كهربا 3000 + عمالة 20000 + تنظيف 625 + ماكينة (600000 ÷ 60) 10000
+        self.assertEqual(be.fixed_monthly, D('40625'))
+        self.assertEqual(be.contribution, D('129.82'))
+        self.assertEqual(be.meters, D('313'))
+        self.assertEqual(be.monthly_profit, D('89195'))
+        self.assertTrue(be.complete)
+
+    def test_machine_by_meters_is_variable(self):
+        be = break_even(_p(machine_life_years=None, machine_life_m=D('60000')))
+        self.assertEqual(be.variable_per_m, D('180.18'))
+        self.assertEqual(be.fixed_monthly, D('30625'))
+
+    def test_head_by_months_is_fixed(self):
+        be = break_even(_p(head_life_m=None, head_life_months=D('12')))
+        self.assertEqual(be.fixed_monthly, D('45625'))
+
+    def test_missing_rent_still_computes_with_warning(self):
+        be = break_even(_p(monthly_rent=None))
+        self.assertEqual(be.fixed_monthly, D('33625'))
+        self.assertIsNotNone(be.meters)
+        self.assertFalse(be.complete)
+        self.assertEqual(len(be.missing), 1)
+
+    def test_no_price_means_no_answer(self):
+        be = break_even(_p(sell_price_per_m=None))
+        self.assertIsNone(be.meters)
+        self.assertTrue(be.missing)
+
+    def test_price_under_variable_is_impossible(self):
+        be = break_even(_p(), D('150'))
+        self.assertTrue(be.impossible)
+        self.assertIsNone(be.meters)
+
+
+@override_settings(ALLOWED_HOSTS=["*"])
+class BreakEvenPageTests(ERPTenantTestCase):
+    setUp = Phase2PageTests.setUp
+
+    def test_page_shows_each_line(self):
+        r = self.c.get(reverse('printing:break_even_report'), HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'DTF 60')
+        self.assertContains(r, '313 m')
+        r = self.c.get(reverse('printing:break_even_report') + '?price=١٥٠', HTTP_HOST=self.host)
+        self.assertContains(r, 'مابيغطيش حتى الخامات')
+
+    def test_needs_permission(self):
+        u = User.objects.create_user('be_nobody', 'n@x.com', 'x', is_staff=True)
+        c = Client()
+        c.force_login(u)
+        r = c.get(reverse('printing:break_even_report'), HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 403)
+
+
+# أجر التصميم للشغلانة (رسالة Instinct ٤٦): تكلفة مرة واحدة على الشغلانة، مش على المتر ولا القطعة
+class DesignFeeTests(SimpleTestCase):
+    def test_fee_counts_once_per_job(self):
+        p = _p(design_fee_per_job=D('30'))
+        q1 = quote_job(p, meters=D('1'), design=True)
+        q10 = quote_job(p, meters=D('10'), design=True)
+        self.assertEqual(q1.cost_total, (COST * 1 + 30).quantize(D('0.01')))
+        self.assertEqual(q10.cost_total, (COST * 10 + 30).quantize(D('0.01')))
+        self.assertEqual(q10.price_total, D('3000'))   # السعر سعر المطبعة زي ما هو
+
+    def test_no_design_no_fee(self):
+        q = quote_job(_p(design_fee_per_job=D('30')), meters=D('10'))
+        self.assertIsNone(q.design_fee)
+        self.assertEqual(q.cost_total, (COST * 10).quantize(D('0.01')))
+
+    def test_missing_fee_is_flagged_not_blocking(self):
+        q = quote_job(_p(), meters=D('10'), design=True)
+        self.assertTrue(q.complete)
+        self.assertIn('أجر التصميم للشغلانة', q.missing)
+
+
+# الدفعة ٥ (P2): عنوان قايمة الأسعار، وشعار Django في لوحة الإنتاج
+@override_settings(ALLOWED_HOSTS=["*"])
+class PolishTests(ERPTenantTestCase):
+    setUp = Phase2PageTests.setUp
+
+    def test_production_board_has_no_django_branding(self):
+        r = self.c.get(reverse('printing:production_board'), HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'جانغو')
+        self.assertNotContains(r, 'Django site admin')
+        self.assertContains(r, 'Mouss Tec')
+
+    def test_price_list_title_is_not_the_django_placeholder(self):
+        r = self.c.get(reverse('admin:printing_printpricerule_changelist'), HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'اختر سعر منتج لتغييره')
+        self.assertContains(r, 'قايمة الأسعار')

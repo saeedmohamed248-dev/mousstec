@@ -79,6 +79,7 @@
         {% if tiers %}
         <div class="qi-hint" style="margin-top:8px;">📉 {% trans "شرايح الكمية:" %}{% for t in tiers %} <span dir="ltr" style="white-space:nowrap;">{{ t.min_meters|num:2 }}+ m = {{ t.price_per_m|amount }}</span>{% if not forloop.last %} ·{% endif %}{% endfor %}</div>
         {% endif %}
+        <div class="qi-hint" style="margin-top:8px;"><a href="{% url 'printing:break_even_report' %}" style="font-weight:800;">📊 {% trans "نقطة التعادل: كام متر في الشهر يغطّوا مصاريفك؟" %}</a></div>
         {% if cost.per_meter is not None and profile.sell_price_per_m is not None and margin < 0 %}
         <div class="mc-warn" style="margin:10px 0 0;">⛔ {% blocktrans with p=profile.sell_price_per_m|amount c=cost.per_meter|amount %}سعر بيعك للمتر ({{ p }}) أقل من تكلفته الحقيقية ({{ c }}) — بتخسر في كل متر.{% endblocktrans %}</div>
         {% endif %}
@@ -142,6 +143,7 @@
                 <label>{% trans "عدد الأمتار" %}</label>
                 <input class="form-control" name="meters" value="{{ form.meters|default:'' }}" inputmode="decimal" dir="ltr" placeholder="10">
             </div>
+            <div class="qi-list" style="margin-top:10px;"><label style="min-height:46px;padding:8px 12px;"><span>🎨 {% trans "تصميم جديد للشغلانة (أجر المصمم مرة واحدة)" %}</span><input type="checkbox" name="design" value="1" {% if form.design %}checked{% endif %}></label></div>
 
             {% if profile.uses_white %}
             <div style="margin-top:12px;">
@@ -184,11 +186,13 @@
 
             {% if q.pressing and q.presses %}<div class="qi-total"><span>{% trans "الكبسات" %}</span><b dir="ltr">{{ q.pieces }} × {{ q.locations }} = {{ q.presses }}</b></div>
             <div class="qi-hint">{% blocktrans with n=q.pieces l=q.locations %}{{ n }} قطعة × {{ l }} مكان طباعة على القطعة{% endblocktrans %}</div>{% endif %}
+            {% if q.design_fee is not None %}<div class="qi-total"><span>{% trans "أجر التصميم للشغلانة" %}</span><b dir="ltr">{{ q.design_fee|amount }}</b></div>
+            <div class="qi-hint">{% trans "داخل في التكلفة مرة واحدة على الشغلانة كلها، مش على المتر." %}</div>{% endif %}
             {% if q.blocking %}
             <div class="qi-note" style="margin-top:10px;">⚠️ {% trans "مش هيطلع سعر غير بمدخلاتك. ناقص:" %} {{ q.blocking|join:"، " }}
                 {% if can_edit %} — <a href="{% url 'admin:printing_rollcostprofile_change' profile.pk %}">{% trans "اكتبها" %}</a>{% endif %}</div>
             {% else %}
-            {% if q.missing %}<div class="qi-note" style="margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% trans "السعر طالع، بس التكلفة ناقصة — مش داخل فيها:" %} {{ q.cost.missing_lines|join:"، " }}{% if q.press_excluded %}{% if q.cost.missing_lines %}، {% endif %}{% trans "سعر الكبسة (العرض من غير كبس)" %}{% endif %}</div>{% endif %}
+            {% if q.missing %}<div class="qi-note" style="margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% trans "السعر طالع، بس التكلفة ناقصة — مش داخل فيها:" %} {{ q.cost.missing_lines|join:"، " }}{% if q.press_excluded %}{% if q.cost.missing_lines %}، {% endif %}{% trans "سعر الكبسة (العرض من غير كبس)" %}{% endif %}{% if q.design and q.design_fee is None %}{% if q.cost.missing_lines or q.press_excluded %}، {% endif %}{% trans "أجر التصميم للشغلانة" %}{% endif %}</div>{% endif %}
             <div class="mc-three" style="margin-top:10px;">
                 <div><small>{% trans "التكلفة" %}</small><b dir="ltr">{% if q.cost_total is not None %}{{ q.cost_total|amount }}{% else %}—{% endif %}</b></div>
                 <div><small>{% trans "سعرك للعميل" %}</small><b dir="ltr">{{ q.price_total|amount }}</b></div>

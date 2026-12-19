@@ -80,7 +80,7 @@ class RollCostProfileAdmin(PrintSecureAdmin):
                                                      'monthly_labor')}),
         (_("🖨️ الماكينة والهيد (إهلاك)"), {'fields': ('machine_price', 'machine_life_years', 'machine_life_m',
                                                      'head_price', 'head_life_m', 'head_life_months')}),
-        (_("🔥 الكبس والقص"), {'fields': ('press_cost_per_press', 'press_price_per_press'),
+        (_("🔥 الكبس والقص والتصميم"), {'fields': ('press_cost_per_press', 'press_price_per_press', 'design_fee_per_job'),
                               'description': _("الكبسات = عدد القطع × أماكن الطباعة على القطعة (صدر وضهر = كبستين).")}),
         (_("💲 سعر بيعك"), {'fields': ('sell_price_per_m', 'floor_price_per_m', 'below_cost_confirmed')}),
         (_("🧮 تكلفة المتر بالتفصيل"), {'fields': ('breakdown',)}),

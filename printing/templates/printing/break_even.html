@@ -1,0 +1,66 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | {{ site_title|default:"Mouss Tec" }}{% endblock %}
+{% block breadcrumbs %}
+<ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">{% trans "الرئيسية" %}</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'printing:meter_calculator' %}">{% trans "حاسبة المتر" %}</a></li>
+    <li class="breadcrumb-item active">{{ title }}</li>
+</ol>
+{% endblock %}
+{% block content_title %}{{ title }}{% endblock %}
+{% block content %}
+{# 📊 نقطة التعادل لكل خط (printing/roll_pricing.py:break_even) — تقرير لوحده بعيد عن سعر الشغلانة #}
+{% include 'printing/_quick_styles.html' %}
+<style>
+    .be-three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+    .be-three div{background:var(--mt-card-2);border:1px solid var(--mt-line);border-radius:12px;padding:10px 6px}
+    .be-three small{display:block;color:var(--mt-muted);font-weight:700;font-size:12px}
+    .be-three b{display:block;font-size:20px;font-weight:900;margin-top:2px}
+    .be-miss{color:#b45309;font-weight:700}
+    .be-table{width:100%;font-size:14px}
+    .be-table td{padding:6px 2px;border-bottom:1px dashed var(--mt-line)}
+    .be-table td.v{text-align:left;white-space:nowrap;font-weight:800}
+    @media (max-width:575px){.be-three b{font-size:17px}}
+</style>
+<div class="qi">
+    <div class="qi-card">
+        <p class="qi-hint" style="font-size:14px;margin:0;">{% trans "كام متر لازم تبيع في الشهر عشان الإيجار والكهربا والعمالة والإهلاك يتغطّوا. اللي بعد كده هو مكسبك. الحسبة بأرقامك إنت بس." %}</p>
+        <form method="get" style="display:flex;gap:8px;margin-top:10px;align-items:end;">
+            <div style="flex:1;"><label for="bePrice">{% trans "جرّب سعر متر تاني (اختياري)" %}</label>
+                <input id="bePrice" name="price" inputmode="decimal" class="form-control" value="{{ raw_price }}" dir="ltr"></div>
+            <button type="submit" class="qi-add" style="width:auto;margin:0;padding:0 16px;min-height:42px;">{% trans "احسب" %}</button>
+        </form>
+    </div>
+
+    {% for p, be in rows %}
+    <div class="qi-card">
+        <h6>🏭 {{ p.name }} <span class="qi-hint">— {{ p.get_process_display }}</span></h6>
+        {% if be.impossible %}
+        <div class="qi-note" style="background:#FEF2F2;border-color:#FCA5A5;color:#991B1B;">⛔ {% blocktrans with pr=be.price_per_m|amount v=be.variable_per_m|amount %}سعر المتر ({{ pr }}) مابيغطيش حتى الخامات والهالك ({{ v }}) — كل ما تبيع أكتر تخسر أكتر.{% endblocktrans %}</div>
+        {% endif %}
+        <div class="be-three">
+            <div><small>{% trans "أمتار التعادل في الشهر" %}</small>
+                {% if be.meters is not None %}<b dir="ltr">{{ be.meters|num:0 }} m</b>{% if be.missing %}<small class="be-miss">{% trans "ناقصة" %}</small>{% endif %}{% else %}<b class="be-miss" style="font-size:14px;">{% trans "مش متسجل" %}</b>{% endif %}</div>
+            <div><small>{% trans "أمتارك المعتادة" %}</small>
+                {% if be.monthly_meters is not None %}<b dir="ltr">{{ be.monthly_meters|num:0 }} m</b>{% else %}<b class="be-miss" style="font-size:14px;">{% trans "مش متسجل" %}</b>{% endif %}</div>
+            <div><small>{% trans "مكسب الشهر على أمتارك" %}</small>
+                {% if be.monthly_profit is not None %}<b dir="ltr" style="color:{% if be.monthly_profit < 0 %}var(--mt-bad){% else %}#047857{% endif %};">{{ be.monthly_profit|amount }}</b>{% else %}<b class="be-miss" style="font-size:14px;">—</b>{% endif %}</div>
+        </div>
+        <table class="be-table" style="margin-top:10px;">
+            <tr><td>{% trans "سعر المتر" %}{% if try_price is not None %} <span class="qi-hint">({% trans "تجربة" %})</span>{% endif %}</td><td class="v" dir="ltr">{% if be.price_per_m is not None %}{{ be.price_per_m|amount }}{% else %}<span class="be-miss">{% trans "مش متسجل" %}</span>{% endif %}</td></tr>
+            <tr><td>{% trans "متغيّر مع كل متر (خامات وهالك وإعادة طباعة وإهلاك بالأمتار)" %}</td><td class="v" dir="ltr">{% if be.variable_per_m is not None %}{{ be.variable_per_m|amount }}{% else %}—{% endif %}</td></tr>
+            <tr><td><b>{% trans "بيفضل من كل متر" %}</b></td><td class="v" dir="ltr">{% if be.contribution is not None %}{{ be.contribution|amount }}{% else %}—{% endif %}</td></tr>
+            {% for label, v in be.fixed_items %}<tr><td>{{ label }} <span class="qi-hint">/ {% trans "شهر" %}</span></td><td class="v" dir="ltr">{{ v|amount }}</td></tr>{% endfor %}
+            <tr><td><b>{% trans "الثابت في الشهر" %}</b></td><td class="v" dir="ltr">{% if be.fixed_monthly is not None %}{{ be.fixed_monthly|amount }}{% else %}—{% endif %}</td></tr>
+        </table>
+        {% if be.missing %}
+        <div class="qi-note" style="margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% trans "الحسبة ناقصة — مش داخل فيها:" %} {{ be.missing|join:"، " }}
+            {% if perms.printing.change_rollcostprofile %} — <a href="{% url 'admin:printing_rollcostprofile_change' p.pk %}">{% trans "كمّلها" %}</a>{% endif %}</div>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="qi-card" style="text-align:center;"><p class="qi-hint">{% trans "لسه مفيش خط إنتاج متسجل." %} <a href="{% url 'printing:meter_calculator' %}">{% trans "حاسبة المتر" %}</a></p></div>
+    {% endfor %}
+</div>
+{% endblock %}
