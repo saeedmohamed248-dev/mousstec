@@ -335,7 +335,7 @@ class CompareLinesTests(SimpleTestCase):
 @override_settings(ALLOWED_HOSTS=['*'])
 class Phase2PageTests(ERPTenantTestCase):
     def setUp(self):
-        super().setUp()
+        ERPTenantTestCase.setUp(self)
         connection.set_tenant(self.tenant)
         type(self.tenant).objects.filter(pk=self.tenant.pk).update(industry='printing')
         cache.clear()
@@ -459,3 +459,84 @@ class CostModelV2Tests(SimpleTestCase):
     def test_reprint_is_on_direct_cost_only(self):
         c = meter_cost(_p())
         self.assertEqual(next(ln for ln in c.lines if ln.key == 'reprint').value, D('143.625') * D('0.05'))
+
+
+# ═════════════════════════════════════════════════════════════════════
+# الدفعة ٣ (P0-3): عرض المتر ⇒ عرض سعر رسمي ⇒ أوردر، بنفس الأرقام والمواصفات
+# ═════════════════════════════════════════════════════════════════════
+@override_settings(ALLOWED_HOSTS=["*"])
+class QuoteToOrderTests(ERPTenantTestCase):
+    setUp = Phase2PageTests.setUp
+
+    def _save(self, **extra):
+        r = self.c.post(self.url, {**self.job, 'save': '1', **extra}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        return RollQuote.objects.latest('pk')
+
+    def test_saved_quote_keeps_presses_and_press_price(self):
+        saved = self._save()
+        self.assertEqual((saved.presses, saved.press_price_per_press, saved.below_cost), (100, D('10'), False))
+        self.assertEqual(saved.price_total, D('4027'))
+
+    def test_to_quote_carries_exact_numbers_and_specs(self):
+        from printing.models import PriceQuotation
+        saved = self._save()
+        r = self.c.post(self.url, {'act': 'to_quote', 'quote_id': saved.pk}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        pq = PriceQuotation.objects.get()
+        self.assertIn(f'/{pq.pk}/', r['Location'])
+        self.assertEqual(pq.customer, self.ahmed)
+        self.assertEqual(pq.subtotal, saved.price_total)
+        lines = list(pq.lines.order_by('sort_order').values_list('quantity', 'unit_price'))
+        self.assertEqual(lines, [(D('10.09'), D('300')), (D('100'), D('10'))])
+        for bit in ('Hot peel', '80%', '160°', 'https://drive.example.com/f/1', '28×35', 'الكبسات: 100'):
+            self.assertIn(bit, pq.notes)
+        # مرة واحدة بس: الضغطة التانية بترجع لنفس العرض
+        self.c.post(self.url, {'act': 'to_quote', 'quote_id': saved.pk}, HTTP_HOST=self.host)
+        self.assertEqual(PriceQuotation.objects.count(), 1)
+
+    def test_to_order_makes_a_confirmed_order_with_the_specs(self):
+        from printing.models import PrintOrder
+        saved = self._save()
+        r = self.c.post(self.url, {'act': 'to_order', 'quote_id': saved.pk}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        order = PrintOrder.objects.get()
+        self.assertIn(f'/{order.pk}/', r['Location'])
+        self.assertEqual(order.customer, self.ahmed)
+        self.assertIn('Hot peel', order.notes)
+        self.assertEqual(sum(j.total_price for j in order.jobs.all()), D('4027'))
+        saved.refresh_from_db()
+        self.assertEqual(saved.price_quotation.converted_order, order)
+        # الضغطة التانية مابتعملش أوردر تاني
+        self.c.post(self.url, {'act': 'to_order', 'quote_id': saved.pk}, HTTP_HOST=self.host)
+        self.assertEqual(PrintOrder.objects.count(), 1)
+
+    def test_below_cost_needs_confirmation_at_order_too(self):
+        from printing.models import PrintOrder
+        r = self.c.post(self.url, {'profile': self.p.pk, 'mode': 'meters', 'meters': '3', 'price_per_m': '200',
+                                   'customer': 'أحمد للملابس', 'save': '1', 'confirm_below': '1'},
+                        HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        saved = RollQuote.objects.get()
+        self.assertTrue(saved.below_cost)
+        r = self.c.post(self.url, {'act': 'to_order', 'quote_id': saved.pk}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'أقل من التكلفة')
+        self.assertFalse(PrintOrder.objects.exists())
+        r = self.c.post(self.url, {'act': 'to_order', 'quote_id': saved.pk, 'confirm_below': '1'},
+                        HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(PrintOrder.objects.exists())
+
+    def test_unregistered_customer_gets_registered_on_order(self):
+        from printing.models import PrintOrder
+        saved = self._save(customer='زبون جديد')
+        self.assertIsNone(saved.customer)
+        self.c.post(self.url, {'act': 'to_order', 'quote_id': saved.pk}, HTTP_HOST=self.host)
+        self.assertEqual(PrintOrder.objects.get().customer.name, 'زبون جديد')
+
+    def test_saved_banner_shows_the_buttons(self):
+        saved = self._save()
+        r = self.c.get(f'{self.url}?from={saved.pk}&saved=1', HTTP_HOST=self.host)
+        self.assertContains(r, 'حوّل لعرض سعر')
+        self.assertContains(r, 'حوّل لأوردر')

@@ -1,0 +1,15 @@
+{% load i18n %}{# 🔗 عرض متر متحفظ ⇒ عرض سعر رسمي / أوردر — نفس الأرقام من غير ما حد يكتبها تاني #}
+{% if h %}<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
+{% if h.price_quotation_id %}
+    <a href="{% url 'admin:printing_pricequotation_change' h.price_quotation_id %}" style="font-weight:700;font-size:13px;">📄 {% trans "عرض السعر الرسمي" %}</a>
+    {% if h.price_quotation.converted_order_id %}<a href="{% url 'admin:printing_printorder_change' h.price_quotation.converted_order_id %}" style="font-weight:700;font-size:13px;">📦 {% trans "الأوردر" %}</a>{% endif %}
+{% endif %}
+{% if not h.price_quotation.converted_order_id %}
+<form method="post" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;">{% csrf_token %}
+    <input type="hidden" name="quote_id" value="{{ h.pk }}">
+    {% if not h.price_quotation_id and perms.printing.add_pricequotation %}<button type="submit" name="act" value="to_quote" class="qi-paidall">📄 {% trans "حوّل لعرض سعر" %}</button>{% endif %}
+    <button type="submit" name="act" value="to_order" class="qi-paidall">📦 {% trans "حوّل لأوردر" %}</button>
+    {% if h.below_cost %}<label style="font-size:12px;font-weight:700;color:var(--mt-bad);margin:0;"><input type="checkbox" name="confirm_below" value="1"> {% trans "عارف إني بخسر" %}</label>{% endif %}
+</form>
+{% endif %}
+</div>{% endif %}

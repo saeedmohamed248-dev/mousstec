@@ -612,3 +612,75 @@ def platform_markup() -> Decimal:
 def platform_customer_price(shop_price) -> Decimal:
     """سعر العميل = سعر المطبعة × نسبة المنصة، مقرّب لأقرب جنيه."""
     return (Decimal(shop_price) * platform_markup()).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+
+
+# ─────────────────────────────────────────────────────────────────────
+# 🔗 من الحاسبة لعرض السعر الرسمي والأوردر (المطبعة ماتكتبش الرقم تاني)
+# ─────────────────────────────────────────────────────────────────────
+def job_specs_text(saved) -> str:
+    """مواصفات أمر الشغل من عرض المتر المتحفظ: بتتنقل لملاحظات عرض السعر ومنه للأوردر."""
+    p = saved.profile
+    lines = [_("📏 شغل بالمتر — %(n)s (%(p)s)") % {'n': p.name, 'p': p.get_process_display()}]
+    if p.roll_width_cm is not None:
+        lines.append(_("عرض الرول: %(w)s سم") % {'w': _num(p.roll_width_cm)})
+    lines.append(_("الطول: %(m)s متر") % {'m': _num(saved.meters)})
+    if saved.pieces:
+        lines.append(_("عدد القطع: %(n)s") % {'n': saved.pieces})
+    for d in saved.designs or []:
+        lines.append(_("• %(l)s: %(w)s×%(h)s سم × %(n)s في القطعة")
+                     % {'l': d.get('label') or _("تصميم"), 'w': d.get('w'), 'h': d.get('h'), 'n': d.get('n') or 1})
+    if saved.presses:
+        lines.append(_("الكبسات: %(n)s") % {'n': saved.presses})
+    for label, value in ((_("نوع الفيلم"), saved.film_type),
+                         (_("نسبة الأبيض"), f"{_num(saved.white_percent)}%" if saved.white_percent is not None else ''),
+                         (_("حرارة الكبس"), f"{saved.press_temp_c}°" if saved.press_temp_c else ''),
+                         (_("ثواني الكبس"), saved.press_seconds or ''),
+                         (_("رابط الملف"), saved.file_link), (_("مدة التنفيذ"), saved.lead_time),
+                         (_("ملاحظات"), saved.notes)):
+        if value:
+            lines.append(f"{label}: {value}")
+    return '\n'.join(lines)
+
+
+def to_price_quotation(saved, *, user=None, accepted=False):
+    """عرض متر متحفظ ⇒ عرض سعر رسمي (بند الأمتار + بند الكبس) بنفس الأرقام بالظبط. مرة واحدة بس."""
+    from django.db import transaction
+    from printing.models import PriceQuotation, QuotationLine, RollQuote
+    with transaction.atomic():
+        saved = RollQuote.objects.select_for_update(of=('self',)).select_related('profile', 'customer').get(pk=saved.pk)
+        if saved.price_quotation_id:
+            return saved.price_quotation
+        p = saved.profile
+        title = (_("%(p)s — %(n)s قطعة") % {'p': p.get_process_display(), 'n': saved.pieces} if saved.pieces
+                 else _("%(p)s — %(m)s متر") % {'p': p.get_process_display(), 'm': _num(saved.meters)})
+        q = PriceQuotation.objects.create(
+            customer=saved.customer, customer_name='' if saved.customer_id else saved.customer_name,
+            title=title[:200], notes=job_specs_text(saved), created_by=user,
+            status='accepted' if accepted else 'draft')
+        width = f" — {_('عرض')} {_num(p.roll_width_cm)} {_('سم')}" if p.roll_width_cm is not None else ''
+        QuotationLine.objects.create(
+            quotation=q, sort_order=1, quantity=saved.meters, unit_price=saved.price_per_m,
+            description=(_("طباعة %(p)s بالمتر الطولي") % {'p': p.get_process_display()} + width)[:300])
+        if saved.presses and saved.press_price_per_press is not None:
+            QuotationLine.objects.create(
+                quotation=q, sort_order=2, quantity=saved.presses, unit_price=saved.press_price_per_press,
+                description=_("كبس وقص — %(n)s كبسة (القطع × أماكن الطباعة)") % {'n': saved.presses})
+        q.recalc_totals()
+        saved.price_quotation = q
+        saved.save(update_fields=['price_quotation'])
+        return q
+
+
+def to_print_order(saved, *, user=None, confirm_below=False):
+    """عرض متر متحفظ ⇒ أوردر مؤكد (من خلال عرض سعر مقبول، زي أي أوردر من عرض).
+    لو السعر كان تحت التكلفة لازم تأكيد صريح هنا كمان (مش في الحفظ بس)."""
+    from printing.views.finance import convert_quotation
+    if saved.below_cost and not confirm_below:
+        raise ValidationError(_("السعر ده كان أقل من التكلفة — علّم «عارف إني بخسر» عشان تحوّله لأوردر."))
+    q = to_price_quotation(saved, user=user, accepted=True)
+    if q.converted_order_id:
+        return q.converted_order
+    if q.status != 'accepted':
+        q.status = 'accepted'
+        q.save(update_fields=['status'])
+    return convert_quotation(q, user=user)

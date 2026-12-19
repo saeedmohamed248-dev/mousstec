@@ -112,7 +112,32 @@ def meter_calculator(request):
     profile = next((p for p in profiles if str(p.pk) == str(wanted)), profiles[0] if profiles else None)
 
     errors, q, wa_text, saved, last, alternatives = [], None, '', None, None, []
-    if request.method == 'POST' and profile:
+    # 🔗 عرض متر متحفظ ⇒ عرض سعر رسمي / أوردر (من غير ما حد يكتب الرقم تاني)
+    act = request.POST.get('act') if request.method == 'POST' else None
+    if act in ('to_quote', 'to_order') and str(request.POST.get('quote_id', '')).isdigit():
+        from printing.roll_pricing import to_price_quotation, to_print_order
+        from printing.views.finance import _can_see_money
+        rq = RollQuote.objects.select_related('profile', 'customer').filter(pk=request.POST['quote_id']).first()
+        if rq is None:
+            errors = [_("عرض السعر ده مش موجود.")]
+        elif act == 'to_quote' and not request.user.has_perm('printing.add_pricequotation'):
+            errors = [_("لا تملك صلاحية عمل عروض أسعار.")]
+        elif act == 'to_order' and not _can_see_money(request.user, 'can_create_orders'):
+            errors = [_("لا تملك صلاحية إنشاء طلبات.")]
+        else:
+            try:
+                if act == 'to_quote':
+                    pq = to_price_quotation(rq, user=request.user)
+                    return redirect(reverse('admin:printing_pricequotation_change', args=[pq.pk]))
+                order = to_print_order(rq, user=request.user, confirm_below=bool(request.POST.get('confirm_below')))
+                return redirect(reverse('admin:printing_printorder_change', args=[order.pk]))
+            except ValidationError as exc:
+                errors = exc.messages
+        saved_from = rq
+        if rq is not None:
+            form = _prefill(rq)
+            profile = next((p for p in profiles if p.pk == rq.profile_id), profile)
+    elif request.method == 'POST' and profile:
         P = request.POST
         form.update({k: P.get(k, '') for k in ('mode', 'meters', 'pieces', 'price_per_m', 'customer', 'lead_time',
                                                'film_type', 'white_percent', 'press_temp_c', 'press_seconds',
@@ -169,6 +194,9 @@ def meter_calculator(request):
                     if form['mode'] != 'meters' else [],
                     pieces=q.pieces, pressing=q.pressing, meters=q.billable_m, price_per_m=q.price_per_m,
                     price_total=q.price_total, cost_total=q.cost_total, lead_time=form.get('lead_time', '')[:60],
+                    presses=q.presses if q.pressing and not q.press_excluded else None,
+                    press_price_per_press=profile.press_price_per_press if q.pressing and not q.press_excluded else None,
+                    below_cost=q.below_cost,
                     notes=form.get('notes', '').strip()[:300], created_by=request.user, **settings_)
                 return redirect(f"{reverse('printing:meter_calculator')}?from={saved.pk}&saved=1")
 
