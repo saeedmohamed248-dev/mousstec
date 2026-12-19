@@ -172,6 +172,8 @@ class PrintingAiStudioHiddenTests(_TenantDomainMixin, TestCase):
         body = r.content.decode()
         self.assertNotIn('AI Studio', body)
         self.assertNotIn('تصاميم بالذكاء الاصطناعي', body)
+        self.assertNotIn('بالذكاء الاصطناعي.', body)   # مقدمة قسم المطابع
+        self.assertIn('من عرض السعر لحد التسليم والتحصيل.', body)
         self.assertNotIn('توليد تصاميم بالذكاء الاصطناعي', body)
 
     @override_settings(DESIGN_OFFERS_PUBLIC=False)
