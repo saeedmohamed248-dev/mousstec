@@ -33626,3 +33626,6 @@ msgstr "Seen by"
 
 msgid "لوجو، كروت بزنس، فلاير، بوستر، تيشرتات، ماجات — اطلب اللي تحتاجه واطبع باللي يناسبك."
 msgstr "Logos, business cards, flyers, posters, t-shirts, mugs — order what you need and print with whoever suits you."
+
+msgid "إدارة شركتك بالكامل، والتواصل مع عملاء جدد كل يوم — كله من نظام واحد."
+msgstr "Run your whole business and reach new customers every day — all from one system."

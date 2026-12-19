@@ -187,7 +187,7 @@
                     {% endif %}
                     {% for line in plan.features %}
                     {# 🐛 [FIX]: سطر «تصميم AI/شهر» كان بيتكرر — مرة من الحصة ومرة من مميزات الباقة #}
-                    {% if 'AI/شهر' in line and 'تصم' in line %}{% if DESIGN_OFFERS_PUBLIC and not plan.monthly_ai_designs_quota %}<li class="flex items-center gap-3 text-slate-300"><i class="fas fa-check {% if plan.is_popular %}text-purple-400{% else %}text-emerald-400{% endif %} w-4"></i> {{ line }}</li>{% endif %}{% else %}
+                    {% if 'AI/شهر' in line %}{% if DESIGN_OFFERS_PUBLIC and not plan.monthly_ai_designs_quota %}<li class="flex items-center gap-3 text-slate-300"><i class="fas fa-check {% if plan.is_popular %}text-purple-400{% else %}text-emerald-400{% endif %} w-4"></i> {{ line }}</li>{% endif %}{% else %}
                     <li class="flex items-center gap-3 text-slate-300"><i class="fas fa-check {% if plan.is_popular %}text-purple-400{% else %}text-emerald-400{% endif %} w-4"></i> {{ line }}</li>
                     {% endif %}
                     {% endfor %}

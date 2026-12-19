@@ -74,7 +74,12 @@ def compare_table(plans, feature_labels):
         if any('no' not in c for c in cells):
             rows.append({'label': _(label), 'cells': cells, 'limit': True})
             shown.add(code)
+    from clients.services.design_offers import design_offers_public
+    design_public = design_offers_public()
     for field, label in QUOTA_FIELDS:
+        # 🎨 حصة تصاميم الـ AI مش بتتعرض للجمهور طول ما عروض التصميم مقفولة (قرار المالك)
+        if field == 'monthly_ai_designs_quota' and not design_public:
+            continue
         values = [int(getattr(p, field, 0) or 0) for p in plans]
         if any(values):
             rows.append({'label': _(label), 'limit': True,

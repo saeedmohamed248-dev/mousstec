@@ -128,10 +128,30 @@ class AiDesignLinesHiddenTests(_TenantDomainMixin, TestCase):
         self.assertNotIn('شوف عينات تصميم', home)
         self.assertNotIn('ai-studio-section', home)
         self.assertNotIn('صمم احترافياً بالذكاء الاصطناعي', home)
+        self.assertNotIn('استوديو تصميم بالذكاء الاصطناعي', home)
         for url in self.PAGES:
             r = Client().get(url)
             self.assertEqual(r.status_code, 200, url)
-            self.assertNotIn('تصميم AI/شهر', r.content.decode(), url)
+            body = r.content.decode()
+            for text in ('تصميم AI/شهر', 'تصاميم AI/شهر', 'تصاميم AI في الشهر'):
+                self.assertNotIn(text, body, url)
+
+    @override_settings(DESIGN_OFFERS_PUBLIC=False)
+    def test_plural_feature_line_and_compare_row_hidden(self):
+        # 🐛 باقة Lite مكتوب فيها «10 تصاميم AI/شهر» (جمع) — ماكانتش بتتطابق مع «تصميم»
+        from decimal import Decimal as D
+        from django.core.cache import cache
+        from clients.models import Plan
+        self.addCleanup(cache.clear)   # كتالوج الباقات متخزّن في الكاش — مايسيبش أثر للاختبارات التانية
+        Plan.objects.update_or_create(slug='print-lite-t', defaults=dict(
+            name='Lite', industry='printing', monthly_price=D('400'), is_active=True,
+            monthly_ai_designs_quota=10, features=['10 تصاميم AI/شهر', 'طلبات طباعة']))
+        for url in self.PAGES:
+            body = Client().get(url).content.decode()
+            self.assertNotIn('10 تصاميم AI/شهر', body, url)
+        from clients.services.plan_compare import compare_table
+        table = compare_table(Plan.objects.filter(slug='print-lite-t'), {})
+        self.assertNotIn('تصاميم AI في الشهر', [r['label'] for r in table['rows']])
 
     @override_settings(DESIGN_OFFERS_PUBLIC=True)
     def test_back_when_design_offers_reopen(self):
