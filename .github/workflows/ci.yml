@@ -2,7 +2,7 @@
 #
 #   lint     سريع ومن غير قاعدة بيانات (سينتاكس + قوالب + ruff)
 #   checks   فحوصات Django (مهاجرات ناقصة + قوالب حرجة)
-#   tests    السويت كاملة (~٢٣٠٠ اختبار) مقسومة على ٨ أجهزة بالتوازي
+#   tests    السويت كاملة (~٢٣٠٠ اختبار) مقسومة على ١٦ جهاز بالتوازي
 #            (scripts/test_shards.py) — كل جهاز بـ Postgres وRedis خاصين بيه
 #   e2e      Playwright: الشاشات الأساسية بالعربي والإنجليزي + بيع حقيقي من نقطة البيع
 #   kiosk    اختبارات روبوت الكشك (smart_robot — مشروع FastAPI منفصل بـ pytest)
@@ -128,7 +128,7 @@ jobs:
         run: python manage.py check_templates
 
   tests:
-    name: 🧪 الاختبارات (${{ matrix.shard }}/8)
+    name: 🧪 الاختبارات (${{ matrix.shard }}/16)
     needs: tested
     if: needs.tested.outputs.skip != '1'
     runs-on: ubuntu-latest
@@ -136,7 +136,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     services:
       postgres:
         image: postgres:16
@@ -161,10 +161,11 @@ jobs:
       - name: موديولات الـ shard ده
         id: plan
         run: |
-          python scripts/test_shards.py --shards 8 --plan
-          echo "labels=$(python scripts/test_shards.py --shards 8 --index ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
+          python scripts/test_shards.py --shards 16 --plan
+          echo "labels=$(python scripts/test_shards.py --shards 16 --index ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
+      # -v 2: كل اختبار في سطر — منها بنحدّث أوقات الموديولات (scripts/collect_test_timings.py) فالتقسيم يفضل متوازن
       - name: تشغيل الاختبارات
-        run: python manage.py test ${{ steps.plan.outputs.labels }} --noinput
+        run: python manage.py test ${{ steps.plan.outputs.labels }} --noinput --timing -v 2
 
   e2e:
     name: 🎭 اختبارات المتصفح (عربي + إنجليزي)

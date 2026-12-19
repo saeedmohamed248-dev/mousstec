@@ -96,6 +96,9 @@ def post_message(thread, *, body, user=None, author_name='', from_claude=False, 
             from_claude=from_claude, body=body, attachment_name=name, attachment_type=kind, attachment_data=data)
         thread.status = status or 'open'
         thread.save(update_fields=['status', 'updated_at'])
+        # ⚡ اللي فاتحين الصفحة يشوفوها في ساعتها (بعد الحفظ)
+        from . import live
+        live.notify_message(msg)
     return msg
 
 
@@ -178,6 +181,9 @@ def _speaker(request) -> str:
 
 def _page(request, ctx, status=200):
     ctx.setdefault('sections', getattr(request, 'team_sections', []))
+    if not ctx.get('forbidden'):
+        from . import live
+        ctx.setdefault('presence', live.presence())
     return render(request, 'claude_connector/inbox.html', ctx, status=status)
 
 
@@ -215,6 +221,8 @@ def inbox_thread(request, pk):
         if request.POST.get('action') in ('open', 'answered'):
             thread.status = request.POST['action']
             thread.save(update_fields=['status', 'updated_at'])
+            from . import live
+            live.notify_thread(thread)
             return redirect(f'{INBOX_URL}{thread.pk}/')
         try:
             attachment = read_upload(request.FILES.get('attachment'))
@@ -224,8 +232,11 @@ def inbox_thread(request, pk):
             return redirect(f'{INBOX_URL}{thread.pk}/')
         except ValidationError as e:
             error = ' '.join(e.messages)
-    msgs = thread.messages.defer('attachment_data')
-    return _page(request, {'tab': 'inbox', 'thread': thread, 'msgs': msgs, 'error': error})
+    from . import live
+    msgs = list(thread.messages.defer('attachment_data').order_by('created_at', 'pk'))
+    live.mark_read(thread, request.user)
+    rows = live.ticks_for(msgs, live.others_marks(thread, request.user), request.user)
+    return _page(request, {'tab': 'inbox', 'thread': thread, 'msgs': msgs, 'rows': rows, 'error': error})
 
 
 @never_cache
@@ -281,6 +292,41 @@ def team_trials(request):
     for r in rows:
         r['last_note'] = notes.get(r['tenant'].pk)
     return _page(request, {'tab': 'trials', 'trials': rows})
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
+@_guarded
+@_section('members')
+def team_members(request):
+    """👥 أعضاء الفريق: إضافة عضو بدور جاهز، تغيير الدور، إيقاف/تشغيل — لصاحب المنصة بس."""
+    from django.contrib.auth import get_user_model
+    from . import members as m
+    error, form = '', {}
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        try:
+            if action == 'add':
+                user = m.add_member(name=request.POST.get('name'), username=request.POST.get('username'),
+                                    role=request.POST.get('role'), password=request.POST.get('password', ''),
+                                    password2=request.POST.get('password2', ''))
+                return redirect(f'{INBOX_URL}members/?added={user.pk}')
+            target = get_object_or_404(get_user_model(), pk=request.POST.get('user_id') or 0)
+            if action == 'role':
+                m.update_member(target, role=request.POST.get('role'))
+            elif action in ('deactivate', 'activate'):
+                m.update_member(target, active=(action == 'activate'))
+            return redirect(f'{INBOX_URL}members/')
+        except ValidationError as e:
+            error = ' '.join(e.messages)
+            # الباسورد مابيرجعش في الصفحة أبدًا
+            form = {k: request.POST.get(k, '') for k in ('name', 'username', 'role')}
+    added = None
+    if request.GET.get('added', '').isdigit():
+        added = get_user_model().objects.filter(pk=int(request.GET['added'])).first()
+    return _page(request, {'tab': 'members', 'members': m.members(), 'roles': m.role_choices(),
+                           'error': error, 'form': form, 'added': added,
+                           'login_url': request.build_absolute_uri(LOGIN_URL)})
 
 
 @require_POST

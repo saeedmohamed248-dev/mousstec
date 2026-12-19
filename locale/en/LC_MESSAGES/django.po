@@ -33535,3 +33535,91 @@ msgstr "Designs are now by direct request. Message us on WhatsApp."
 
 msgid "المجموعات"
 msgstr "Groups"
+
+msgid "أعضاء الفريق"
+msgstr "Team members"
+
+msgid "أكّد الباسورد"
+msgstr "Confirm password"
+
+msgid "أوقف الحساب"
+msgstr "Deactivate"
+
+msgid "ابعتله اسم الدخول والباسورد اللي كتبته، ويدخل من هنا:"
+msgstr "Send them the username and the password you typed. They sign in here:"
+
+#, python-format
+msgid "اتضاف %(u)s"
+msgstr "%(u)s was added"
+
+msgid "اختار دور من القايمة."
+msgstr "Pick a role from the list."
+
+msgid "اسم الدخول (إنجليزي من غير مسافات)"
+msgstr "Username (English, no spaces)"
+
+msgid "اسم الدخول ده موجود قبل كده."
+msgstr "That username already exists."
+
+msgid "اسم الدخول طويل قوي."
+msgstr "The username is too long."
+
+msgid "اسم الدخول يكون حروف إنجليزي وأرقام و . @ + - _ بس، من غير مسافات."
+msgstr "The username can only use English letters, digits and . @ + - _ with no spaces."
+
+msgid "اكتب اسم الدخول."
+msgstr "Enter a username."
+
+msgid "اكتب الباسورد."
+msgstr "Enter a password."
+
+msgid "الباسورد"
+msgstr "Password"
+
+msgid "الباسورد والتأكيد مش زي بعض."
+msgstr "The two passwords do not match."
+
+msgid "الحساب ده مينفعش يتعدّل من هنا."
+msgstr "This account cannot be changed here."
+
+msgid "العضو بيدخل مساحة الفريق بس، ومالوش أي دخول على لوحة الأدمن."
+msgstr "Members only get the team space, with no access to the admin panel."
+
+msgid "رسايل بس"
+msgstr "Messages only"
+
+msgid "شغّل الحساب"
+msgstr "Activate"
+
+msgid "صاحب المنصة"
+msgstr "Platform owner"
+
+msgid "صلاحيات خاصة"
+msgstr "Custom access"
+
+msgid "ضيف العضو"
+msgstr "Add member"
+
+msgid "ضيف عضو"
+msgstr "Add a member"
+
+msgid "غيّر الدور"
+msgstr "Change role"
+
+msgid "مفيش أعضاء لسه."
+msgstr "No members yet."
+
+msgid "وكيل + متابعة التجارب"
+msgstr "Agent + trial follow-up"
+
+msgid "وكيل الفريق — رسايل + أهداف"
+msgstr "Team agent — messages + goals"
+
+msgid "بيكتب…"
+msgstr "is typing…"
+
+msgid "متصل دلوقتي"
+msgstr "Online now"
+
+msgid "شافها"
+msgstr "Seen by"
