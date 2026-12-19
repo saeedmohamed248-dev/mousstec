@@ -53,6 +53,14 @@ from .invoices import *  # noqa: F401, F403
 from .finance import *  # noqa: F401, F403
 from .dashboard import *  # noqa: F401, F403
 
+# 🐛 [FIX] (ملاحظات Instinct، ١٩ ديسمبر): الصفحات الخاصة (لوحة الإنتاج، حاسبة المتر…) بتاخد العنوان من
+# each_context، وكان لسه افتراضي Django («إدارة موقع جانغو») في عنوان التاب. نفس هوية Jazzmin.
+from django.conf import settings as _settings  # noqa: E402
+from django.contrib import admin as _admin  # noqa: E402
+
+_admin.site.site_title = getattr(_settings, 'JAZZMIN_SETTINGS', {}).get('site_title', 'Mouss Tec')
+_admin.site.site_header = getattr(_settings, 'JAZZMIN_SETTINGS', {}).get('site_header', 'Mouss Tec')
+
 from .audit import *  # noqa: F401, F403
 from .accounting import *  # noqa: F401, F403
 from .b2b import *  # noqa: F401, F403

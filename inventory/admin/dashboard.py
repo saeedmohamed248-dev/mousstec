@@ -468,13 +468,6 @@ def _automotive_dashboard(request, extra_context):
 
 admin.site.index = MoussTec_dashboard_index
 
-# 🐛 [FIX] (ملاحظات Instinct، ١٩ ديسمبر): الصفحات الخاصة (لوحة الإنتاج، حاسبة المتر…) بتاخد العنوان من
-# each_context، وكان لسه افتراضي Django («إدارة موقع جانغو») في عنوان التاب. نفس هوية Jazzmin.
-from django.conf import settings as _settings  # noqa: E402
-_brand = getattr(_settings, 'JAZZMIN_SETTINGS', {})
-admin.site.site_title = _brand.get('site_title', 'Mouss Tec')
-admin.site.site_header = _brand.get('site_header', 'Mouss Tec')
-
 
 # =====================================================================
 # 📊 التقارير والتحليلات (Admin Reports Dashboard)
