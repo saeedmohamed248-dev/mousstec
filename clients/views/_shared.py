@@ -255,6 +255,7 @@ def _design_range(f):
 
 def _landing_bot_local_reply(msg):
     """ردود محلية ذكية للبوت لما Gemini مش متاح"""
+    from clients.services.design_offers import design_offers_public
     from clients.services.pricing_facts import _num, payment_methods_text, pricing_facts
     _cache = {}
 
@@ -315,9 +316,10 @@ def _landing_bot_local_reply(msg):
             '• مخزون خامات (ورق، حبر) مع تنبيه نقص\n'
             '• رفع ملفات المشاريع وحفظها\n'
             '• صلاحيات موظفين دقيقة\n'
-            '• AI Studio: توليد تصاميم بالذكاء الاصطناعي (إضافة اختيارية)\n'
-            + _design_range(facts()) +
-            '🆓 جرّب مجاناً ' + f'{TRIAL_DAYS} يوم بكل المزايا' + ' + تصميم AI مجاني!'
+            + (('• AI Studio: توليد تصاميم بالذكاء الاصطناعي (إضافة اختيارية)\n' + _design_range(facts()))
+               if design_offers_public() else '\n') +
+            # 🐛 [FIX]: عروض التصميم مقفولة للجمهور — مافيش وعد بتصميم مجاني
+            '🆓 جرّب مجاناً ' + f'{TRIAL_DAYS} يوم بكل المزايا' + '!'
         )
 
     if any(k in q for k in ['مجان', 'تجرب', 'trial', 'free', 'جرب', 'ابدأ', 'اشتراك', 'سجل']):

@@ -77,11 +77,14 @@
                 {% trans "طلبات طباعة، تسعير تلقائي، تتبع ماكينات، سجل أعمال المصممين، حساب تكلفة التشغيل الفعلية، خزينة ومصروفات." %}
             </p>
 
+            {# 🐛 [FIX]: عروض التصميم مقفولة للجمهور (قرار المالك) — الشارة تظهر بس لو اتفتحت #}
+            {% if DESIGN_OFFERS_PUBLIC %}
             <!-- AI Badge -->
             <div class="inline-flex items-center gap-2 ai-badge text-white font-bold px-5 py-2 rounded-full text-xs mb-10">
                 <i class="fas fa-wand-magic-sparkles"></i>
                 {% trans "جديد: AI Studio — توليد تصاميم بالذكاء الاصطناعي" %}
             </div>
+            {% else %}<div class="mb-10"></div>{% endif %}
 
             <div class="flex flex-col sm:flex-row gap-4 justify-center" id="heroCta">
                 <a href="{% url 'saas_customer_signup' %}?industry=printing" class="btn-pink text-white font-bold px-8 py-4 rounded-2xl text-lg flex items-center justify-center gap-3">
@@ -192,6 +195,8 @@
                 <p class="text-slate-500 text-sm leading-relaxed">{% trans "إيداع وسحب، مصروفات تشغيلية، ومتابعة المدفوعات لكل طلب." %}</p>
             </div>
 
+            {# 🐛 [FIX]: كارت AI Studio يظهر بس لو عروض التصميم مفتوحة للجمهور #}
+            {% if DESIGN_OFFERS_PUBLIC %}
             <div class="bg-slate-800/50 border border-purple-500/30 rounded-2xl p-7 card-hover relative overflow-hidden">
                 <div class="absolute top-3 left-3 ai-badge text-white text-[10px] font-bold px-2.5 py-1 rounded-full">AI Studio</div>
                 <div class="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center mb-4">
@@ -200,6 +205,7 @@
                 <h3 class="text-white font-bold text-lg mb-2">AI Studio</h3>
                 <p class="text-slate-500 text-sm leading-relaxed">{% trans "توليد تصاميم بالذكاء الاصطناعي، علامة مائية ذكية، وإرسال تلقائي للعميل بالواتساب." %}</p>
             </div>
+            {% endif %}
 
         </div>
     </div>
