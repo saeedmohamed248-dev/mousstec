@@ -603,3 +603,24 @@ class BreakEvenPageTests(ERPTenantTestCase):
         c.force_login(u)
         r = c.get(reverse('printing:break_even_report'), HTTP_HOST=self.host)
         self.assertEqual(r.status_code, 403)
+
+
+# أجر التصميم للشغلانة (رسالة Instinct ٤٦): تكلفة مرة واحدة على الشغلانة، مش على المتر ولا القطعة
+class DesignFeeTests(SimpleTestCase):
+    def test_fee_counts_once_per_job(self):
+        p = _p(design_fee_per_job=D('30'))
+        q1 = quote_job(p, meters=D('1'), design=True)
+        q10 = quote_job(p, meters=D('10'), design=True)
+        self.assertEqual(q1.cost_total, (COST * 1 + 30).quantize(D('0.01')))
+        self.assertEqual(q10.cost_total, (COST * 10 + 30).quantize(D('0.01')))
+        self.assertEqual(q10.price_total, D('3000'))   # السعر سعر المطبعة زي ما هو
+
+    def test_no_design_no_fee(self):
+        q = quote_job(_p(design_fee_per_job=D('30')), meters=D('10'))
+        self.assertIsNone(q.design_fee)
+        self.assertEqual(q.cost_total, (COST * 10).quantize(D('0.01')))
+
+    def test_missing_fee_is_flagged_not_blocking(self):
+        q = quote_job(_p(), meters=D('10'), design=True)
+        self.assertTrue(q.complete)
+        self.assertIn('أجر التصميم للشغلانة', q.missing)

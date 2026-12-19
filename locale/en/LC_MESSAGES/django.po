@@ -34632,3 +34632,18 @@ msgstr "The price per meter (%(pr)s) does not even cover materials and waste (%(
 
 msgid "نقطة التعادل: كام متر في الشهر يغطّوا مصاريفك؟"
 msgstr "Break-even: how many meters a month cover your costs?"
+
+msgid "أجر التصميم للشغلانة"
+msgstr "Design fee per job"
+
+msgid "اللي بتدفعه للمصمم في الشغلانة الواحدة. بيتحسب مرة واحدة على الشغلانة كلها، مش على المتر ولا على القطعة."
+msgstr "What you pay the designer for one job. It is counted once for the whole job, not per meter or per piece."
+
+msgid "🔥 الكبس والقص والتصميم"
+msgstr "🔥 Pressing, cutting and design"
+
+msgid "تصميم جديد للشغلانة (أجر المصمم مرة واحدة)"
+msgstr "New design for this job (designer fee, once)"
+
+msgid "داخل في التكلفة مرة واحدة على الشغلانة كلها، مش على المتر."
+msgstr "Included in the cost once for the whole job, not per meter."

@@ -183,7 +183,6 @@ def seed_industry_defaults(tenant):
                 # 🎨 حقن بيانات المطابع الشامل
                 PrintBranch = apps.get_model('printing', 'PrintBranch')
                 PrintTreasury = apps.get_model('printing', 'PrintTreasury')
-                PrintMaterial = apps.get_model('printing', 'PrintMaterial')
 
                 main_branch, _ = PrintBranch.objects.get_or_create(
                     name="الفرع الرئيسي",
@@ -194,18 +193,8 @@ def seed_industry_defaults(tenant):
                     branch=main_branch,
                     defaults={'balance': 0.00, 'is_active': True}
                 )
-                PrintMaterial.objects.get_or_create(
-                    name="ورق A4 (80 جم)",
-                    defaults={'category': 'paper', 'unit': 'رزمة', 'quantity': 0, 'cost_per_unit': 180, 'min_stock': 5, 'branch': main_branch}
-                )
-                PrintMaterial.objects.get_or_create(
-                    name="ورق A3 (130 جم لامع)",
-                    defaults={'category': 'paper', 'unit': 'رزمة', 'quantity': 0, 'cost_per_unit': 450, 'min_stock': 3, 'branch': main_branch}
-                )
-                PrintMaterial.objects.get_or_create(
-                    name="حبر أسود (Toner)",
-                    defaults={'category': 'ink', 'unit': 'قطعة', 'quantity': 0, 'cost_per_unit': 350, 'min_stock': 2, 'branch': main_branch}
-                )
+                # 🐛 [FIX] (ملاحظات Instinct، ١٩ ديسمبر): الحساب الجديد كان بيبدأ بخامات بأسعار من عندنا
+                # ورصيد صفر، فبتظهر كلها «منخفض» من أول يوم. المطبعة بتضيف خاماتها وأسعارها بنفسها.
             else:
                 # 🚗 حقن بيانات السيارات (الافتراضي)
                 Branch = apps.get_model('inventory', 'Branch')

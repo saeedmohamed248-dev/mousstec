@@ -414,6 +414,8 @@ class JobQuote:
     blocking: list = field(default_factory=list)      # خانات من غيرها مفيش سعر (العرض، سعر البيع)
     below_cost: bool = False
     min_applied: bool = False
+    design: bool = False                   # فيه تصميم جديد للشغلانة (أجر المصمم مرة واحدة)
+    design_fee: Decimal | None = None
 
     @property
     def complete(self):
@@ -450,14 +452,14 @@ class JobQuote:
 
 
 def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, price_per_m=None,
-              tiers=None, white_percent=None) -> JobQuote:
+              tiers=None, white_percent=None, design=False) -> JobQuote:
     """تسعير شغلانة: إما بالمتر مباشرة (meters)، أو بالقطعة من رص التصميمات (designs + pieces).
 
     price_per_m: سعر للشغلانة دي بدل سعر المطبعة الأساسي (خصم/عرض) — مايقلش عن «أقل سعر للمتر».
     white_percent: نسبة الأبيض في الشغلانة (لون القماش) — فاضية ⇒ النسبة المعتادة في الإعدادات.
     الخانات الناقصة في التكلفة مابتوقفش السعر؛ بيوقفه بس اللي من غيره مفيش أمتار أو مفيش سعر بيع."""
     cost = meter_cost(profile, white_percent=white_percent)
-    q = JobQuote(cost=cost, pressing=bool(pressing))
+    q = JobQuote(cost=cost, pressing=bool(pressing), design=bool(design))
     missing, blocking = list(cost.missing), []
 
     if designs:
@@ -517,6 +519,13 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
             missing.append(_label(profile, 'press_price_per_press'))
             q.press_excluded = True
 
+    if q.design:
+        # أجر التصميم تكلفة على الشغلانة مرة واحدة (١٠ متر بنفس التصميم = أجر واحد)
+        if profile.design_fee_per_job is None:
+            missing.append(_label(profile, 'design_fee_per_job'))
+        else:
+            q.design_fee = Decimal(profile.design_fee_per_job)
+
     q.missing = list(dict.fromkeys(missing))
     q.blocking = list(dict.fromkeys(blocking))
     if q.billable_m is not None:
@@ -524,6 +533,8 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
             ct = cost.per_meter * q.billable_m
             if q.pressing and profile.press_cost_per_press is not None:
                 ct += Decimal(profile.press_cost_per_press) * q.presses
+            if q.design_fee is not None:
+                ct += q.design_fee
             q.cost_total = _q(ct)
         if q.price_per_m is not None and not q.blocking:
             pt = q.price_per_m * q.billable_m
