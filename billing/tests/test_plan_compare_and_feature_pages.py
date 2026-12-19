@@ -171,7 +171,8 @@ class PublicFeaturePagesTests(_PublicDomainMixin, TestCase):
         self.assertNotContains(r, 'Gold / ')                    # صفحة الورش: باقات السيارات بس
         r = HttpClient().get('/printing/')
         self.assertContains(r, 'بروفة بموافقة العميل')
-        self.assertContains(r, 'تصاميم AI في الشهر')
+        # 🎨 حصة تصاميم الـ AI مستخبية طول ما عروض التصميم مقفولة للجمهور (قرار المالك ١٩ ديسمبر)
+        self.assertNotContains(r, 'تصاميم AI في الشهر')
 
     def test_arabic_promo_name_is_hidden_on_the_english_site(self):
         from datetime import timedelta
