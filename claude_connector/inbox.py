@@ -329,6 +329,42 @@ def team_members(request):
                            'login_url': request.build_absolute_uri(LOGIN_URL)})
 
 
+@never_cache
+@require_http_methods(['GET', 'POST'])
+@_guarded
+@_section('pricing')
+def team_pricing(request):
+    """🏷️ تسعير Mouss Tec لعميل من سعر مطبعة (DTF والرول): التكلفة | سعر المطبعة | سعر العميل ×١.٢.
+    لصاحب المنصة بس — مابيظهرش في أي شاشة من شاشات المطبعة."""
+    from . import roll_pricing as rp
+    shops = list(rp.printing_tenants().values('pk', 'name'))
+    data = request.POST if request.method == 'POST' else request.GET
+    shop_id = data.get('shop') if str(data.get('shop', '')).isdigit() else None
+    lines, result, error, text = None, None, '', ''
+    form = {k: data.get(k, '') for k in ('meters', 'pieces', 'white_percent')}
+    form['mode'] = data.get('mode') or 'pieces'
+    form['pressing'] = bool(data.get('pressing'))
+    form['designs'] = [{'label': data.get(f'd{i}_label', ''), 'width_cm': data.get(f'd{i}_w', ''),
+                        'height_cm': data.get(f'd{i}_h', ''), 'per_piece': data.get(f'd{i}_n', '')} for i in range(3)]
+    try:
+        if shop_id:
+            lines = rp.list_lines(int(shop_id))
+        if request.method == 'POST' and shop_id and str(data.get('profile', '')).isdigit():
+            designs = [d for d in form['designs'] if d['width_cm'] or d['height_cm']]
+            result = rp.quote(int(shop_id), int(data['profile']),
+                              meters=form['meters'] if form['mode'] == 'meters' else None,
+                              designs=designs if form['mode'] != 'meters' else None,
+                              pieces=form['pieces'] or None, pressing=form['pressing'],
+                              white_percent=form['white_percent'] or None)
+            text = rp.customer_text(result)
+    except (rp.PricingError, ValueError, ArithmeticError) as exc:
+        error = str(exc) or 'مدخلات غلط.'
+    return _page(request, {'tab': 'pricing', 'shops': shops, 'shop_id': int(shop_id) if shop_id else None,
+                           'lines': lines, 'result': result, 'customer_msg': text, 'pform': form,
+                           'profile_id': int(data['profile']) if str(data.get('profile', '')).isdigit() else None,
+                           'error': error})
+
+
 @require_POST
 def inbox_logout(request):
     return auth_views.LogoutView.as_view(next_page=LOGIN_URL)(request)

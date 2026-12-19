@@ -13,6 +13,7 @@
     <a href="/agent-inbox/" class="{% if tab == 'inbox' %}on{% endif %}">📨 {% trans "الرسايل" %}</a>
     {% if 'goals' in sections %}<a href="/agent-inbox/goals/" class="{% if tab == 'goals' %}on{% endif %}">🎯 {% trans "الأهداف" %}</a>{% endif %}
     {% if 'trials' in sections %}<a href="/agent-inbox/trials/" class="{% if tab == 'trials' %}on{% endif %}">🧪 {% trans "متابعة التجارب" %}</a>{% endif %}
+    {% if 'pricing' in sections %}<a href="/agent-inbox/pricing/" class="{% if tab == 'pricing' %}on{% endif %}">🏷️ {% trans "تسعير موس تك" %}</a>{% endif %}
     {% if 'members' in sections %}<a href="/agent-inbox/members/" class="{% if tab == 'members' %}on{% endif %}">👥 {% trans "أعضاء الفريق" %}</a>{% endif %}
   </nav>
   <div class="card live-bar"><div id="live-people" class="muted"></div><div id="live-typing" class="typing" aria-live="polite"></div></div>
@@ -65,6 +66,70 @@
         </div>
       {% empty %}<p class="muted">{% trans "مفيش عملا تجريبيين دلوقتي." %}</p>{% endfor %}
     </div>
+
+  {% elif tab == 'pricing' %}
+    <div class="card">
+      <h2>🏷️ {% trans "تسعير موس تك لعميل (DTF والرول)" %}</h2>
+      <p class="muted">{% trans "سعر العميل = سعر المطبعة × نسبة المنصة، مقرّب لأقرب جنيه. الصفحة دي لصاحب المنصة بس، والمطبعة مابتشوفش النسبة." %}</p>
+      <form method="get" class="row" style="gap:6px">
+        <select name="shop" onchange="this.form.submit()" aria-label="{% trans "المطبعة" %}" style="flex:1">
+          <option value="">{% trans "اختار المطبعة" %}</option>
+          {% for s in shops %}<option value="{{ s.pk }}"{% if s.pk == shop_id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+        </select>
+      </form>
+    </div>
+    {% if lines %}
+    <div class="card">
+      {% for ln in lines.lines %}
+        <div class="t"><div class="row"><strong>{{ ln.name }}</strong>
+          <span class="muted" dir="ltr">{% if ln.cost_per_meter is not None %}{{ ln.cost_per_meter }}{% else %}—{% endif %} → {% if ln.shop_price_per_meter is not None %}{{ ln.shop_price_per_meter }}{% else %}—{% endif %}</span></div>
+          {% if ln.missing %}<div class="muted">⚠️ {% trans "تكلفة ناقصة:" %} {{ ln.missing|join:"، " }}</div>{% endif %}</div>
+      {% empty %}<p class="muted">{% trans "المطبعة دي لسه ماكتبتش تكلفة المتر عندها." %}</p>{% endfor %}
+      {% if lines.lines %}
+      <form method="post" style="margin-top:10px">{% csrf_token %}
+        <input type="hidden" name="shop" value="{{ shop_id }}">
+        <label>{% trans "خط الإنتاج" %}</label>
+        <select name="profile">{% for ln in lines.lines %}<option value="{{ ln.profile_id }}"{% if ln.profile_id == profile_id %} selected{% endif %}>{{ ln.name }}</option>{% endfor %}</select>
+        <label><input type="radio" name="mode" value="pieces"{% if pform.mode != 'meters' %} checked{% endif %}> {% trans "بالقطعة" %}</label>
+        <label><input type="radio" name="mode" value="meters"{% if pform.mode == 'meters' %} checked{% endif %}> {% trans "بالمتر" %}</label>
+        <label>{% trans "الأمتار (لو بالمتر)" %}</label><input type="text" name="meters" dir="ltr" inputmode="decimal" value="{{ pform.meters }}">
+        <label>{% trans "مقاسات التصميمات (سم): الاسم، العرض، الارتفاع، العدد في القطعة" %}</label>
+        {% for d in pform.designs %}
+        <div class="row" style="gap:4px">
+          <input type="text" name="d{{ forloop.counter0 }}_label" value="{{ d.label }}" placeholder="{% trans "صدر" %}" style="flex:2">
+          <input type="text" name="d{{ forloop.counter0 }}_w" value="{{ d.width_cm }}" dir="ltr" inputmode="decimal" placeholder="W" style="flex:1">
+          <input type="text" name="d{{ forloop.counter0 }}_h" value="{{ d.height_cm }}" dir="ltr" inputmode="decimal" placeholder="H" style="flex:1">
+          <input type="text" name="d{{ forloop.counter0 }}_n" value="{{ d.per_piece }}" dir="ltr" inputmode="numeric" placeholder="1" style="flex:1">
+        </div>
+        {% endfor %}
+        <label>{% trans "عدد القطع" %}</label><input type="text" name="pieces" dir="ltr" inputmode="numeric" value="{{ pform.pieces }}">
+        <label>{% trans "نسبة الأبيض (%)" %}</label><input type="text" name="white_percent" dir="ltr" inputmode="decimal" value="{{ pform.white_percent }}">
+        <label><input type="checkbox" name="pressing" value="1"{% if pform.pressing %} checked{% endif %}> {% trans "كبس وقص" %}</label>
+        <button type="submit">{% trans "احسب" %}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if result %}
+    <div class="card">
+      <h2>{{ result.shop }} · {{ result.line }}</h2>
+      <div class="muted">{% if result.pieces %}{{ result.pieces }} {% trans "قطعة" %} · {% endif %}<span dir="ltr">{{ result.billable_meters }} m</span>{% if result.presses %} · {{ result.presses }} {% trans "كبسة" %}{% endif %}</div>
+      {% if result.blocking %}<div class="err">{% trans "مفيش سعر من المطبعة لسه. ناقص:" %} {{ result.blocking|join:"، " }}</div>
+      {% else %}
+      <table style="width:100%;margin-top:8px;text-align:center">
+        <tr><th>{% trans "تكلفة المطبعة" %}</th><th>{% trans "سعر المطبعة" %}</th><th>{% trans "سعر العميل" %}</th></tr>
+        <tr><td dir="ltr">{% if result.cost.per_meter is not None %}{{ result.cost.per_meter }}{% else %}—{% endif %}</td><td dir="ltr">{{ result.shop_price.per_meter }}</td><td dir="ltr"><strong>{{ result.customer_price.per_meter }}</strong></td></tr>
+        <tr><td dir="ltr">{% if result.cost.total is not None %}{{ result.cost.total }}{% else %}—{% endif %}</td><td dir="ltr">{{ result.shop_price.total }}</td><td dir="ltr"><strong>{{ result.customer_price.total }}</strong></td></tr>
+        {% if result.customer_price.per_piece is not None %}<tr><td></td><td dir="ltr">{{ result.shop_price.per_piece }}</td><td dir="ltr"><strong>{{ result.customer_price.per_piece }}</strong></td></tr>{% endif %}
+      </table>
+      <div class="muted">{% trans "الصف الأول للمتر، والتاني للشغلانة كلها، والتالت للقطعة." %} ×<span dir="ltr">{{ result.markup }}</span></div>
+      {% if not result.cost.complete %}<div class="muted">⚠️ {% trans "تكلفة المطبعة ناقصة:" %} {{ result.cost.missing|join:"، " }}</div>{% endif %}
+      {% if result.below_cost %}<div class="err">{% trans "سعر المطبعة أقل من تكلفتها." %}</div>{% endif %}
+      {% if result.shop_price.pressing_excluded %}<div class="muted">{% trans "المطبعة مسجلتش سعر الكبسة، فالسعر من غير كبس." %}</div>{% endif %}
+      {% if customer_msg %}<label>{% trans "رسالة للعميل (سعر موس تك بس)" %}</label><textarea readonly rows="8" style="width:100%">{{ customer_msg }}</textarea>{% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
 
   {% elif tab == 'members' %}
     {% if added %}

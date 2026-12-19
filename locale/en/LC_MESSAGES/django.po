@@ -34458,3 +34458,64 @@ msgstr "🔥 Pressing and cutting"
 
 msgid "🖨️ الماكينة والهيد (إهلاك)"
 msgstr "🖨️ Machine and print head (depreciation)"
+
+# 🏷️ تسعير موس تك (مساحة الفريق)
+msgid "سعر المطبعة"
+msgstr "Print shop price"
+
+msgid "مقاسات التصميمات (سم): الاسم، العرض، الارتفاع، العدد في القطعة"
+msgstr "Design sizes (cm): name, width, height, count per piece"
+
+msgid "مفيش سعر من المطبعة لسه. ناقص:"
+msgstr "No price from the print shop yet. Missing:"
+
+msgid "الأمتار (لو بالمتر)"
+msgstr "Meters (if by meter)"
+
+msgid "رسالة للعميل (سعر موس تك بس)"
+msgstr "Message for the customer (Mouss Tec price only)"
+
+msgid "سعر العميل = سعر المطبعة × نسبة المنصة، مقرّب لأقرب جنيه. الصفحة دي لصاحب المنصة بس، والمطبعة مابتشوفش النسبة."
+msgstr "Customer price = print shop price × platform markup, rounded to the nearest pound. This page is for the platform owner only; print shops never see the markup."
+
+msgid "الصف الأول للمتر، والتاني للشغلانة كلها، والتالت للقطعة."
+msgstr "First row per meter, second for the whole job, third per piece."
+
+msgid "تسعير موس تك لعميل (DTF والرول)"
+msgstr "Mouss Tec pricing for a customer (DTF & roll)"
+
+msgid "المطبعة دي لسه ماكتبتش تكلفة المتر عندها."
+msgstr "This print shop has not entered its meter costs yet."
+
+msgid "سعر المطبعة أقل من تكلفتها."
+msgstr "The print shop price is below its cost."
+
+msgid "كبسة"
+msgstr "presses"
+
+msgid "اختار المطبعة"
+msgstr "Choose the print shop"
+
+msgid "تكلفة المطبعة"
+msgstr "Print shop cost"
+
+msgid "تكلفة ناقصة:"
+msgstr "Missing cost:"
+
+msgid "بالقطعة"
+msgstr "By piece"
+
+msgid "بالمتر"
+msgstr "By meter"
+
+msgid "المطبعة مسجلتش سعر الكبسة، فالسعر من غير كبس."
+msgstr "The print shop has no price per press, so the price excludes pressing."
+
+msgid "تسعير موس تك"
+msgstr "Mouss Tec pricing"
+
+msgid "تكلفة المطبعة ناقصة:"
+msgstr "The print shop cost is incomplete:"
+
+msgid "سعر العميل"
+msgstr "Customer price"
