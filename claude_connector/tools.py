@@ -417,6 +417,27 @@ def get_team_goals(args, ctx):
     return goals()
 
 
+# ─────────────────────────── 🏷️ تسعير المتر (وضع Mouss Tec) ───────────────────────────
+def list_roll_lines(args, ctx):
+    from .roll_pricing import PricingError, list_lines
+    try:
+        return list_lines(_int(args, 'customer_id'))
+    except PricingError as exc:
+        raise ToolError(str(exc))
+
+
+def price_roll_job(args, ctx):
+    from .roll_pricing import PricingError, customer_text, quote
+    try:
+        r = quote(_int(args, 'customer_id'), _int(args, 'profile_id'), meters=args.get('meters'),
+                  designs=args.get('designs'), pieces=args.get('pieces'), pressing=args.get('pressing'),
+                  white_percent=args.get('white_percent'))
+    except PricingError as exc:
+        raise ToolError(str(exc))
+    r['customer_message'] = customer_text(r)
+    return r
+
+
 # ─────────────────────────── تعريف الأدوات ───────────────────────────
 _ID = {'type': 'integer', 'description': 'customer_id من search_customers'}
 _LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': MAX_LIMIT}
@@ -521,6 +542,27 @@ TOOLS = {
         schema={'type': 'object', 'properties': {'subject': {'type': 'string', 'maxLength': 200},
                                                  'body': {'type': 'string', 'maxLength': 8000}},
                 'required': ['subject', 'body']}),
+    'list_roll_lines': dict(
+        fn=list_roll_lines, write=False, annotations=_RO,
+        description="A printing customer's roll/DTF production lines (meter cost settings): cost per meter "
+                    '(may be incomplete: missing items listed), the shop\'s own price per meter and quantity tiers.',
+        schema={'type': 'object', 'properties': {'customer_id': _ID}, 'required': ['customer_id']}),
+    'price_roll_job': dict(
+        fn=price_roll_job, write=False, annotations=_RO,
+        description='Mouss Tec pricing mode for a roll/DTF job on a print shop\'s line: the shop\'s cost, the '
+                    'shop\'s price and the Mouss Tec customer price (shop price × markup, default 1.2, rounded '
+                    'to the nearest pound), plus a customer message with the customer price only. Give meters, '
+                    'or designs (width_cm, height_cm, per_piece) with pieces. Never show the shop cost or the '
+                    'shop price to the end customer, and never show the markup to the shop.',
+        schema={'type': 'object', 'properties': {
+            'customer_id': _ID, 'profile_id': {'type': 'integer', 'description': 'from list_roll_lines'},
+            'meters': {'type': 'number', 'exclusiveMinimum': 0},
+            'designs': {'type': 'array', 'maxItems': 8, 'items': {'type': 'object', 'properties': {
+                'label': {'type': 'string'}, 'width_cm': {'type': 'number'}, 'height_cm': {'type': 'number'},
+                'per_piece': {'type': 'integer', 'minimum': 1}}, 'required': ['width_cm', 'height_cm']}},
+            'pieces': {'type': 'integer', 'minimum': 1}, 'pressing': {'type': 'boolean'},
+            'white_percent': {'type': 'number', 'minimum': 0, 'maximum': 100}},
+            'required': ['customer_id', 'profile_id']}),
     'get_team_goals': dict(
         fn=get_team_goals, write=False, annotations=_RO,
         description="This month's team goals (default 10 new paying subscribers and 100 completed orders) "

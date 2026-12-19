@@ -90,7 +90,7 @@ def set_target(metric: str, target: int, start: date | None = None) -> TeamGoal:
 def sections_for(user) -> list[str]:
     """الأقسام اللي الحساب يشوفها: السوبر أدمن كل حاجة، وغيره حسب مجموعاته."""
     if user.is_superuser:
-        # 👥 «أعضاء الفريق» لصاحب المنصة بس — مالهاش مجموعة
-        return ['inbox', *TEAM_SECTION_GROUPS, 'members']
+        # 👥 «أعضاء الفريق» و🏷️ «تسعير موس تك» لصاحب المنصة بس — مالهمش مجموعة
+        return ['inbox', *TEAM_SECTION_GROUPS, 'pricing', 'members']
     names = set(user.groups.values_list('name', flat=True))
     return ['inbox', *[s for s, g in TEAM_SECTION_GROUPS.items() if g in names]]

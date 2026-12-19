@@ -18,6 +18,7 @@ urlpatterns = [
     path('agent-inbox/goals/', inbox.team_goals, name='team_goals'),
     path('agent-inbox/trials/', inbox.team_trials, name='team_trials'),
     path('agent-inbox/members/', inbox.team_members, name='team_members'),
+    path('agent-inbox/pricing/', inbox.team_pricing, name='team_pricing'),
     path('agent-inbox/login/', inbox.InboxLoginView.as_view(), name='agent_inbox_login'),
     path('agent-inbox/logout/', inbox.inbox_logout, name='agent_inbox_logout'),
     path('agent-inbox/<int:pk>/', inbox.inbox_thread, name='agent_inbox_thread'),
