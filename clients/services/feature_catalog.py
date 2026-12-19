@@ -18,6 +18,8 @@ from __future__ import annotations
 ADDON = ('إضافة باشتراك منفصل', 'Paid add-on')
 DESIGN_STORE_TITLE = 'متجر التصاميم'   # بيتخبّى طول ما عروض التصميم مقفولة للجمهور
 AI_DESIGNS_TITLE = 'تصاميم بالذكاء الاصطناعي'   # 🐛 [FIX]: كمان بيتخبّى طول ما العروض مقفولة
+# 🐛 [FIX]: مقدمة القسم كانت بتوعد بالتصميم بالذكاء الاصطناعي حتى والعروض مقفولة
+CLOSED_DESIGN_INTROS = {'printing': ('من عرض السعر لحد التسليم والتحصيل.', 'From quotation to delivery and payment.')}
 DEVICE = ('بيحتاج جهاز', 'Needs hardware')
 
 # (id, icon, color, (title ar, en), (intro ar, en), industry or None, [items])
@@ -349,5 +351,6 @@ def build_sections(*, is_en, plans=(), only=None):
                          'tier': tier, 'badge': badge[idx] if badge else None})
         if rows:
             out.append({'id': sid, 'icon': icon, 'color': color, 'title': title[idx],
-                        'intro': intro[idx], 'industry': industry, 'items': rows})
+                        'intro': (CLOSED_DESIGN_INTROS.get(sid, intro) if hidden else intro)[idx],
+                        'industry': industry, 'items': rows})
     return out
