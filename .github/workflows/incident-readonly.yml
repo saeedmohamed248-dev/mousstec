@@ -1,0 +1,34 @@
+# One-off, read-only incident collection for the DigitalOcean abuse report (Dec 19).
+# Output is encrypted before upload; nothing is printed to this public log. Delete after use.
+name: incident-readonly
+on:
+  push:
+    branches: [claude/incident-readonly]
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'root' }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: collect
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/k; chmod 600 ~/.ssh/k
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/k -p "$DEPLOY_PORT" -o BatchMode=yes -o ConnectTimeout=20 "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' < .github/incident/collect.sh > out.txt 2>&1 || echo "ssh rc=$?" >> out.txt
+          openssl cms -encrypt -binary -aes256 -in out.txt -outform DER -out out.enc .github/incident/ir.crt
+          rm -f out.txt ~/.ssh/k
+          ls -la out.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ir
+          path: out.enc
+          retention-days: 1
