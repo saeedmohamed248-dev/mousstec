@@ -34277,3 +34277,184 @@ msgstr "⭐ Cheapest for the customer. Each line uses its own price and tiers."
 
 msgid "📏 عروض أسعار المتر (سجل الأسعار)"
 msgstr "📏 Meter quotes (price history)"
+
+# 📏 حاسبة المتر — نموذج التكلفة ٢
+#, python-format
+msgid "%(a)s أو %(b)s"
+msgstr "%(a)s or %(b)s"
+
+#, python-format
+msgid "%(n)s قطعة × %(l)s مكان طباعة على القطعة"
+msgstr "%(n)s pieces × %(l)s print places per piece"
+
+msgid "Purge وتنظيف الهيد وتقليب الأبيض. بيتحسب بسعر لتر الحبر الملون."
+msgstr "Purge, head cleaning and white ink stirring. Priced at the color ink price per liter."
+
+msgid "أيام الشغل في الشهر"
+msgstr "Working days per month"
+
+msgid "إعادة الطباعة"
+msgstr "Reprints"
+
+msgid "إعادة الطباعة (%)"
+msgstr "Reprints (%)"
+
+msgid "إهلاك الماكينة"
+msgstr "Machine depreciation"
+
+msgid "استهلاك الأبيض عند تغطية 100% (مل/متر)"
+msgstr "White ink use at 100% coverage (ml/m)"
+
+msgid "اكتب السنين أو الأمتار، اللي تعرفه."
+msgstr "Enter years or meters, whichever you know."
+
+msgid "الأبيض أكبر بند في الـDTF. اكتب استهلاك المتر لما الأبيض يغطي التصميم كله، والحسبة بتاخد نسبة الأبيض من كل شغلانة (القماش الغامق بياخد أكتر)."
+msgstr "White is the biggest DTF cost. Enter the use per meter when white covers the whole design; each job applies its own white share (dark fabric takes more)."
+
+msgid "التكلفة المباشرة"
+msgstr "Direct cost"
+
+msgid "التكلفة المباشرة للمتر"
+msgstr "Direct cost per meter"
+
+msgid "التكلفة ناقصة — مش داخل فيها:"
+msgstr "The cost is incomplete — it leaves out:"
+
+msgid "الثابتة"
+msgstr "Fixed"
+
+msgid "السعر طالع، بس التكلفة ناقصة — مش داخل فيها:"
+msgstr "The price is ready, but the cost is incomplete — it leaves out:"
+
+msgid "القماش الغامق بياخد أبيض أكتر من الفاتح. فاضي = نسبتك المعتادة."
+msgstr "Dark fabric takes more white than light fabric. Empty = your usual share."
+
+msgid "الكبسات"
+msgstr "Presses"
+
+msgid "الكبسات = عدد القطع × أماكن الطباعة على القطعة (صدر وضهر = كبستين)."
+msgstr "Presses = pieces × print places per piece (chest and back = two presses)."
+
+msgid "الكم"
+msgstr "Sleeve"
+
+msgid "اللي بتاخده من العميل على الكبسة الواحدة."
+msgstr "What you charge the customer per press."
+
+msgid "الماكينة نفسها (من غير الهيد لو بتغيّره لوحده)."
+msgstr "The machine itself (without the head if you replace it separately)."
+
+msgid "المباشرة"
+msgstr "Direct"
+
+msgid "الهدر القديم (%)"
+msgstr "Old waste (%)"
+
+msgid "بتتاخد لو الشغلانة مافيهاش نسبة أبيض."
+msgstr "Used when the job has no white share."
+
+msgid "بتتوزّع على أمتار الشهر: كل ما تطبع أكتر، نصيب المتر يقل."
+msgstr "Spread over the month's meters: the more you print, the smaller each meter's share."
+
+msgid "تغذية الماكينة والشيكر وبواقي القص. لو طول الرول اللي كتبته فوق صافي بعد الهالك، سيب الخانة دي فاضية عشان الهالك مايتحسبش مرتين."
+msgstr "Machine and shaker feed plus cutting offcuts. If the roll length above is already net of waste, leave this empty so waste is not counted twice."
+
+msgid "تكلفة الكبسة"
+msgstr "Cost per press"
+
+msgid "حبر التنظيف"
+msgstr "Cleaning ink"
+
+msgid "حبر التنظيف في اليوم (مل)"
+msgstr "Cleaning ink per day (ml)"
+
+msgid "ربحك من سعر البيع"
+msgstr "Your profit (share of the selling price)"
+
+msgid "سعر الكبسة"
+msgstr "Price per press"
+
+msgid "سعر الكبسة (العرض من غير كبس)"
+msgstr "price per press (quote without pressing)"
+
+msgid "سعر الماكينة"
+msgstr "Machine price"
+
+msgid "عمر الماكينة (سنين)"
+msgstr "Machine life (years)"
+
+msgid "عمر الماكينة (متر)"
+msgstr "Machine life (m)"
+
+msgid "عمر الهيد (شهور)"
+msgstr "Print head life (months)"
+
+msgid "كام متر بتطبع في التشغيلة الواحدة في المتوسط."
+msgstr "Average meters printed per run."
+
+msgid "كام متر بتطبعه قبل ما تغيّر الهيد. اكتب الأمتار أو الشهور."
+msgstr "How many meters before you replace the head. Enter meters or months."
+
+msgid "كمّلها"
+msgstr "Complete them"
+
+msgid "كهربا المكبس ووقت العامل والقص، للكبسة الواحدة."
+msgstr "Press electricity, worker time and cutting, per press."
+
+msgid "لو كتبت الاتنين، الحسبة بتاخد الأمتار."
+msgstr "If you enter both, meters are used."
+
+msgid "مابقاش بيتحسب — استخدم سطور الهالك."
+msgstr "No longer used — use the waste lines."
+
+msgid "مباشرة (خامات وهالك)"
+msgstr "Direct (materials and waste)"
+
+msgid "متوسط طول التشغيلة (متر)"
+msgstr "Average run length (m)"
+
+#, python-format
+msgid "ناقص %(n)s بند"
+msgstr "%(n)s items missing"
+
+msgid "ناقصة"
+msgstr "incomplete"
+
+msgid "نسبة الأبيض المعتادة (%)"
+msgstr "Usual white share (%)"
+
+msgid "نسبة الأبيض في الشغلانة دي (%)"
+msgstr "White share in this job (%)"
+
+msgid "نسبة الشغل اللي بيتعاد. بتتحسب على التكلفة المباشرة. اكتب 0 لو مفيش."
+msgstr "Share of work that is reprinted. Applied to the direct cost. Enter 0 if none."
+
+msgid "نصيب المتر من التكلفة الثابتة"
+msgstr "Each meter's share of fixed costs"
+
+msgid "نصيبه من الثابت"
+msgstr "Share of fixed costs"
+
+msgid "هالك الفيلم"
+msgstr "Film waste"
+
+msgid "هالك الفيلم في كل تشغيلة (متر)"
+msgstr "Film waste per run (m)"
+
+msgid "هيد الـDTF ممكن يموت بالسدد قبل ما يخلص أمتاره. لو كتبت الاتنين، الحسبة بتاخد الأمتار."
+msgstr "A DTF head can die from clogging before it reaches its meters. If you enter both, meters are used."
+
+msgid "♻️ الهالك"
+msgstr "♻️ Waste"
+
+msgid "🎞️ الخامات (تكلفة مباشرة)"
+msgstr "🎞️ Materials (direct cost)"
+
+msgid "🏭 التكلفة الثابتة في الشهر"
+msgstr "🏭 Fixed costs per month"
+
+msgid "🔥 الكبس والقص"
+msgstr "🔥 Pressing and cutting"
+
+msgid "🖨️ الماكينة والهيد (إهلاك)"
+msgstr "🖨️ Machine and print head (depreciation)"

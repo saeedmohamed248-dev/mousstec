@@ -31,17 +31,21 @@ FULL = dict(
     name='DTF 60', process='dtf', roll_width_cm=D('60'), side_margin_cm=D('1'), gap_cm=D('1'),
     film_roll_price=D('3000'), film_roll_length_m=D('100'),
     ink_cmyk_price_per_liter=D('2500'), ink_cmyk_ml_per_m=D('15'),
-    ink_white_price_per_liter=D('2500'), ink_white_ml_per_m=D('20'),
+    ink_white_price_per_liter=D('2500'), ink_white_ml_per_m=D('20'), white_percent_default=D('100'),
     powder_price_per_kg=D('800'), powder_g_per_m=D('30'),
+    film_waste_m_per_run=D('1'), run_length_m=D('20'), ink_purge_ml_per_day=D('10'), work_days_per_month=D('25'),
+    reprint_percent=D('5'),
+    machine_price=D('600000'), machine_life_years=D('5'),
     head_price=D('60000'), head_life_m=D('3000'), monthly_meters=D('1000'),
     monthly_electricity=D('3000'), monthly_labor=D('20000'), monthly_rent=D('7000'),
-    waste_percent=D('10'), reprint_percent=D('5'),
-    press_cost_per_piece=D('4'), press_price_per_piece=D('10'),
+    press_cost_per_press=D('4'), press_price_per_press=D('10'),
     sell_price_per_m=D('300'),
 )
-# فيلم 30 + حبر 37.5 + أبيض 50 + بودر 24 + هيد 20 + (3000+20000+7000)/1000 = 191.5
-# + هدر 10% = 210.65 + احتياطي 5% = 221.1825
-COST = D('221.1825')
+# مباشرة: فيلم 30 + هالك فيلم (1÷20×30) 1.5 + حبر 37.5 + أبيض 50 + بودر 24 + تنظيف (10×25×2500÷1000÷1000) 0.625
+#         = 143.625 + إعادة طباعة 5% = 150.80625
+# ثابتة: إيجار 7 + كهربا 3 + عمالة 20 + ماكينة (600000÷60 شهر÷1000) 10 + هيد (60000÷3000) 20 = 60
+COST = D('210.80625')
+DIRECT = D('150.80625')
 
 TSHIRT = [Design(D('10'), D('10'), 1, 'صدر'), Design(D('28'), D('35'), 1, 'ضهر')]
 
@@ -58,38 +62,44 @@ class MeterCostTests(SimpleTestCase):
         self.assertIsNone(c.per_meter)
         self.assertTrue(all(ln.value is None for ln in c.lines))   # مفيش ولا بند اتحسب بصفر
         self.assertIn('سعر رول الفيلم/الورق', c.missing)
-        self.assertIn('الهدر (%)', c.missing)
+        self.assertIn('إعادة الطباعة (%)', c.missing)
         q = quote_job(p, meters=D('5'))
         self.assertFalse(q.complete)
         self.assertIsNone(q.price_total)
-        self.assertIn('سعر بيعك للمتر', q.missing)
+        self.assertIn('سعر بيعك للمتر', q.blocking)
         self.assertEqual(whatsapp_quote(p, q), '')
 
     def test_line_by_line_cost(self):
         c = meter_cost(_p())
         values = {ln.key: ln.value for ln in c.lines}
         self.assertEqual(values['film'], D('30'))
+        self.assertEqual(values['film_waste'], D('1.5'))
         self.assertEqual(values['ink'], D('37.5'))
         self.assertEqual(values['white'], D('50'))
         self.assertEqual(values['powder'], D('24'))
+        self.assertEqual(values['purge'], D('0.625'))
+        self.assertEqual(values['machine'], D('10'))
         self.assertEqual(values['head'], D('20'))
         self.assertEqual(values['labor'], D('20'))
-        self.assertEqual(values['waste'], D('19.15'))
-        self.assertEqual(c.per_meter, COST)
-        self.assertEqual(margin_percent(c.per_meter, D('300')), D('26.3'))
+        self.assertTrue(c.complete)
+        self.assertEqual((c.direct, c.fixed, c.per_meter), (DIRECT, D('60'), COST))
+        self.assertEqual(margin_percent(c.per_meter, D('300')), D('29.7'))
 
-    def test_one_missing_field_blocks_the_total_not_zero(self):
+    def test_missing_field_is_skipped_with_a_warning_not_zero(self):
+        # قرار المالك: الرقم الناقص مايمنعش الحساب — بيتحسب من الموجود، والسطر الناقص ظاهر
         c = meter_cost(_p(monthly_rent=None))
         self.assertFalse(c.complete)
         self.assertEqual(c.missing, ['الإيجار في الشهر'])
+        self.assertEqual(c.missing_lines, ['الإيجار'])
         self.assertIsNone(next(ln for ln in c.lines if ln.key == 'rent').value)
+        self.assertEqual(c.per_meter, COST - 7)
 
     def test_zero_is_a_real_value(self):
-        self.assertTrue(meter_cost(_p(waste_percent=D('0'), reprint_percent=D('0'))).complete)
+        self.assertTrue(meter_cost(_p(film_waste_m_per_run=D('0'), reprint_percent=D('0'))).complete)
 
     def test_sublimation_has_no_white_or_powder(self):
         c = meter_cost(_p(process='sublimation', ink_white_ml_per_m=None, powder_g_per_m=None,
-                          ink_white_price_per_liter=None, powder_price_per_kg=None))
+                          ink_white_price_per_liter=None, powder_price_per_kg=None, white_percent_default=None))
         self.assertTrue(c.complete)
         self.assertNotIn('white', [ln.key for ln in c.lines])
 
@@ -98,7 +108,7 @@ class SellPriceGuardTests(SimpleTestCase):
     def test_below_cost_needs_explicit_confirmation(self):
         with self.assertRaises(ValidationError) as ctx:
             check_sell_price(_p(sell_price_per_m=D('200')))
-        self.assertIn('221.18', str(ctx.exception))
+        self.assertIn('210.81', str(ctx.exception))
         check_sell_price(_p(sell_price_per_m=D('200'), below_cost_confirmed=True))
 
     def test_floor_blocks_a_job_price_under_it(self):
@@ -156,11 +166,20 @@ class JobQuoteTests(SimpleTestCase):
         self.assertEqual(q.cost_total, (COST * D('10.09')).quantize(D('0.01')))
         self.assertEqual(q.pieces_per_meter, D('5.0'))
 
-    def test_pressing_adds_per_piece(self):
+    def test_presses_are_pieces_times_print_places(self):
+        # 50 تيشيرت بصدر وضهر = 100 كبسة، مش 50
         q = quote_job(_p(), designs=TSHIRT, pieces=50, pressing=True)
-        self.assertEqual(q.price_total, D('3527.00'))           # + 10 × 50
-        q = quote_job(_p(press_price_per_piece=None), designs=TSHIRT, pieces=50, pressing=True)
-        self.assertFalse(q.complete)
+        self.assertEqual((q.locations, q.presses), (2, 100))
+        self.assertEqual(q.price_total, D('4027.00'))           # 3027 + 10 × 100
+        self.assertEqual(q.cost_total, (COST * D('10.09') + 400).quantize(D('0.01')))
+
+    def test_missing_press_price_does_not_block_the_quote(self):
+        q = quote_job(_p(press_price_per_press=None), designs=TSHIRT, pieces=50, pressing=True)
+        self.assertTrue(q.complete)
+        self.assertTrue(q.press_excluded)
+        self.assertEqual(q.price_total, D('3027.00'))
+        self.assertIn('سعر الكبسة', q.missing)
+        self.assertNotIn('شامل الكبس', whatsapp_quote(_p(press_price_per_press=None), q))
 
     def test_min_billable_length(self):
         q = quote_job(_p(min_billable_m=D('0.5')), meters=D('0.2'))
@@ -171,7 +190,8 @@ class JobQuoteTests(SimpleTestCase):
         p = _p()
         q = quote_job(p, designs=TSHIRT, pieces=50, pressing=True)
         text = whatsapp_quote(p, q, customer_name='أحمد', lead_time='يومين')
-        self.assertIn('3,527.00' if ',' in text else '3527.00', text)
+        self.assertIn('4027.00', text)
+        self.assertIn('شامل الكبس', text)
         self.assertIn('60', text)                     # عرض الرول
         for word in ('تكلفة', 'هيد', 'هدر', 'ربح', '221'):
             self.assertNotIn(word, text)
@@ -220,7 +240,7 @@ class MeterCalculatorPageTests(ERPTenantTestCase):
                                    'd1_label': 'ضهر', 'd1_w': '28', 'd1_h': '35', 'd1_n': '1',
                                    'customer': 'أحمد'}, HTTP_HOST=self.host)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.context['q'].price_total, D('3527.00'))
+        self.assertEqual(r.context['q'].price_total, D('4027.00'))
         self.assertContains(r, 'mcWa')
         self.assertNotIn('تكلفة', r.context['wa_text'])
 
@@ -253,7 +273,7 @@ class MeterCalculatorPageTests(ERPTenantTestCase):
                      'tiers-MIN_NUM_FORMS': '0', 'tiers-MAX_NUM_FORMS': '1000'})
         r = self.c.post(url, data, HTTP_HOST=self.host)
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, '221.18')
+        self.assertContains(r, '210.81')
         p.refresh_from_db()
         self.assertEqual(p.sell_price_per_m, D('300'))
         data['below_cost_confirmed'] = 'on'
@@ -286,7 +306,7 @@ class TierTests(SimpleTestCase):
     def test_tiers_alone_are_enough_without_a_base_price(self):
         q = quote_job(_p(sell_price_per_m=None), meters=D('3'), tiers=[(D('1'), D('290'))])
         self.assertTrue(q.complete)
-        self.assertIn('سعر بيعك للمتر', quote_job(_p(sell_price_per_m=None), meters=D('3'), tiers=[]).missing)
+        self.assertIn('سعر بيعك للمتر', quote_job(_p(sell_price_per_m=None), meters=D('3'), tiers=[]).blocking)
 
     def test_job_price_overrides_the_tier(self):
         q = quote_job(_p(), meters=D('25'), tiers=TIERS, price_per_m=D('280'))
@@ -294,7 +314,7 @@ class TierTests(SimpleTestCase):
 
     def test_tier_guards(self):
         self.assertEqual(check_tier_prices(_p(), TIERS), [])
-        self.assertTrue(check_tier_prices(_p(), [(D('100'), D('200'))]))           # تحت التكلفة 221
+        self.assertTrue(check_tier_prices(_p(), [(D('100'), D('200'))]))           # تحت التكلفة 210.81
         self.assertEqual(check_tier_prices(_p(below_cost_confirmed=True), [(D('100'), D('200'))]), [])
         self.assertTrue(check_tier_prices(_p(floor_price_per_m=D('250')), TIERS))   # 240 تحت الحد
 
@@ -392,3 +412,50 @@ class Phase2PageTests(ERPTenantTestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'شريحة 100 متر')
         self.assertFalse(RollPriceTier.objects.filter(min_meters=D('100')).exists())
+
+
+# ═════════════════════════════════════════════════════════════════════
+# دفعة إصلاحات سعيد (١٩ ديسمبر): حساب بالناقص، الهالك ٣ سطور، إهلاك الماكينة، الهيد بالشهور، الأبيض للشغلانة
+# ═════════════════════════════════════════════════════════════════════
+class CostModelV2Tests(SimpleTestCase):
+    def test_partial_inputs_still_give_a_price(self):
+        # مطبعة كتبت الفيلم والإيجار وسعر بيعها بس ⇒ سعر بيطلع، والتكلفة ناقصة ظاهرة
+        p = RollCostProfile(name='ناقص', process='dtf', roll_width_cm=D('60'), side_margin_cm=D('1'), gap_cm=D('1'),
+                            film_roll_price=D('2000'), film_roll_length_m=D('95'), monthly_rent=D('4000'),
+                            monthly_meters=D('100'), sell_price_per_m=D('250'))
+        q = quote_job(p, designs=TSHIRT, pieces=50)
+        self.assertTrue(q.complete)
+        self.assertEqual(q.price_total, D('2522.50'))       # 250 × 10.09
+        self.assertFalse(q.cost_complete)
+        self.assertEqual(q.cost.per_meter.quantize(D('0.01')), D('61.05'))   # 21.05 + 40
+        self.assertIn('الحبر الملون', q.cost.missing_lines)
+
+    def test_machine_depreciation_by_years_or_meters(self):
+        years = meter_cost(_p(machine_price=D('600000'), machine_life_years=D('5'), monthly_meters=D('50')))
+        self.assertEqual(next(ln for ln in years.lines if ln.key == 'machine').value, D('200'))   # 10000 ÷ 50
+        meters = meter_cost(_p(machine_life_m=D('30000')))
+        self.assertEqual(next(ln for ln in meters.lines if ln.key == 'machine').value, D('20'))   # الأمتار أولى
+        none = meter_cost(_p(machine_life_years=None))
+        self.assertIn('إهلاك الماكينة', none.missing_lines)
+
+    def test_head_life_in_months(self):
+        c = meter_cost(_p(head_life_m=None, head_life_months=D('6')))
+        self.assertEqual(next(ln for ln in c.lines if ln.key == 'head').value, D('10'))   # 60000 ÷ 6 ÷ 1000
+
+    def test_film_waste_is_counted_once(self):
+        # رول صافي (95 متر بعد الهالك) والمطبعة سايبة هالك الفيلم صفر ⇒ مفيش هالك تاني فوقه
+        c = meter_cost(_p(film_roll_price=D('2000'), film_roll_length_m=D('95'), film_waste_m_per_run=D('0')))
+        values = {ln.key: ln.value for ln in c.lines}
+        self.assertEqual(values['film_waste'], D('0'))
+        self.assertEqual(values['film'].quantize(D('0.01')), D('21.05'))
+
+    def test_white_follows_the_job(self):
+        dark = meter_cost(_p(), white_percent=D('90'))
+        light = meter_cost(_p(), white_percent=D('50'))
+        w = lambda c: next(ln for ln in c.lines if ln.key == 'white').value
+        self.assertEqual((w(dark), w(light)), (D('45'), D('25')))
+        self.assertIn('نسبة الأبيض المعتادة (%)', meter_cost(_p(white_percent_default=None)).missing)
+
+    def test_reprint_is_on_direct_cost_only(self):
+        c = meter_cost(_p())
+        self.assertEqual(next(ln for ln in c.lines if ln.key == 'reprint').value, D('143.625') * D('0.05'))
