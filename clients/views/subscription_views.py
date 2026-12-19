@@ -99,8 +99,13 @@ def coupon_check(request):
     code = (request.GET.get('code') or '').strip()
     months = _PERIOD_MONTHS.get(request.GET.get('period') or 'monthly', 1)
     plan = Plan.objects.filter(slug=resolve_plan_slug(request.GET.get('plan') or '') or '', is_active=True).first()
-    if not code or plan is None:
-        return JsonResponse({'ok': False, 'error': 'اكتب الكود الأول.'}, status=400)
+    # 🐛 [FIX]: كان بيرجّع 400 ⇒ كل زاحف بيفتح الرابط من سكريبت الصفحة من غير كود بيتسجّل «خطأ»
+    #    مفتوح في مركز الأخطاء (٢٢ في يوم على ١٨ شركة). ده رد على فورم مش عطل، والصفحة بتقرا ok.
+    #    وكمان الكود موجود والباقة مش معروفة كان بيقول «اكتب الكود الأول» — رسالة غلط.
+    if not code:
+        return JsonResponse({'ok': False, 'error': 'اكتب الكود الأول.'})
+    if plan is None:
+        return JsonResponse({'ok': False, 'error': 'اختار الباقة الأول.'})
     shop = (request.GET.get('shop') or '').strip()
     tenant = Client.objects.filter(schema_name=shop).first() if shop and shop_pay_allowed(request, shop) else None
     if tenant is not None:

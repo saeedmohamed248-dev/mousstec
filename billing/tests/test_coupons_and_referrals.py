@@ -179,6 +179,11 @@ class CouponCheckoutPagesTests(ERPTenantTestCase):
                                        'shop': self.schema, 'pt': pay_token_for(self.schema)}, **self._host()).json()
         self.assertEqual(d.get('total'), '4224.00', d)                               # 550×12×0.8×0.8
         self.assertFalse(c.get('/pricing/coupon/', {'code': 'NOPE', 'plan': 'silver'}, **self._host()).json()['ok'])
+        # من غير كود أو باقة: رد عادي (مش 400) عشان الزواحف مايملوش مركز الأخطاء، والرسالة صح
+        r = c.get('/pricing/coupon/', **self._host())
+        self.assertEqual((r.status_code, r.json()['error']), (200, 'اكتب الكود الأول.'))
+        r = c.get('/pricing/coupon/', {'code': 'web20', 'plan': 'nope'}, **self._host())
+        self.assertEqual(r.json()['error'], 'اختار الباقة الأول.')
 
     def test_transfer_receipt_is_for_the_discounted_amount(self):
         r = HttpClient().post('/payment/manual/subscription/start/', {

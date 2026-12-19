@@ -690,3 +690,22 @@ class InstinctReviewPageTests(ERPTenantTestCase):
         r = self.c.post(self.url, {**self.job, 'save': 'quote'}, HTTP_HOST=self.host)
         self.assertEqual(r.status_code, 302)
         self.assertEqual(PriceQuotation.objects.get().subtotal, D('4027'))
+
+
+# لينكات الحاسبة ونقطة التعادل من صفحة إعدادات الخط والقايمة (طلب Instinct)
+@override_settings(ALLOWED_HOSTS=["*"])
+class MeterNavTests(ERPTenantTestCase):
+    setUp = Phase2PageTests.setUp
+
+    def test_profile_pages_link_to_calculator_and_break_even(self):
+        for url in (reverse('admin:printing_rollcostprofile_changelist'),
+                    reverse('admin:printing_rollcostprofile_change', args=[self.p.pk])):
+            r = self.c.get(url, HTTP_HOST=self.host)
+            self.assertContains(r, reverse('printing:meter_calculator'))
+            self.assertContains(r, reverse('printing:break_even_report'))
+
+    def test_menu_has_the_links(self):
+        from django.conf import settings
+        urls = [link['url'] for link in settings.JAZZMIN_SETTINGS['custom_links']['printing']]
+        self.assertIn('/printing/pricing/meter/', urls)
+        self.assertIn('/printing/pricing/break-even/', urls)
