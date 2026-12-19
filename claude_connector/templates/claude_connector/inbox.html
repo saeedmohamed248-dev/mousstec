@@ -1,4 +1,4 @@
-{% load i18n %}<!doctype html>
+{% load i18n l10n %}<!doctype html>
 <html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_BIDI or not LANGUAGE_CODE %}rtl{% else %}ltr{% endif %}">
 <head>{% include "claude_connector/_inbox_head.html" %}<title>{% trans "مساحة فريق موس تك" %}</title></head>
 <body><div class="wrap">
@@ -13,7 +13,9 @@
     <a href="/agent-inbox/" class="{% if tab == 'inbox' %}on{% endif %}">📨 {% trans "الرسايل" %}</a>
     {% if 'goals' in sections %}<a href="/agent-inbox/goals/" class="{% if tab == 'goals' %}on{% endif %}">🎯 {% trans "الأهداف" %}</a>{% endif %}
     {% if 'trials' in sections %}<a href="/agent-inbox/trials/" class="{% if tab == 'trials' %}on{% endif %}">🧪 {% trans "متابعة التجارب" %}</a>{% endif %}
+    {% if 'members' in sections %}<a href="/agent-inbox/members/" class="{% if tab == 'members' %}on{% endif %}">👥 {% trans "أعضاء الفريق" %}</a>{% endif %}
   </nav>
+  <div class="card live-bar"><div id="live-people" class="muted"></div><div id="live-typing" class="typing" aria-live="polite"></div></div>
   {% if error %}<div class="err">{{ error }}</div>{% endif %}
 
   {% if tab == 'goals' %}
@@ -64,12 +66,65 @@
       {% empty %}<p class="muted">{% trans "مفيش عملا تجريبيين دلوقتي." %}</p>{% endfor %}
     </div>
 
+  {% elif tab == 'members' %}
+    {% if added %}
+    <div class="card" style="border:1px solid #22c55e">
+      <strong>✅ {% blocktrans with u=added.username %}اتضاف {{ u }}{% endblocktrans %}</strong>
+      <div class="muted">{% trans "ابعتله اسم الدخول والباسورد اللي كتبته، ويدخل من هنا:" %} <span dir="ltr">{{ login_url }}</span></div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <h2>{% trans "أعضاء الفريق" %}</h2>
+      {% for r in members %}
+        <div class="t">
+          <div class="row">
+            <div><strong>{{ r.user.get_full_name|default:r.user.username }}</strong>
+              <span class="muted" dir="ltr">{{ r.user.username }}</span></div>
+            <span class="badge{% if not r.user.is_active %} open{% endif %}">{% if r.user.is_active %}{{ r.role_label }}{% else %}{% trans "موقوف" %}{% endif %}</span>
+          </div>
+          {% if r.manageable %}
+          <div class="row" style="margin-top:8px">
+            <form method="post" class="row" style="gap:6px">{% csrf_token %}
+              <input type="hidden" name="action" value="role"><input type="hidden" name="user_id" value="{{ r.user.pk }}">
+              <select name="role" aria-label="{% trans "الدور" %}">{% for k, label in roles %}<option value="{{ k }}"{% if k == r.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+              <button class="sec" type="submit">{% trans "غيّر الدور" %}</button>
+            </form>
+            <form method="post">{% csrf_token %}<input type="hidden" name="user_id" value="{{ r.user.pk }}">
+              {% if r.user.is_active %}<button class="sec" name="action" value="deactivate">{% trans "أوقف الحساب" %}</button>
+              {% else %}<button name="action" value="activate">{% trans "شغّل الحساب" %}</button>{% endif %}
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="muted">{% trans "مفيش أعضاء لسه." %}</p>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <h2>{% trans "ضيف عضو" %}</h2>
+      <form method="post" autocomplete="off">{% csrf_token %}
+        <input type="hidden" name="action" value="add">
+        <label>{% trans "الاسم" %}</label>
+        <input type="text" name="name" maxlength="150" value="{{ form.name|default:'' }}">
+        <label>{% trans "اسم الدخول (إنجليزي من غير مسافات)" %}</label>
+        <input type="text" name="username" maxlength="150" dir="ltr" autocapitalize="none" value="{{ form.username|default:'' }}" required>
+        <label>{% trans "الدور" %}</label>
+        <select name="role">{% for k, label in roles %}<option value="{{ k }}"{% if k == form.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <label>{% trans "الباسورد" %}</label>
+        <input type="password" name="password" autocomplete="new-password" required>
+        <label>{% trans "أكّد الباسورد" %}</label>
+        <input type="password" name="password2" autocomplete="new-password" required>
+        <p class="muted">{% trans "العضو بيدخل مساحة الفريق بس، ومالوش أي دخول على لوحة الأدمن." %}</p>
+        <button type="submit">{% trans "ضيف العضو" %}</button>
+      </form>
+    </div>
   {% elif thread %}
     <div class="card">
       <div class="row"><h2>{{ thread.subject }}</h2><span class="badge {{ thread.status }}">{{ thread.get_status_display }}</span></div>
-      {% for m in msgs %}
-        <div class="msg{% if m.from_claude %} claude{% endif %}">
-          <div class="muted">{{ m.author_name }}{% if m.from_claude %} (Claude){% endif %} · <span dir="ltr">{{ m.created_at|date:"Y-m-d H:i" }}</span></div>
+      <div id="live-msgs">
+      {% for m, tick, seen in rows %}
+        <div class="msg{% if m.from_claude %} claude{% endif %}{% if tick %} mine{% endif %}">
+          <div class="muted">{{ m.author_name }}{% if m.from_claude %} (Claude){% endif %} · <span dir="ltr">{{ m.created_at|date:"Y-m-d H:i" }}</span>{% if tick %} <span class="tick{% if seen %} seen{% endif %}" title="{% if seen %}{% trans "شافها" %}: {{ seen|join:", " }}{% else %}{% trans "اتبعتت" %}{% endif %}">{{ tick }}</span>{% endif %}</div>
           {{ m.body }}
           {% if m.has_attachment %}
             {% if m.is_image %}<a href="/agent-inbox/file/{{ m.pk }}/" target="_blank" rel="noopener"><img src="/agent-inbox/file/{{ m.pk }}/" alt="{{ m.attachment_name }}"></a>
@@ -77,6 +132,7 @@
           {% endif %}
         </div>
       {% endfor %}
+      </div>
     </div>
     <div class="card">
       <h2>{% trans "رد" %}</h2>
@@ -93,7 +149,7 @@
       </form>
     </div>
   {% else %}
-    <div class="card">
+    <div class="card" id="live-list">
       <div class="row">
         <h2>{% trans "المحادثات" %}</h2>
         <div class="muted"><a href="?">{% trans "الكل" %}</a> · <a href="?status=open">{% trans "مفتوحة" %}</a> · <a href="?status=answered">{% trans "اترد عليها" %}</a></div>
@@ -119,4 +175,100 @@
     </div>
   {% endif %}
 {% endif %}
-</div></body></html>
+</div>
+{% if not forbidden %}
+{{ presence|json_script:"presence-data" }}
+<script>
+(function(){
+  var T={online:"{% trans "متصل دلوقتي" %}",seen:"{% trans "آخر ظهور" %}",typing:"{% trans "بيكتب…" %}",
+         min:"{% trans "دقيقة" %}",hour:"{% trans "ساعة" %}",now:"{% trans "دلوقتي" %}",
+         newMsg:"{% trans "رسالة جديدة" %}"};
+  var threadId={% if thread %}{{ thread.pk|unlocalize }}{% else %}null{% endif %};
+  var isList={% if tab == 'inbox' and not thread %}true{% else %}false{% endif %};
+  var people=JSON.parse(document.getElementById('presence-data').textContent);
+  var peopleEl=document.getElementById('live-people'), typingEl=document.getElementById('live-typing');
+  var typers={}, unread=0, baseTitle=document.title, ws=null, retry=1000, pollTimer=null;
+
+  function ago(ts){
+    if(!ts) return '';
+    var m=Math.max(0,Math.round((Date.now()/1000-ts)/60));
+    if(m<1) return T.now; if(m<60) return m+' '+T.min;
+    var h=Math.round(m/60); if(h<48) return h+' '+T.hour;
+    return new Date(ts*1000).toLocaleDateString();
+  }
+  function drawPeople(){
+    peopleEl.textContent='';
+    people.forEach(function(p,i){
+      var s=document.createElement('span'); s.className='person'+(p.online?' on':'');
+      s.textContent=(p.online?'🟢 ':'⚪ ')+p.name+(p.online?'':(p.last_seen?' · '+T.seen+' '+ago(p.last_seen):''));
+      peopleEl.appendChild(s);
+    });
+  }
+  function drawTyping(){
+    var now=Date.now(), names=[];
+    Object.keys(typers).forEach(function(n){ if(typers[n]>now) names.push(n); else delete typers[n]; });
+    typingEl.textContent=names.length? '✍️ '+names.join('، ')+' '+T.typing : '';
+  }
+  setInterval(drawTyping,1000); setInterval(drawPeople,60000); drawPeople();
+
+  // 🔄 بنجيب نفس الصفحة ونبدّل الجزء اللي اتغيّر بس — الكلام اللي بتكتبه مايضيعش
+  var busy=false;
+  function refresh(){
+    var id=threadId?'live-msgs':(isList?'live-list':null);
+    if(!id||busy) return; busy=true;
+    fetch(location.href,{credentials:'same-origin',headers:{'X-Requested-With':'fetch'}}).then(function(r){
+      if(!r.ok) throw r; return r.text();
+    }).then(function(html){
+      var doc=new DOMParser().parseFromString(html,'text/html'), fresh=doc.getElementById(id), cur=document.getElementById(id);
+      if(fresh&&cur&&fresh.innerHTML!==cur.innerHTML){
+        var atBottom=(window.innerHeight+window.scrollY)>=document.body.offsetHeight-80;
+        cur.innerHTML=fresh.innerHTML;
+        if(threadId&&atBottom) cur.lastElementChild&&cur.lastElementChild.scrollIntoView({block:'end'});
+      }
+    }).catch(function(){}).then(function(){busy=false;});
+  }
+  function send(o){ if(ws&&ws.readyState===1) ws.send(JSON.stringify(o)); }
+  function markRead(){ if(threadId&&!document.hidden) send({type:'read',thread:threadId}); }
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden){ unread=0; document.title=baseTitle; markRead(); refresh(); }
+  });
+
+  function onEvent(e){
+    if(e.kind==='presence'){ people=e.people||people; drawPeople(); return; }
+    if(e.kind==='typing'){
+      if(threadId? e.thread===threadId : true){ typers[e.name]=Date.now()+4000; drawTyping(); }
+      return;
+    }
+    if(e.kind==='message'){
+      if(threadId&&e.thread!==threadId){ return; }
+      Object.keys(typers).forEach(function(n){delete typers[n];}); drawTyping();
+      if(document.hidden){ unread++; document.title='('+unread+') '+T.newMsg+' · '+baseTitle; }
+      refresh(); markRead(); return;
+    }
+    if((e.kind==='read'||e.kind==='thread')&&(isList||e.thread===threadId)) refresh();
+  }
+  function connect(){
+    try{ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/agent-inbox/'); }
+    catch(err){ startPolling(); return; }
+    ws.onopen=function(){ retry=1000; stopPolling(); markRead(); refresh(); };
+    ws.onmessage=function(m){ try{ onEvent(JSON.parse(m.data)); }catch(err){} };
+    ws.onclose=function(){ startPolling(); setTimeout(connect,retry); retry=Math.min(retry*2,30000); };
+  }
+  // لو الوصلة الحية وقعت، الصفحة بتسأل كل ١٠ ثواني لحد ما ترجع
+  function startPolling(){ if(!pollTimer) pollTimer=setInterval(refresh,10000); }
+  function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer=null; } }
+  setInterval(function(){ send({type:'ping'}); },30000);
+
+  var last=0;
+  document.querySelectorAll('textarea[name=body]').forEach(function(t){
+    t.addEventListener('input',function(){
+      var now=Date.now(); if(now-last<2500) return; last=now;
+      send({type:'typing',thread:threadId});
+    });
+  });
+  if(threadId){ var c=document.getElementById('live-msgs'); c&&c.lastElementChild&&c.lastElementChild.scrollIntoView({block:'end'}); }
+  if('WebSocket' in window) connect(); else startPolling();
+})();
+</script>
+{% endif %}
+</body></html>
