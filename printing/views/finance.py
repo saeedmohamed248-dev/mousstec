@@ -917,8 +917,9 @@ def quick_invoice(request):
         if pre is not None:
             from django.http import QueryDict
             form = QueryDict(mutable=True)
+            # ⏳ الافتراضي «لسه ماتسلمتش»: الإيراد وقفل المهمة بيستنوا قرار المطبعة (ملاحظة Instinct)
             form.update({'customer_id': str(pre.pk), 'customer_name': pre.name, 'customer_phone': pre.phone,
-                         'delivered': '1'})
+                         'delivered': '0'})
     customers = list(PrintCustomer.objects.order_by('-pk').values('pk', 'name', 'phone')[:500])
     from printing.models import PrintMaterial, PrintPriceRule
     # 🧾 الخامات اللي في المخزن (للصرف على الفاتورة) — التكلفة بتظهر بس للي يشوف الأرباح

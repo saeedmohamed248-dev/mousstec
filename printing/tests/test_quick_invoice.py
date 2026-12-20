@@ -333,3 +333,33 @@ class QuickInvoiceTests(ERPTenantTestCase):
         self.assertContains(r, 'ورق كوشيه')
         self.assertNotContains(r, 'data-cost=')
         self.assertNotContains(r, 'id="qiMatCost"')
+
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class QuickInvoiceDefaultNotDeliveredTests(ERPTenantTestCase):
+    """ملاحظة Instinct: «اتسلّمت للعميل؟» كانت جاية «أيوه» لوحدها، فالفاتورة تتقفل والإيراد يدخل من غير قرار."""
+
+    def setUp(self):
+        super().setUp()
+        connection.set_tenant(self.tenant)
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(industry='printing')
+        self.treasury = PrintTreasury.objects.create(name='الخزنة')
+        self.c = Client()
+        self.c.force_login(User.objects.create_superuser('quick_def', 'qd@x.com', 'x'))
+        self.url = reverse('printing:quick_invoice')
+
+    def test_form_opens_on_not_delivered(self):
+        html = self.c.get(self.url, HTTP_HOST=self.domain.domain).content.decode()
+        not_yet = html.split('name="delivered" value="0"')[1].split('>')[0]
+        yes = html.split('name="delivered" value="1"')[1].split('>')[0]
+        self.assertIn('checked', not_yet)
+        self.assertNotIn('checked', yes)
+
+    def test_saving_without_touching_the_question_keeps_it_in_production(self):
+        self.c.post(self.url, {'customer_name': 'شركة الندى', 'customer_phone': '01011112222', 'customer_id': '',
+                               'line_desc': ['بنر'], 'line_qty': ['1'], 'line_price': ['300'], 'discount': '',
+                               'paid': '0', 'notes': ''}, HTTP_HOST=self.domain.domain)
+        order = PrintOrder.objects.get()
+        self.assertNotEqual(order.status, 'delivered')
+        self.assertFalse(order.jobs.filter(is_complete=True).exists())

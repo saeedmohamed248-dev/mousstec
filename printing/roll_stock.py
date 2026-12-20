@@ -153,7 +153,7 @@ def stock_report(job):
     for key, fk, label in _LINKS:
         qty = getattr(cons, key)
         if qty and getattr(cons.profile, f'{fk}_id') and not any(w.startswith(_(label)) for w in cons.warnings.splitlines()):
-            done.append(f"{_(label)} {qty.normalize()}")
+            done.append(f"{_(label)} {qty.normalize():f}")
     if cons.warnings:
         head = (_("اتخصم من المخزون: %(d)s.") % {'d': '، '.join(done)}) + ' ' if done else ''
         return ('warning', head + _("ماتخصمش: %(w)s") % {'w': '؛ '.join(cons.warnings.splitlines())}

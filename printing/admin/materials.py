@@ -76,7 +76,7 @@ class PrintMaterialAdmin(PrintSecureAdmin):
 
     def response_add(self, request, obj, post_url_continue=None):
         messages.success(request, gettext("اتسجّل «%(n)s» برصيد افتتاحي %(q)s %(u)s.")
-                         % {'n': obj.name, 'q': obj.quantity.normalize(), 'u': obj.unit})
+                         % {'n': obj.name, 'q': f"{obj.quantity.normalize():f}", 'u': obj.unit})
         return super().response_add(request, obj, post_url_continue)
 
     def get_fields(self, request, obj=None):
