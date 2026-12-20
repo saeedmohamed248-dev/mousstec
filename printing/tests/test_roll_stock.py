@@ -241,3 +241,52 @@ class QuotationPathDeductionTests(ERPTenantTestCase):
         r = c.post(reverse('printing:production_job_advance', args=[self.job.pk]), HTTP_HOST=self.domain.domain,
                    follow=True)
         self.assertContains(r, 'ماتخصمش')
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class InstinctSmallFixesTests(ERPTenantTestCase):
+    """آخر ملاحظات Instinct: رصيد الصنف الافتتاحي، اسم العميل قبل الأوردر، وخانة الخامة المستخبية."""
+
+    def setUp(self):
+        super().setUp()
+        connection.set_tenant(self.tenant)
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(industry='printing')
+        cache.clear()
+        self.u = User.objects.create_superuser('small_boss', 'sb@x.com', 'x')
+        self.c = Client()
+        self.c.force_login(self.u)
+        self.h = {'HTTP_HOST': self.domain.domain}
+
+    def test_new_material_keeps_opening_quantity_and_unit(self):
+        url = reverse('admin:printing_printmaterial_add')
+        r = self.c.get(url, **self.h)
+        self.assertContains(r, 'رصيد أول المدة')
+        self.assertContains(r, 'list="mtUnits"')
+        r = self.c.post(url, {'name': 'فيلم DTF', 'category': 'other', 'unit': 'متر', 'quantity': '95',
+                              'min_stock': '5', 'cost_per_unit': '21'}, follow=True, **self.h)
+        m = PrintMaterial.objects.get(name='فيلم DTF')
+        self.assertEqual((m.unit, m.quantity), ('متر', D('95.00')))
+        self.assertContains(r, 'برصيد افتتاحي 95 متر')
+
+    def test_order_from_calculator_asks_for_the_customer_name_first(self):
+        p = RollCostProfile.objects.create(**FULL)
+        r = self.c.post(reverse('printing:meter_calculator'),
+                        {'profile': p.pk, 'mode': 'meters', 'meters': '10', 'save': 'order'}, **self.h)
+        self.assertContains(r, 'اكتب اسم العميل فوق الأول')
+        self.assertFalse(RollQuote.objects.exists())          # ماتحفظش ولا اتعمل أوردر نصه
+        # عرض متحفظ من غير اسم: الاسم بيتكتب جنب «حوّل لأوردر»
+        q = RollQuote.objects.create(profile=p, mode='meters', meters=D('10'), price_per_m=D('300'),
+                                     price_total=D('3000'))
+        r = self.c.post(reverse('printing:meter_calculator'), {'act': 'to_order', 'quote_id': q.pk}, **self.h)
+        self.assertContains(r, 'اكتب اسم العميل جنب')
+        r = self.c.post(reverse('printing:meter_calculator'),
+                        {'act': 'to_order', 'quote_id': q.pk, 'customer': 'منى'}, **self.h)
+        self.assertEqual(r.status_code, 302)
+        q.refresh_from_db()
+        self.assertEqual(q.customer_name or q.customer.name, 'منى')
+        self.assertIsNotNone(q.print_job_id)
+
+    def test_materials_used_picker_is_a_plain_select(self):
+        from printing.admin.production import PrintJobMaterialForm
+        html = str(PrintJobMaterialForm()['material'])
+        self.assertIn('data-autocomplete-light-function="select2"', html)   # Jazzmin مابيلبسهاش select2

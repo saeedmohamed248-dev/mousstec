@@ -7,7 +7,8 @@
 {% if not h.price_quotation.converted_order_id %}
 <form method="post" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;">{% csrf_token %}
     <input type="hidden" name="quote_id" value="{{ h.pk }}">
-    {% if not h.price_quotation_id and perms.printing.add_pricequotation %}<button type="submit" name="act" value="to_quote" class="qi-paidall">📄 {% trans "حوّل لعرض سعر" %}</button>{% endif %}
+    {% if not h.price_quotation_id and perms.printing.add_pricequotation %}<button type="submit" name="act" value="to_quote" class="qi-paidall" formnovalidate>📄 {% trans "حوّل لعرض سعر" %}</button>{% endif %}
+    {% if not h.customer_id and not h.customer_name %}<input class="form-control" name="customer" list="mcCustomers" required placeholder="{% trans 'اسم العميل (للأوردر)' %}" style="max-width:200px;min-height:36px;" autocomplete="off">{% endif %}
     <button type="submit" name="act" value="to_order" class="qi-paidall">📦 {% trans "حوّل لأوردر" %}</button>
     {% if h.below_cost %}<label style="font-size:12px;font-weight:700;color:var(--mt-bad);margin:0;"><input type="checkbox" name="confirm_below" value="1"> {% trans "عارف إني بخسر" %}</label>{% endif %}
 </form>

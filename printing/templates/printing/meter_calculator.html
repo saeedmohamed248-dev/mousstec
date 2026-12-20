@@ -122,7 +122,8 @@
             <h6>🧾 {% trans "شغل العميل" %}</h6>
             <div style="margin-bottom:12px;">
                 <label>{% trans "العميل" %}</label>
-                <input class="form-control" name="customer" list="mcCustomers" value="{{ form.customer|default:'' }}" placeholder="{% trans 'اسم العميل (اختياري — عشان سجل أسعاره)' %}" autocomplete="off">
+                <input class="form-control{% if form.customer_missing %} is-invalid{% endif %}" id="mcCustomer" name="customer" list="mcCustomers" value="{{ form.customer|default:'' }}" placeholder="{% trans 'اسم العميل (اختياري — عشان سجل أسعاره)' %}" autocomplete="off"{% if form.customer_missing %} autofocus{% endif %}>
+                {% if can_order %}<small class="qi-hint">{% trans "مطلوب لو هتحوّل لأوردر." %}</small>{% endif %}
                 <datalist id="mcCustomers">{% for n in customers %}<option value="{{ n }}">{% endfor %}</datalist>
             </div>
             <div class="qi-toggle" style="margin-bottom:12px;">

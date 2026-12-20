@@ -654,6 +654,11 @@ class PrintJobMaterialForm(forms.ModelForm):
     class Meta:
         model = PrintJobMaterial
         fields = ('material', 'quantity')
+        # ♿ Jazzmin بيلبس كل select كومبوبوكس select2 والـselect الأصلي بيستخبى (1px)، فأدوات القراءة
+        # والمتصفحات الآلية مش بتعرف تختار خامة (ملاحظة Instinct). العلامة دي من القايمة اللي Jazzmin
+        # بيستثنيها، فالخانة تفضل select عادي يتختار بالكيبورد واللمس.
+        widgets = {'material': forms.Select(attrs={'data-autocomplete-light-function': 'select2',
+                                                   'class': 'form-control', 'style': 'min-width:220px;'})}
 
     def clean(self):
         data = super().clean()
