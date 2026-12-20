@@ -70,6 +70,25 @@ class PrintingAccountingPagesTests(ERPTenantTestCase):
         from printing.views.copilot import _query_business_data
         self.assertIn('صافي الربح (استحقاق): 650.00', _query_business_data('كام الربح الشهر ده')['context'])
 
+    def test_profit_loss_says_cost_is_missing_instead_of_a_100_percent_margin(self):
+        """ملاحظة Instinct: أوردر اتسلّم من غير خامات ⇒ التكلفة صفر والهامش ١٠٠٪، رقم مش حقيقي."""
+        order = PrintOrder.objects.create(customer=self.customer, status='confirmed')
+        job = PrintJob.objects.create(order=order, description='DTF 15 متر', quantity=1, unit_price=D('7745'),
+                                      proof_waived=True)
+        order.status = 'delivered'
+        order.save()
+        r = self.get('/printing/reports/profit-loss/')
+        self.assertEqual([o.pk for o in r.context['missing_cost_orders']], [order.pk])
+        self.assertContains(r, 'التكلفة ناقصة')
+        self.assertContains(r, f'#{order.order_number}')
+        self.assertNotContains(r, 'هامش الربح:')
+        # الخامات اتسجلت بعدين ⇒ القايمة تتصحح لوحدها
+        PrintJobMaterial.objects.create(job=job, material=self.ink, quantity=D('1'))
+        r = self.get('/printing/reports/profit-loss/')
+        self.assertEqual(r.context['missing_cost_orders'], [])
+        self.assertNotContains(r, 'التكلفة ناقصة')
+        self.assertContains(r, 'هامش الربح:')
+
     def test_books_pages_render_and_balance(self):
         PrintTransaction.objects.create(treasury=self.treasury, transaction_type='out', amount=D('100'),
                                         description='إيجار')

@@ -741,6 +741,10 @@ def profit_loss_report(request):
     _agg = delivered.aggregate(t=Sum(F('total_amount') - F('discount') + F('tax_amount')), p=Sum('paid_amount'))
     orders_total_amount = _agg['t'] or Decimal('0')
     orders_paid = _agg['p'] or Decimal('0')
+    # 🧾 أوردرات اتسلّمت من غير خامات متسجلة ⇒ تكلفتها صفر في القيود والربح مش حقيقي
+    from printing.pnl_cost import orders_missing_cost
+    missing_cost = list(orders_missing_cost(delivered).only('pk', 'order_number', 'total_amount',
+                                                            'discount', 'tax_amount')[:50])
 
     # 6-month trend (للرسم البياني) — بالاستحقاق
     trend = []
@@ -786,6 +790,7 @@ def profit_loss_report(request):
         'orders_paid': orders_paid,
         'orders_outstanding': max(orders_total_amount - orders_paid, Decimal('0')),
         'trend': trend,
+        'missing_cost_orders': missing_cost,
     })
 
 
