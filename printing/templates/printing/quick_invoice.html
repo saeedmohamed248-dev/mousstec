@@ -97,8 +97,8 @@
     <div class="qi-card">
         <h6>📦 {% trans "اتسلّمت للعميل؟" %}</h6>
         <div class="qi-toggle">
-            <label><input type="radio" name="delivered" value="1" {% if not form or form.delivered == '1' %}checked{% endif %}><span>✅ {% trans "أيوه، اتسلّمت" %}</span></label>
-            <label><input type="radio" name="delivered" value="0" {% if form and form.delivered == '0' %}checked{% endif %}><span>⏳ {% trans "لسه (شغل جاري)" %}</span></label>
+            <label><input type="radio" name="delivered" value="1" {% if form and form.delivered == '1' %}checked{% endif %}><span>✅ {% trans "أيوه، اتسلّمت" %}</span></label>
+            <label><input type="radio" name="delivered" value="0" {% if not form or form.delivered != '1' %}checked{% endif %}><span>⏳ {% trans "لسه (شغل جاري)" %}</span></label>
         </div>
         <small class="text-muted d-block mt-2">{% trans "الإيراد بيتحسب لما تتسلّم. لو لسه، تقدر تسلّمها بعدين من صفحة الفاتورة." %}</small>
         {# ⏰ موعد التسليم — للشغل الجاري بس #}
