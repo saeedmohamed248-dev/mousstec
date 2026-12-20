@@ -34851,3 +34851,19 @@ msgstr "Enter the unit you use it in: meters for film, ml for ink, grams for pow
 
 msgid "اتسجّل «%(n)s» برصيد افتتاحي %(q)s %(u)s."
 msgstr "“%(n)s” was added with an opening stock of %(q)s %(u)s."
+
+msgid "التكلفة ناقصة: أوردر اتسلّم من غير خامات متسجلة"
+msgid_plural "التكلفة ناقصة: %(n)s أوردر اتسلّموا من غير خامات متسجلة"
+msgstr[0] "Cost is incomplete: an order was delivered with no materials recorded"
+msgstr[1] "Cost is incomplete: %(n)s orders were delivered with no materials recorded"
+
+msgid "تكلفة خاماتهم داخلة في القايمة بصفر، فمجمل الربح وصافي الربح أعلى من الحقيقي، والهامش مش هيظهر لحد ما الخامات تتسجل. سجّل الخامات المصروفة على مهامهم، والقايمة هتتصحح لوحدها."
+msgstr "Their material cost counts as zero here, so gross and net profit are higher than the real figures, and the margin stays hidden until the materials are recorded. Record the materials used on their jobs and this statement corrects itself."
+
+msgid "مبدئي: التكلفة ناقصة، والهامش مش هيظهر لحد ما الخامات تتسجل"
+msgstr "Provisional: cost is incomplete, so the margin is hidden until the materials are recorded"
+
+msgid "ناقصة: أوردر من غير خامات"
+msgid_plural "ناقصة: %(n)s أوردر من غير خامات"
+msgstr[0] "incomplete: one order with no materials"
+msgstr[1] "incomplete: %(n)s orders with no materials"
