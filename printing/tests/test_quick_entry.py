@@ -351,7 +351,9 @@ class QuickCustomerTests(QuickEntryBase):
         r = self.c.get(f"{reverse('printing:quick_invoice')}?customer={cust.pk}", HTTP_HOST=self.host)
         self.assertContains(r, f'name="customer_id" id="qiCustomerId" value="{cust.pk}"')
         self.assertContains(r, 'value="مكتبة النور"')
-        self.assertContains(r, 'name="delivered" value="1" checked')
+        # ⏳ الافتراضي «لسه ماتسلمتش» — التسليم قرار المطبعة (ملاحظة Instinct)
+        self.assertContains(r, 'name="delivered" value="0" checked')
+        self.assertNotContains(r, 'name="delivered" value="1" checked')
 
     def test_dashboard_points_to_the_quick_screens(self):
         dash = self.c.get(reverse('admin:index'), HTTP_HOST=self.host).content.decode()
