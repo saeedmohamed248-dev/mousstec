@@ -1,14 +1,5 @@
 {% extends "admin/change_form.html" %}
-{% block extrahead %}{{ block.super }}
-<style>
-  /* ✅ رسالة الحفظ تبقى ثابتة فوق الشاشة — على الموبايل كانت بتطلع برّه الشاشة */
-  /* الرسالة في الثيم ده بتطلع div.alert جوّه section.content — مش .messagelist */
-  .content .alert{position:sticky;top:0;z-index:9999;margin:0 0 10px;border-radius:12px;
-               box-shadow:0 6px 18px rgba(0,0,0,.22);animation:mtPop .25s ease-out}
-  .content .alert{font-size:15.5px;font-weight:800;padding:15px 18px;line-height:1.5}
-  @keyframes mtPop{from{transform:translateY(-100%)}to{transform:translateY(0)}}
-</style>
-{% endblock %}
+{# رسالة الحفظ الثابتة بقت قاعدة عامة في static/admin/mousstec_nav.css (.content .alert) #}
 {% block admin_change_form_document_ready %}{{ block.super }}
 <script>
 (function () {

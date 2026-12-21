@@ -42,6 +42,20 @@ a:hover { color: var(--mt-accent); }
 .form-control, .select2-container--default .select2-selection--single, .select2-container--default .select2-selection--multiple {
   border-color: var(--mt-line-2) !important; border-radius: var(--mt-radius) !important; background: var(--mt-card) !important; }
 .form-control:focus { border-color: var(--mt-brand-2) !important; box-shadow: 0 0 0 3px var(--mt-brand-soft) !important; }
+/* Sticky save message: one rule for every admin page. It used to be duplicated inside the two
+   machine templates and targeted .messagelist, which this theme never renders; the real message
+   is div.alert inside section.content. */
+.content .alert { position: sticky; top: 0; z-index: 9999; margin: 0 0 10px; border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.22); animation: mtPop .25s ease-out;
+  font-size: 15.5px; font-weight: 800; padding: 15px 18px; line-height: 1.5; }
+@keyframes mtPop { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+/* 🐛 [QA] خانة عليها خطأ لازم تفضل حمرا حتى وهي عليها فوكس — القاعدة اللي فوق بـ!important
+   كانت بتغلب علامة الخطأ في كل شاشات الأدمن (الفاتورة السريعة مثلًا) فمفيش حاجة بتقول للعميل
+   فين الغلط. القاعدة دي بتكسب بعدها وبتغطي كل الفورمات. */
+.form-control.is-invalid,
+.form-control.is-invalid:focus,
+select.form-control.is-invalid,
+textarea.form-control.is-invalid { border-color: var(--mt-bad) !important; box-shadow: 0 0 0 3px rgba(163,58,42,.15) !important; }
 /* 🐛 [FIX]: أزرار الحفظ في Jazzmin كلاسها «btn btn-success form-control» — قاعدة .form-control اللي فوق
    (خلفية بيضا) جاية بعد .btn-success فبتكسبها: «احفظ / احفظ واستمر» بقوا أبيض في أبيض ومش باينين
    في أي فورم (عرض سعر، طلب، عميل…). اللون هنا أخصّ فبيكسب. */
