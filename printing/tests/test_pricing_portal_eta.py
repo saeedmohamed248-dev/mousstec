@@ -56,9 +56,11 @@ class PriceCalculatorTests(_Base):
             self.cards.quote(50)
 
     def test_quick_invoice_offers_the_price_list(self):
+        # قايمة الأسعار بتوصل الصفحة للـ JS (تحسب سعر الوحدة)، لكن مش مربوطة بخانة الوصف:
+        # كان الـ datalist بيعرض أسماء العملاء في الوصف على الموبايل.
         r = self.c.get(reverse('printing:quick_invoice'), HTTP_HOST=self.host)
-        self.assertContains(r, '<option value="كارت بزنس">')
-        self.assertContains(r, 'qiProducts')
+        self.assertContains(r, 'كارت بزنس')
+        self.assertNotContains(r, 'qiProducts')
 
     def test_price_list_points_to_the_shop(self):
         r = self.c.get(reverse('admin:printing_printpricerule_changelist'), HTTP_HOST=self.host)

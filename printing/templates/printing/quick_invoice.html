@@ -45,7 +45,7 @@
         <div id="qiLines">
             {% for desc, qty, price in lines %}
             <div class="qi-line">
-                <div class="qi-desc"><label>{% trans "الوصف" %}</label><input class="form-control" name="line_desc" list="qiProducts" autocomplete="off" value="{{ desc }}" placeholder="{% trans "مثال: 500 كارت بزنس سوفت تاتش" %}"></div>
+                <div class="qi-desc"><label>{% trans "الوصف" %}</label><input class="form-control{% if bad_desc_line and forloop.counter == bad_desc_line %} is-invalid{% endif %}" name="line_desc" autocomplete="off" value="{{ desc }}" placeholder="{% trans "مثال: 500 كارت بزنس سوفت تاتش" %}"{% if bad_desc_line and forloop.counter == bad_desc_line %} autofocus aria-invalid="true"{% endif %}></div>
                 <div><label>{% trans "الكمية" %}</label><input class="form-control qi-qty" name="line_qty" inputmode="numeric" value="{{ qty|default:'1' }}" dir="ltr"></div>
                 <div><label>{% trans "سعر الوحدة" %}</label><input class="form-control qi-price" name="line_price" inputmode="decimal" value="{{ price }}" dir="ltr" placeholder="0"></div>
                 <button type="button" class="qi-del" title="{% trans "شيل البند" %}" aria-label="{% trans "شيل البند" %}">✕</button>
@@ -145,10 +145,9 @@
 </form>
 
 {# 💲 قايمة الأسعار: اختيار منتج منها بيحسب سعر الوحدة من شريحة الكمية (لو ماكتبتش سعر بإيدك) #}
-<datalist id="qiProducts">{% for r in price_rules %}<option value="{{ r.name }}"></option>{% endfor %}</datalist>
 <template id="qiLineTpl">
     <div class="qi-line">
-        <div class="qi-desc"><label>{% trans "الوصف" %}</label><input class="form-control" name="line_desc" list="qiProducts" autocomplete="off" placeholder="{% trans "مثال: 500 كارت بزنس سوفت تاتش" %}"></div>
+        <div class="qi-desc"><label>{% trans "الوصف" %}</label><input class="form-control" name="line_desc" autocomplete="off" placeholder="{% trans "مثال: 500 كارت بزنس سوفت تاتش" %}"></div>
         <div><label>{% trans "الكمية" %}</label><input class="form-control qi-qty" name="line_qty" inputmode="numeric" value="1" dir="ltr"></div>
         <div><label>{% trans "سعر الوحدة" %}</label><input class="form-control qi-price" name="line_price" inputmode="decimal" dir="ltr" placeholder="0"></div>
         <button type="button" class="qi-del" title="{% trans "شيل البند" %}" aria-label="{% trans "شيل البند" %}">✕</button>

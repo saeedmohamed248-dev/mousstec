@@ -36,7 +36,8 @@ def clean_lines(raw_lines):
         if not desc and not (price or '').strip():
             continue
         if not desc:
-            raise ValidationError(_("البند %(n)s: اكتب وصفه (مثال: 500 كارت بزنس).") % {'n': i})
+            raise ValidationError(_("البند %(n)s: اكتب وصفه (مثال: 500 كارت بزنس).") % {'n': i},
+                                  code="desc_required:%d" % i)
         try:
             q = int(str(qty or '1').strip() or '1')
         except ValueError:

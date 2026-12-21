@@ -886,7 +886,7 @@ def quick_invoice(request):
     can_collect = request.user.has_perm('printing.add_printtransaction')
     treasuries = list(PrintTreasury.objects.filter(is_active=True, kind__in=PrintTreasury.MONEY_KINDS)
                       .order_by('pk')) if can_collect else []
-    errors, form = [], {}
+    errors, form, bad_desc_line = [], {}, 0
 
     if request.method == 'POST':
         P = request.POST
@@ -911,6 +911,13 @@ def quick_invoice(request):
             )
         except ValidationError as exc:
             errors = exc.messages
+            for _e in getattr(exc, 'error_list', []):
+                _c = getattr(_e, 'code', '') or ''
+                if _c.startswith('desc_required:'):
+                    try:
+                        bad_desc_line = int(_c.split(':', 1)[1])
+                    except (TypeError, ValueError):
+                        pass
         else:
             for w in warnings:      # بتظهر في شريط «اتحفظت» على صفحة الفاتورة
                 _messages.warning(request, w)
@@ -933,7 +940,7 @@ def quick_invoice(request):
     price_rules = list(PrintPriceRule.objects.filter(is_active=True).prefetch_related('tiers')[:300])
     ctx = _admin.site.each_context(request)
     ctx.update({
-        'title': _("⚡ فاتورة سريعة"), 'errors': errors, 'form': form,
+        'title': _("⚡ فاتورة سريعة"), 'errors': errors, 'form': form, 'bad_desc_line': bad_desc_line,
         'customers': customers, 'treasuries': treasuries, 'can_collect': can_collect,
         'price_rules': price_rules,
         'price_rules_json': json.dumps([r.as_dict() for r in price_rules if r.tiers.all()], ensure_ascii=False),
