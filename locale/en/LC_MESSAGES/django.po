@@ -34867,3 +34867,48 @@ msgid "ناقصة: أوردر من غير خامات"
 msgid_plural "ناقصة: %(n)s أوردر من غير خامات"
 msgstr[0] "incomplete: one order with no materials"
 msgstr[1] "incomplete: %(n)s orders with no materials"
+
+msgid "🎨 تكلفة الأحبار (CMYK + الأبيض)"
+msgstr "Ink costs (CMYK + white)"
+
+msgid "تكلفة حبر الأبيض (ج.م/مل)"
+msgstr "White ink cost (EGP/ml)"
+
+msgid "سيبها فاضية لو الماكينة مش بتستخدم حبر أبيض — الأبيض بيتحسب بس للمهمات اللي عليها «طبقة أبيض»."
+msgstr "Leave it empty if this machine does not use white ink — white is only counted for jobs marked as needing a white layer."
+
+msgid "استهلاك الأبيض عند تغطية 100% (مل/م²)"
+msgstr "White consumption at 100% coverage (ml/m²)"
+
+msgid "كام مل حبر أبيض بتصرفه على متر مربع لما الأبيض يغطي الشغل كله — الحسبة بتاخده على مساحة المهمة."
+msgstr "How many ml of white ink one square metre takes when white covers the whole job — the job's own area is used."
+
+msgid "الأبيض (أندر بيس) اختياري: تكلفة المل واستهلاك المتر المربع. الخانة الفاضية = الأبيض مش متحسب على الماكينة دي."
+msgstr "White (underbase) is optional: cost per ml and consumption per square metre. An empty field means white is not costed on this machine."
+
+msgid "طبقة أبيض (أندر بيس)"
+msgstr "White layer (underbase)"
+
+msgid "علّم هنا لو الشغل محتاج حبر أبيض تحت الألوان — بيتحسب على مساحة المهمة."
+msgstr "Tick this when the job needs a white ink layer under the colours — it is calculated from the job's area."
+
+msgid "حبر الأبيض المحسوب (مل)"
+msgstr "Calculated white ink (ml)"
+
+msgid "بيتحسب لوحده من مساحة المهمة × استهلاك الأبيض في ملف الماكينة، وبيتحدّث مع كل حفظ."
+msgstr "Calculated from the job's area × the machine's white consumption, refreshed on every save."
+
+msgid "سعر بيع مل الأبيض (ج.م/مل)"
+msgstr "White ink sell price (EGP/ml)"
+
+msgid "اللي بتاخده من العميل على مل الأبيض — بيتضاف على سعر المهمة اللي عليها «طبقة أبيض». فاضي = الأبيض بيتحسب في التكلفة بس، والسعر زي ما هو."
+msgstr "What you charge the customer per ml of white ink — added to the price of jobs marked as needing a white layer. Empty means white is costed only and the price stays as typed."
+
+msgid "قيمة طبقة الأبيض على السعر"
+msgstr "White layer amount on the price"
+
+msgid "مل الأبيض × سعر بيع المل في ملف الماكينة — بتتضاف على سعر المهمة، وبتتحدّث مع كل حفظ."
+msgstr "White ink ml × the machine's sell price per ml — added to the job price, refreshed on every save."
+
+msgid "شامل طبقة الأبيض"
+msgstr "including the white layer"

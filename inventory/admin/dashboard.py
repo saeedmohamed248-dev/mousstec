@@ -324,7 +324,8 @@ def _print_jobs_cost(jobs):
         + c(F('ink_cyan_ml') * F('machine__ink_cyan_cost_per_ml')
             + F('ink_magenta_ml') * F('machine__ink_magenta_cost_per_ml')
             + F('ink_yellow_ml') * F('machine__ink_yellow_cost_per_ml')
-            + F('ink_black_ml') * F('machine__ink_black_cost_per_ml')),
+            + F('ink_black_ml') * F('machine__ink_black_cost_per_ml')
+            + F('ink_white_ml') * F('machine__ink_white_cost_per_ml')),
         output_field=money))['t'] or 0
     materials = PrintJobMaterial.objects.filter(job__in=open_jobs).aggregate(
         t=Sum(ExpressionWrapper(F('quantity') * F('unit_cost'), output_field=money)))['t'] or 0

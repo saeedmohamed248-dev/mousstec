@@ -41,8 +41,11 @@ class MachineProfileAdmin(PrintSecureAdmin):
             'fields': ('power_consumption_kwh', 'electricity_rate_per_kwh', 'hourly_labor_cost'),
             'description': _('أدخل بيانات الاستهلاك لحساب تكلفة التشغيل تلقائياً')
         }),
-        (_('🎨 تكلفة الأحبار (CMYK)'), {
-            'fields': ('ink_cyan_cost_per_ml', 'ink_magenta_cost_per_ml', 'ink_yellow_cost_per_ml', 'ink_black_cost_per_ml'),
+        (_('🎨 تكلفة الأحبار (CMYK + الأبيض)'), {
+            'fields': ('ink_cyan_cost_per_ml', 'ink_magenta_cost_per_ml', 'ink_yellow_cost_per_ml', 'ink_black_cost_per_ml',
+                       'ink_white_cost_per_ml', 'ink_white_ml_per_m2', 'white_ink_sell_per_ml'),
+            'description': _('الأبيض (أندر بيس) اختياري: تكلفة المل واستهلاك المتر المربع. '
+                             'الخانة الفاضية = الأبيض مش متحسب على الماكينة دي.'),
             'classes': ('collapse',)
         }),
         (_('📊 الصيانة والإحصائيات'), {
@@ -214,7 +217,9 @@ class PrintJobInline(admin.TabularInline):
     model = PrintJob
     form = PrintJobInlineForm
     extra = 1
-    fields = ('product_type_text', 'description', 'machine', 'paper_size', 'quantity', 'copies', 'unit_price', 'total_price', 'design_file', 'stage', 'proof_waived', 'is_complete')
+    fields = ('product_type_text', 'description', 'machine', 'paper_size', 'custom_width_cm', 'custom_height_cm',
+              'quantity', 'copies', 'unit_price', 'total_price', 'needs_white_layer', 'design_file', 'stage',
+              'proof_waived', 'is_complete')
     # 🐛 [FIX]: الإجمالي كان خانة بتتكتب — وبعدين بيتحسب من جديد (سعر × كمية × نسخ)
     # فاللي اتكتب بيضيع من غير ما حد يعرف. بقى للعرض بس.
     readonly_fields = ('total_price',)
@@ -744,7 +749,7 @@ class PrintJobAdmin(_CreatedByFormsetMixin, PrintSecureAdmin):
     autocomplete_fields = ['product_type']
     inlines = [PrintJobMaterialInline, PrintProofInline]
     actions = ['advance_stage']
-    readonly_fields = ('total_price', 'completed_at')
+    readonly_fields = ('total_price', 'completed_at', 'ink_white_ml', 'white_ink_charge')
 
     def stage_badge(self, obj):
         return format_html('<span style="background:{};color:white;padding:3px 10px;border-radius:12px;'

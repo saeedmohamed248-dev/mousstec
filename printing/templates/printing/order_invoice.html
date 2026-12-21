@@ -171,6 +171,7 @@
                 <td>
                     <b>{{ job.description }}</b>
                     {% if job.product_type_text or job.product_type %}<div class="spec">{% firstof job.product_type_text job.product_type.name %}</div>{% endif %}
+                    {% if job.white_ink_charge %}<div class="spec">{% trans "شامل طبقة الأبيض" %}</div>{% endif %}
                     {% if ticket and job.notes %}<div class="spec">{{ job.notes }}</div>{% endif %}
                 </td>
                 {% if ticket %}

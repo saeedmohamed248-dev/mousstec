@@ -1,5 +1,5 @@
 """🖨️ المطابع — الإنتاج: الماكينات، المصممين، أنواع البنود، أوامر وشغلانات الطباعة."""
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -59,6 +59,21 @@ class MachineProfile(models.Model):
     ink_yellow_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Yellow (ج.م/مل)"))
     ink_black_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Black (ج.م/مل)"))
 
+    # 🤍 الأبيض (Underbase / Spot white) — فاضي = «مش متسجل»، مش صفر
+    ink_white_cost_per_ml = models.DecimalField(
+        max_digits=8, decimal_places=4, null=True, blank=True, default=None,
+        verbose_name=_("تكلفة حبر الأبيض (ج.م/مل)"),
+        help_text=_("سيبها فاضية لو الماكينة مش بتستخدم حبر أبيض — الأبيض بيتحسب بس للمهمات اللي عليها «طبقة أبيض»."))
+    ink_white_ml_per_m2 = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, default=None,
+        verbose_name=_("استهلاك الأبيض عند تغطية 100% (مل/م²)"),
+        help_text=_("كام مل حبر أبيض بتصرفه على متر مربع لما الأبيض يغطي الشغل كله — الحسبة بتاخده على مساحة المهمة."))
+    white_ink_sell_per_ml = models.DecimalField(
+        max_digits=8, decimal_places=4, null=True, blank=True, default=None,
+        verbose_name=_("سعر بيع مل الأبيض (ج.م/مل)"),
+        help_text=_("اللي بتاخده من العميل على مل الأبيض — بيتضاف على سعر المهمة اللي عليها «طبقة أبيض». "
+                    "فاضي = الأبيض بيتحسب في التكلفة بس، والسعر زي ما هو."))
+
     # 📊 إحصائيات
     total_print_hours = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name=_("إجمالي ساعات التشغيل"))
     maintenance_due_date = models.DateField(null=True, blank=True, verbose_name=_("موعد الصيانة القادمة"))
@@ -82,13 +97,15 @@ class MachineProfile(models.Model):
         """التكلفة الكلية للساعة = كهرباء + عمالة"""
         return self.hourly_electricity_cost + self.hourly_labor_cost
 
-    def calculate_ink_cost(self, cyan_ml=0, magenta_ml=0, yellow_ml=0, black_ml=0):
-        """حساب تكلفة الأحبار لمهمة محددة"""
+    def calculate_ink_cost(self, cyan_ml=0, magenta_ml=0, yellow_ml=0, black_ml=0, white_ml=0):
+        """حساب تكلفة الأحبار لمهمة محددة (الأبيض بس لو الماكينة مسجّلة له تكلفة)"""
+        white_rate = self.ink_white_cost_per_ml or Decimal('0')
         return (
             (Decimal(str(cyan_ml)) * self.ink_cyan_cost_per_ml) +
             (Decimal(str(magenta_ml)) * self.ink_magenta_cost_per_ml) +
             (Decimal(str(yellow_ml)) * self.ink_yellow_cost_per_ml) +
-            (Decimal(str(black_ml)) * self.ink_black_cost_per_ml)
+            (Decimal(str(black_ml)) * self.ink_black_cost_per_ml) +
+            (Decimal(str(white_ml)) * white_rate)
         )
 
 
@@ -539,6 +556,20 @@ class PrintJob(models.Model):
     ink_yellow_ml = models.DecimalField(max_digits=8, decimal_places=2, default=0, verbose_name=_("حبر Yellow (مل)"))
     ink_black_ml = models.DecimalField(max_digits=8, decimal_places=2, default=0, verbose_name=_("حبر Black (مل)"))
 
+    # 🤍 طبقة الأبيض (Underbase): المهمة محتاجة حبر أبيض تحت الألوان.
+    #    الحبر نفسه بيتحسب من مساحة المهمة × استهلاك الأبيض في ملف الماكينة — مفيش رقم ثابت في الكود.
+    needs_white_layer = models.BooleanField(
+        default=False, verbose_name=_("طبقة أبيض (أندر بيس)"),
+        help_text=_("علّم هنا لو الشغل محتاج حبر أبيض تحت الألوان — بيتحسب على مساحة المهمة."))
+    ink_white_ml = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, editable=False,
+        verbose_name=_("حبر الأبيض المحسوب (مل)"),
+        help_text=_("بيتحسب لوحده من مساحة المهمة × استهلاك الأبيض في ملف الماكينة، وبيتحدّث مع كل حفظ."))
+    white_ink_charge = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0, editable=False,
+        verbose_name=_("قيمة طبقة الأبيض على السعر"),
+        help_text=_("مل الأبيض × سعر بيع المل في ملف الماكينة — بتتضاف على سعر المهمة، وبتتحدّث مع كل حفظ."))
+
     # مرفقات
     design_file = models.FileField(upload_to='print_jobs/%Y/%m/', blank=True, verbose_name=_("ملف التصميم"))
     notes = models.TextField(blank=True, verbose_name=_("ملاحظات"))
@@ -590,8 +621,64 @@ class PrintJob(models.Model):
             return Decimal('0')
         return self.machine.calculate_ink_cost(
             self.ink_cyan_ml, self.ink_magenta_ml,
-            self.ink_yellow_ml, self.ink_black_ml
+            self.ink_yellow_ml, self.ink_black_ml,
+            self.ink_white_ml if self.needs_white_layer else 0,
         )
+
+    # 📐 مساحة مقاسات الورق القياسية (ISO) بالمتر المربع — بتتحسب لو المقاس المخصص فاضي
+    PAPER_AREA_M2 = {
+        'a0': Decimal('0.9999'), 'a1': Decimal('0.4996'), 'a2': Decimal('0.2495'),
+        'a3': Decimal('0.1247'), 'a4': Decimal('0.0624'), 'a5': Decimal('0.0311'),
+        'b1': Decimal('0.7070'), 'b2': Decimal('0.3535'),
+    }
+
+    @property
+    def piece_area_m2(self):
+        """مساحة القطعة الواحدة: المقاس المخصص أولاً، وإلا مقاس الورق القياسي."""
+        if self.custom_width_cm and self.custom_height_cm:
+            return (Decimal(self.custom_width_cm) / Decimal('100')) * (Decimal(self.custom_height_cm) / Decimal('100'))
+        return self.PAPER_AREA_M2.get(self.paper_size)
+
+    @property
+    def print_area_m2(self):
+        """المساحة المطبوعة للمهمة كلها = مساحة القطعة × الكمية × النسخ (None لو المقاس مش معروف)."""
+        area = self.piece_area_m2
+        if area is None:
+            return None
+        return (area * Decimal(self.quantity or 0) * Decimal(self.copies or 1)).quantize(Decimal('0.0001'))
+
+    def calculate_white_ink_ml(self):
+        """مل الأبيض للمهمة = مساحة المهمة × استهلاك الماكينة عند التغطية الكاملة.
+
+        مفيش رقم ثابت في الكود: لو الماكينة مش مسجّلة استهلاك أبيض، أو مقاس المهمة مش معروف،
+        الناتج صفر — والمهمة بتتسعّر زي ما هي بالظبط.
+        """
+        if not self.needs_white_layer or not self.machine_id:
+            return Decimal('0')
+        rate = self.machine.ink_white_ml_per_m2
+        area = self.print_area_m2
+        if rate is None or area is None:
+            return Decimal('0')
+        return (area * Decimal(rate)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    @property
+    def white_ink_cost(self):
+        """تكلفة حبر الأبيض المحسوبة على المهمة دي."""
+        if not self.machine or not self.needs_white_layer:
+            return Decimal('0')
+        return (Decimal(self.ink_white_ml) * (self.machine.ink_white_cost_per_ml or Decimal('0'))).quantize(Decimal('0.01'))
+
+    def calculate_white_ink_charge(self):
+        """اللي بيتضاف على سعر المهمة: مل الأبيض × سعر بيع المل اللي المطبعة كتبته.
+
+        مفيش نسبة ربح ولا سعر ثابت في الكود: سعر البيع فاضي = مفيش إضافة على السعر خالص.
+        """
+        if not self.needs_white_layer or not self.machine_id or not self.ink_white_ml:
+            return Decimal('0')
+        sell = self.machine.white_ink_sell_per_ml
+        if sell is None:
+            return Decimal('0')
+        return (Decimal(self.ink_white_ml) * Decimal(sell)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
     @property
     def designer_cost(self):
@@ -688,8 +775,13 @@ class PrintJob(models.Model):
         if kwargs.get('update_fields') is not None:
             kwargs['update_fields'] = list(set(kwargs['update_fields'])
                                            | {'stage', 'is_complete', 'stage_changed_at'})
-        # B4: دائماً أعد حساب total_price عند وجود unit_price
-        self.total_price = self.unit_price * self.quantity * self.copies
+        # 🤍 الأبيض بيتحسب من مساحة المهمة × استهلاك الماكينة — مع كل حفظ
+        self.ink_white_ml = self.calculate_white_ink_ml()
+        self.white_ink_charge = self.calculate_white_ink_charge()
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = list(set(kwargs['update_fields']) | {'ink_white_ml', 'white_ink_charge'})
+        # B4: دائماً أعد حساب total_price عند وجود unit_price (+ قيمة طبقة الأبيض لو موجودة)
+        self.total_price = self.unit_price * self.quantity * self.copies + self.white_ink_charge
 
         # 🏷️ Auto-create/link ProductType من النص الحر
         if self.product_type_text and not self.product_type:
