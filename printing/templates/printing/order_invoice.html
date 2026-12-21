@@ -128,7 +128,7 @@
             <div class="kind">{% if order.remaining <= 0 and order.paid_amount %}{% trans "فاتورة / إيصال" %}{% else %}{% trans "فاتورة" %}{% endif %}</div>
             <div class="no" dir="ltr">#{{ order.order_number }}</div>
             {% endif %}
-            <div class="meta">{% trans "التاريخ:" %} <span dir="ltr">{{ order.date_created|date:"d/m/Y H:i" }}</span></div>
+            <div class="meta">{% trans "التاريخ:" %} <span dir="ltr">{{ order.date_created|date:"j F Y، g:i A" }}</span></div>
             <div style="margin-top:4px;"><span class="status">{{ order.get_status_display }}</span></div>
         </div>
     </div>
@@ -142,8 +142,8 @@
         </div>
         <div class="box">
             <div class="lbl">{% trans "موعد التسليم" %}</div>
-            <div class="val">{% if order.date_due %}<span dir="ltr">{{ order.date_due|date:"d/m/Y H:i" }}</span>{% else %}—{% endif %}</div>
-            {% if order.date_delivered %}<div class="spec">{% trans "اتسلّم:" %} <span dir="ltr">{{ order.date_delivered|date:"d/m/Y H:i" }}</span></div>{% endif %}
+            <div class="val">{% if order.date_due %}<span dir="ltr">{{ order.date_due|date:"j F Y، g:i A" }}</span>{% else %}—{% endif %}</div>
+            {% if order.date_delivered %}<div class="spec">{% trans "اتسلّم:" %} <span dir="ltr">{{ order.date_delivered|date:"j F Y، g:i A" }}</span></div>{% endif %}
         </div>
     </div>
 
@@ -214,7 +214,7 @@
         <tbody>
             {% for p in payments %}
             <tr>
-                <td dir="ltr" style="text-align:start;">{{ p.date|date:"d/m/Y H:i" }}</td>
+                <td dir="ltr" style="text-align:start;">{{ p.date|date:"j F Y، g:i A" }}</td>
                 <td>{% if p.transaction_type == 'out' %}{% trans "استرداد" %}{% else %}{% trans "دفعة" %}{% endif %}{% if p.description %} — {{ p.description }}{% endif %}</td>
                 <td class="num" dir="ltr">{% if p.transaction_type == 'out' %}− {% endif %}{{ p.amount|amount }}</td>
             </tr>
@@ -244,7 +244,7 @@
     {% endif %}
 
     <div class="foot">
-        {{ shop_name }} • {% trans "اتطبعت:" %} <span dir="ltr">{{ printed_at|date:"d/m/Y H:i" }}</span> • {% trans "بواسطة" %} Mouss Tec
+        {{ shop_name }} • {% trans "اتطبعت:" %} <span dir="ltr">{{ printed_at|date:"j F Y، g:i A" }}</span> • {% trans "بواسطة" %} Mouss Tec
     </div>
 </div>
 </body>

@@ -135,7 +135,7 @@
             {% if customer.phone %}<span><i class="fas fa-phone"></i> <span dir="ltr">{{ customer.phone }}</span></span>{% endif %}
             {% if customer.whatsapp %}<span><i class="fab fa-whatsapp"></i> <span dir="ltr">{{ customer.whatsapp }}</span></span>{% endif %}
             {% if customer.email %}<span><i class="fas fa-envelope"></i> {{ customer.email }}</span>{% endif %}
-            <span><i class="fas fa-calendar"></i> {% trans "عميل منذ" %} <span dir="ltr">{{ customer.created_at|date:"d/m/Y" }}</span></span>
+            <span><i class="fas fa-calendar"></i> {% trans "عميل منذ" %} <span dir="ltr">{{ customer.created_at|date:"j F Y" }}</span></span>
         </div>
     </div>
 
@@ -222,7 +222,7 @@
                 {% endif %}
                 {% for ev in events %}
                 <tr>
-                    <td><span dir="ltr">{{ ev.date|date:"d/m/Y H:i" }}</span></td>
+                    <td><span dir="ltr">{{ ev.date|date:"j F Y، g:i A" }}</span></td>
                     <td>
                         {% if ev.type == 'invoice' %}
                             <span class="type-pill pill-invoice"><i class="fas fa-file-invoice"></i> {% trans "فاتورة" %}</span>
@@ -270,7 +270,7 @@
     </div>
 
     <p style="text-align:center; color:var(--muted); font-size:0.78rem; margin-top:30px;">
-        {% trans "كشف حساب صادر من Mouss Tec" %} • {{ customer.name }} • <span dir="ltr">{% now "d/m/Y H:i" %}</span>
+        {% trans "كشف حساب صادر من Mouss Tec" %} • {{ customer.name }} • <span dir="ltr">{% now "j F Y، g:i A" %}</span>
     </p>
 </div>
 

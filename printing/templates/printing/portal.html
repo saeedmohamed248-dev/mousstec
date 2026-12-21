@@ -101,7 +101,7 @@
         <a class="row" href="{% url 'printing:customer_portal_order' token o.pk %}">
             <div>
                 <div class="t" dir="ltr" style="text-align:start;">#{{ o.order_number }}</div>
-                <div class="s"><span dir="ltr">{{ o.date_created|date:"d/m/Y" }}</span> · <span class="badge {% if o.status == 'delivered' %}done{% endif %}">{{ o.get_status_display }}</span></div>
+                <div class="s"><span dir="ltr">{{ o.date_created|date:"j F Y" }}</span> · <span class="badge {% if o.status == 'delivered' %}done{% endif %}">{{ o.get_status_display }}</span></div>
             </div>
             <div class="amt">
                 <div dir="ltr">{{ o.net_total|amount }}</div>

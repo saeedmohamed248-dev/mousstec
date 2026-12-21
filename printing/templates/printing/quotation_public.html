@@ -140,7 +140,7 @@
             <div class="quote-no">#{{ quote.quote_number }}</div>
         </div>
         <h1>{{ quote.title }}</h1>
-        <div class="deadline"><i class="fas fa-calendar"></i> {% trans "صالح حتى:" %} <b dir="ltr">{{ quote.valid_until|date:"d/m/Y" }}</b></div>
+        <div class="deadline"><i class="fas fa-calendar"></i> {% trans "صالح حتى:" %} <b dir="ltr">{{ quote.valid_until|date:"j F Y" }}</b></div>
     </div>
 
     <!-- Status strip -->
@@ -163,7 +163,7 @@
             </div>
             <div class="meta-card">
                 <div class="lbl">{% trans "تاريخ العرض" %}</div>
-                <div class="val" dir="ltr" style="text-align:start;">{{ quote.created_at|date:"d/m/Y" }}</div>
+                <div class="val" dir="ltr" style="text-align:start;">{{ quote.created_at|date:"j F Y" }}</div>
                 {# 🐛 [FIX]: ‎|default:quote.created_by.username‎ كان بيوقع الصفحة (500) لو العرض مالوش منشئ #}
                 <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">{% trans "صادر عن:" %} {% if quote.created_by %}{{ quote.created_by.get_full_name|default:quote.created_by.username }}{% else %}{{ shop_name }}{% endif %}</div>
             </div>
