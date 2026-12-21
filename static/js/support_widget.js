@@ -56,7 +56,7 @@
     // 🐛 [FIX]: على الموبايل الزرار كان عريض (أيقونة + «مشكلة؟ كلّمنا») وراكب على المحتوى وعلى
     //    القائمة الجانبية وهي مفتوحة — بقى دايرة صغيرة بالأيقونة بس، وبيستخبى والقائمة مفتوحة.
     "@media(max-width:600px){.mt-sw-fab{padding:10px 12px;bottom:14px;left:12px;font-size:18px}" +
-    ".mt-sw-fab>span:not(.mt-sw-dot){display:none}}" +
+    ".mt-sw-fab>span:not(.mt-sw-dot){display:none}" + ".content-wrapper{padding-bottom:70px}}" +
     "body.sidebar-open .mt-sw-fab{display:none}" +
     ".mt-sw-dot{background:#fff;color:#B4541F;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;max-width:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:18px;text-align:center}" +
     ".mt-sw-mine{display:inline-block;float:left;color:#1E2A57;font-size:12px;font-weight:800;text-decoration:none;margin-top:2px}" +
