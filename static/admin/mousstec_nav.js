@@ -655,3 +655,22 @@ window.mtT = function (ar, en) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", openHashTab);
   else openHashTab();
 })();
+
+/* QA: القوايم الفاضية كانت بتقول 0 وبس من غير أي خطوة تالية. سطر واحد تحت الجدول. */
+(function () {
+  function emptyHint() {
+    var results = document.querySelector(".results");
+    if (!results || !document.getElementById("result_list")) return;
+    var rows = document.querySelectorAll("#result_list tbody tr");
+    if (rows.length) return;
+    if (results.querySelector(".mt-empty-hint")) return;
+    var d = document.createElement("div");
+    d.className = "mt-empty-hint";
+    d.setAttribute("role", "status");
+    d.style.cssText = "margin:14px 0 0;padding:14px;border-radius:10px;background:#FBF9F5;border:1px solid #E6E1D8;color:#6B6F76;font-size:14px;text-align:center;";
+    d.textContent = "مفيش سجلات هنا لسه — ابدأ من زرار الإضافة اللي فوق، أو ارجع للوحة التحكم.";
+    results.appendChild(d);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", emptyHint);
+  else emptyHint();
+})();
