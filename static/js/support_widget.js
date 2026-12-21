@@ -58,7 +58,7 @@
     "@media(max-width:600px){.mt-sw-fab{padding:10px 12px;bottom:14px;left:12px;font-size:18px}" +
     ".mt-sw-fab>span:not(.mt-sw-dot){display:none}}" +
     "body.sidebar-open .mt-sw-fab{display:none}" +
-    ".mt-sw-dot{background:#fff;color:#B4541F;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900}" +
+    ".mt-sw-dot{background:#fff;color:#B4541F;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;max-width:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:18px;text-align:center}" +
     ".mt-sw-mine{display:inline-block;float:left;color:#1E2A57;font-size:12px;font-weight:800;text-decoration:none;margin-top:2px}" +
     "[dir=ltr] .mt-sw-mine{float:right}" +
     ".mt-sw-msg a{color:#1E2A57;font-weight:800;margin-inline-start:6px}" +
@@ -97,8 +97,11 @@
     var style = el("style", {}, CSS);
     document.head.appendChild(style);
     var dir = EN ? "ltr" : "rtl";
+    // 🐛 [QA] الأيقونة كانت إيموجي 🆘 — على الموبايل الكلام بيتخفي فبيفضل الإيموجي لوحده،
+    // والخط بيرسمه أوكتاجون أحمر مكتوب عليه SOS، اللي بيتقري كأنه رقم «505» فوق المحتوى.
+    // أيقونة فونت أوسم بتبان زي ما هي على كل الأجهزة.
     var fab = el("button", { type: "button", "class": "mt-sw-fab", "aria-label": T.fab },
-                 "🆘 <span>" + esc(T.fab) + "</span>" + (unread ? ' <span class="mt-sw-dot" title="' + esc(T.newReply) + '">' + unread + "</span>" : ""));
+                 '<i class="fas fa-life-ring" aria-hidden="true"></i> <span>' + esc(T.fab) + "</span>" + (unread ? ' <span class="mt-sw-dot" title="' + esc(T.newReply) + '">' + (unread > 99 ? "99+" : unread) + "</span>" : ""));
     var back = el("div", { "class": "mt-sw-back", dir: dir, role: "dialog", "aria-modal": "true" });
     back.innerHTML =
       '<div class="mt-sw-box">' +
