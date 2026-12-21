@@ -656,20 +656,26 @@ window.mtT = function (ar, en) {
   else openHashTab();
 })();
 
-/* QA: القوايم الفاضية كانت بتقول 0 وبس من غير أي خطوة تالية. سطر واحد تحت الجدول. */
+/* QA: القوايم الفاضية كانت بتقول 0 وبس من غير أي خطوة تالية.
+   القايمة الفاضية في الثيم مالهاش #result_list ولا .results خالص — بس #changelist
+   وفيها سطر "0 <اسم الموديل>". فبنشتغل على #changelist نفسها. */
 (function () {
   function emptyHint() {
-    var results = document.querySelector(".results");
-    if (!results || !document.getElementById("result_list")) return;
-    var rows = document.querySelectorAll("#result_list tbody tr");
-    if (rows.length) return;
-    if (results.querySelector(".mt-empty-hint")) return;
+    var host = document.getElementById("changelist");
+    if (!host) return;
+    var list = document.getElementById("result_list");
+    var rows = list ? list.querySelectorAll("tbody tr").length : 0;
+    if (rows) return;
+    if (host.querySelector(".mt-empty-hint")) return;
+    var filtered = /[?&](q|search|o|status__|\d+__)/.test(location.search);
     var d = document.createElement("div");
     d.className = "mt-empty-hint";
     d.setAttribute("role", "status");
     d.style.cssText = "margin:14px 0 0;padding:14px;border-radius:10px;background:#FBF9F5;border:1px solid #E6E1D8;color:#6B6F76;font-size:14px;text-align:center;";
-    d.textContent = "مفيش سجلات هنا لسه — ابدأ من زرار الإضافة اللي فوق، أو ارجع للوحة التحكم.";
-    results.appendChild(d);
+    d.textContent = filtered
+      ? "مفيش نتائج مطابقة للفلتر — جرّب تشيل الفلتر أو تغيّر كلمة البحث."
+      : "مفيش سجلات هنا لسه — ابدأ من زرار الإضافة اللي فوق، أو ارجع للوحة التحكم.";
+    host.appendChild(d);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", emptyHint);
   else emptyHint();
