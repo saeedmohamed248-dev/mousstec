@@ -32,6 +32,7 @@ class TenantQuotaMiddleware(MiddlewareMixin):
         re.compile(r'^/pricing/'),
         re.compile(r'^/payment/'),         # الدفع والإيصالات — الشركة المنتهية لازم تقدر تجدد من دومينها
         re.compile(r'^/login/'),           # صفحة جد حسابك
+        re.compile(r'^/logout/'),          # خروج — الشركة المقفولة لازم تقدر تقفل الجلسة أو تبدّل حساب
         re.compile(r'^/account/recovery/'), # استرجاع كلمة المرور
         re.compile(r'^/account/verify-email/'), # تأكيد الإيميل وإعادة إرسال الرابط (الشركة لسه ماتفعّلتش)
         re.compile(r'^/account/workspace/'), # المالك يقدر يمسح حسابه حتى بعد ما التجربة تخلص
