@@ -110,7 +110,7 @@ class MachineProfile(models.Model):
     def ink_price_per_ml(self, field):
         """سعر المل من خانة مكتوبة بوحدتها: القيمة ÷ 1000 لو الوحدة «لتر»، زي ما هي لو «مل»."""
         value = getattr(self, field) or Decimal('0')
-        unit = getattr(self, field + '_unit', 'ml') or 'ml'
+        unit = getattr(self, field.replace('_cost_per_ml', '_unit'), 'ml') or 'ml'
         return Decimal(value) / self.INK_UNIT_DIVISOR.get(unit, Decimal('1'))
 
     def calculate_ink_cost(self, cyan_ml=0, magenta_ml=0, yellow_ml=0, black_ml=0, white_ml=0):
