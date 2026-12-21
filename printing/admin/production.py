@@ -597,6 +597,10 @@ class PrintOrderAdmin(PrintSecureAdmin):
 
     def remaining_display(self, obj):
         r = obj.remaining
+        # 🐛 [QA] طلب ملغي واترد: المتبقي لازم يقرأ صفر. الإجمالي والمدفوع بيفضلوا زي ما هم
+        #    (تاريخ حقيقي لللي حصل)، بس الرقم اللي بيخلّي حد يجري ورا عميل بفلوس مش عليه.
+        if obj.status == 'cancelled':
+            r = 0
         color = '#ef4444' if r > 0 else '#10b981'
         return format_html('<span style="color:{};font-weight:bold;">{}</span> {}', color, f"{float(r):,.2f}", _cur_sym())
     remaining_display.short_description = _("المتبقي")
