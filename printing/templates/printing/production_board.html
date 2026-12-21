@@ -23,7 +23,11 @@
     .pb-job form{margin-top:8px}
     .pb-job button{width:100%;border:0;border-radius:10px;padding:8px;background:#1D4ED8;color:#fff;font-weight:700;min-height:40px}
     .pb-wait{display:block;margin-top:8px;font-size:12px;color:#B54708}
-    @media (max-width:768px){.pb-board{grid-template-columns:repeat(5,85vw)}}
+    @media (max-width:768px){.pb-board{grid-template-columns:repeat(5,85vw)}
+        /* 🐛 [QA] على ٣٩٠ بكسل الفلتر (٢٦٠ بكسل) وزرار «كل المهام» كانوا في نفس المساحة */
+        .pb-bar{flex-wrap:wrap}
+        .pb-bar select{flex:1 1 100%;max-width:none;width:100%}
+        .pb-bar .btn{flex:0 0 auto;width:100%}}
 </style>
 <form class="pb-bar" method="get">
     <select name="machine" class="form-control" style="max-width:260px" onchange="this.form.submit()">
