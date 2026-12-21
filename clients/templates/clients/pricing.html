@@ -54,8 +54,7 @@
             <a href="{% if request.tenant and not request.tenant.is_valid_subscription %}/support/{% else %}/{% endif %}" class="text-slate-400 hover:text-purple-400 font-bold text-sm flex items-center gap-2 transition">
                 <i class="fas fa-arrow-right"></i> {% trans "العودة للرئيسية" %}
             </a>
-            {# 🐛 [QA] الشركة المقفولة كانت محبوسة في الصفحة دي: مفيش خروج ولا دخول بحساب تاني.
-               الميدلوير بيستثني مسار الأدمن logout/login خلاص، فاللينك ده شغال. #}
+            {% comment %}🐛 [QA] الشركة المقفولة كانت محبوسة في الصفحة دي: مفيش خروج ولا دخول بحساب تاني. الميدلوير بيستثني مسار الأدمن logout/login خلاص، فاللينك ده شغال.{% endcomment %}
             {% if request.user.is_authenticated %}
             <form method="post" action="{% url 'admin:logout' %}" class="inline">{% csrf_token %}
                 <button type="submit" class="text-slate-400 hover:text-purple-400 font-bold text-sm flex items-center gap-2 transition bg-transparent border-0 p-0">

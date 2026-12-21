@@ -408,16 +408,8 @@ def register_new_tenant_saas(request):
                     'pay_continue_url': pay_continue_url,
                     **sub_intent_ctx,
                 })
-                # 🐛 [QA] اختيار اللغة في صفحة التسجيل كان بيضيع عند الدخول للشركة: كوكي اللغة
-                # بتتكتب على mousstec.com بس، وجرّاج الشركة (subdomain) بياخد لغة المتصفح،
-                # فمطبعة سجّلت بالعربي بتلاقي السيستم إنجليزي. بنكتبها على الدومين الأساسي كمان
-                # (Domain بدون نقطة بيغطي الـsubdomains) عشان الشركة تفتح بنفس اللغة اللي اختارها العميل.
-                try:
-                    _base_domain = (os.getenv('BASE_DOMAIN') or 'mousstec.com').strip('.')
-                    _signup_lang = getattr(request, 'LANGUAGE_CODE', '') or settings.LANGUAGE_CODE
-                    _resp.set_cookie(
-                        'django_language', _signup_lang, max_age=365 * 24 * 3600,
-                        domain=_base_domain, samesite='Lax', secure=request.is_secure())
+                # 🐛 [QA] كوكي اللغة على الدومين الأساسي كمان — الجرّاج يفتح بلغة التسجيل مش لغة المتصفح.
+                try: _bd = (os.getenv('BASE_DOMAIN') or 'mousstec.com').strip('.'); _sl = getattr(request, 'LANGUAGE_CODE', '') or settings.LANGUAGE_CODE; _resp.set_cookie('django_language', _sl, max_age=365 * 24 * 3600, domain=_bd, samesite='Lax', secure=request.is_secure())
                 except Exception:  # noqa: BLE001 — الكوكي مايوقفش التسجيل لو حصل أي حاجة
                     pass
                 return _resp
@@ -433,7 +425,6 @@ def register_new_tenant_saas(request):
         form = TenantSignupForm(initial=signup_initial(request, {'industry': initial_industry, 'business_type': default_btype}))
 
     return render(request, 'clients/signup_register.html', {'form': form, **sub_intent_ctx})
-
 
 # =====================================================================
 # 🌍 Smart post-login redirect
@@ -843,7 +834,6 @@ def _client_login_finder_impl(request):
         error = _t("لا يوجد حساب مرتبط بهذا البريد أو رقم الموبايل. تأكد من البيانات أو أنشئ حساباً جديداً.")
     return render(request, 'clients/login_finder.html', {'error': error})
 
-
 # =====================================================================
 # 🚪 Auto-Login على الـ Tenant Subdomain (نتيجة universal login من public)
 # =====================================================================
@@ -945,7 +935,6 @@ def owner_auto_login(request):
 
     auth_login(request, user, backend='clients.backends.CaseInsensitiveEmailBackend')
     return redirect(f'/{ADMIN_URL}/')
-
 
 # =====================================================================
 # 📰 Landing pages
@@ -1079,7 +1068,6 @@ def printing_landing_page(request):
         'customer_packages': customer_packages,
         'designer_packages': designer_packages,
     })
-
 
 # =====================================================================
 # 🔑 استرجاع كلمة السر / العثور على الحساب (Password Recovery)
@@ -1356,7 +1344,6 @@ def account_recovery(request):
 
     return render(request, 'clients/account_recovery.html', context)
 
-
 # =====================================================================
 # 🔐 تغيير كلمة السر للمستخدم المسجل دخوله (Logged-in Password Change)
 # =====================================================================
@@ -1428,7 +1415,6 @@ def change_password(request):
         ctx['success'] = '✅ تم تغيير كلمة السر بنجاح. باقي الأجهزة اتعملها logout.'
 
     return render(request, 'clients/change_password.html', ctx)
-
 
 # =====================================================================
 # ✉️ تأكيد الإيميل بعد التسجيل (Email Verification Gate)
