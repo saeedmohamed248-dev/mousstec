@@ -9,7 +9,7 @@
     window.__mtScreenRec = true;
 
     var URL = '/screen-rec/ingest/';
-    var SID_KEY = 'mt_rec_sid', SEQ_KEY = 'mt_rec_seq', NOTICE_KEY = 'mt_rec_notice_v1';
+    var SID_KEY = 'mt_rec_sid', SEQ_KEY = 'mt_rec_seq';
     var stopped = false, buf = [], stopFn = null;
 
     function store(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
@@ -107,33 +107,4 @@
     window.addEventListener('pagehide', function () { flush(true); });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(true); });
 
-    // 📢 تنبيه واضح للموظف (مرة واحدة على الجهاز) — الشفافية مطلوبة قانونياً
-    try {
-        if (localStorage.getItem(NOTICE_KEY)) return;
-    } catch (e) { return; }
-    var en = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
-    var bar = document.createElement('div');
-    bar.className = 'rr-block';
-    bar.setAttribute('role', 'status');
-    // 🐛 [FIX]: على الموبايل التنبيه كان قاعد تحت فوق زرار «إتمام البيع» وأزرار الحفظ —
-    // الضغطة بتقع عليه. على الشاشات الصغيرة يطلع فوق تحت الهيدر (مايغطّيش القائمة وزرار اللغة).
-    // 🐛 [FIX]: في الصفحات اللي مفيهاش هيدر اللوحة (الفاتورة/الإيصال) top:76px كان بيغطّي رسالة
-    //    «اتحفظت الفاتورة» والتحذيرات وبيانات المطبعة — هناك ينزل تحت (مفيش زرار حفظ ثابت تحت).
-    var small = window.matchMedia && window.matchMedia('(max-width: 640px)').matches
-        && !!document.querySelector('.main-header');
-    bar.style.cssText = 'position:fixed;' + (small ? 'top:76px;' : 'bottom:12px;') + 'left:12px;right:12px;max-width:560px;margin:0 auto;z-index:2147483000;' +
-        'background:#1C2430;color:#fff;border-radius:12px;padding:12px 14px;font:14px/1.6 system-ui,sans-serif;' +
-        'box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;' + (en ? 'direction:ltr;' : 'direction:rtl;');
-    var txt = document.createElement('span');
-    txt.style.flex = '1';
-    txt.textContent = en
-        ? '🔴 This session is recorded so our support team can help you faster. Passwords are never recorded.'
-        : '🔴 الجلسة دي بتتسجّل عشان فريق الدعم يقدر يساعدك أسرع. كلمات السر عمرها ما بتتسجّل.';
-    var ok = document.createElement('button');
-    ok.type = 'button';
-    ok.textContent = en ? 'Got it' : 'تمام';
-    ok.style.cssText = 'background:#fff;color:#1C2430;border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer;';
-    ok.onclick = function () { try { localStorage.setItem(NOTICE_KEY, '1'); } catch (e) { /* ignore */ } bar.remove(); };
-    bar.appendChild(txt); bar.appendChild(ok);
-    (document.body || document.documentElement).appendChild(bar);
 })();
