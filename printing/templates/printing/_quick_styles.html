@@ -5,7 +5,8 @@
     .qi-card h6{font-weight:800;font-size:15px;margin:0 0 12px;color:var(--mt-ink)}
     .qi label{font-weight:700;font-size:13px;color:var(--mt-text);margin-bottom:4px;display:block}
     .qi .form-control{border-radius:10px;border:1px solid var(--mt-line-2);min-height:46px;font-size:16px}
-    .qi .form-control.is-invalid{border:2px solid var(--mt-bad);background:#fff5f5;box-shadow:0 0 0 3px rgba(180,35,24,.12)}  /* 16px: iOS مايعملش zoom */
+    .qi .form-control.is-invalid,
+    .qi .form-control.is-invalid:focus{border:2px solid var(--mt-bad);background:var(--mt-bad-soft);box-shadow:0 0 0 3px rgba(163,58,42,.15)}  /* 16px: iOS مايعملش zoom */
     .qi-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .qi-line{display:grid;grid-template-columns:1fr 84px 110px 36px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px dashed var(--mt-line)}
     .qi-line:last-child{border-bottom:0}
