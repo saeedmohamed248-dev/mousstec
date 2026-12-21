@@ -58,12 +58,12 @@
             {% if request.user.is_authenticated %}
             <form method="post" action="{% url 'admin:logout' %}" class="inline">{% csrf_token %}
                 <button type="submit" class="text-slate-400 hover:text-purple-400 font-bold text-sm flex items-center gap-2 transition bg-transparent border-0 p-0">
-                    <i class="fas fa-right-from-bracket"></i> {% trans "تسجيل الخروج" %}
+                    <i class="fas fa-right-from-bracket"></i> {% if LANGUAGE_CODE == 'en' %}Sign out{% else %}{% trans "تسجيل الخروج" %}{% endif %}
                 </button>
             </form>
             {% else %}
             <a href="{% url 'admin:login' %}" class="text-slate-400 hover:text-purple-400 font-bold text-sm flex items-center gap-2 transition">
-                <i class="fas fa-right-to-bracket"></i> {% trans "تسجيل الدخول بحساب تاني" %}
+                <i class="fas fa-right-to-bracket"></i> {% if LANGUAGE_CODE == 'en' %}Sign in with another account{% else %}{% trans "تسجيل الدخول بحساب تاني" %}{% endif %}
             </a>
             {% endif %}
         </div>
