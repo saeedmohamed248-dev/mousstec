@@ -391,7 +391,7 @@ def register_new_tenant_saas(request):
                         _q['coupon'] = _live_intent_coupon.code
                     pay_continue_url = f"{reverse('saas_pricing')}?{urlencode(_q)}"
 
-                return render(request, 'clients/signup_success.html', {
+                _resp = render(request, 'clients/signup_success.html', {
                     'company_name': company_name,
                     'industry': industry,  # 🎨 براند الصفحة (PRINT للمطابع)
                     # 📣 نفس event_id اللي اتبعت من السيرفر ⇒ فيسبوك بيحسب التسجيل مرة واحدة
@@ -408,6 +408,19 @@ def register_new_tenant_saas(request):
                     'pay_continue_url': pay_continue_url,
                     **sub_intent_ctx,
                 })
+                # 🐛 [QA] اختيار اللغة في صفحة التسجيل كان بيضيع عند الدخول للشركة: كوكي اللغة
+                # بتتكتب على mousstec.com بس، وجرّاج الشركة (subdomain) بياخد لغة المتصفح،
+                # فمطبعة سجّلت بالعربي بتلاقي السيستم إنجليزي. بنكتبها على الدومين الأساسي كمان
+                # (Domain بدون نقطة بيغطي الـsubdomains) عشان الشركة تفتح بنفس اللغة اللي اختارها العميل.
+                try:
+                    _base_domain = (os.getenv('BASE_DOMAIN') or 'mousstec.com').strip('.')
+                    _signup_lang = getattr(request, 'LANGUAGE_CODE', '') or settings.LANGUAGE_CODE
+                    _resp.set_cookie(
+                        'django_language', _signup_lang, max_age=365 * 24 * 3600,
+                        domain=_base_domain, samesite='Lax', secure=request.is_secure())
+                except Exception:  # noqa: BLE001 — الكوكي مايوقفش التسجيل لو حصل أي حاجة
+                    pass
+                return _resp
             else:
                 form.add_error(None, _t("🛑 فشل التأسيس: الأسماء مقفلة، جرب اسماً مختلفاً."))
     else:
