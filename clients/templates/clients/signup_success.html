@@ -198,6 +198,8 @@
     <a href="{{ target_url }}" class="btn-enter mt-1" id="autoRedirectBtn">
         <i class="fas fa-door-open"></i> {% trans "ادخل حسابك" %} <span id="countdownText">(<span id="countdownNumber">5</span>)</span> <i class="fas fa-arrow-left ms-1 text-sm"></i>
     </a>
+    {# 🐛 [QA] الرقم اللي جنب الزرار كان عدّاد تحويل تلقائي من غير أي شرح — العميل بيفتكره رقم غريب. #}
+    <p class="muted mt-1" style="font-size:13px;">{% trans "الصفحة هتفتح لوحدها بعد ثواني — أو دوس الزرار دلوقتي." %}</p>
     {% endif %}
 </div>
 
