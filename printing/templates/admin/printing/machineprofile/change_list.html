@@ -1,0 +1,10 @@
+{% extends "admin/change_list.html" %}
+{% block extrahead %}{{ block.super }}
+<style>
+  /* ✅ بعد الحفظ الأدمن بيرجّعك للقايمة — الرسالة كانت فوق برّه الشاشة على الموبايل */
+  .messagelist{position:fixed;top:0;left:0;right:0;z-index:9999;margin:0;
+               box-shadow:0 6px 18px rgba(0,0,0,.22);animation:mtPop .25s ease-out}
+  .messagelist li{font-size:15.5px;font-weight:800;padding:15px 18px;line-height:1.5}
+  @keyframes mtPop{from{transform:translateY(-100%)}to{transform:translateY(0)}}
+</style>
+{% endblock %}

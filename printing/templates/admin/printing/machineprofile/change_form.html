@@ -1,0 +1,31 @@
+{% extends "admin/change_form.html" %}
+{% block extrahead %}{{ block.super }}
+<style>
+  /* ✅ رسالة الحفظ تبقى ثابتة فوق الشاشة — على الموبايل كانت بتطلع برّه الشاشة */
+  .messagelist{position:fixed;top:0;left:0;right:0;z-index:9999;margin:0;
+               box-shadow:0 6px 18px rgba(0,0,0,.22);animation:mtPop .25s ease-out}
+  .messagelist li{font-size:15.5px;font-weight:800;padding:15px 18px;line-height:1.5}
+  @keyframes mtPop{from{transform:translateY(-100%)}to{transform:translateY(0)}}
+</style>
+{% endblock %}
+{% block admin_change_form_document_ready %}{{ block.super }}
+<script>
+(function () {
+  var existing = JSON.parse('{{ existing_machines_json|default:"[]"|escapejs }}');
+  var form = document.getElementById('machineprofile_form');
+  if (!form || !existing.length) return;
+  var confirmed = false;
+  form.addEventListener('submit', function (e) {
+    if (confirmed) return;
+    var n = form.querySelector('[name="name"]');
+    var b = form.querySelector('[name="branch"]');
+    if (!n) return;
+    var key = { n: (n.value || '').trim().toLowerCase(), b: b ? String(b.value || '') : '' };
+    var hit = existing.some(function (x) { return x.n === key.n && String(x.b) === key.b; });
+    if (!hit) return;
+    if (window.confirm('{{ dup_machine_msg|escapejs }}')) { confirmed = true; }
+    else { e.preventDefault(); }
+  });
+})();
+</script>
+{% endblock %}

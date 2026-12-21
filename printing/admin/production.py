@@ -1,4 +1,5 @@
 """🖨️ لوحة المطابع — الماكينات، المصممين، الطلبات والمهام، أنواع البنود."""
+import json
 from decimal import Decimal
 
 from django.contrib import admin, messages
@@ -53,6 +54,21 @@ class MachineProfileAdmin(PrintSecureAdmin):
             'classes': ('collapse',)
         }),
     )
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        """🔁 حارس التكرار اللين: بنمرّر أسماء الماكينات الموجودة عشان الفورم ينبّه قبل الحفظ
+        لو الاسم متكرر في نفس الفرع — تنبيه و«متأكد؟»، مش منع. (ملاحظة Instinct)"""
+        try:
+            qs = MachineProfile.objects.all()
+            if obj is not None and obj.pk:
+                qs = qs.exclude(pk=obj.pk)
+            rows = [{'n': (n or '').strip().lower(), 'b': '' if b is None else str(b)}
+                    for n, b in qs.values_list('name', 'branch_id')]
+            context['existing_machines_json'] = json.dumps(rows, ensure_ascii=False)
+        except Exception:
+            context['existing_machines_json'] = '[]'
+        context['dup_machine_msg'] = _("فيه ماكينة بنفس الاسم في الفرع ده — متأكد إنك عايز تضيف واحدة تانية؟")
+        return super().render_change_form(request, context, add, change, form_url, obj)
 
     def machine_type_badge(self, obj):
         colors = {
