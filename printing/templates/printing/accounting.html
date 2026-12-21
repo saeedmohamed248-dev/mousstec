@@ -135,7 +135,7 @@
 
     {% elif tab == 'aging' %}
     <div class="section">
-        <h3>{% trans "أعمار ديون العملاء" %} — <span dir="ltr">{{ as_of|date:"Y-m-d" }}</span></h3>
+        <h3>{% trans "أعمار ديون العملاء" %} — <span>{{ as_of|date:"j F Y" }}</span></h3>
         <form class="filters" method="get">
             <input type="hidden" name="tab" value="aging">
             {% trans "في تاريخ" %} <input type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}">
@@ -259,7 +259,7 @@
 
     {% elif tab == 'sheet' %}
     <div class="section">
-        <h3>{% trans "الميزانية العمومية" %} — <span dir="ltr">{{ as_of|date:"Y-m-d" }}</span>
+        <h3>{% trans "الميزانية العمومية" %} — <span>{{ as_of|date:"j F Y" }}</span>
             {% if sheet.is_balanced %}<span class="ok">✓ {% trans "متزنة" %}</span>{% else %}<span class="err">✗ {% trans "مش متزنة" %}</span>{% endif %}</h3>
         <form class="filters" method="get">
             <input type="hidden" name="tab" value="sheet">
@@ -288,7 +288,7 @@
 
     {% else %}
     <div class="section">
-        <h3>{% trans "ميزان المراجعة" %} — <span dir="ltr">{{ as_of|date:"Y-m-d" }}</span>
+        <h3>{% trans "ميزان المراجعة" %} — <span>{{ as_of|date:"j F Y" }}</span>
             {% if trial.is_balanced %}<span class="ok">✓ {% trans "متزن" %}</span>{% else %}<span class="err">✗ {% trans "مش متزن" %}</span>{% endif %}</h3>
         <form class="filters" method="get">
             <input type="hidden" name="tab" value="trial">
