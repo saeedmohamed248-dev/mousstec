@@ -43,9 +43,14 @@ class MachineProfileAdmin(PrintSecureAdmin):
             'description': _('أدخل بيانات الاستهلاك لحساب تكلفة التشغيل تلقائياً')
         }),
         (_('🎨 تكلفة الأحبار (CMYK + الأبيض)'), {
-            'fields': ('ink_cyan_cost_per_ml', 'ink_magenta_cost_per_ml', 'ink_yellow_cost_per_ml', 'ink_black_cost_per_ml',
-                       'ink_white_cost_per_ml', 'ink_white_ml_per_m2', 'white_ink_sell_per_ml'),
-            'description': _('الأبيض (أندر بيس) اختياري: تكلفة المل واستهلاك المتر المربع. '
+            'fields': (('ink_cyan_cost_per_ml', 'ink_cyan_unit'),
+                       ('ink_magenta_cost_per_ml', 'ink_magenta_unit'),
+                       ('ink_yellow_cost_per_ml', 'ink_yellow_unit'),
+                       ('ink_black_cost_per_ml', 'ink_black_unit'),
+                       ('ink_white_cost_per_ml', 'ink_white_unit'),
+                       'ink_white_ml_per_m2', 'white_ink_sell_per_ml'),
+            'description': _('كل سعر حبر جنبه وحدته: بالمل أو باللتر — اكتب الرقم بالوحدة اللي جنبه. '
+                             'الأبيض (أندر بيس) اختياري: تكلفة الحبر واستهلاك المتر المربع. '
                              'الخانة الفاضية = الأبيض مش متحسب على الماكينة دي.'),
             'classes': ('collapse',)
         }),

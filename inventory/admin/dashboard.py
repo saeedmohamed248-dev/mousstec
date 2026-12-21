@@ -308,23 +308,23 @@ def _print_jobs_cost(jobs):
     + حبر + خامات بالسعر الحالي. أجر المصمم على الكل.
     """
     from django.apps import apps
-    from django.db.models import DecimalField, ExpressionWrapper, Value
+    from django.db.models import Case, DecimalField, ExpressionWrapper, Value, When
     PrintJobMaterial = apps.get_model('printing', 'PrintJobMaterial')
     money = DecimalField(max_digits=16, decimal_places=4)
     zero = Value(Decimal('0'), output_field=money)
-
     def c(expr):
         return Coalesce(ExpressionWrapper(expr, output_field=money), zero)
+    def ink(name, unit):  # سعر المل من خانة بوحدتها (لتر ⇒ ÷ 1000)
+        return F(f'machine__{name}') * Case(When(**{f'machine__{unit}': 'l'}, then=Value(Decimal('0.001'))), default=Value(Decimal('1')), output_field=money)
 
     done = jobs.filter(is_complete=True).aggregate(t=Sum('actual_cost'))['t'] or 0
     open_jobs = jobs.filter(is_complete=False)
     live = open_jobs.aggregate(t=Sum(
         c((F('machine__power_consumption_kwh') * F('machine__electricity_rate_per_kwh')
            + F('machine__hourly_labor_cost')) * F('actual_time_hours'))
-        + c(F('ink_cyan_ml') * F('machine__ink_cyan_cost_per_ml')
-            + F('ink_magenta_ml') * F('machine__ink_magenta_cost_per_ml')
-            + F('ink_yellow_ml') * F('machine__ink_yellow_cost_per_ml')
-            + F('ink_black_ml') * F('machine__ink_black_cost_per_ml') + F('ink_white_ml') * F('machine__ink_white_cost_per_ml')),
+        + c(F('ink_cyan_ml') * ink('ink_cyan_cost_per_ml', 'ink_cyan_unit') + F('ink_magenta_ml') * ink('ink_magenta_cost_per_ml', 'ink_magenta_unit')
+            + F('ink_yellow_ml') * ink('ink_yellow_cost_per_ml', 'ink_yellow_unit') + F('ink_black_ml') * ink('ink_black_cost_per_ml', 'ink_black_unit')
+            + F('ink_white_ml') * ink('ink_white_cost_per_ml', 'ink_white_unit')),
         output_field=money))['t'] or 0
     materials = PrintJobMaterial.objects.filter(job__in=open_jobs).aggregate(
         t=Sum(ExpressionWrapper(F('quantity') * F('unit_cost'), output_field=money)))['t'] or 0

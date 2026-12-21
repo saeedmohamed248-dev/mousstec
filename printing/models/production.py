@@ -54,16 +54,26 @@ class MachineProfile(models.Model):
     )
 
     # 🎨 تتبع الأحبار (CMYK Ink Tracking)
-    ink_cyan_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Cyan (ج.م/مل)"))
-    ink_magenta_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Magenta (ج.م/مل)"))
-    ink_yellow_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Yellow (ج.م/مل)"))
-    ink_black_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Black (ج.م/مل)"))
+    # 🧪 الوحدة: المطبعة بتكتب السعر بالمل أو باللتر، والرقم بيتخزن زي ما اتكتب بالوحدة اللي اختارتها.
+    #    أي ماكينة قديمة (أو من غير اختيار) = «مل»، فأرقامها وحساباتها زي ما هي بالظبط.
+    INK_UNIT_CHOICES = (('ml', _('مل')), ('l', _('لتر')))
+    INK_UNIT_DIVISOR = {'ml': Decimal('1'), 'l': Decimal('1000')}
+
+    ink_cyan_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Cyan (ج.م)"))
+    ink_cyan_unit = models.CharField(max_length=2, choices=INK_UNIT_CHOICES, default='ml', verbose_name=_("وحدة Cyan"))
+    ink_magenta_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Magenta (ج.م)"))
+    ink_magenta_unit = models.CharField(max_length=2, choices=INK_UNIT_CHOICES, default='ml', verbose_name=_("وحدة Magenta"))
+    ink_yellow_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Yellow (ج.م)"))
+    ink_yellow_unit = models.CharField(max_length=2, choices=INK_UNIT_CHOICES, default='ml', verbose_name=_("وحدة Yellow"))
+    ink_black_cost_per_ml = models.DecimalField(max_digits=8, decimal_places=4, default=0, verbose_name=_("تكلفة حبر Black (ج.م)"))
+    ink_black_unit = models.CharField(max_length=2, choices=INK_UNIT_CHOICES, default='ml', verbose_name=_("وحدة Black"))
 
     # 🤍 الأبيض (Underbase / Spot white) — فاضي = «مش متسجل»، مش صفر
     ink_white_cost_per_ml = models.DecimalField(
         max_digits=8, decimal_places=4, null=True, blank=True, default=None,
-        verbose_name=_("تكلفة حبر الأبيض (ج.م/مل)"),
+        verbose_name=_("تكلفة حبر الأبيض (ج.م)"),
         help_text=_("سيبها فاضية لو الماكينة مش بتستخدم حبر أبيض — الأبيض بيتحسب بس للمهمات اللي عليها «طبقة أبيض»."))
+    ink_white_unit = models.CharField(max_length=2, choices=INK_UNIT_CHOICES, default='ml', verbose_name=_("وحدة الأبيض"))
     ink_white_ml_per_m2 = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True, default=None,
         verbose_name=_("استهلاك الأبيض عند تغطية 100% (مل/م²)"),
@@ -97,15 +107,20 @@ class MachineProfile(models.Model):
         """التكلفة الكلية للساعة = كهرباء + عمالة"""
         return self.hourly_electricity_cost + self.hourly_labor_cost
 
+    def ink_price_per_ml(self, field):
+        """سعر المل من خانة مكتوبة بوحدتها: القيمة ÷ 1000 لو الوحدة «لتر»، زي ما هي لو «مل»."""
+        value = getattr(self, field) or Decimal('0')
+        unit = getattr(self, field + '_unit', 'ml') or 'ml'
+        return Decimal(value) / self.INK_UNIT_DIVISOR.get(unit, Decimal('1'))
+
     def calculate_ink_cost(self, cyan_ml=0, magenta_ml=0, yellow_ml=0, black_ml=0, white_ml=0):
         """حساب تكلفة الأحبار لمهمة محددة (الأبيض بس لو الماكينة مسجّلة له تكلفة)"""
-        white_rate = self.ink_white_cost_per_ml or Decimal('0')
         return (
-            (Decimal(str(cyan_ml)) * self.ink_cyan_cost_per_ml) +
-            (Decimal(str(magenta_ml)) * self.ink_magenta_cost_per_ml) +
-            (Decimal(str(yellow_ml)) * self.ink_yellow_cost_per_ml) +
-            (Decimal(str(black_ml)) * self.ink_black_cost_per_ml) +
-            (Decimal(str(white_ml)) * white_rate)
+            (Decimal(str(cyan_ml)) * self.ink_price_per_ml('ink_cyan_cost_per_ml')) +
+            (Decimal(str(magenta_ml)) * self.ink_price_per_ml('ink_magenta_cost_per_ml')) +
+            (Decimal(str(yellow_ml)) * self.ink_price_per_ml('ink_yellow_cost_per_ml')) +
+            (Decimal(str(black_ml)) * self.ink_price_per_ml('ink_black_cost_per_ml')) +
+            (Decimal(str(white_ml)) * self.ink_price_per_ml('ink_white_cost_per_ml'))
         )
 
 
@@ -666,7 +681,7 @@ class PrintJob(models.Model):
         """تكلفة حبر الأبيض المحسوبة على المهمة دي."""
         if not self.machine or not self.needs_white_layer:
             return Decimal('0')
-        return (Decimal(self.ink_white_ml) * (self.machine.ink_white_cost_per_ml or Decimal('0'))).quantize(Decimal('0.01'))
+        return (Decimal(self.ink_white_ml) * self.machine.ink_price_per_ml('ink_white_cost_per_ml')).quantize(Decimal('0.01'))
 
     def calculate_white_ink_charge(self):
         """اللي بيتضاف على سعر المهمة: مل الأبيض × سعر بيع المل اللي المطبعة كتبته.

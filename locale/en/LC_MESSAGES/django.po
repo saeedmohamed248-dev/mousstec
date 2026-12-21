@@ -34912,3 +34912,39 @@ msgstr "White ink ml × the machine's sell price per ml — added to the job pri
 
 msgid "شامل طبقة الأبيض"
 msgstr "including the white layer"
+
+msgid "لتر"
+msgstr "L"
+
+msgid "تكلفة حبر Cyan (ج.م)"
+msgstr "Cyan ink cost (EGP)"
+
+msgid "تكلفة حبر Magenta (ج.م)"
+msgstr "Magenta ink cost (EGP)"
+
+msgid "تكلفة حبر Yellow (ج.م)"
+msgstr "Yellow ink cost (EGP)"
+
+msgid "تكلفة حبر Black (ج.م)"
+msgstr "Black ink cost (EGP)"
+
+msgid "تكلفة حبر الأبيض (ج.م)"
+msgstr "White ink cost (EGP)"
+
+msgid "وحدة Cyan"
+msgstr "Cyan unit"
+
+msgid "وحدة Magenta"
+msgstr "Magenta unit"
+
+msgid "وحدة Yellow"
+msgstr "Yellow unit"
+
+msgid "وحدة Black"
+msgstr "Black unit"
+
+msgid "وحدة الأبيض"
+msgstr "White unit"
+
+msgid "كل سعر حبر جنبه وحدته: بالمل أو باللتر — اكتب الرقم بالوحدة اللي جنبه. الأبيض (أندر بيس) اختياري: تكلفة الحبر واستهلاك المتر المربع. الخانة الفاضية = الأبيض مش متحسب على الماكينة دي."
+msgstr "Each ink price has its unit beside it: per millilitre or per litre — type the number in that unit. White (underbase) is optional: ink cost and consumption per square metre. An empty field means white is not costed on this machine."
