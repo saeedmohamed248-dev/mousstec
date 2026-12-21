@@ -149,7 +149,7 @@ def _printing_dashboard(request, extra_context):
     total_paid = _m['paid'] or 0
     total_debt = float(_m['due'] or 0)
 
-    today_orders = PrintOrder.objects.filter(date_created__date=today)
+    today_orders = PrintOrder.objects.filter(date_created__date=today).exclude(status='cancelled')  # 🐛 [QA] الملغي مش طلب النهارده
     today_count = today_orders.count()
     # 🐛 [FIX]: «جاهز للتسليم» لسه ماتسلّمش — كان ساقط من العدّ
     open_statuses = ['draft', 'confirmed', 'in_progress', 'ready']
