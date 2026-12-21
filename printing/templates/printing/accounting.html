@@ -61,7 +61,7 @@
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a href="/printing/reports/profit-loss/" class="btn"><i class="fas fa-chart-line"></i> {% trans "قائمة الدخل (استحقاق)" %}</a>
         {% for b in banks %}<a href="/printing/accounting/reconcile/{{ b.pk|unlocalize }}/" class="btn"><i class="fas fa-building-columns"></i> {% trans "مطابقة" %} {{ b.name }}</a>{% endfor %}
-        <a href="/secure-portal/" class="btn"><i class="fas fa-arrow-right"></i> {% trans "الأدمن" %}</a>
+        <a href="{% url 'admin:index' %}" class="btn"><i class="fas fa-arrow-right"></i> {% trans "الأدمن" %}</a>
     </div>
 </div>
 <div class="wrap">
