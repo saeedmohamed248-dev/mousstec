@@ -129,6 +129,16 @@
                 {% endfor %}
             </div>
         {% endif %}
+        {# 🐛 [FIX]: خطأ المصيدة كان صامت تماماً — الحقل مخفي وخطأه مكانش بيتعرض،
+           فالمستخدم كان بيرجع لنفس الصفحة من غير أي رسالة.
+           الرسالة عامة ومفيهاش تفاصيل عن الحماية. #}
+        {% if form.website_url_honeypot.errors %}
+            <div class="error-banner mb-4">
+                <i class="fas fa-exclamation-triangle"></i>
+                {% trans "التسجيل ما تمّش. جرّب تاني، ولو المشكلة فضلت كلّمنا على واتساب" %}
+                <span dir="ltr">{{ SUPPORT_WHATSAPP_LOCAL }}</span>
+            </div>
+        {% endif %}
 
         <div class="row">
             <h5 class="section-h mb-3 mt-2"><i class="fas fa-store"></i> {% trans "1. بيانات شغلك" %}</h5>
