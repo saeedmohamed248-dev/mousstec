@@ -74,6 +74,12 @@ services:
     build: .
     image: mousstec-web:${WEB_TAG:-latest}
     restart: unless-stopped
+    # 📜 لوج الكونتينر ملفوف على الهوست: ٢٠ ميجا × ٥ = ١٠٠ ميجا للنسخة كحد أقصى
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
     command: bash deploy/entrypoint.web.sh
     # 🧑‍🤝‍🧑 نسختين: لو واحدة وقعت/اتعملها restart/بتتنشر، التانية بتخدم الناس (Caddy بيوزّع بينهم)
     deploy:
