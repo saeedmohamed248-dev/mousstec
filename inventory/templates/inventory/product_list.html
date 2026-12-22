@@ -211,7 +211,7 @@
           <td class="py-3 px-4 text-center">
             {% if row.stock == 0 %}<span class="text-xs font-bold px-3 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">{% blocktrans with n=row.stock %}نفد ({{ n }}){% endblocktrans %}</span>
             {% elif row.is_low %}<span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">{% blocktrans with n=row.stock %}منخفض ({{ n }}){% endblocktrans %}</span>
-            {% else %}<span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">{{ row.stock }}</span>{% endif %}
+            {% else %}<span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">{{ row.stock|num:"-2" }}</span>{% endif %}
             <p class="text-xs text-slate-600 mt-1">{% trans "حد التنبيه:" %} {{ row.product.min_stock_level }}</p>
           </td>
           <td class="py-3 px-4">

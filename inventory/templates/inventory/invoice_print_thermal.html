@@ -44,7 +44,7 @@
         {% for item in invoice.items.all %}
         <tr>
             <td>{{ item.product.name }}</td>
-            <td style="text-align:end;white-space:nowrap;">{{ item.quantity }}x {{ item.unit_price|num }}</td>
+            <td style="text-align:end;white-space:nowrap;">{{ item.quantity|num:"-2" }}x {{ item.unit_price|num }}</td>
             <td style="text-align:end;white-space:nowrap;" class="bold">{{ item.total_price|num }}</td>
         </tr>
         {% endfor %}
