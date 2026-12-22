@@ -433,7 +433,8 @@ def _create_quote(request, data, customer_obj, title, discount, tax_percent, cle
         discount=discount,
         tax_percent=tax_percent,
         created_by=request.user,
-        status='draft',
+        # الشاشة دي بتعمل عرض كامل وبتدّي لينكه وواتساب على طول ⇒ ده إرسال، والعميل يقدر يرد عليه
+        status='sent', sent_at=timezone.now(),
     )
     for idx, desc, qty, price in clean_lines:
         QuotationLine.objects.create(
@@ -452,14 +453,10 @@ def quotation_public_view(request, share_token):
 
     quote = get_object_or_404(PriceQuotation, share_token=share_token)
 
-    # Auto-mark as sent on first view (لو لسه draft)
-    # 🐛 [FIX]: الموظف لما يفتح «معاينة رابط العميل» كان العرض بيتعلّم «اتبعت»
-    # قبل ما يتبعت فعلاً. الزيارة اللي بتحسب هي زيارة العميل (مش حد مسجّل دخول).
+    # 🛡️ [FIX] (ملاحظة Instinct): العرض المسودة كان بيتعلّم «اتبعت» أول ما حد يفتح اللينك، وبيظهر عليه
+    #    زرار «قبول» — فعرض ناقص كان على بُعد نسخ ولصق من إنه يتقبل. دلوقتي المسودة بتفضل مسودة لحد ما
+    #    المطبعة تبعتها (زرار الواتساب أو «علّمه إنه اتبعت» في صفحة العرض)، والصفحة بتقول إنه لسه بيتجهّز.
     is_staff_preview = getattr(request.user, 'is_authenticated', False) and request.user.is_staff
-    if quote.status == 'draft' and not is_staff_preview:
-        quote.status = 'sent'
-        quote.sent_at = timezone.now()
-        quote.save(update_fields=['status', 'sent_at'])
 
     # Auto-expire
     if quote.is_expired and quote.status == 'sent':
@@ -483,6 +480,7 @@ def quotation_public_view(request, share_token):
         'shop_phone': shop_phone,
         'shop_whatsapp': _wa_number(shop_phone),
         'wa_text': _('بخصوص عرض السعر رقم %(no)s') % {'no': quote.quote_number},
+        'is_staff_preview': is_staff_preview,
     })
 
 
@@ -506,7 +504,10 @@ def quotation_respond(request, share_token):
 
     quote = get_object_or_404(PriceQuotation, share_token=share_token)
 
-    if quote.status not in ('sent', 'draft'):
+    if quote.status == 'draft':
+        return JsonResponse({'error': _('العرض ده لسه بيتجهّز ومش جاهز للقبول. المطبعة هتبعتلك اللينك لما يجهز.')},
+                            status=400)
+    if quote.status != 'sent':
         return JsonResponse({'error': _('لا يمكن الرد على هذا العرض الآن')}, status=400)
 
     if quote.is_expired:
@@ -835,8 +836,9 @@ def order_invoice(request, order_id):
         'shop_register': getattr(shop, 'commercial_register', '') or '',
         'shop_logo': shop_logo,
         'printed_at': timezone.localtime(),
-        # 📲 ملخّص الفاتورة على واتساب العميل (الصفحة نفسها محتاجة دخول — فبنبعت الملخّص كنص)
-        'wa_url': _invoice_whatsapp_url(order, getattr(shop, 'name', '') or ''),
+        # 📲 ملخّص الفاتورة على واتساب العميل + لينك صفحتها العامة (من غير دخول)
+        'wa_url': _invoice_whatsapp_url(order, getattr(shop, 'name', '') or '', request),
+        'public_url': _public_invoice_link(order, request),
         'just_created': request.GET.get('done') == '1',
         'can_quick_invoice': request.user.has_perm('printing.add_printorder'),
         'can_collect': request.user.has_perm('printing.add_printtransaction'),
@@ -847,7 +849,14 @@ def order_invoice(request, order_id):
     })
 
 
-def _invoice_whatsapp_url(order, shop_name):
+def _public_invoice_link(order, request=None):
+    if order.status in ('cancelled', 'draft'):
+        return ''
+    from printing.views.portal import invoice_public_url
+    return invoice_public_url(order, request)
+
+
+def _invoice_whatsapp_url(order, shop_name, request=None):
     from urllib.parse import quote
     from printing.admin import _wa_number
     number = _wa_number(order.customer.whatsapp or order.customer.phone)
@@ -864,6 +873,9 @@ def _invoice_whatsapp_url(order, shop_name):
         lines.append(_("المدفوع: %(v)s %(c)s") % {'v': f"{order.paid_amount:,.2f}", 'c': cur})
     if order.remaining > 0:
         lines.append(_("الباقي: %(v)s %(c)s") % {'v': f"{order.remaining:,.2f}", 'c': cur})
+    link = _public_invoice_link(order, request)
+    if link:
+        lines.append(_("الفاتورة كاملة: %(link)s") % {'link': link})
     lines.append(_("شكراً لتعاملك معانا 🙏"))
     return f"https://wa.me/{number}?text={quote(chr(10).join(lines))}"
 
@@ -908,6 +920,7 @@ def quick_invoice(request):
                 tax_rate=P.get('tax_rate') or '0', due_date=P.get('due_date', ''),
                 files=request.FILES.getlist('files'),
                 materials=list(zip(P.getlist('mat_id'), P.getlist('mat_qty'))),
+                machine_id=P.get('machine') or None,
             )
         except ValidationError as exc:
             errors = exc.messages
@@ -938,6 +951,8 @@ def quick_invoice(request):
     stock = list(PrintMaterial.objects.filter(quantity__gt=0).order_by('category', 'name')
                  .values('pk', 'name', 'unit', 'quantity', 'cost_per_unit')[:300])
     price_rules = list(PrintPriceRule.objects.filter(is_active=True).prefetch_related('tiers')[:300])
+    from printing.models import MachineProfile
+    machines = list(MachineProfile.objects.filter(is_active=True).order_by('name').values('pk', 'name')[:50])
     ctx = _admin.site.each_context(request)
     ctx.update({
         'title': _("⚡ فاتورة سريعة"), 'errors': errors, 'form': form, 'bad_desc_line': bad_desc_line,
@@ -950,6 +965,8 @@ def quick_invoice(request):
         'show_cost': _can_see_money(request.user, 'can_view_profits'),
         'mat_rows': [r for r in zip(form.getlist('mat_id'), form.getlist('mat_qty')) if any(r)]
                     if errors else [],
+        # 🏭 أكتر من ماكينة ⇒ تختار (ماكينة واحدة بتتحط لوحدها) عشان المهمة تظهر عند الماكينة الصح
+        'machines': machines if len(machines) > 1 else [],
     })
     return render(request, 'printing/quick_invoice.html', ctx)
 

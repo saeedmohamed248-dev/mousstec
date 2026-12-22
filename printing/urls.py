@@ -72,6 +72,7 @@ urlpatterns = [
     path('customer/<int:customer_id>/portal-link/', views.customer_portal_link, name='customer_portal_link'),
     path('c/<uuid:token>/', views.customer_portal, name='customer_portal'),
     path('c/<uuid:token>/order/<int:order_id>/', views.customer_portal_order, name='customer_portal_order'),
+    path('i/<str:token>/', views.invoice_public_view, name='invoice_public_view'),  # 🧾 لينك الفاتورة للعميل
     path('shop/', views.print_shop, name='print_shop'),
     path('accounting/eta/', views.print_eta_overview, name='eta_overview'),
     path('order/<int:order_id>/eta.json', views.print_eta_order_json, name='eta_order_json'),
