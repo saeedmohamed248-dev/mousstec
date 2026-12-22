@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("printing", "0025_job_meters_roll"),
+        ("printing", "0026_job_meters_roll"),
     ]
 
     operations = [
