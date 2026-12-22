@@ -106,7 +106,7 @@ jobs:
     name: ✅ فحوصات Django (مهاجرات + قوالب)
     needs: tested
     if: needs.tested.outputs.skip != '1'
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
+    runs-on: [self-hosted, mousstec-ci]
     timeout-minutes: 15
     # 🖥️ على runner مستضاف عندنا: بورت عشوائي لكل job عشان اتنين يشتغلوا في نفس الوقت من غير تصادم
     services:
@@ -134,13 +134,13 @@ jobs:
     name: 🧪 الاختبارات (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: tested
     if: needs.tested.outputs.skip != '1'
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
+    runs-on: [self-hosted, mousstec-ci]
     timeout-minutes: 60
     strategy:
       fail-fast: false
       # عدد الأجزاء من متغيّر المستودع CI_SHARDS_JSON (16 على المستضاف، 4 على سيرفرنا بـ2 كارت)
       matrix:
-        shard: ${{ fromJSON(vars.CI_SHARDS_JSON || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]') }}
+        shard: [1, 2, 3, 4]
     # بورتات عشوائية + سقف كارت لكل خدمة: اتنين jobs على نفس الجهاز مايتخانقوش
     services:
       postgres:
