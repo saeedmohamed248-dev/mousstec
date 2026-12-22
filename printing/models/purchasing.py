@@ -109,6 +109,7 @@ class MaterialPurchase(models.Model):
     PAYMENT_CHOICES = (
         ('cash', _('نقدي — يتصرف من الخزنة وقت الاستلام')),
         ('credit', _('آجل — على حساب المورد')),
+        ('paid_outside', _('مدفوعة للمورد بالفعل — من بره النظام، مفيش حركة خزنة')),
     )
 
     number = models.CharField(max_length=30, unique=True, blank=True, editable=False, verbose_name=_("رقم الفاتورة"))
@@ -118,7 +119,7 @@ class MaterialPurchase(models.Model):
     date = models.DateField(default=timezone.localdate, verbose_name=_("تاريخ الفاتورة"))
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='draft', editable=False,
                               db_index=True, verbose_name=_("الحالة"))
-    payment_terms = models.CharField(max_length=10, choices=PAYMENT_CHOICES, default='cash', verbose_name=_("طريقة الدفع"))
+    payment_terms = models.CharField(max_length=12, choices=PAYMENT_CHOICES, default='cash', verbose_name=_("طريقة الدفع"))
     treasury = models.ForeignKey(PrintTreasury, on_delete=models.PROTECT, null=True, blank=True,
                                  verbose_name=_("الخزنة اللي هيتصرف منها"),
                                  help_text=_("مطلوبة في الدفع النقدي — المبلغ بيتخصم منها أول ما الفاتورة تتستلم."))
@@ -172,6 +173,10 @@ class MaterialPurchase(models.Model):
         return self.net_total - self.returned_amount - self.paid_amount
 
     def compute_paid(self):
+        # 💵 «مدفوعة للمورد بالفعل»: الفلوس خرجت بره النظام، فالمستحق على المورد صفر
+        #    من غير أي حركة خزنة أو صف في الحركات المالية.
+        if self.payment_terms == 'paid_outside':
+            return self.net_total
         agg = PrintTransaction.objects.filter(purchase_id=self.pk).aggregate(
             outs=models.Sum('amount', filter=models.Q(transaction_type='out')),
             ins=models.Sum('amount', filter=models.Q(transaction_type='in')))
@@ -242,6 +247,10 @@ class MaterialPurchase(models.Model):
             p.received_at = timezone.now()
             p.save(update_fields=['status', 'received_at'])
 
+            if p.payment_terms == 'paid_outside':
+                # مدفوعة للمورد قبل كده بره النظام: تتسجل مسددة بالكامل، والخزنة ماتتلمسش
+                MaterialPurchase.objects.filter(pk=p.pk).update(paid_amount=p.net_total)
+                p.paid_amount = p.net_total
             to_pay = p.net_total - p.compute_paid()
             if p.payment_terms == 'cash' and to_pay > 0:
                 try:

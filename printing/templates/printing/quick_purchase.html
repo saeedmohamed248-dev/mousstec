@@ -77,8 +77,9 @@
         <div class="qi-card">
             <h6>💵 {% trans "الدفع" %}</h6>
             <div class="qi-toggle">
-                <label><input type="radio" name="payment_terms" value="cash" {% if form.payment_terms != 'credit' %}checked{% endif %}><span>💵 {% trans "كاش من الخزنة" %}</span></label>
+                <label><input type="radio" name="payment_terms" value="cash" {% if form.payment_terms != 'credit' and form.payment_terms != 'paid_outside' %}checked{% endif %}><span>💵 {% trans "كاش من الخزنة" %}</span></label>
                 <label><input type="radio" name="payment_terms" value="credit" {% if form.payment_terms == 'credit' %}checked{% endif %}><span>📒 {% trans "آجل على المورد" %}</span></label>
+                <label><input type="radio" name="payment_terms" value="paid_outside" {% if form.payment_terms == 'paid_outside' %}checked{% endif %}><span>✅ {% trans "مدفوعة للمورد بالفعل" %}</span></label>
             </div>
             <div id="qpTreasuryBox" class="mt-2">
                 <label for="qpTreasury">{% trans "من خزنة" %}</label>

@@ -167,8 +167,8 @@ def create_quick_purchase(*, user, lines, supplier_id=None, supplier_name='', su
 
     lines = clean_purchase_lines(lines)
     discount, tax = _dec(discount, _("الخصم")), _dec(tax, _("الضريبة"))
-    if payment_terms not in ('cash', 'credit'):
-        raise ValidationError(_("اختار طريقة الدفع: كاش ولا آجل."))
+    if payment_terms not in ('cash', 'credit', 'paid_outside'):
+        raise ValidationError(_("اختار طريقة الدفع: كاش ولا آجل ولا مدفوعة للمورد بالفعل."))
     subtotal = sum(((q * c).quantize(Decimal('0.01')) for _m, _n, _u, q, c in lines), Decimal('0'))
     if subtotal <= 0:
         raise ValidationError(_("إجمالي الفاتورة صفر — اكتب سعر الخامات."))
