@@ -108,6 +108,8 @@ def production_board(request):
     jobs = _board_jobs()
     if machine_id.isdigit():
         jobs = jobs.filter(machine_id=int(machine_id))
+    elif machine_id == 'none':
+        jobs = jobs.filter(machine__isnull=True)
     columns = {code: [] for code in PrintJob.STAGE_FLOW}
     for job in jobs:
         nxt = job.next_stage
