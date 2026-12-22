@@ -91,7 +91,8 @@
     {% if can_edit_order and not ticket and order.status in deliverable_statuses %}
     <form method="post" action="{% url 'printing:order_deliver' order.pk %}" style="display:contents;"
           onsubmit="return confirm('{% filter escapejs %}{% trans "العميل استلم الفاتورة؟ البنود هتتقفل والإيراد هيتحسب." %}{% endfilter %}');">
-        {% csrf_token %}<button type="submit" class="wa" style="background:#1E2A57;"><i class="fas fa-check"></i> {% trans "اتسلّمت" %}</button>
+        {% csrf_token %}<input name="received_by" maxlength="150" placeholder="{% trans 'مين استلم؟ (اختياري)' %}" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;font-family:inherit;min-width:150px;">
+        <button type="submit" class="wa" style="background:#1E2A57;"><i class="fas fa-check"></i> {% trans "اتسلّمت" %}</button>
     </form>
     {% endif %}
     {% if can_credit_note and not ticket and order.status == 'delivered' %}<a class="alt" href="{% url 'admin:printing_printcreditnote_add' %}?order={{ order.pk }}"><i class="fas fa-undo"></i> {% trans "مرتجع / خصم" %}</a>{% endif %}
@@ -143,7 +144,10 @@
         <div class="box">
             <div class="lbl">{% trans "موعد التسليم" %}</div>
             <div class="val">{% if order.date_due %}<span dir="ltr">{{ order.date_due|date:"j F Y، g:i A" }}</span>{% else %}—{% endif %}</div>
-            {% if order.date_delivered %}<div class="spec">{% trans "اتسلّم:" %} <span dir="ltr">{{ order.date_delivered|date:"j F Y، g:i A" }}</span></div>{% endif %}
+            {% if order.date_delivered %}<div class="spec">{% trans "اتسلّم:" %} <span dir="ltr">{{ order.date_delivered|date:"j F Y، g:i A" }}</span>{% if order.received_by %} — {{ order.received_by }}{% endif %}</div>{% endif %}
+            <div class="spec">🚚 {{ order.get_delivery_method_display }}{% if order.courier_name %} · {{ order.courier_name }}{% endif %}{% if order.tracking_number %} · <span dir="ltr">{{ order.tracking_number }}</span>{% endif %}</div>
+            {% if order.delivery_address %}<div class="spec" style="white-space:pre-wrap;">{{ order.delivery_address }}</div>{% endif %}
+            {% if order.delivery_contact %}<div class="spec">{{ order.delivery_contact }}</div>{% endif %}
         </div>
     </div>
 

@@ -291,6 +291,23 @@ class PrintOrder(models.Model):
         verbose_name=_("ملف إضافي 2")
     )
 
+    # 🚚 التسليم (بند ١٤ عند Instinct): التسليم كان «اتسلّم؟» بس — من غير طريقة ولا عنوان ولا مين استلم.
+    #    مصاريف الشحن بتتضاف كبند في الطلب عشان تدخل الإجمالي والضريبة والقيود زي أي بند.
+    DELIVERY_METHOD_CHOICES = (
+        ('pickup', _('العميل هيستلم من المطبعة')),
+        ('our_delivery', _('توصيل بمندوب المطبعة')),
+        ('courier', _('شركة شحن')),
+    )
+    delivery_method = models.CharField(max_length=15, choices=DELIVERY_METHOD_CHOICES, default='pickup', blank=True,
+                                       verbose_name=_("طريقة التسليم"))
+    delivery_address = models.TextField(blank=True, default='', verbose_name=_("عنوان التوصيل"))
+    delivery_contact = models.CharField(max_length=150, blank=True, default='', verbose_name=_("المستلم ورقمه"),
+                                        help_text=_("لو حد غير العميل هيستلم — الاسم والموبايل."))
+    courier_name = models.CharField(max_length=120, blank=True, default='', verbose_name=_("المندوب / شركة الشحن"))
+    tracking_number = models.CharField(max_length=80, blank=True, default='', verbose_name=_("رقم الشحنة"))
+    received_by = models.CharField(max_length=150, blank=True, default='', verbose_name=_("اللي استلم فعلًا"),
+                                   help_text=_("بيتكتب وقت «اتسلّمت» — بدل التوقيع على الورق."))
+
     notes = models.TextField(blank=True, verbose_name=_("ملاحظات"))
 
     class Meta:
@@ -424,6 +441,8 @@ class PrintOrder(models.Model):
             PrintOrder.objects.filter(pk=self.pk).update(total_amount=jobs_total)
 
     def save(self, *args, **kwargs):
+        if not self.delivery_method:
+            self.delivery_method = 'pickup'   # فورم/API من غير الخانة ⇒ الافتراضي
         # 🐛 [FIX]: نسخة قديمة من الطلب في الذاكرة (اتحمّلت قبل إضافة مهمة أو دفعة)
         #    كانت بتكتب فوق الإجمالي والمدفوع المحسوبين من المهام والدفعات — فطلب
         #    يتسلّم بعد دفعة بيطلع بإيراد صفر أو مدفوع قديم. الاتنين بيتحسبوا من مصدرهم.
