@@ -28,7 +28,7 @@
 | `messenger_bot` | public (مشتركة للمنصة) | 2 |
 | `mobile_api` | جوه schema كل شركة | 1 |
 | `omnichannel` | public (مشتركة للمنصة) | 3 |
-| `print_market` | public (مشتركة للمنصة) | 10 |
+| `print_market` | public (مشتركة للمنصة) | 11 |
 | `printing` | جوه schema كل شركة | 39 |
 | `repair_atlas` | جوه schema كل شركة | 5 |
 | `robot` | جوه schema كل شركة | 25 |
@@ -313,6 +313,7 @@
 | `MarketProduct` | `print_market_marketproduct` | — |
 | `MarketProof` | `print_market_marketproof` | — |
 | `MarketReview` | `print_market_marketreview` | — |
+| `SupplierPrice` | `print_market_supplierprice` | auth.User |
 
 ### `printing` — جوه schema كل شركة
 

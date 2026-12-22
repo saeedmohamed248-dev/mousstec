@@ -3,8 +3,9 @@
 اتفصل من clients/admin.py عشان الملف مايعدّيش حد الحجم (erp_core/tests/test_codebase_structure.py).
 بيتحمّل من آخر clients/admin.py.
 """
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.db import connection
+from django.utils.translation import gettext_lazy as _
 
 from .admin import _PlatformOnlyAdminMixin
 
@@ -118,10 +119,63 @@ class CatalogQuoteRequestAdmin(_PlatformOnlyAdminMixin, admin.ModelAdmin):
     list_display = ('item_title', 'name', 'phone', 'sector', 'status', 'created_at')
     list_filter = ('status', 'sector')
     search_fields = ('item_title', 'name', 'phone', 'details')
-    readonly_fields = ('item', 'customer', 'ip_address', 'created_at', 'updated_at')
+    readonly_fields = ('supplier_prices_box', 'item', 'customer', 'ip_address', 'created_at', 'updated_at')
 
     def has_module_permission(self, request):
         return connection.schema_name == 'public' and request.user.is_superuser
+
+    # 📒 أسعار موردين مسجلة: لو عندنا سعر ساري نستخدمه بدل ما نسأل المطبعة تاني
+    def get_urls(self):
+        from django.urls import path
+        return [path('<int:pk>/use-supplier-price/<int:price_id>/',
+                     self.admin_site.admin_view(self.use_supplier_price_view),
+                     name='clients_catalogquoterequest_use_supplier_price')] + super().get_urls()
+
+    @admin.display(description=_('📒 أسعار موردين مسجلة'))
+    def supplier_prices_box(self, obj):
+        from django.urls import reverse
+        from django.utils.html import format_html, format_html_join
+        from django.utils.http import urlencode
+        from print_market.supplier_prices import find_supplier_prices, parse_qty
+        if obj is None or not obj.pk:
+            return '—'
+        qty = parse_qty(obj.quantity)
+        rows = find_supplier_prices(f'{obj.item_title} {obj.details}', qty)
+        add_url = reverse('admin:print_market_supplierprice_add') + '?' + urlencode({'item': obj.item_title})
+        add_link = format_html('<a href="{}" target="_blank" rel="noopener">➕ {}</a>', add_url,
+                               _('سجّل سعر مورد جديد'))
+        if not rows:
+            return format_html('<div>{}</div><div style="margin-top:6px;">{}</div>',
+                               _('مفيش سعر مورد ساري مطابق: اسأل المطبعة.'), add_link)
+        body = format_html_join('', (
+            '<tr><td>{}</td><td><b>{}</b><div style="color:#64748b;font-size:12px;">{}</div></td>'
+            '<td dir="ltr">{}</td><td dir="ltr">{} {}</td><td dir="ltr"><b>{} {}</b></td><td dir="ltr">{}{}</td>'
+            '<td><button type="submit" class="button" formmethod="post" formaction="{}" formnovalidate>{}</button></td></tr>'),
+            ((p.supplier_display, p.item, p.specs, f'{p.min_qty}+' if p.max_qty is None else f'{p.min_qty}–{p.max_qty}',
+              p.unit_price.normalize(), p.currency, p.customer_unit_price, p.currency, p.quoted_on,
+              f' → {p.valid_until}' if p.valid_until else '',
+              reverse('admin:clients_catalogquoterequest_use_supplier_price', args=[obj.pk, p.pk]),
+              _('استخدم السعر ده')) for p in rows))
+        head = format_html('<tr><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th>{}</th><th></th></tr>',
+                           _('المورد'), _('الصنف'), _('الكمية'), _('سعر المورد'), _('للعميل (+20%)'),
+                           _('التاريخ والصلاحية'))
+        return format_html('<table class="table table-sm">{}{}</table><div>{}</div>', head, body, add_link)
+
+    def use_supplier_price_view(self, request, pk, price_id):
+        """يكتب السعر في ملاحظات الطلب: سعر المورد وسعر العميل (+٢٠٪) ومنين جه."""
+        from django.shortcuts import get_object_or_404, redirect
+        from django.urls import reverse
+        from print_market.models import SupplierPrice
+        req = get_object_or_404(CatalogQuoteRequest, pk=pk)
+        back = reverse('admin:clients_catalogquoterequest_change', args=[pk])
+        if request.method != 'POST' or not self.has_change_permission(request, req):
+            return redirect(back)
+        from print_market.supplier_prices import append_to_notes
+        get_object_or_404(SupplierPrice, pk=price_id)
+        req.admin_notes = append_to_notes(req.admin_notes, price_id)
+        req.save(update_fields=['admin_notes', 'updated_at'])
+        messages.success(request, _('اتكتب سعر المورد في ملاحظات الطلب.'))
+        return redirect(back)
 
 
 

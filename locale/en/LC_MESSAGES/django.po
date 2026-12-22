@@ -34949,6 +34949,123 @@ msgstr "White unit"
 msgid "كل سعر حبر جنبه وحدته: بالمل أو باللتر — اكتب الرقم بالوحدة اللي جنبه. الأبيض (أندر بيس) اختياري: تكلفة الحبر واستهلاك المتر المربع. الخانة الفاضية = الأبيض مش متحسب على الماكينة دي."
 msgstr "Each ink price has its unit beside it: per millilitre or per litre — type the number in that unit. White (underbase) is optional: ink cost and consumption per square metre. An empty field means white is not costed on this machine."
 
+msgid "تليفون"
+msgstr "Phone"
+
+msgid "عرض مكتوب"
+msgstr "Written quote"
+
+msgid "غير كده"
+msgstr "Other"
+
+msgid "متر طولي"
+msgstr "Linear meter"
+
+msgid "متر مربع"
+msgstr "Square meter"
+
+msgid "فرخ"
+msgstr "Sheet"
+
+msgid "طقم"
+msgstr "Set"
+
+msgid "المورد (مطبعة على السوق)"
+msgstr "Supplier (print shop on the market)"
+
+msgid "لو المورد مش متسجل على السوق."
+msgstr "If the supplier is not registered on the market."
+
+msgid "تليفون المورد"
+msgstr "Supplier phone"
+
+msgid "مثال: كروت، فلاير، DTF، بنر، ماج"
+msgstr "E.g. cards, flyers, DTF, banner, mug"
+
+msgid "وزن الورق (جم)"
+msgstr "Paper weight (gsm)"
+
+msgid "مثال: 4/4، 4/0، أبيض وأسود"
+msgstr "E.g. 4/4, 4/0, black and white"
+
+msgid "لحد كمية"
+msgstr "Up to quantity"
+
+msgid "فاضية = أي كمية أكبر."
+msgstr "Empty = any larger quantity."
+
+msgid "سعر الوحدة من المورد"
+msgstr "Supplier's unit price"
+
+msgid "تاريخ السعر"
+msgstr "Price date"
+
+msgid "صالح لحد"
+msgstr "Valid until"
+
+msgid "بعد التاريخ ده السعر بيتعلّم «منتهي» ومابيتقترحش."
+msgstr "After this date the price is marked expired and is not suggested."
+
+msgid "سجّله"
+msgstr "Recorded by"
+
+msgid "سعر مورد"
+msgstr "Supplier price"
+
+msgid "📒 دفتر أسعار الموردين"
+msgstr "📒 Supplier price book"
+
+msgid "اختار المطبعة أو اكتب اسم المورد."
+msgstr "Pick the print shop or write the supplier name."
+
+msgid "«لحد كمية» لازم تبقى أكبر من «من كمية»."
+msgstr "\"Up to quantity\" must be larger than \"From quantity\"."
+
+msgid "تاريخ الصلاحية قبل تاريخ السعر."
+msgstr "The valid-until date is before the price date."
+
+msgid "السعر لازم يبقى أكبر من صفر."
+msgstr "The price must be more than zero."
+
+msgid "الصنف والمواصفات"
+msgstr "Item and specs"
+
+msgid "تعديل السعر أو الكمية أو التاريخ بيعمل سطر جديد، والسعر القديم بيفضل كتاريخ."
+msgstr "Changing the price, quantity or date adds a new row, and the old price stays as history."
+
+msgid "للعميل (+20%)"
+msgstr "For the customer (+20%)"
+
+msgid "ساري؟"
+msgstr "Valid?"
+
+msgid "اتسجّل كسعر جديد، والسعر القديم فضل في الدفتر كتاريخ."
+msgstr "Saved as a new price, and the old price stays in the book as history."
+
+msgid "📒 أسعار موردين مسجلة"
+msgstr "📒 Recorded supplier prices"
+
+msgid "أسعار موردين مسجلة"
+msgstr "Recorded supplier prices"
+
+msgid "سجّل سعر مورد جديد"
+msgstr "Record a new supplier price"
+
+msgid "مفيش سعر مورد ساري مطابق: اسأل المطبعة."
+msgstr "No matching valid supplier price: ask the print shop."
+
+msgid "التاريخ والصلاحية"
+msgstr "Date and validity"
+
+msgid "استخدم السعر ده"
+msgstr "Use this price"
+
+msgid "اتكتب سعر المورد في ملاحظات الطلب."
+msgstr "The supplier price was written in the request's notes."
+
+#, python-format
+msgid "💰 سعر مورد: %(s)s — %(u)s %(c)s للوحدة (%(d)s)، للعميل %(cu)s %(c)s (+20%%). [سعر #%(id)s]"
+msgstr "💰 Supplier price: %(s)s — %(u)s %(c)s per unit (%(d)s), for the customer %(cu)s %(c)s (+20%%). [price #%(id)s]"
 msgid "العميل هيستلم من المطبعة"
 msgstr "Customer picks up from the print shop"
 
