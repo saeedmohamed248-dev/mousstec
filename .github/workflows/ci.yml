@@ -260,7 +260,7 @@ jobs:
       #    الكود والنسخة بناخده من الكاش بدل ~٢.٥ دقيقة تنزيل وبناء — والنشر بعد الدمج مايستناهوش.
       - name: فيرموير متبني قبل كده بنفس الكود؟
         id: fwcache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: robot-firmware
           key: robot-firmware-${{ env.ESP32_CORE }}-${{ hashFiles('robot/firmware/**/*.ino', 'robot/firmware/**/*.h', 'robot/firmware/**/*.cpp', 'robot/firmware/**/*.csv', 'scripts/build_robot_firmware.py') }}
