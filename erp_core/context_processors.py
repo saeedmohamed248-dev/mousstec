@@ -1,6 +1,7 @@
 """
 Template context processors for Mouss Tec ERP.
 """
+from django.conf import settings
 from django.db import connection
 
 
@@ -253,6 +254,17 @@ def marketing(request):
     return ctx
 
 
+def _support_wa_digits():
+    """رقم دعم المنصة بأرقام دولية فقط (201xxxxxxxxx) — مصدر واحد في الإعدادات."""
+    return ''.join(ch for ch in str(getattr(settings, 'SUPPORT_WHATSAPP', '')) if ch.isdigit())
+
+
+def _support_wa_local():
+    """نفس الرقم بالصيغة المحلية 01xxxxxxxxx — للعرض في النصوص والرسائل."""
+    d = _support_wa_digits()
+    return ('0' + d[2:]) if d.startswith('20') and len(d) > 10 else d
+
+
 def payment_handles(request):
     """🏦 بيانات الدفع اليدوي للمنصة في كل القوالب (من الإعدادات — مكان واحد يتغيّر منه)."""
     from django.conf import settings
@@ -261,5 +273,5 @@ def payment_handles(request):
             'INSTAPAY_LINK': getattr(settings, 'INSTAPAY_LINK', ''),
             # 🎨 عروض التصميم مقفولة؟ القوالب بتعرض سطر «كلّمنا على واتساب» مكانها
             'DESIGN_OFFERS_PUBLIC': design_offers_public(),
-            'SUPPORT_WHATSAPP_DIGITS': ''.join(
-                ch for ch in str(getattr(settings, 'SUPPORT_WHATSAPP', '')) if ch.isdigit())}
+            'SUPPORT_WHATSAPP_DIGITS': _support_wa_digits(),
+            'SUPPORT_WHATSAPP_LOCAL': _support_wa_local()}

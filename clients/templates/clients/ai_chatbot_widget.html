@@ -202,7 +202,7 @@
         <button type="submit">{% trans "📤 إرسال للدعم" %}</button>
         <div id="ai-help-status"></div>
         <div style="font-size:11px;color:#6B6F76;text-align:center;margin-top:4px;">
-            {% trans "أو اتصل/واتساب:" %} <a href="tel:+201094850763" dir="ltr" style="color:#1E2A57;">01094850763</a>
+            {% trans "أو اتصل/واتساب:" %} <a href="https://wa.me/{{ SUPPORT_WHATSAPP_DIGITS }}" target="_blank" rel="noopener" dir="ltr" style="color:#1E2A57;font-weight:700;">{{ SUPPORT_WHATSAPP_LOCAL }}</a> · <a href="tel:+{{ SUPPORT_WHATSAPP_DIGITS }}" dir="ltr" style="color:#1E2A57;">{% trans "اتصال" %}</a>
         </div>
     </form>
 
@@ -343,11 +343,11 @@ async function submitAiHelp(e) {
             status.style.color = '#2F6B3F';
             form.reset();
         } else {
-            status.textContent = (j.error || '{% filter escapejs %}{% trans "❌ فشل الإرسال" %}{% endfilter %}') + ' — {% filter escapejs %}{% trans "جرّب الاتصال على" %}{% endfilter %} 01094850763';
+            status.textContent = (j.error || '{% filter escapejs %}{% trans "❌ فشل الإرسال" %}{% endfilter %}') + ' — {% filter escapejs %}{% trans "جرّب الاتصال على" %}{% endfilter %} {{ SUPPORT_WHATSAPP_LOCAL }}';
             status.style.color = '#A33A2A';
         }
     } catch (err) {
-        status.textContent = '{% filter escapejs %}{% trans "❌ خطأ في الاتصال" %}{% endfilter %} — {% filter escapejs %}{% trans "جرّب الاتصال على" %}{% endfilter %} 01094850763';
+        status.textContent = '{% filter escapejs %}{% trans "❌ خطأ في الاتصال" %}{% endfilter %} — {% filter escapejs %}{% trans "جرّب الاتصال على" %}{% endfilter %} {{ SUPPORT_WHATSAPP_LOCAL }}';
         status.style.color = '#A33A2A';
     }
 }
