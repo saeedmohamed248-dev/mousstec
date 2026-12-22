@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
 
 from .notify import notify
 from .models import (MarketAccount, MarketMessage, MarketOffer, MarketOrder, MarketOrderFile, MarketPayment,
@@ -201,3 +202,67 @@ class MarketPaymentAdmin(admin.ModelAdmin):
     @admin.action(description='❌ ارفض التحويل (العميل يرفع تاني)')
     def reject_payments(self, request, queryset):
         self._review(request, queryset, False)
+
+
+# 📒 دفتر أسعار الموردين — صاحب المنصة بس، والسعر القديم مابيتمسحش
+from clients.admin import _PlatformOnlyAdminMixin  # noqa: E402
+from .models import SupplierPrice  # noqa: E402
+
+
+@admin.register(SupplierPrice)
+class SupplierPriceAdmin(_PlatformOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ('item', 'category', 'supplier_col', 'specs_col', 'qty_col', 'unit_price', 'customer_col',
+                    'quoted_on', 'valid_col', 'source')
+    list_filter = ('category', 'unit', 'source', 'quoted_on')
+    search_fields = ('item', 'category', 'material', 'size', 'finishing', 'supplier_name', 'shop__name', 'notes')
+    autocomplete_fields = ('shop',)
+    readonly_fields = ('created_by', 'created_at')
+    fieldsets = (
+        (_('المورد'), {'fields': ('shop', 'supplier_name', 'supplier_phone')}),
+        (_('الصنف والمواصفات'), {'fields': ('category', 'item', 'size', 'material', 'paper_gsm', 'colors',
+                                             'finishing', 'roll_width_cm')}),
+        (_('السعر'), {'description': _('تعديل السعر أو الكمية أو التاريخ بيعمل سطر جديد، والسعر القديم بيفضل كتاريخ.'),
+                      'fields': ('unit', 'min_qty', 'max_qty', 'unit_price', 'currency', 'quoted_on', 'valid_until',
+                                 'source', 'notes', 'created_by', 'created_at')}),
+    )
+
+    @admin.display(description=_('المورد'))
+    def supplier_col(self, obj):
+        return obj.supplier_display
+
+    @admin.display(description=_('المواصفات'))
+    def specs_col(self, obj):
+        return obj.specs or '—'
+
+    @admin.display(description=_('الكمية'))
+    def qty_col(self, obj):
+        return f'{obj.min_qty}+' if obj.max_qty is None else f'{obj.min_qty}–{obj.max_qty}'
+
+    @admin.display(description=_('للعميل (+20%)'))
+    def customer_col(self, obj):
+        return obj.customer_unit_price
+
+    @admin.display(description=_('ساري؟'), boolean=True)
+    def valid_col(self, obj):
+        return obj.is_valid
+
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        for key in ('item', 'category'):
+            if request.GET.get(key):
+                initial[key] = request.GET[key][:200]
+        return initial
+
+    def save_model(self, request, obj, form, change):
+        if change and set(form.changed_data) & set(SupplierPrice.PRICE_FIELDS):
+            # سعر جديد = سطر جديد: القديم يفضل زي ما هو في الدفتر
+            obj.pk = obj.id = None
+            obj._state.adding = True
+            obj.created_by = request.user
+            messages.info(request, _('اتسجّل كسعر جديد، والسعر القديم فضل في الدفتر كتاريخ.'))
+        elif not change:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
+    def has_delete_permission(self, request, obj=None):
+        return False   # تاريخ الأسعار مابيتمسحش — السعر القديم بيخلص بتاريخ «صالح لحد»

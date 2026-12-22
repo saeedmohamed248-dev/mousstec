@@ -85,3 +85,37 @@ class ProductionBoardTests(ERPTenantTestCase):
     def test_get_on_advance_is_not_allowed(self):
         r = self.c.get(reverse('printing:production_job_advance', args=[self.job.pk]), HTTP_HOST=self.host)
         self.assertEqual(r.status_code, 405)
+
+    def test_jobs_without_machine_show_flagged_and_have_their_own_filter(self):
+        """ملاحظة Instinct: مهام الفاتورة السريعة من غير ماكينة لازم تبان في اللوحة."""
+        from printing.models import MachineProfile
+        m = MachineProfile.objects.create(name='ماكينة 1')
+        other = PrintJob.objects.create(order=self.order, description='بنر', quantity=1,
+                                        unit_price=Decimal('50'), machine=m)
+        r = self.get()
+        self.assertContains(r, 'من غير ماكينة')
+        r = self.c.get(reverse('printing:production_board') + '?machine=none', HTTP_HOST=self.host)
+        design = dict((c, jobs) for c, _l, jobs in r.context['columns'])['design']
+        self.assertEqual([j.pk for j in design], [self.job.pk])
+        r = self.c.get(reverse('printing:production_board') + f'?machine={m.pk}', HTTP_HOST=self.host)
+        design = dict((c, jobs) for c, _l, jobs in r.context['columns'])['design']
+        self.assertEqual([j.pk for j in design], [other.pk])
+
+    def test_quick_invoice_job_gets_a_machine_and_shows_on_the_board(self):
+        from printing.models import MachineProfile
+        from printing.quick_invoice import create_quick_invoice
+        only = MachineProfile.objects.create(name='الماكينة الوحيدة')
+        order, _w = create_quick_invoice(user=self.user, lines=[('ستيكر', '10', '5')], customer_name='منى',
+                                         customer_phone='01055556666', delivered=False)
+        job = order.jobs.get()
+        self.assertEqual(job.machine_id, only.pk)       # ماكينة واحدة ⇒ بتتحط لوحدها
+        self.assertIn(job.pk, [j.pk for _c, _l, jobs in self.get().context['columns'] for j in jobs])
+        second = MachineProfile.objects.create(name='ماكينة تانية')
+        order2, _w = create_quick_invoice(user=self.user, lines=[('بنر', '1', '100')], customer_name='منى',
+                                          customer_phone='01055556666', delivered=False, machine_id=str(second.pk))
+        self.assertEqual(order2.jobs.get().machine_id, second.pk)
+        order3, _w = create_quick_invoice(user=self.user, lines=[('بنر', '1', '100')], customer_name='منى',
+                                          customer_phone='01055556666', delivered=False)
+        self.assertIsNone(order3.jobs.get().machine_id)  # أكتر من ماكينة ومحدش اختار
+        r = self.c.get(reverse('printing:quick_invoice'), HTTP_HOST=self.host)
+        self.assertContains(r, 'name="machine"')

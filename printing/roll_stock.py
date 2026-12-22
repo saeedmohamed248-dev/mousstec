@@ -115,6 +115,17 @@ def link_converted_order(quotation, order):
     machine_id = quote.profile.machine_id
     if machine_id and not job.machine_id:
         type(job).objects.filter(pk=job.pk).update(machine_id=machine_id)
+    # 📏 الأمتار وعرض الرول من الشغلانة نفسها (لو المهمة لسه من غيرهم)
+    changed = []
+    if not job.meters and quote.meters and job.unit_price == quote.price_per_m:
+        job.meters, job.quantity = quote.meters, quote.pieces or 1
+        changed += ['meters', 'quantity']
+    if not job.roll_width_cm and quote.profile.roll_width_cm:
+        job.roll_width_cm = quote.profile.roll_width_cm
+        changed.append('roll_width_cm')
+    if changed:
+        job.refresh_from_db(fields=['machine'])
+        job.save(update_fields=changed + ['total_price'])
     return job
 
 

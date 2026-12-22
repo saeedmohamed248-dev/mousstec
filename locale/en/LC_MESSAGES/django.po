@@ -34948,3 +34948,240 @@ msgstr "White unit"
 
 msgid "كل سعر حبر جنبه وحدته: بالمل أو باللتر — اكتب الرقم بالوحدة اللي جنبه. الأبيض (أندر بيس) اختياري: تكلفة الحبر واستهلاك المتر المربع. الخانة الفاضية = الأبيض مش متحسب على الماكينة دي."
 msgstr "Each ink price has its unit beside it: per millilitre or per litre — type the number in that unit. White (underbase) is optional: ink cost and consumption per square metre. An empty field means white is not costed on this machine."
+
+msgid "تليفون"
+msgstr "Phone"
+
+msgid "عرض مكتوب"
+msgstr "Written quote"
+
+msgid "غير كده"
+msgstr "Other"
+
+msgid "متر طولي"
+msgstr "Linear meter"
+
+msgid "متر مربع"
+msgstr "Square meter"
+
+msgid "فرخ"
+msgstr "Sheet"
+
+msgid "طقم"
+msgstr "Set"
+
+msgid "المورد (مطبعة على السوق)"
+msgstr "Supplier (print shop on the market)"
+
+msgid "لو المورد مش متسجل على السوق."
+msgstr "If the supplier is not registered on the market."
+
+msgid "تليفون المورد"
+msgstr "Supplier phone"
+
+msgid "مثال: كروت، فلاير، DTF، بنر، ماج"
+msgstr "E.g. cards, flyers, DTF, banner, mug"
+
+msgid "وزن الورق (جم)"
+msgstr "Paper weight (gsm)"
+
+msgid "مثال: 4/4، 4/0، أبيض وأسود"
+msgstr "E.g. 4/4, 4/0, black and white"
+
+msgid "لحد كمية"
+msgstr "Up to quantity"
+
+msgid "فاضية = أي كمية أكبر."
+msgstr "Empty = any larger quantity."
+
+msgid "سعر الوحدة من المورد"
+msgstr "Supplier's unit price"
+
+msgid "تاريخ السعر"
+msgstr "Price date"
+
+msgid "صالح لحد"
+msgstr "Valid until"
+
+msgid "بعد التاريخ ده السعر بيتعلّم «منتهي» ومابيتقترحش."
+msgstr "After this date the price is marked expired and is not suggested."
+
+msgid "سجّله"
+msgstr "Recorded by"
+
+msgid "سعر مورد"
+msgstr "Supplier price"
+
+msgid "📒 دفتر أسعار الموردين"
+msgstr "📒 Supplier price book"
+
+msgid "اختار المطبعة أو اكتب اسم المورد."
+msgstr "Pick the print shop or write the supplier name."
+
+msgid "«لحد كمية» لازم تبقى أكبر من «من كمية»."
+msgstr "\"Up to quantity\" must be larger than \"From quantity\"."
+
+msgid "تاريخ الصلاحية قبل تاريخ السعر."
+msgstr "The valid-until date is before the price date."
+
+msgid "السعر لازم يبقى أكبر من صفر."
+msgstr "The price must be more than zero."
+
+msgid "الصنف والمواصفات"
+msgstr "Item and specs"
+
+msgid "تعديل السعر أو الكمية أو التاريخ بيعمل سطر جديد، والسعر القديم بيفضل كتاريخ."
+msgstr "Changing the price, quantity or date adds a new row, and the old price stays as history."
+
+msgid "للعميل (+20%)"
+msgstr "For the customer (+20%)"
+
+msgid "ساري؟"
+msgstr "Valid?"
+
+msgid "اتسجّل كسعر جديد، والسعر القديم فضل في الدفتر كتاريخ."
+msgstr "Saved as a new price, and the old price stays in the book as history."
+
+msgid "📒 أسعار موردين مسجلة"
+msgstr "📒 Recorded supplier prices"
+
+msgid "أسعار موردين مسجلة"
+msgstr "Recorded supplier prices"
+
+msgid "سجّل سعر مورد جديد"
+msgstr "Record a new supplier price"
+
+msgid "مفيش سعر مورد ساري مطابق: اسأل المطبعة."
+msgstr "No matching valid supplier price: ask the print shop."
+
+msgid "التاريخ والصلاحية"
+msgstr "Date and validity"
+
+msgid "استخدم السعر ده"
+msgstr "Use this price"
+
+msgid "اتكتب سعر المورد في ملاحظات الطلب."
+msgstr "The supplier price was written in the request's notes."
+
+#, python-format
+msgid "💰 سعر مورد: %(s)s — %(u)s %(c)s للوحدة (%(d)s)، للعميل %(cu)s %(c)s (+20%%). [سعر #%(id)s]"
+msgstr "💰 Supplier price: %(s)s — %(u)s %(c)s per unit (%(d)s), for the customer %(cu)s %(c)s (+20%%). [price #%(id)s]"
+msgid "العميل هيستلم من المطبعة"
+msgstr "Customer picks up from the print shop"
+
+msgid "توصيل بمندوب المطبعة"
+msgstr "Delivery by the print shop's courier"
+
+msgid "شركة شحن"
+msgstr "Shipping company"
+
+msgid "طريقة التسليم"
+msgstr "Delivery method"
+
+msgid "عنوان التوصيل"
+msgstr "Delivery address"
+
+msgid "المستلم ورقمه"
+msgstr "Recipient and phone"
+
+msgid "لو حد غير العميل هيستلم — الاسم والموبايل."
+msgstr "If someone other than the customer will receive it: name and mobile number."
+
+msgid "المندوب / شركة الشحن"
+msgstr "Courier / shipping company"
+
+msgid "رقم الشحنة"
+msgstr "Tracking number"
+
+msgid "اللي استلم فعلًا"
+msgstr "Received by"
+
+msgid "بيتكتب وقت «اتسلّمت» — بدل التوقيع على الورق."
+msgstr "Filled in when marked “Delivered”, instead of a paper signature."
+
+msgid "🚚 التسليم"
+msgstr "🚚 Delivery"
+
+msgid "مصاريف الشحن اكتبها كبند في المهام عشان تدخل الإجمالي والضريبة."
+msgstr "Enter shipping costs as a job line so they count in the total and the tax."
+
+msgid "مين استلم؟ (اختياري)"
+msgstr "Who received it? (optional)"
+
+msgid "الأمتار (طول)"
+msgstr "Meters (length)"
+
+msgid "لشغل المتر والرول. لو اتكتبت، الإجمالي = الأمتار × سعر المتر × النسخ، والكمية تفضل عدد القطع."
+msgstr "For meter and roll work. When filled, total = meters × price per meter × copies, and quantity stays the piece count."
+
+msgid "مثال: 30 أو 60 للـDTF. بيتحسب منه مساحة الطباعة مع الأمتار."
+msgstr "E.g. 30 or 60 for DTF. Used with the meters to work out the printed area."
+
+msgid "رول 30 سم"
+msgstr "30 cm roll"
+
+msgid "منتج من قايمة الأسعار"
+msgstr "Product from the price list"
+
+msgid "اختار المنتج وسيب السعر صفر: السعر والوصف بيتحسبوا من قايمة الأسعار."
+msgstr "Pick the product and leave the price at zero: the price and description come from the price list."
+
+msgid "ضريبة البند %"
+msgstr "Line tax %"
+
+msgid "فاضية = ضريبة العرض كله."
+msgstr "Empty = the quotation's tax."
+
+msgid "اكتب وصف البند أو اختار منتج من قايمة الأسعار."
+msgstr "Write the line's description or pick a product from the price list."
+
+msgid "📏 بالمتر"
+msgstr "📏 By the meter"
+
+msgid "احسب بالمتر"
+msgstr "Price by the meter"
+
+#, python-format
+msgid "ضريبة البند %(p)s%%"
+msgstr "Line tax %(p)s%%"
+msgid "العرض والعميل"
+msgstr "Quotation and customer"
+
+msgid "ملاحظات وخصم وضريبة"
+msgstr "Notes, discount and tax"
+
+msgid "مش متحدد"
+msgstr "not set"
+msgid "من غير ماكينة"
+msgstr "No machine"
+msgid "الفاتورة كاملة: %(link)s"
+msgstr "Full invoice: %(link)s"
+
+msgid "لينك الفاتورة للعميل"
+msgstr "Invoice link for the customer"
+
+msgid "الصفحة اللي العميل بيفتحها من غير دخول — انسخ اللينك وابعته"
+msgstr "The page the customer opens without signing in. Copy the link and send it."
+msgid "العرض ده لسه بيتجهّز ومش جاهز للقبول"
+msgstr "This quotation is still being prepared and can't be accepted yet"
+
+msgid "معاينة: العميل هيقدر يقبل بعد ما تبعته من صفحة العرض"
+msgstr "Preview: the customer can accept it once you send it from the quotation page"
+
+msgid "العرض ده لسه بيتجهّز ومش جاهز للقبول. المطبعة هتبعتلك اللينك لما يجهز."
+msgstr "This quotation is still being prepared and can't be accepted yet. The print shop will send you the link when it's ready."
+
+msgid "العرض ده عدّى تاريخ «صالح حتى» — غيّر التاريخ الأول وبعدين ابعته."
+msgstr "This quotation is past its “valid until” date. Change the date first, then send it."
+
+msgid "العرض مفيهوش بنود — ضيف بند واحد على الأقل قبل ما تبعته."
+msgstr "This quotation has no lines. Add at least one line before sending it."
+
+msgid "العرض اتعلّم إنه اتبعت — العميل يقدر يقبله أو يرفضه من اللينك."
+msgstr "The quotation is marked as sent. The customer can now accept or reject it from the link."
+
+msgid "علّمه إنه اتبعت"
+msgstr "Mark as sent"
+
+msgid "مسودة: العميل مش هيقدر يقبل من اللينك لحد ما تبعته."
+msgstr "Draft: the customer can't accept it from the link until you send it."

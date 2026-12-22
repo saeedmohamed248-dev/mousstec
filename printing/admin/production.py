@@ -239,7 +239,8 @@ class PrintJobInline(admin.TabularInline):
     form = PrintJobInlineForm
     extra = 1
     fields = ('product_type_text', 'description', 'machine', 'paper_size', 'custom_width_cm', 'custom_height_cm',
-              'quantity', 'copies', 'unit_price', 'total_price', 'needs_white_layer', 'design_file', 'stage',
+              'quantity', 'meters', 'roll_width_cm', 'copies', 'unit_price', 'total_price', 'needs_white_layer',
+              'design_file', 'stage',
               'proof_waived', 'is_complete')
     # 🐛 [FIX]: الإجمالي كان خانة بتتكتب — وبعدين بيتحسب من جديد (سعر × كمية × نسخ)
     # فاللي اتكتب بيضيع من غير ما حد يعرف. بقى للعرض بس.
@@ -560,6 +561,11 @@ class PrintOrderAdmin(PrintSecureAdmin):
             'fields': ('total_amount', 'discount', 'tax_rate', 'tax_amount', 'paid_amount'),
             'description': _('الإجمالي بيتحسب تلقائياً من أسعار المهام (لو فيه مهام مسعّرة). '
                              'المدفوع بيتحسب من الدفعات تحت — سجّل الدفعة في جدول «الدفعات على الطلب».'),
+        }),
+        (_('🚚 التسليم'), {
+            'fields': ('delivery_method', 'delivery_address', 'delivery_contact', 'courier_name', 'tracking_number',
+                       'received_by'),
+            'description': _('مصاريف الشحن اكتبها كبند في المهام عشان تدخل الإجمالي والضريبة.'),
         }),
         (_('📁 الملفات'), {
             'fields': ('project_file', 'project_file_2', 'project_file_3'),

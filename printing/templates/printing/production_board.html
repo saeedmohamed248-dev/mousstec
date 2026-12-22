@@ -33,6 +33,7 @@
     <select name="machine" class="form-control" style="max-width:260px" onchange="this.form.submit()">
         <option value="">{% trans "كل الماكينات" %}</option>
         {% for m in machines %}<option value="{{ m.pk }}" {% if machine_id == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+        <option value="none" {% if machine_id == 'none' %}selected{% endif %}>⚠️ {% trans "من غير ماكينة" %}</option>
     </select>
     <a class="btn btn-outline-secondary" href="{% url 'admin:printing_printjob_changelist' %}">{% trans "كل المهام" %}</a>
 </form>
@@ -45,8 +46,9 @@
         <div class="pb-job{% if job.order.date_due and job.order.date_due|date:'U' < now_ts and not job.is_complete %} late{% endif %}" data-job="{{ job.pk }}">
             <a href="{% url 'admin:printing_printjob_change' job.pk %}"><b>{{ job.description|truncatechars:60 }}</b></a>
             <small>{{ job.order.customer.name }} · <span dir="ltr">#{{ job.order.order_number }}</span></small>
-            <small>{% trans "الكمية" %}: {{ job.quantity|num:"-2" }}{% if job.machine %} · {{ job.machine.name }}{% endif %}</small>
-            {% if job.order.date_due %}<small>{% trans "التسليم" %}: <span dir="ltr">{{ job.order.date_due|date:"Y-m-d H:i" }}</span></small>{% endif %}
+            <small>{% trans "الكمية" %}: {{ job.quantity|num:"-2" }}{% if job.machine %} · {{ job.machine.name }}{% else %} · <span style="color:#B45309;font-weight:700;">⚠️ {% trans "من غير ماكينة" %}</span>{% endif %}</small>
+            {% if job.order.date_due %}<small>{% trans "التسليم" %}: <span dir="ltr">{{ job.order.date_due|date:"Y-m-d H:i" }}</span></small>{% else %}<small style="color:#94a3b8;">{% trans "التسليم" %}: {% trans "مش متحدد" %}</small>{% endif %}
+            {% if job.designer or job.actual_time_hours %}<small>{% if job.designer %}🎨 {{ job.designer }}{% endif %}{% if job.designer and job.actual_time_hours %} · {% endif %}{% if job.actual_time_hours %}⏱ <span dir="ltr">{{ job.actual_time_hours|num:"-2" }}</span> {% trans "ساعة" %}{% endif %}</small>{% endif %}
             {# 🧾 الفاتورة السريعة مافيهاش خامات — من غير اللينك ده تكلفة الورق والحبر عمرها ما بتدخل الربح #}
             {% if can_move and not job.is_complete %}<small><a href="{% url 'admin:printing_printjob_change' job.pk %}#material_usages-group">🧾 {% trans "سجّل الخامات المصروفة" %}</a></small>{% endif %}
             {% if can_move and job.next_stage %}
