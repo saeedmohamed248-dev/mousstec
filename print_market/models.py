@@ -755,3 +755,87 @@ def check_upload(f, allowed_ext, max_mb):
 
 def basename(f):
     return os.path.basename(getattr(f, 'name', '') or '')
+
+
+class SupplierPrice(models.Model):
+    """📒 دفتر أسعار الموردين — لصاحب المنصة بس (طلب سعيد).
+
+    كل سطر = سعر واحد من مورد لصنف بمواصفات وشريحة كمية. السعر القديم مابيتمسحش:
+    تعديل السعر بيعمل سطر جديد والقديم يفضل كتاريخ. ومن شاشة طلب التسعير بنلاقي
+    أقرب سعر ساري بدل ما نسأل المطبعة تاني، وسعر العميل = سعر المورد + ٢٠٪.
+    """
+    SOURCE_CHOICES = (('whatsapp', _('واتساب')), ('phone', _('تليفون')), ('written', _('عرض مكتوب')),
+                      ('email', _('إيميل')), ('other', _('غير كده')))
+    UNIT_CHOICES = (('piece', _('قطعة')), ('meter', _('متر طولي')), ('sqm', _('متر مربع')),
+                    ('sheet', _('فرخ')), ('set', _('طقم')))
+    MARKUP = Decimal('1.20')
+    PRICE_FIELDS = ('unit_price', 'currency', 'unit', 'min_qty', 'max_qty', 'quoted_on')
+
+    shop = models.ForeignKey(MarketAccount, on_delete=models.SET_NULL, null=True, blank=True,
+                             limit_choices_to={'role': MarketAccount.ROLE_SHOP}, related_name='supplier_prices',
+                             verbose_name=_('المورد (مطبعة على السوق)'))
+    supplier_name = models.CharField(max_length=120, blank=True, verbose_name=_('اسم المورد'),
+                                     help_text=_('لو المورد مش متسجل على السوق.'))
+    supplier_phone = models.CharField(max_length=30, blank=True, verbose_name=_('تليفون المورد'))
+    category = models.CharField(max_length=80, db_index=True, verbose_name=_('الفئة'),
+                                help_text=_('مثال: كروت، فلاير، DTF، بنر، ماج'))
+    item = models.CharField(max_length=200, verbose_name=_('الصنف'))
+    size = models.CharField(max_length=60, blank=True, verbose_name=_('المقاس'))
+    material = models.CharField(max_length=120, blank=True, verbose_name=_('الخامة'))
+    paper_gsm = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('وزن الورق (جم)'))
+    colors = models.CharField(max_length=40, blank=True, verbose_name=_('الألوان'),
+                              help_text=_('مثال: 4/4، 4/0، أبيض وأسود'))
+    finishing = models.CharField(max_length=150, blank=True, verbose_name=_('التشطيب'))
+    roll_width_cm = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True,
+                                        verbose_name=_('عرض الرول (سم)'))
+    unit = models.CharField(max_length=10, choices=UNIT_CHOICES, default='piece', verbose_name=_('الوحدة'))
+    min_qty = models.PositiveIntegerField(default=1, verbose_name=_('من كمية'))
+    max_qty = models.PositiveIntegerField(null=True, blank=True, verbose_name=_('لحد كمية'),
+                                          help_text=_('فاضية = أي كمية أكبر.'))
+    unit_price = models.DecimalField(max_digits=12, decimal_places=3, verbose_name=_('سعر الوحدة من المورد'))
+    currency = models.CharField(max_length=3, default='EGP', verbose_name=_('العملة'))
+    quoted_on = models.DateField(default=timezone.localdate, verbose_name=_('تاريخ السعر'))
+    valid_until = models.DateField(null=True, blank=True, verbose_name=_('صالح لحد'),
+                                   help_text=_('بعد التاريخ ده السعر بيتعلّم «منتهي» ومابيتقترحش.'))
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='whatsapp', verbose_name=_('المصدر'))
+    notes = models.TextField(blank=True, verbose_name=_('ملاحظات'))
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   editable=False, related_name='+', verbose_name=_('سجّله'))
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_('اتسجّل'))
+
+    class Meta:
+        verbose_name = _('سعر مورد')
+        verbose_name_plural = _('📒 دفتر أسعار الموردين')
+        ordering = ['-quoted_on', '-id']
+
+    def __str__(self):
+        return f'{self.item} — {self.supplier_display}'
+
+    @property
+    def supplier_display(self):
+        return self.shop.name if self.shop_id else (self.supplier_name or '—')
+
+    @property
+    def is_valid(self):
+        return self.valid_until is None or self.valid_until >= timezone.localdate()
+
+    @property
+    def customer_unit_price(self):
+        return (self.unit_price * self.MARKUP).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    @property
+    def specs(self):
+        parts = [self.size, self.material, f'{self.paper_gsm} جم' if self.paper_gsm else '', self.colors,
+                 self.finishing, f'رول {self.roll_width_cm.normalize()} سم' if self.roll_width_cm else '']
+        return ' · '.join(p for p in parts if p)
+
+    def clean(self):
+        super().clean()
+        if not self.shop_id and not (self.supplier_name or '').strip():
+            raise ValidationError({'supplier_name': _('اختار المطبعة أو اكتب اسم المورد.')})
+        if self.max_qty is not None and self.max_qty < self.min_qty:
+            raise ValidationError({'max_qty': _('«لحد كمية» لازم تبقى أكبر من «من كمية».')})
+        if self.valid_until and self.quoted_on and self.valid_until < self.quoted_on:
+            raise ValidationError({'valid_until': _('تاريخ الصلاحية قبل تاريخ السعر.')})
+        if self.unit_price is not None and self.unit_price <= 0:
+            raise ValidationError({'unit_price': _('السعر لازم يبقى أكبر من صفر.')})

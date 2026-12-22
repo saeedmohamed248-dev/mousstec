@@ -327,6 +327,28 @@
                 {% endif %}
             </div>
             {% endif %}
+            {% if r.supplier_prices is not None %}
+            {# 📒 دفتر أسعار الموردين: سعر ساري مسجّل ⇒ نستخدمه بدل ما نسأل المطبعة تاني #}
+            <div class="note supplier-prices">
+                <span class="lbl">📒 {% trans "أسعار موردين مسجلة" %}</span>
+                {% for p in r.supplier_prices %}
+                <form method="post" action="{% url 'catalog_request_update' r.pk %}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <input type="hidden" name="use_supplier_price" value="{{ p.pk }}">
+                    <span><b>{{ p.supplier_display }}</b> · {{ p.item }}{% if p.specs %} · {{ p.specs }}{% endif %}</span>
+                    <span dir="ltr">{% if p.max_qty %}{{ p.min_qty }}–{{ p.max_qty }}{% else %}{{ p.min_qty }}+{% endif %}</span>
+                    <span>{% trans "المورد" %}: <span dir="ltr">{{ p.unit_price|floatformat:"-3" }} {{ p.currency }}</span></span>
+                    <span>{% trans "للعميل (+20%)" %}: <b dir="ltr">{{ p.customer_unit_price }} {{ p.currency }}</b></span>
+                    <span class="meta" dir="ltr">{{ p.quoted_on|date:"Y-m-d" }}{% if p.valid_until %} → {{ p.valid_until|date:"Y-m-d" }}{% endif %}</span>
+                    <button class="btn btn-ghost btn-sm" type="submit">{% trans "استخدم السعر ده" %}</button>
+                </form>
+                {% empty %}
+                <div>{% trans "مفيش سعر مورد ساري مطابق: اسأل المطبعة." %}</div>
+                {% endfor %}
+                <a href="{% url 'admin:print_market_supplierprice_add' %}?item={{ r.item_title|urlencode }}" target="_blank" rel="noopener">➕ {% trans "سجّل سعر مورد جديد" %}</a>
+            </div>
+            {% endif %}
             <form class="notes upd" method="post" action="{% url 'catalog_request_update' r.pk %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">

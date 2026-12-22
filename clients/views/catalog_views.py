@@ -531,6 +531,11 @@ def _decorate_for_desk(request, r):
     r.review_url = (request.build_absolute_uri(f'/marketplace/catalog/review/{r.review_token}/')
                     if r.review_token else '')
     r.existing_review = getattr(r, 'review', None) if r.review_token else None
+    # 📒 أقرب أسعار موردين سارية للطلبات المفتوحة (None = مانعرضش الصندوق)
+    r.supplier_prices = None
+    if r.status in ('new', 'contacted', 'quoted'):
+        from print_market.supplier_prices import find_supplier_prices, parse_qty
+        r.supplier_prices = find_supplier_prices(f'{r.item_title} {r.details}', parse_qty(r.quantity), limit=3)
     _decorate_for_printer(request, r)
 
 
@@ -650,6 +655,9 @@ def catalog_request_update(request, request_id):
         req.status = status
     if 'admin_notes' in request.POST:
         req.admin_notes = request.POST.get('admin_notes', '')[:3000]
+    if request.POST.get('use_supplier_price'):   # 📒 «استخدم السعر ده» من دفتر أسعار الموردين
+        from print_market.supplier_prices import append_to_notes
+        req.admin_notes = append_to_notes(req.admin_notes, request.POST['use_supplier_price'])
     fields = ['status', 'admin_notes', 'updated_at']
     if req.status == 'done' and not req.review_token:
         import uuid

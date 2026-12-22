@@ -180,6 +180,26 @@ def list_print_shops(args, ctx):
     }
 
 
+def list_supplier_prices(args, ctx):
+    """📒 دفتر أسعار الموردين — قراءة بس. بنص ⇒ أقرب مطابقة، ومن غيره ⇒ آخر الأسعار."""
+    from print_market.supplier_prices import as_dict, find_supplier_prices, valid_prices
+    lim = _limit(args)
+    text = (args.get('query') or '').strip()
+    qty = _int(args, 'quantity', required=False)
+    include_expired = bool(args.get('include_expired'))
+    if text:
+        rows = find_supplier_prices(text, qty, limit=lim, include_expired=include_expired)
+    else:
+        from print_market.models import SupplierPrice
+        qs = SupplierPrice.objects.select_related('shop')
+        if not include_expired:
+            qs = valid_prices(qs)
+        if args.get('category'):
+            qs = qs.filter(category__icontains=args['category'])
+        rows = list(qs.order_by('-quoted_on', '-id')[:lim])
+    return {'count': len(rows), 'note': 'customer price = supplier price + 20%', 'prices': [as_dict(p) for p in rows]}
+
+
 def list_payment_receipts(args, ctx):
     from clients.models import ManualPaymentReceipt
     status = args.get('status') or 'pending'
@@ -523,6 +543,15 @@ TOOLS = {
         fn=list_print_shops, write=False, annotations=_RO,
         description='Print shops: print-market shop accounts and printing companies on the system.',
         schema={'type': 'object', 'properties': {'limit': _LIMIT}}),
+    'list_supplier_prices': dict(
+        fn=list_supplier_prices, write=False, annotations=_RO,
+        description=('Supplier price book (super-admin): recorded print-shop prices by item, specs and quantity, '
+                     'with the customer price (+20%). Give query (and quantity) to find the closest valid prices; '
+                     'expired prices are left out unless include_expired is true.'),
+        schema={'type': 'object', 'properties': {
+            'query': {'type': 'string', 'maxLength': 200}, 'quantity': {'type': 'integer', 'minimum': 1},
+            'category': {'type': 'string', 'maxLength': 80}, 'include_expired': {'type': 'boolean'},
+            'limit': _LIMIT}}),
     'list_payment_receipts': dict(
         fn=list_payment_receipts, write=False, annotations=_RO,
         description='Manual payment receipts (Vodafone Cash / InstaPay). Default: pending review.',
