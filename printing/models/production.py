@@ -552,7 +552,7 @@ class PrintJob(models.Model):
     PAPER_SIZE_CHOICES = (
         ('a0', 'A0'), ('a1', 'A1'), ('a2', 'A2'), ('a3', 'A3'), ('a4', 'A4'), ('a5', 'A5'),
         ('b1', 'B1'), ('b2', 'B2'),
-        ('roll_60', _('رول 60 سم')), ('roll_90', _('رول 90 سم')),
+        ('roll_30', _('رول 30 سم')), ('roll_60', _('رول 60 سم')), ('roll_90', _('رول 90 سم')),
         ('roll_120', _('رول 120 سم')), ('roll_150', _('رول 150 سم')),
         ('custom', _('مقاس مخصص')),
     )
@@ -577,6 +577,14 @@ class PrintJob(models.Model):
     custom_width_cm = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, verbose_name=_("العرض (سم)"))
     custom_height_cm = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, verbose_name=_("الارتفاع (سم)"))
     quantity = models.PositiveIntegerField(default=1, verbose_name=_("الكمية"))
+    # 📏 شغل المتر/الرول: الطول المطبوع وعرض الرول — بدل ما الأمتار تتكتب نص حر في الوصف
+    meters = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.01'))], verbose_name=_("الأمتار (طول)"),
+        help_text=_("لشغل المتر والرول. لو اتكتبت، الإجمالي = الأمتار × سعر المتر × النسخ، والكمية تفضل عدد القطع."))
+    roll_width_cm = models.DecimalField(
+        max_digits=7, decimal_places=2, null=True, blank=True, verbose_name=_("عرض الرول (سم)"),
+        help_text=_("مثال: 30 أو 60 للـDTF. بيتحسب منه مساحة الطباعة مع الأمتار."))
     copies = models.PositiveIntegerField(default=1, verbose_name=_("عدد النسخ"))
 
     # تسعير
@@ -674,8 +682,20 @@ class PrintJob(models.Model):
         return self.PAPER_AREA_M2.get(self.paper_size)
 
     @property
+    def roll_width_m(self):
+        """عرض الرول بالمتر: الخانة نفسها، وإلا من مقاس «رول N سم»."""
+        if self.roll_width_cm:
+            return Decimal(self.roll_width_cm) / Decimal('100')
+        if (self.paper_size or '').startswith('roll_'):
+            return Decimal(self.paper_size.split('_', 1)[1]) / Decimal('100')
+        return None
+
+    @property
     def print_area_m2(self):
-        """المساحة المطبوعة للمهمة كلها = مساحة القطعة × الكمية × النسخ (None لو المقاس مش معروف)."""
+        """المساحة المطبوعة للمهمة كلها = مساحة القطعة × الكمية × النسخ (None لو المقاس مش معروف).
+        شغل المتر: عرض الرول × الأمتار × النسخ."""
+        if self.meters and self.roll_width_m:
+            return (self.roll_width_m * Decimal(self.meters) * Decimal(self.copies or 1)).quantize(Decimal('0.0001'))
         area = self.piece_area_m2
         if area is None:
             return None
@@ -815,7 +835,8 @@ class PrintJob(models.Model):
         if kwargs.get('update_fields') is not None:
             kwargs['update_fields'] = list(set(kwargs['update_fields']) | {'ink_white_ml', 'white_ink_charge'})
         # B4: دائماً أعد حساب total_price عند وجود unit_price (+ قيمة طبقة الأبيض لو موجودة)
-        self.total_price = self.unit_price * self.quantity * self.copies + self.white_ink_charge
+        units = Decimal(self.meters) if self.meters else Decimal(self.quantity)
+        self.total_price = (Decimal(self.unit_price) * units * self.copies + self.white_ink_charge).quantize(Decimal('0.01'))
 
         # 🏷️ Auto-create/link ProductType من النص الحر
         if self.product_type_text and not self.product_type:

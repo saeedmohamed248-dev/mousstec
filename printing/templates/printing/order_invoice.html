@@ -180,11 +180,11 @@
                 </td>
                 {% if ticket %}
                 <td>{% if job.paper_size == 'custom' and job.custom_width_cm %}<span dir="ltr">{{ job.custom_width_cm|num:"-2" }}×{{ job.custom_height_cm|num:"-2" }} cm</span>{% else %}{{ job.get_paper_size_display|default:"—" }}{% endif %}</td>
-                <td class="num">{{ job.quantity|num }}{% if job.copies > 1 %} × {{ job.copies }}{% endif %}</td>
+                <td class="num">{% if job.meters %}<span dir="ltr">{{ job.meters|num:"-2" }}</span> {% trans "م" %}{% if job.roll_width_m %} <span class="spec" dir="ltr">({{ job.roll_width_m|num:"-2" }} m)</span>{% endif %}{% if job.quantity > 1 %}<div class="spec">{{ job.quantity|num }} {% trans "قطعة" %}</div>{% endif %}{% else %}{{ job.quantity|num }}{% endif %}{% if job.copies > 1 %} × {{ job.copies }}{% endif %}</td>
                 <td>{{ job.machine.name|default:"—" }}</td>
                 <td style="text-align:center;">{% if job.is_complete %}<i class="fas fa-check" style="color:var(--ok);"></i>{% else %}<span class="check"></span>{% endif %}</td>
                 {% else %}
-                <td class="num">{{ job.quantity|num }}{% if job.copies > 1 %} × {{ job.copies }}{% endif %}</td>
+                <td class="num">{% if job.meters %}<span dir="ltr">{{ job.meters|num:"-2" }}</span> {% trans "م" %}{% if job.roll_width_m %} <span class="spec" dir="ltr">({{ job.roll_width_m|num:"-2" }} m)</span>{% endif %}{% if job.quantity > 1 %}<div class="spec">{{ job.quantity|num }} {% trans "قطعة" %}</div>{% endif %}{% else %}{{ job.quantity|num }}{% endif %}{% if job.copies > 1 %} × {{ job.copies }}{% endif %}</td>
                 <td class="num col-hide-sm">{{ job.unit_price|amount }}</td>
                 <td class="num">{{ job.total_price|amount }}</td>
                 {% endif %}
