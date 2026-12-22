@@ -157,7 +157,8 @@
                 sub += t;
                 row.querySelector('.qi-sum').textContent = q && c ? (fmt(q) + ' × ' + fmt(c) + ' = ' + fmt(t)) : '';
             });
-            var total = Math.max(0, sub - num(document.getElementById('qpDiscount').value)) + num(document.getElementById('qpTax').value);
+            // 🐛 [QA] مفيش بنود بسعر ⇒ الإجمالي صفر، مش رقم قديم سايبه على الشاشة
+            var total = sub > 0 ? Math.max(0, sub - num(document.getElementById('qpDiscount').value)) + num(document.getElementById('qpTax').value) : 0;
             document.getElementById('qpTotal').textContent = fmt(total);
             var cash = document.querySelector('input[name=payment_terms]:checked').value === 'cash';
             document.getElementById('qpTreasuryBox').style.display = cash ? '' : 'none';
@@ -186,6 +187,10 @@
         if (supId.value) picked.style.display = 'block';
         form.addEventListener('submit', function () { var b = document.getElementById('qpSave'); b.disabled = true; b.textContent = '{% filter escapejs %}{% trans "بنحفظ..." %}{% endfilter %}'; });
         recalc();
+        // 🐛 [QA] الموبايل بيرجّع الصفحة من الكاش (رجوع/تبديل تطبيق) من غير أي input event،
+        //     فالإجمالي كان بيفضل رقم قديم. أعيد الحساب كل ما الصفحة ترجع تبان.
+        window.addEventListener('pageshow', recalc);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) recalc(); });
     })();
     </script>
     {% endif %}
