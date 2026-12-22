@@ -129,7 +129,7 @@
             <div class="no" dir="ltr">#{{ order.order_number }}</div>
             {% endif %}
             <div class="meta">{% trans "التاريخ:" %} <span dir="ltr">{{ order.date_created|date:"j F Y، g:i A" }}</span></div>
-            <div style="margin-top:4px;"><span class="status">{{ order.get_status_display }}</span></div>
+            <div style="margin-top:4px;"><span class="status">{{ order.get_status_display }}</span>{% if order.status == 'cancelled' %} <span style="font-weight:700;">— {% trans "طلب ملغي، لا يستحق تحصيل" %}</span>{% endif %}</div>
         </div>
     </div>
 
@@ -196,6 +196,12 @@
         <div class="row"><span>{% trans "الإجمالي" %}</span><span dir="ltr">{{ order.total_amount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>
         {% if order.discount %}<div class="row"><span>{% trans "الخصم" %}</span><span dir="ltr">− {{ order.discount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>{% endif %}
         {% if order.tax_amount %}<div class="row"><span>{% trans "الضريبة" %}</span><span dir="ltr">+ {{ order.tax_amount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>{% endif %}
+        {# 🐛 [QA] طلب ملغي: الورقة مش من حقها تطالب بفلوس. الإجمالي والمدفوع بيفضلوا زي ما هم. #}
+        {% if order.status == 'cancelled' %}
+        <div class="row grand"><span>{% trans "المستحق" %}</span><span dir="ltr">0.00 {{ tenant_currency_symbol|default:'ج.م' }}</span></div>
+        <div class="row"><span>{% trans "المدفوع" %}</span><span dir="ltr">{{ order.paid_amount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>
+        <div class="row paidup"><span>{% trans "الحساب خالص (الطلب ملغي)" %}</span><span><i class="fas fa-circle-check"></i></span></div>
+        {% else %}
         <div class="row grand"><span>{% trans "المستحق" %}</span><span dir="ltr">{{ order.net_total|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>
         <div class="row"><span>{% trans "المدفوع" %}</span><span dir="ltr">{{ order.paid_amount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>
         {% if order.remaining > 0 %}
@@ -204,6 +210,7 @@
         <div class="row paidup"><span>{% trans "رصيد للعميل" %}</span><span dir="ltr">{{ order.remaining|cut:"-"|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>
         {% else %}
         <div class="row paidup"><span>{% trans "الحساب خالص" %}</span><span><i class="fas fa-circle-check"></i></span></div>
+        {% endif %}
         {% endif %}
     </div>
 
