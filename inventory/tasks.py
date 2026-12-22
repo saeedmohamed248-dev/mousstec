@@ -274,6 +274,32 @@ def due_maintenance_customers(today, window_days=3):
     return rows
 
 
+@shared_task(name='inventory.tasks.ping_fixit_bots', ignore_result=True)
+def ping_fixit_bots():
+    """⏰ كل ٥ دقايق: نصحّي مدير بوتات واتساب على موقع FixIt (تذكيرات، متابعة، تقرير).
+
+    Vercel مابيشغّلش مهام متكررة على الباقة دي، فسيرفر موس تك هو المنبّه بس — الشغل كله هناك.
+    بيستخدم نفس رابط وسر المزامنة (FIXIT_SYNC_URL / FIXIT_SYNC_SECRET)، ومن غيرهم مابيعملش حاجة.
+    """
+    from urllib.parse import urlsplit, urlunsplit
+
+    import requests
+
+    from inventory.services.fixit_sync import _config
+
+    url, secret = _config()
+    if not url:
+        return 'disabled'
+    parts = urlsplit(url)
+    try:
+        r = requests.post(urlunsplit((parts.scheme, parts.netloc, '/api/whatsapp', '', '')),
+                          json={'action': 'tick'}, headers={'X-Sync-Secret': secret}, timeout=55)
+    except requests.RequestException as exc:
+        logger.info("FixIt bots ping failed: %s", exc)
+        return 'unreachable'
+    return r.status_code
+
+
 @shared_task(name='inventory.tasks.dispatch_maintenance_reminders')
 def dispatch_maintenance_reminders():
     """🔧 كل يوم ٩ الصبح: صاحب الورشة بيعرف مين من عملائه صيانة عربيته مستحقة.

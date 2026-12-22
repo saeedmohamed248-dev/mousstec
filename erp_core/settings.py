@@ -1020,6 +1020,7 @@ CELERY_TASK_ROUTES = {
     'clients.tasks.request_error_autofix':              {'queue': 'notifications'},
     'clients.tasks.send_broadcast_campaign':            {'queue': 'notifications'},
     'inventory.tasks.dispatch_maintenance_reminders':   {'queue': 'notifications'},
+    'inventory.tasks.ping_fixit_bots':                  {'queue': 'notifications'},
     # ── Heavy AI queue ───────────────────────────────────────────────
     'clients.tasks.process_ai_bidding_award':           {'queue': 'heavy_ai_tasks'},
     'inventory.tasks.process_ai_vision_invoice':        {'queue': 'heavy_ai_tasks'},
@@ -1079,6 +1080,12 @@ CELERY_BEAT_SCHEDULE = {
     'print_market_auto_complete': {
         'task': 'print_market.tasks.auto_complete_orders',
         'schedule': crontab(minute=23),
+    },
+    # ⏰ منبّه بوتات واتساب على موقع FixIt (مابيعملش حاجة من غير FIXIT_SYNC_URL)
+    'ping_fixit_bots': {
+        'task': 'inventory.tasks.ping_fixit_bots',
+        'schedule': crontab(minute='*/5'),
+        'options': {'expires': 240},
     },
     # ── Wix integration: sync products + pull orders every 15 min ──
     'wix_sync_all': {
