@@ -34949,6 +34949,14 @@ msgstr "White unit"
 msgid "كل سعر حبر جنبه وحدته: بالمل أو باللتر — اكتب الرقم بالوحدة اللي جنبه. الأبيض (أندر بيس) اختياري: تكلفة الحبر واستهلاك المتر المربع. الخانة الفاضية = الأبيض مش متحسب على الماكينة دي."
 msgstr "Each ink price has its unit beside it: per millilitre or per litre — type the number in that unit. White (underbase) is optional: ink cost and consumption per square metre. An empty field means white is not costed on this machine."
 
+msgid "العرض والعميل"
+msgstr "Quotation and customer"
+
+msgid "ملاحظات وخصم وضريبة"
+msgstr "Notes, discount and tax"
+
+msgid "مش متحدد"
+msgstr "not set"
 msgid "من غير ماكينة"
 msgstr "No machine"
 msgid "الفاتورة كاملة: %(link)s"
