@@ -920,6 +920,7 @@ def quick_invoice(request):
                 tax_rate=P.get('tax_rate') or '0', due_date=P.get('due_date', ''),
                 files=request.FILES.getlist('files'),
                 materials=list(zip(P.getlist('mat_id'), P.getlist('mat_qty'))),
+                machine_id=P.get('machine') or None,
             )
         except ValidationError as exc:
             errors = exc.messages
@@ -950,6 +951,8 @@ def quick_invoice(request):
     stock = list(PrintMaterial.objects.filter(quantity__gt=0).order_by('category', 'name')
                  .values('pk', 'name', 'unit', 'quantity', 'cost_per_unit')[:300])
     price_rules = list(PrintPriceRule.objects.filter(is_active=True).prefetch_related('tiers')[:300])
+    from printing.models import MachineProfile
+    machines = list(MachineProfile.objects.filter(is_active=True).order_by('name').values('pk', 'name')[:50])
     ctx = _admin.site.each_context(request)
     ctx.update({
         'title': _("⚡ فاتورة سريعة"), 'errors': errors, 'form': form, 'bad_desc_line': bad_desc_line,
@@ -962,6 +965,8 @@ def quick_invoice(request):
         'show_cost': _can_see_money(request.user, 'can_view_profits'),
         'mat_rows': [r for r in zip(form.getlist('mat_id'), form.getlist('mat_qty')) if any(r)]
                     if errors else [],
+        # 🏭 أكتر من ماكينة ⇒ تختار (ماكينة واحدة بتتحط لوحدها) عشان المهمة تظهر عند الماكينة الصح
+        'machines': machines if len(machines) > 1 else [],
     })
     return render(request, 'printing/quick_invoice.html', ctx)
 
