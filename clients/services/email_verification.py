@@ -62,12 +62,17 @@ def verify_url(request, token, host=None) -> str:
     return f"{request.scheme}://{host or request.get_host()}/account/verify-email/?token={token}"
 
 
-def send_verification_email(to, *, company, url, name='', resend=False) -> bool:
+def send_verification_email(to, *, company, url, name='', resend=False, login_url='') -> bool:
     """بيبعت الرابط ويستنى النتيجة (Brevo بياخد ثانية). True = اتبعت فعلاً."""
     greeting = f"أهلاً {name}،\n\n" if name else ''
+    # 🏠 رابط المحل بقى في الإيميل (كان على شاشة «تم التأسيس») — الشاشة بقت
+    #    واحدة في حالتي التسجيل الجديد والتسجيل المكرر، فالإيميل هو اللي بيوصّل.
+    login_line = (f"محلك: {login_url}\n"
+                  f"تدخل بإيميلك والباسورد اللي اخترته وقت التسجيل.\n\n") if login_url else ''
     msg = EmailMessage(
         subject='✉️ رابط تأكيد جديد | Mouss Tec' if resend else '✉️ أكّد بريدك الإلكتروني | Mouss Tec',
         body=(f"{greeting}اضغط الرابط لتفعيل حساب {company}:\n\n{url}\n\n"
+              f"{login_line}"
               f"الرابط صالح لمدة 48 ساعة.\n\nMouss Tec"),
         from_email=None,
         to=[to],
