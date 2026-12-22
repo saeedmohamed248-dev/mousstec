@@ -93,7 +93,7 @@ def _board_jobs():
     return (PrintJob.objects
             .exclude(order__status__in=('draft', 'cancelled', 'delivered'))
             .filter(Q(is_complete=False) | Q(completed_at__gte=recent))
-            .select_related('order', 'order__customer', 'machine', 'designer')
+            .select_related('order', 'order__customer', 'machine', 'designer', 'designer__user')
             .order_by(F('order__date_due').asc(nulls_last=True), 'stage_changed_at', 'id'))
 
 
@@ -108,6 +108,8 @@ def production_board(request):
     jobs = _board_jobs()
     if machine_id.isdigit():
         jobs = jobs.filter(machine_id=int(machine_id))
+    elif machine_id == 'none':
+        jobs = jobs.filter(machine__isnull=True)
     columns = {code: [] for code in PrintJob.STAGE_FLOW}
     for job in jobs:
         nxt = job.next_stage

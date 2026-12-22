@@ -13,6 +13,7 @@ class PrintingConfig(AppConfig):
         from .jazzmin_search import install
         install()   # 🔎 مربع البحث اللي فوق حسب مجال الشركة
         _add_meter_links()
+        _single_page_forms()
 
 
 def _add_meter_links():
@@ -27,3 +28,12 @@ def _add_meter_links():
     ):
         if not any(link.get('url') == item['url'] for link in links):
             links.append(item)
+
+
+def _single_page_forms():
+    """🧾 عرض السعر في صفحة واحدة (ملاحظة Instinct): بتابات Jazzmin كان بيفتح على «بيانات العميل»
+    والعنوان والبنود في تابات تانية، فأول شاشة كانت بتبان فاضية."""
+    from django.conf import settings
+    jazz = getattr(settings, 'JAZZMIN_SETTINGS', None)
+    if isinstance(jazz, dict):
+        jazz.setdefault('changeform_format_overrides', {}).setdefault('printing.pricequotation', 'single')

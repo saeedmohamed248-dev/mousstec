@@ -102,18 +102,37 @@ class PriceQuotation(models.Model):
             return False
         return timezone.localdate() > self.valid_until
 
+    def line_tax_rate(self, line):
+        """ضريبة البند لو متحددة، وإلا ضريبة العرض كله."""
+        return line.tax_percent if line.tax_percent is not None else self.tax_percent
+
+    def compute_tax(self, lines=None):
+        """الضريبة = مجموع (إجمالي البند × نسبته)، والخصم بيتوزّع على البنود بنسبة قيمتها."""
+        lines = list(self.lines.all()) if lines is None else lines
+        subtotal = sum((l.line_total for l in lines), Decimal('0'))
+        if subtotal <= 0:
+            return Decimal('0.00')
+        after_discount = max(subtotal - min(self.discount, subtotal), Decimal('0'))
+        raw = sum((l.line_total * self.line_tax_rate(l) for l in lines), Decimal('0')) / Decimal('100')
+        return (raw * after_discount / subtotal).quantize(Decimal('0.01'))
+
+    @property
+    def has_line_tax(self):
+        return self.lines.filter(tax_percent__isnull=False).exists()
+
     @property
     def tax_amount(self):
-        return ((self.subtotal - self.discount) * self.tax_percent) / Decimal('100')
+        return self.compute_tax()
 
     def recalc_totals(self, save=True):
         """يحسب subtotal من البنود + يحدّث total."""
-        lines_sum = sum((l.line_total for l in self.lines.all()), Decimal('0'))
+        lines = list(self.lines.all())
+        lines_sum = sum((l.line_total for l in lines), Decimal('0'))
         self.subtotal = lines_sum
         after_discount = lines_sum - self.discount
         if after_discount < 0:
             after_discount = Decimal('0')
-        self.total = after_discount + ((after_discount * self.tax_percent) / Decimal('100'))
+        self.total = after_discount + self.compute_tax(lines)
         if save:
             self.save(update_fields=['subtotal', 'total'])
 
@@ -151,7 +170,11 @@ class QuotationLine(models.Model):
     """بند داخل عرض السعر — وصف + كمية + سعر وحدة."""
     quotation = models.ForeignKey(PriceQuotation, on_delete=models.CASCADE,
         related_name='lines', verbose_name=_("العرض"))
-    description = models.CharField(max_length=300, verbose_name=_("الوصف"),
+    # 💲 بند من قايمة الأسعار: الوصف والسعر بيتملوا لوحدهم من شريحة الكمية
+    price_rule = models.ForeignKey('printing.PrintPriceRule', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='quotation_lines', verbose_name=_("منتج من قايمة الأسعار"),
+        help_text=_("اختار المنتج وسيب السعر صفر: السعر والوصف بيتحسبوا من قايمة الأسعار."))
+    description = models.CharField(max_length=300, blank=True, verbose_name=_("الوصف"),
         help_text=_("مثال: تصميم لوجو احترافي بـ 3 خيارات"))
     quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1'),
         validators=[MinValueValidator(Decimal('0.01'))], verbose_name=_("الكمية"))
@@ -159,6 +182,9 @@ class QuotationLine(models.Model):
         validators=[MinValueValidator(Decimal('0'))], verbose_name=_("سعر الوحدة"))
     line_total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0'),
         verbose_name=_("الإجمالي"))
+    tax_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('100'))],
+        verbose_name=_("ضريبة البند %"), help_text=_("فاضية = ضريبة العرض كله."))
     sort_order = models.PositiveSmallIntegerField(default=0, verbose_name=_("الترتيب"))
 
     class Meta:
@@ -166,7 +192,29 @@ class QuotationLine(models.Model):
         verbose_name_plural = _("بنود العرض")
         ordering = ['sort_order', 'id']
 
+    def _price_from_rule(self):
+        """سعر الوحدة من شريحة الكمية في قايمة الأسعار (ValidationError لو الكمية مالهاش سعر)."""
+        rule, qty = self.price_rule, self.quantity or Decimal('0')
+        if qty == qty.to_integral_value():
+            return rule.quote(int(qty))['unit_price']
+        return rule.unit_price_for(qty)
+
+    def clean(self):
+        super().clean()
+        if not self.price_rule_id and not (self.description or '').strip():
+            raise ValidationError({'description': _("اكتب وصف البند أو اختار منتج من قايمة الأسعار.")})
+        if self.price_rule_id and not self.unit_price and self.quantity:
+            self.unit_price = self._price_from_rule()
+
     def save(self, *args, **kwargs):
+        if self.price_rule_id:
+            if not (self.description or '').strip():
+                self.description = self.price_rule.name[:300]
+            if not self.unit_price:
+                try:
+                    self.unit_price = self._price_from_rule()
+                except ValidationError:
+                    pass
         self.line_total = self.quantity * self.unit_price
         super().save(*args, **kwargs)
         # Trigger parent recalc

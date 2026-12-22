@@ -35066,3 +35066,122 @@ msgstr "The supplier price was written in the request's notes."
 #, python-format
 msgid "💰 سعر مورد: %(s)s — %(u)s %(c)s للوحدة (%(d)s)، للعميل %(cu)s %(c)s (+20%%). [سعر #%(id)s]"
 msgstr "💰 Supplier price: %(s)s — %(u)s %(c)s per unit (%(d)s), for the customer %(cu)s %(c)s (+20%%). [price #%(id)s]"
+msgid "العميل هيستلم من المطبعة"
+msgstr "Customer picks up from the print shop"
+
+msgid "توصيل بمندوب المطبعة"
+msgstr "Delivery by the print shop's courier"
+
+msgid "شركة شحن"
+msgstr "Shipping company"
+
+msgid "طريقة التسليم"
+msgstr "Delivery method"
+
+msgid "عنوان التوصيل"
+msgstr "Delivery address"
+
+msgid "المستلم ورقمه"
+msgstr "Recipient and phone"
+
+msgid "لو حد غير العميل هيستلم — الاسم والموبايل."
+msgstr "If someone other than the customer will receive it: name and mobile number."
+
+msgid "المندوب / شركة الشحن"
+msgstr "Courier / shipping company"
+
+msgid "رقم الشحنة"
+msgstr "Tracking number"
+
+msgid "اللي استلم فعلًا"
+msgstr "Received by"
+
+msgid "بيتكتب وقت «اتسلّمت» — بدل التوقيع على الورق."
+msgstr "Filled in when marked “Delivered”, instead of a paper signature."
+
+msgid "🚚 التسليم"
+msgstr "🚚 Delivery"
+
+msgid "مصاريف الشحن اكتبها كبند في المهام عشان تدخل الإجمالي والضريبة."
+msgstr "Enter shipping costs as a job line so they count in the total and the tax."
+
+msgid "مين استلم؟ (اختياري)"
+msgstr "Who received it? (optional)"
+
+msgid "الأمتار (طول)"
+msgstr "Meters (length)"
+
+msgid "لشغل المتر والرول. لو اتكتبت، الإجمالي = الأمتار × سعر المتر × النسخ، والكمية تفضل عدد القطع."
+msgstr "For meter and roll work. When filled, total = meters × price per meter × copies, and quantity stays the piece count."
+
+msgid "مثال: 30 أو 60 للـDTF. بيتحسب منه مساحة الطباعة مع الأمتار."
+msgstr "E.g. 30 or 60 for DTF. Used with the meters to work out the printed area."
+
+msgid "رول 30 سم"
+msgstr "30 cm roll"
+
+msgid "منتج من قايمة الأسعار"
+msgstr "Product from the price list"
+
+msgid "اختار المنتج وسيب السعر صفر: السعر والوصف بيتحسبوا من قايمة الأسعار."
+msgstr "Pick the product and leave the price at zero: the price and description come from the price list."
+
+msgid "ضريبة البند %"
+msgstr "Line tax %"
+
+msgid "فاضية = ضريبة العرض كله."
+msgstr "Empty = the quotation's tax."
+
+msgid "اكتب وصف البند أو اختار منتج من قايمة الأسعار."
+msgstr "Write the line's description or pick a product from the price list."
+
+msgid "📏 بالمتر"
+msgstr "📏 By the meter"
+
+msgid "احسب بالمتر"
+msgstr "Price by the meter"
+
+#, python-format
+msgid "ضريبة البند %(p)s%%"
+msgstr "Line tax %(p)s%%"
+msgid "العرض والعميل"
+msgstr "Quotation and customer"
+
+msgid "ملاحظات وخصم وضريبة"
+msgstr "Notes, discount and tax"
+
+msgid "مش متحدد"
+msgstr "not set"
+msgid "من غير ماكينة"
+msgstr "No machine"
+msgid "الفاتورة كاملة: %(link)s"
+msgstr "Full invoice: %(link)s"
+
+msgid "لينك الفاتورة للعميل"
+msgstr "Invoice link for the customer"
+
+msgid "الصفحة اللي العميل بيفتحها من غير دخول — انسخ اللينك وابعته"
+msgstr "The page the customer opens without signing in. Copy the link and send it."
+msgid "العرض ده لسه بيتجهّز ومش جاهز للقبول"
+msgstr "This quotation is still being prepared and can't be accepted yet"
+
+msgid "معاينة: العميل هيقدر يقبل بعد ما تبعته من صفحة العرض"
+msgstr "Preview: the customer can accept it once you send it from the quotation page"
+
+msgid "العرض ده لسه بيتجهّز ومش جاهز للقبول. المطبعة هتبعتلك اللينك لما يجهز."
+msgstr "This quotation is still being prepared and can't be accepted yet. The print shop will send you the link when it's ready."
+
+msgid "العرض ده عدّى تاريخ «صالح حتى» — غيّر التاريخ الأول وبعدين ابعته."
+msgstr "This quotation is past its “valid until” date. Change the date first, then send it."
+
+msgid "العرض مفيهوش بنود — ضيف بند واحد على الأقل قبل ما تبعته."
+msgstr "This quotation has no lines. Add at least one line before sending it."
+
+msgid "العرض اتعلّم إنه اتبعت — العميل يقدر يقبله أو يرفضه من اللينك."
+msgstr "The quotation is marked as sent. The customer can now accept or reject it from the link."
+
+msgid "علّمه إنه اتبعت"
+msgstr "Mark as sent"
+
+msgid "مسودة: العميل مش هيقدر يقبل من اللينك لحد ما تبعته."
+msgstr "Draft: the customer can't accept it from the link until you send it."

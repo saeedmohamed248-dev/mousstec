@@ -210,9 +210,20 @@ def parse_due_date(value):
     return timezone.make_aware(_dt.combine(day, _time(18, 0)), timezone.get_current_timezone())
 
 
+def pick_machine(machine_id=None):
+    """ماكينة مهام الفاتورة: اللي اتختارت، أو الوحيدة الشغالة لو المطبعة عندها ماكينة واحدة (ملاحظة Instinct:
+    المهام كانت بتتولد من غير ماكينة). ماكينة مش موجودة أو واقفة ⇒ من غير ماكينة."""
+    from printing.models import MachineProfile
+    active = MachineProfile.objects.filter(is_active=True)
+    if str(machine_id or '').isdigit():
+        return active.filter(pk=int(machine_id)).first()
+    only = list(active.values_list('pk', flat=True)[:2])
+    return MachineProfile.objects.get(pk=only[0]) if len(only) == 1 else None
+
+
 def create_quick_invoice(*, user, lines, customer_id=None, customer_name='', customer_phone='',
                          discount='0', delivered=True, paid='0', treasury=None, notes='',
-                         invoice_date=None, tax_rate='0', due_date=None, files=(), materials=()):
+                         invoice_date=None, tax_rate='0', due_date=None, files=(), materials=(), machine_id=None):
     """بيعمل الفاتورة كلها في transaction واحدة — يا كله يتحفظ يا ولا حاجة.
 
     materials: [(id الخامة، الكمية)] اللي اتصرفت على الشغل — بتتخصم من المخزن وتدخل تكلفة الفاتورة
@@ -224,6 +235,7 @@ def create_quick_invoice(*, user, lines, customer_id=None, customer_name='', cus
 
     lines = clean_lines(lines)
     used = clean_materials(materials)
+    machine = pick_machine(machine_id)
     discount = _dec(discount, _("الخصم"))
     paid = _dec(paid, _("المدفوع"))
     # 🧾 الضريبة نسبة (١٤٪ عادةً) بدل ما الموظف يحسب المبلغ بإيده — بتتحسب على الصافي بعد الخصم
@@ -272,7 +284,7 @@ def create_quick_invoice(*, user, lines, customer_id=None, customer_name='', cus
         jobs = [
             # proof_waived: الفاتورة السريعة لشغل متفق عليه — مفيش بروفة تستنى موافقة العميل
             PrintJob.objects.create(order=order, description=desc, quantity=qty, copies=1,
-                                    unit_price=price, proof_waived=True)
+                                    unit_price=price, proof_waived=True, machine=machine)
             for desc, qty, price in lines
         ]
         # 🧾 الخامات قبل التسليم: بتتخصم من المخزن (تحت شغل جاري) وتتحوّل تكلفة لما الفاتورة تتسلّم
