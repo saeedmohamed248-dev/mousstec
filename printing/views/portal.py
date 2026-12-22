@@ -22,7 +22,8 @@ from django.views.decorators.http import require_POST
 
 from erp_core.decorators import tenant_or_404
 
-__all__ = ['customer_portal', 'customer_portal_order', 'customer_portal_link', 'print_shop']
+__all__ = ['customer_portal', 'customer_portal_order', 'customer_portal_link', 'print_shop', 'invoice_public_view',
+           'invoice_public_url']
 
 MAX_SHOP_LINES = 10
 
@@ -111,6 +112,55 @@ def customer_portal_order(request, token, order_id):
 # =====================================================================
 # 🛒 المتجر الأونلاين
 # =====================================================================
+
+# ─────────────────────────────────────────────────────────────────────
+# 🧾 لينك الفاتورة للعميل (ملاحظة Instinct): عرض السعر له صفحة عامة والفاتورة لأ.
+#    لينك موقّع لفاتورة واحدة بس — مش البوابة كلها — فالعميل النقدي المشترك مايشوفش غير فاتورته.
+# ─────────────────────────────────────────────────────────────────────
+_INVOICE_SALT = 'printing.public-invoice'
+
+
+def invoice_public_url(order, request=None):
+    """لينك كامل لصفحة الفاتورة العامة (على دومين المطبعة)."""
+    from django.conf import settings as _s
+    from django.core import signing
+    token = signing.dumps({'s': connection.schema_name, 'o': order.pk}, salt=_INVOICE_SALT, compress=True)
+    path = reverse('printing:invoice_public_view', args=[token])
+    if request is not None:
+        return request.build_absolute_uri(path)
+    try:
+        return f"{'http' if _s.DEBUG else 'https'}://{connection.tenant.get_primary_domain().domain}{path}"
+    except Exception:
+        return path
+
+
+@tenant_or_404
+def invoice_public_view(request, token):
+    from django.core import signing
+    from printing.models import PrintOrder
+    try:
+        data = signing.loads(token, salt=_INVOICE_SALT)
+    except signing.BadSignature:
+        raise Http404
+    if not isinstance(data, dict) or data.get('s') != connection.schema_name:
+        raise Http404
+    order = get_object_or_404(PrintOrder.objects.select_related('customer', 'branch'), pk=data.get('o'))
+    if order.status in ('cancelled', 'draft'):
+        raise Http404
+    ctx = _shop_context(request)
+    shop = getattr(request, 'tenant', None) or getattr(connection, 'tenant', None)
+    ctx.update({
+        'order': order, 'portal': True, 'portal_url': '',
+        'jobs': order.jobs.select_related('machine', 'product_type').order_by('pk'),
+        'payments': order.printtransaction_set.order_by('date'),
+        'ticket': False, 'shop_register': getattr(shop, 'commercial_register', '') or '',
+        'printed_at': timezone.localtime(),
+    })
+    resp = render(request, 'printing/order_invoice.html', ctx)
+    resp['X-Robots-Tag'] = 'noindex, nofollow'
+    resp['Referrer-Policy'] = 'no-referrer'
+    return resp
+
 
 def _public_rules():
     from printing.models import PrintPriceRule
