@@ -69,3 +69,30 @@ class JobMetersTests(ERPTenantTestCase):
         job = order.jobs.order_by('pk').first()
         self.assertEqual((job.meters, job.quantity, job.roll_width_cm, job.total_price),
                          (D('15.00'), 50, D('60.00'), D('3750.00')))
+
+
+@override_settings(ALLOWED_HOSTS=['*'])
+class MetersShowAsTypedTests(ERPTenantTestCase):
+    """بند ١٠ عند Instinct: 14.98 ظهرت في خانة سطر المهمة 14.979999542236328.
+    الأمتار بقت Decimal في خانتها، فالخانة والفاتورة وسطر العرض لازم يعرضوها 14.98 بالحرف."""
+
+    def test_converted_quote_shows_14_98_everywhere(self):
+        from printing.models import PriceQuotation, QuotationLine
+        from printing.views.finance import convert_quotation
+        connection.set_tenant(self.tenant)
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(industry='printing')
+        quote = PriceQuotation.objects.create(title='DTF', customer_name='عميل', customer_phone='01077778888',
+                                              status='accepted')
+        QuotationLine.objects.create(quotation=quote, description='طباعة DTF على القماش',
+                                     quantity=D('14.98'), unit_price=D('250'))
+        boss = User.objects.create_superuser('mtr10_boss', 'm10@x.com', 'x')
+        c = Client()
+        c.force_login(boss)
+        q_page = c.get(f'/secure-portal/printing/pricequotation/{quote.pk}/change/', HTTP_HOST=self.domain.domain)
+        self.assertContains(q_page, 'name="lines-0-quantity" value="14.98"')
+        order = convert_quotation(quote)
+        page = c.get(f'/secure-portal/printing/printorder/{order.pk}/change/', HTTP_HOST=self.domain.domain)
+        self.assertContains(page, 'name="jobs-0-meters" value="14.98"')
+        self.assertContains(page, 'name="jobs-0-quantity" value="1"')
+        for body in (page, c.get(f'/printing/order/{order.pk}/invoice/', HTTP_HOST=self.domain.domain)):
+            self.assertNotContains(body, '14.979999')
