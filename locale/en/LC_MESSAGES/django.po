@@ -34990,6 +34990,18 @@ msgstr "Enter shipping costs as a job line so they count in the total and the ta
 
 msgid "مين استلم؟ (اختياري)"
 msgstr "Who received it? (optional)"
+
+msgid "الأمتار (طول)"
+msgstr "Meters (length)"
+
+msgid "لشغل المتر والرول. لو اتكتبت، الإجمالي = الأمتار × سعر المتر × النسخ، والكمية تفضل عدد القطع."
+msgstr "For meter and roll work. When filled, total = meters × price per meter × copies, and quantity stays the piece count."
+
+msgid "مثال: 30 أو 60 للـDTF. بيتحسب منه مساحة الطباعة مع الأمتار."
+msgstr "E.g. 30 or 60 for DTF. Used with the meters to work out the printed area."
+
+msgid "رول 30 سم"
+msgstr "30 cm roll"
 msgid "العرض والعميل"
 msgstr "Quotation and customer"
 

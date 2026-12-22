@@ -239,7 +239,8 @@ class PrintJobInline(admin.TabularInline):
     form = PrintJobInlineForm
     extra = 1
     fields = ('product_type_text', 'description', 'machine', 'paper_size', 'custom_width_cm', 'custom_height_cm',
-              'quantity', 'copies', 'unit_price', 'total_price', 'needs_white_layer', 'design_file', 'stage',
+              'quantity', 'meters', 'roll_width_cm', 'copies', 'unit_price', 'total_price', 'needs_white_layer',
+              'design_file', 'stage',
               'proof_waived', 'is_complete')
     # 🐛 [FIX]: الإجمالي كان خانة بتتكتب — وبعدين بيتحسب من جديد (سعر × كمية × نسخ)
     # فاللي اتكتب بيضيع من غير ما حد يعرف. بقى للعرض بس.

@@ -582,16 +582,16 @@ def convert_quotation(quote, *, user=None):
         )
         for line in lines:
             qty = line.quantity
+            meters = None
             if qty == qty.to_integral_value():
-                job_qty, job_price, desc = int(qty), line.unit_price, line.description
+                job_qty = int(qty)
             else:
-                # كمية كسرية (متر، كيلو…) — PrintJob.quantity عدد صحيح، فنسجّلها
-                # كمهمة واحدة بسعر البند كامل ونحفظ الكمية في الوصف.
-                job_qty, job_price = 1, line.line_total
-                desc = f'{line.description} ({qty.normalize()} × {line.unit_price})'
+                # 📏 كمية كسرية (متر طولي) — بتتسجّل في خانة الأمتار بسعر المتر،
+                #    بدل ما تتحشر في الوصف نص حر.
+                job_qty, meters = 1, qty
             PrintJob.objects.create(
-                order=order, description=desc[:300],
-                quantity=job_qty, copies=1, unit_price=job_price,
+                order=order, description=line.description[:300],
+                quantity=job_qty, meters=meters, copies=1, unit_price=line.unit_price,
             )
         order.recalc_total_from_jobs()
         # 💳 العميل اللي عدّى حد الائتمان: الطلب بيتعمل مسودة لحد ما يدفع.
