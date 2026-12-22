@@ -74,7 +74,7 @@
 {% if portal %}
 {# 🔗 بوابة العميل: من غير أزرار الموظفين #}
 <div class="toolbar">
-    <a class="alt" href="{{ portal_url }}"><i class="fas fa-arrow-right"></i> {% trans "حسابي" %}</a>
+    {% if portal_url %}<a class="alt" href="{{ portal_url }}"><i class="fas fa-arrow-right"></i> {% trans "حسابي" %}</a>{% endif %}
     <button class="print" type="button" onclick="window.print()"><i class="fas fa-print"></i> {% trans "طباعة / حفظ PDF" %}</button>
 </div>
 {% else %}
@@ -97,6 +97,7 @@
     {% if can_credit_note and not ticket and order.status == 'delivered' %}<a class="alt" href="{% url 'admin:printing_printcreditnote_add' %}?order={{ order.pk }}"><i class="fas fa-undo"></i> {% trans "مرتجع / خصم" %}</a>{% endif %}
     {% if can_collect and not ticket and order.remaining > 0 and order.status != 'draft' and order.status != 'cancelled' %}<a class="alt" href="{% url 'printing:quick_collect' %}?customer={{ order.customer_id }}&amp;order={{ order.pk }}"><i class="fas fa-hand-holding-usd"></i> {% trans "تحصيل الباقي" %}</a>{% endif %}
     {% if wa_url and not ticket %}<a class="wa" href="{{ wa_url }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "ابعتها للعميل واتساب" %}</a>{% endif %}
+    {% if public_url and not ticket %}<a class="alt" href="{{ public_url }}" target="_blank" rel="noopener" title="{% trans 'الصفحة اللي العميل بيفتحها من غير دخول — انسخ اللينك وابعته' %}"><i class="fas fa-link"></i> {% trans "لينك الفاتورة للعميل" %}</a>{% endif %}
     {% if ticket %}
     <a class="alt" href="?"><i class="fas fa-file-invoice"></i> {% trans "الفاتورة" %}</a>
     {% else %}

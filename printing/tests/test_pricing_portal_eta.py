@@ -119,6 +119,26 @@ class CustomerPortalTests(_Base):
         r = self.anon.get(reverse('printing:customer_portal', args=[self.nada.get_portal_token()]), HTTP_HOST=self.host)
         self.assertContains(r, str(proof.share_token))
 
+    def test_public_invoice_link_shows_only_that_invoice(self):
+        """ملاحظة Instinct: عرض السعر له صفحة عامة والفاتورة لأ — دلوقتي لينك موقّع لفاتورة واحدة."""
+        from printing.views.portal import invoice_public_url
+        page = self.c.get(reverse('printing:order_invoice', args=[self.order.pk]), HTTP_HOST=self.host)
+        link = page.context['public_url']
+        self.assertIn('/printing/i/', link)
+        self.assertIn('/printing/i/', page.context['wa_url'].replace('%2F', '/'))   # في رسالة الواتساب
+        path = link.split(self.host, 1)[-1]
+        r = self.anon.get(path, HTTP_HOST=self.host)
+        self.assertContains(r, self.order.order_number)
+        self.assertNotContains(r, self.other_order.order_number)
+        self.assertNotContains(r, reverse('admin:printing_printorder_change', args=[self.order.pk]))
+        self.assertEqual(r['X-Robots-Tag'], 'noindex, nofollow')
+        # توكن متلعّب فيه أو لأوردر ملغي ⇒ مفيش صفحة
+        self.assertIn(self.anon.get(path[:-3] + 'abc/', HTTP_HOST=self.host).status_code, (302, 404))
+        self.other_order.status = 'cancelled'
+        self.other_order.save(update_fields=['status'])
+        other = invoice_public_url(self.other_order).split(self.host, 1)[-1]
+        self.assertIn(self.anon.get(other, HTTP_HOST=self.host).status_code, (302, 404))
+
     def test_unknown_token_is_404(self):
         import uuid
         r = self.anon.get(reverse('printing:customer_portal', args=[uuid.uuid4()]), HTTP_HOST=self.host)
