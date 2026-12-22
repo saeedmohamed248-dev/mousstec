@@ -115,11 +115,11 @@ class PriceQuotationAdmin(PrintSecureAdmin):
         for f in failed:
             messages.warning(request, f)
     fieldsets = (
-        (_('بيانات العميل'), {
-            'fields': ('customer', 'customer_name', 'customer_phone', 'customer_whatsapp', 'quote_actions')
+        (_('العرض والعميل'), {
+            'fields': ('title', 'customer', 'customer_name', 'customer_phone', 'customer_whatsapp', 'quote_actions')
         }),
-        (_('محتوى العرض'), {
-            'fields': ('title', 'notes', 'discount', 'tax_percent')
+        (_('ملاحظات وخصم وضريبة'), {
+            'fields': ('notes', 'discount', 'tax_percent')
         }),
         (_('الحالة والصلاحية'), {
             'fields': ('status', 'valid_until', 'sent_at', 'responded_at', 'converted_order')

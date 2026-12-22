@@ -93,7 +93,7 @@ def _board_jobs():
     return (PrintJob.objects
             .exclude(order__status__in=('draft', 'cancelled', 'delivered'))
             .filter(Q(is_complete=False) | Q(completed_at__gte=recent))
-            .select_related('order', 'order__customer', 'machine', 'designer')
+            .select_related('order', 'order__customer', 'machine', 'designer', 'designer__user')
             .order_by(F('order__date_due').asc(nulls_last=True), 'stage_changed_at', 'id'))
 
 
