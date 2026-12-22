@@ -35002,3 +35002,28 @@ msgstr "E.g. 30 or 60 for DTF. Used with the meters to work out the printed area
 
 msgid "رول 30 سم"
 msgstr "30 cm roll"
+
+msgid "منتج من قايمة الأسعار"
+msgstr "Product from the price list"
+
+msgid "اختار المنتج وسيب السعر صفر: السعر والوصف بيتحسبوا من قايمة الأسعار."
+msgstr "Pick the product and leave the price at zero: the price and description come from the price list."
+
+msgid "ضريبة البند %"
+msgstr "Line tax %"
+
+msgid "فاضية = ضريبة العرض كله."
+msgstr "Empty = the quotation's tax."
+
+msgid "اكتب وصف البند أو اختار منتج من قايمة الأسعار."
+msgstr "Write the line's description or pick a product from the price list."
+
+msgid "📏 بالمتر"
+msgstr "📏 By the meter"
+
+msgid "احسب بالمتر"
+msgstr "Price by the meter"
+
+#, python-format
+msgid "ضريبة البند %(p)s%%"
+msgstr "Line tax %(p)s%%"
