@@ -587,7 +587,7 @@ def convert_quotation(quote, *, user=None):
                 # كمية كسرية (متر، كيلو…) — PrintJob.quantity عدد صحيح، فنسجّلها
                 # كمهمة واحدة بسعر البند كامل ونحفظ الكمية في الوصف.
                 job_qty, job_price = 1, line.line_total
-                desc = f'{line.description} ({qty.normalize()} × {line.unit_price})'
+                desc = f'{line.description} ({qty.normalize():f} × {line.unit_price})'
             PrintJob.objects.create(
                 order=order, description=desc[:300],
                 quantity=job_qty, copies=1, unit_price=job_price,
