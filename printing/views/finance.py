@@ -836,8 +836,9 @@ def order_invoice(request, order_id):
         'shop_register': getattr(shop, 'commercial_register', '') or '',
         'shop_logo': shop_logo,
         'printed_at': timezone.localtime(),
-        # 📲 ملخّص الفاتورة على واتساب العميل (الصفحة نفسها محتاجة دخول — فبنبعت الملخّص كنص)
-        'wa_url': _invoice_whatsapp_url(order, getattr(shop, 'name', '') or ''),
+        # 📲 ملخّص الفاتورة على واتساب العميل + لينك صفحتها العامة (من غير دخول)
+        'wa_url': _invoice_whatsapp_url(order, getattr(shop, 'name', '') or '', request),
+        'public_url': _public_invoice_link(order, request),
         'just_created': request.GET.get('done') == '1',
         'can_quick_invoice': request.user.has_perm('printing.add_printorder'),
         'can_collect': request.user.has_perm('printing.add_printtransaction'),
@@ -848,7 +849,14 @@ def order_invoice(request, order_id):
     })
 
 
-def _invoice_whatsapp_url(order, shop_name):
+def _public_invoice_link(order, request=None):
+    if order.status in ('cancelled', 'draft'):
+        return ''
+    from printing.views.portal import invoice_public_url
+    return invoice_public_url(order, request)
+
+
+def _invoice_whatsapp_url(order, shop_name, request=None):
     from urllib.parse import quote
     from printing.admin import _wa_number
     number = _wa_number(order.customer.whatsapp or order.customer.phone)
@@ -865,6 +873,9 @@ def _invoice_whatsapp_url(order, shop_name):
         lines.append(_("المدفوع: %(v)s %(c)s") % {'v': f"{order.paid_amount:,.2f}", 'c': cur})
     if order.remaining > 0:
         lines.append(_("الباقي: %(v)s %(c)s") % {'v': f"{order.remaining:,.2f}", 'c': cur})
+    link = _public_invoice_link(order, request)
+    if link:
+        lines.append(_("الفاتورة كاملة: %(link)s") % {'link': link})
     lines.append(_("شكراً لتعاملك معانا 🙏"))
     return f"https://wa.me/{number}?text={quote(chr(10).join(lines))}"
 
