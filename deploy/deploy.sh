@@ -57,6 +57,11 @@ add_web_replica() {
 }
 
 remove_container() {   # قفل هادي: Caddy بيلاحظ في ثواني ويعيد أي طلب على نسخة تانية
+  # 📜 لوج النسخة بيتحفظ على الهوست قبل ما الكونتينر يتمسح — من غيره أي عطل بيحصل قبل
+  #    النشر بيضيع مع الكونتينر وميقدرش حد يشوف سببه.
+  mkdir -p /srv/mousstec/logs
+  docker logs "$1" > "/srv/mousstec/logs/web-${1}-$(date -u +%Y%m%dT%H%M%SZ).log" 2>&1 || true
+  ls -1t /srv/mousstec/logs/web-*.log 2>/dev/null | tail -n +11 | xargs -r rm -f
   docker stop -t 30 "$1" >/dev/null && docker rm "$1" >/dev/null
 }
 
@@ -67,8 +72,9 @@ rolling_replace_web() {
     log "🟡 نسخة جديدة جنب $(docker inspect -f '{{.Name}}' "$o" | tr -d /)…"
     new="$(add_web_replica)"
     if ! wait_healthy "$new"; then
-      log "🧯 النسخة الجديدة مابقتش سليمة — آخر سطور من اللوج:"
-      docker logs --tail 40 "$new" 2>&1 | sed 's/^/    /' >&2 || true
+      # 🔒 لوج النسخة ممكن يكون فيه بيانات من الموقع الحقيقي، ولوج GitHub Actions بيتشاف
+      #    (ولو الريبو اتفتح عام بيبقى مكشوف) — فبيتحفظ على السيرفر بس، مش بيتطبع هنا.
+      log "🧯 النسخة الجديدة مابقتش سليمة — لوجها اتحفظ على السيرفر في /srv/mousstec/logs"
       remove_container "$new" || true
       if docker image inspect "$IMAGE:previous" >/dev/null 2>&1; then
         docker image tag "$IMAGE:previous" "$IMAGE:latest"
@@ -76,7 +82,7 @@ rolling_replace_web() {
       fail "النشر اتلغى — الموقع لسه شغال بالنسخة القديمة. صلّح المشكلة وشغّل السكربت تاني."
     fi
     log "🟢 سليمة. بنقفل القديمة…"
-    sleep 6   # Caddy بيحدّث قايمة النسخ كل ٥ ثواني
+    sleep 20  # Caddy بيحدّث قايمة النسخ كل ٥ ثواني — ٢٠ ثانية = ٤ دورات تأكيد قبل قفل القديمة
     remove_container "$o"
   done
   # العدد المطلوب (مثلاً أول مرة من نسخة واحدة لنسختين)

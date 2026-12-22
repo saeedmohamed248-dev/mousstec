@@ -39,7 +39,7 @@ def _board_context(provider, request, *, errors=None, posted=None):
         if raw is None and sug:
             raw = f'{sug[0].normalize():f}'
         rows.append({
-            'spec': s, 'value': raw if raw is not None else (q.price.normalize() if q else ''),
+            'spec': s, 'value': raw if raw is not None else (f'{q.price.normalize():f}' if q else ''),
             'suggested_from': sug[1] if sug else '',
             'last': q, 'market': market.get(s.pk), 'national': national.get(s.pk),
             'error': (errors or {}).get(s.pk),
