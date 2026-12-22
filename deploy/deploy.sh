@@ -72,8 +72,9 @@ rolling_replace_web() {
     log "🟡 نسخة جديدة جنب $(docker inspect -f '{{.Name}}' "$o" | tr -d /)…"
     new="$(add_web_replica)"
     if ! wait_healthy "$new"; then
-      log "🧯 النسخة الجديدة مابقتش سليمة — آخر سطور من اللوج:"
-      docker logs --tail 40 "$new" 2>&1 | sed 's/^/    /' >&2 || true
+      # 🔒 لوج النسخة ممكن يكون فيه بيانات من الموقع الحقيقي، ولوج GitHub Actions بيتشاف
+      #    (ولو الريبو اتفتح عام بيبقى مكشوف) — فبيتحفظ على السيرفر بس، مش بيتطبع هنا.
+      log "🧯 النسخة الجديدة مابقتش سليمة — لوجها اتحفظ على السيرفر في /srv/mousstec/logs"
       remove_container "$new" || true
       if docker image inspect "$IMAGE:previous" >/dev/null 2>&1; then
         docker image tag "$IMAGE:previous" "$IMAGE:latest"
