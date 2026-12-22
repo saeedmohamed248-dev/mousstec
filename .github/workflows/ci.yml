@@ -115,9 +115,9 @@ jobs:
         env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: '123', POSTGRES_DB: erp_db }
         ports: ['5432']
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10 --cpus=1
-    env:
-      DATABASE_URL: postgres://postgres:123@localhost:${{ job.services.postgres.ports['5432'] }}/erp_db
     steps:
+      - name: بورتات الخدمات (عشوائية لكل job)
+        run: echo "DATABASE_URL=postgres://postgres:123@localhost:${{ job.services.postgres.ports['5432'] }}/erp_db" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
@@ -153,12 +153,15 @@ jobs:
         image: redis:7
         ports: ['6379']
         options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10 --cpus=1
-    env:
-      DATABASE_URL: postgres://postgres:123@localhost:${{ job.services.postgres.ports['5432'] }}/erp_db
-      REDIS_URL: redis://localhost:${{ job.services.redis.ports['6379'] }}/1
-      CELERY_BROKER_URL: redis://localhost:${{ job.services.redis.ports['6379'] }}/2
-      CELERY_RESULT_BACKEND: redis://localhost:${{ job.services.redis.ports['6379'] }}/2
     steps:
+      - name: بورتات الخدمات (عشوائية لكل job)
+        run: |
+          {
+            echo "DATABASE_URL=postgres://postgres:123@localhost:${{ job.services.postgres.ports['5432'] }}/erp_db"
+            echo "REDIS_URL=redis://localhost:${{ job.services.redis.ports['6379'] }}/1"
+            echo "CELERY_BROKER_URL=redis://localhost:${{ job.services.redis.ports['6379'] }}/2"
+            echo "CELERY_RESULT_BACKEND=redis://localhost:${{ job.services.redis.ports['6379'] }}/2"
+          } >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
