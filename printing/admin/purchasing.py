@@ -235,8 +235,12 @@ class MaterialPurchaseAdmin(_CreatedByFormsetMixin, PrintSecureAdmin):
         except ValidationError as exc:
             messages.error(request, f"#{purchase.number}: {'؛ '.join(exc.messages)}")
             return False
-        msg = (gettext("#%(no)s: الخامات دخلت المخزن واتدفعت من الخزنة.") if purchase.payment_terms == 'cash'
-               else gettext("#%(no)s: الخامات دخلت المخزن وعلى حساب المورد (آجل)."))
+        if purchase.payment_terms == 'cash':
+            msg = gettext("#%(no)s: الخامات دخلت المخزن واتدفعت من الخزنة.")
+        elif purchase.payment_terms == 'paid_outside':
+            msg = gettext("#%(no)s: الخامات دخلت المخزن، والفاتورة مسجلة مدفوعة للمورد بالفعل — مفيش حركة على الخزنة.")
+        else:
+            msg = gettext("#%(no)s: الخامات دخلت المخزن وعلى حساب المورد (آجل).")
         messages.success(request, msg % {'no': purchase.number})
         return True
 
