@@ -986,6 +986,9 @@ def order_deliver(request, order_id):
     order = get_object_or_404(PrintOrder, pk=order_id)
     try:
         order = deliver_order(order)
+        received_by = (request.POST.get('received_by') or '').strip()[:150]
+        if received_by:
+            PrintOrder.objects.filter(pk=order.pk).update(received_by=received_by)
     except ValidationError as exc:
         _messages.error(request, '؛ '.join(exc.messages))
     else:

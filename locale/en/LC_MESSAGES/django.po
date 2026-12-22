@@ -34949,6 +34949,47 @@ msgstr "White unit"
 msgid "كل سعر حبر جنبه وحدته: بالمل أو باللتر — اكتب الرقم بالوحدة اللي جنبه. الأبيض (أندر بيس) اختياري: تكلفة الحبر واستهلاك المتر المربع. الخانة الفاضية = الأبيض مش متحسب على الماكينة دي."
 msgstr "Each ink price has its unit beside it: per millilitre or per litre — type the number in that unit. White (underbase) is optional: ink cost and consumption per square metre. An empty field means white is not costed on this machine."
 
+msgid "العميل هيستلم من المطبعة"
+msgstr "Customer picks up from the print shop"
+
+msgid "توصيل بمندوب المطبعة"
+msgstr "Delivery by the print shop's courier"
+
+msgid "شركة شحن"
+msgstr "Shipping company"
+
+msgid "طريقة التسليم"
+msgstr "Delivery method"
+
+msgid "عنوان التوصيل"
+msgstr "Delivery address"
+
+msgid "المستلم ورقمه"
+msgstr "Recipient and phone"
+
+msgid "لو حد غير العميل هيستلم — الاسم والموبايل."
+msgstr "If someone other than the customer will receive it: name and mobile number."
+
+msgid "المندوب / شركة الشحن"
+msgstr "Courier / shipping company"
+
+msgid "رقم الشحنة"
+msgstr "Tracking number"
+
+msgid "اللي استلم فعلًا"
+msgstr "Received by"
+
+msgid "بيتكتب وقت «اتسلّمت» — بدل التوقيع على الورق."
+msgstr "Filled in when marked “Delivered”, instead of a paper signature."
+
+msgid "🚚 التسليم"
+msgstr "🚚 Delivery"
+
+msgid "مصاريف الشحن اكتبها كبند في المهام عشان تدخل الإجمالي والضريبة."
+msgstr "Enter shipping costs as a job line so they count in the total and the tax."
+
+msgid "مين استلم؟ (اختياري)"
+msgstr "Who received it? (optional)"
 msgid "العرض والعميل"
 msgstr "Quotation and customer"
 

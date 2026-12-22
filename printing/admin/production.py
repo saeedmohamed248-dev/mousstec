@@ -561,6 +561,11 @@ class PrintOrderAdmin(PrintSecureAdmin):
             'description': _('الإجمالي بيتحسب تلقائياً من أسعار المهام (لو فيه مهام مسعّرة). '
                              'المدفوع بيتحسب من الدفعات تحت — سجّل الدفعة في جدول «الدفعات على الطلب».'),
         }),
+        (_('🚚 التسليم'), {
+            'fields': ('delivery_method', 'delivery_address', 'delivery_contact', 'courier_name', 'tracking_number',
+                       'received_by'),
+            'description': _('مصاريف الشحن اكتبها كبند في المهام عشان تدخل الإجمالي والضريبة.'),
+        }),
         (_('📁 الملفات'), {
             'fields': ('project_file', 'project_file_2', 'project_file_3'),
             'description': _('ارفع ملفات المشروع الأصلية (PSD, AI, PDF, إلخ) — يتم حفظها بأمان على السيرفر'),
