@@ -106,18 +106,15 @@ jobs:
     name: ✅ فحوصات Django (مهاجرات + قوالب)
     needs: tested
     if: needs.tested.outputs.skip != '1'
-    runs-on: [self-hosted, mousstec-ci]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    # 🖥️ على runner مستضاف عندنا: بورت عشوائي لكل job عشان اتنين يشتغلوا في نفس الوقت من غير تصادم
     services:
       postgres:
         image: postgres:16
         env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: '123', POSTGRES_DB: erp_db }
-        ports: ['5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10 --cpus=1
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - name: بورتات الخدمات (عشوائية لكل job)
-        run: echo "DATABASE_URL=postgres://postgres:123@localhost:${{ job.services.postgres.ports['5432'] }}/erp_db" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
@@ -131,37 +128,27 @@ jobs:
         run: python manage.py check_templates
 
   tests:
-    name: 🧪 الاختبارات (${{ matrix.shard }}/${{ strategy.job-total }})
+    name: 🧪 الاختبارات (${{ matrix.shard }}/16)
     needs: tested
     if: needs.tested.outputs.skip != '1'
-    runs-on: [self-hosted, mousstec-ci]
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
-      # عدد الأجزاء من متغيّر المستودع CI_SHARDS_JSON (16 على المستضاف، 4 على سيرفرنا بـ2 كارت)
       matrix:
-        shard: [1, 2, 3, 4]
-    # بورتات عشوائية + سقف كارت لكل خدمة: اتنين jobs على نفس الجهاز مايتخانقوش
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     services:
       postgres:
         image: postgres:16
         env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: '123', POSTGRES_DB: erp_db }
-        ports: ['5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10 --cpus=1
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
       # من غير Redis كل كلاس اختبار بيستنى مهلة الاتصال (~دقيقة)
       redis:
         image: redis:7
-        ports: ['6379']
-        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10 --cpus=1
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - name: بورتات الخدمات (عشوائية لكل job)
-        run: |
-          {
-            echo "DATABASE_URL=postgres://postgres:123@localhost:${{ job.services.postgres.ports['5432'] }}/erp_db"
-            echo "REDIS_URL=redis://localhost:${{ job.services.redis.ports['6379'] }}/1"
-            echo "CELERY_BROKER_URL=redis://localhost:${{ job.services.redis.ports['6379'] }}/2"
-            echo "CELERY_RESULT_BACKEND=redis://localhost:${{ job.services.redis.ports['6379'] }}/2"
-          } >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
@@ -174,12 +161,11 @@ jobs:
       - name: موديولات الـ shard ده
         id: plan
         run: |
-          python scripts/test_shards.py --shards ${{ strategy.job-total }} --plan
-          echo "labels=$(python scripts/test_shards.py --shards ${{ strategy.job-total }} --index ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
+          python scripts/test_shards.py --shards 16 --plan
+          echo "labels=$(python scripts/test_shards.py --shards 16 --index ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
       # -v 2: كل اختبار في سطر — منها بنحدّث أوقات الموديولات (scripts/collect_test_timings.py) فالتقسيم يفضل متوازن
-      # nice/ionice: الاختبارات تاخد آخر الأولوية في المعالج والقرص، فالموقع الحي ياخد نصيبه
       - name: تشغيل الاختبارات
-        run: nice -n 15 ionice -c 3 python manage.py test ${{ steps.plan.outputs.labels }} --noinput --timing -v 2
+        run: python manage.py test ${{ steps.plan.outputs.labels }} --noinput --timing -v 2
 
   e2e:
     name: 🎭 اختبارات المتصفح (عربي + إنجليزي)
