@@ -44,7 +44,42 @@ class PriceQuotationAdmin(PrintSecureAdmin):
     def get_urls(self):
         from django.urls import path
         return [path('<int:quote_id>/convert/', self.admin_site.admin_view(self.convert_view),
-                     name='printing_pricequotation_convert')] + super().get_urls()
+                     name='printing_pricequotation_convert'),
+                path('<int:quote_id>/send/', self.admin_site.admin_view(self.send_view),
+                     name='printing_pricequotation_send')] + super().get_urls()
+
+    def send_view(self, request, quote_id):
+        """POST: المسودة ⇒ «اتبعت» (العميل يقدر يقبل من اللينك). ?wa=1 ⇒ بعدها يفتح واتساب العميل."""
+        from django.shortcuts import get_object_or_404, redirect
+        from django.utils import timezone
+        quote = get_object_or_404(PriceQuotation, pk=quote_id)
+        back = reverse('admin:printing_pricequotation_change', args=[quote.pk])
+        if request.method != 'POST' or not self.has_change_permission(request, quote):
+            return redirect(back)
+        if quote.status == 'draft':
+            if quote.is_expired:
+                self.message_user(request, gettext("العرض ده عدّى تاريخ «صالح حتى» — غيّر التاريخ الأول وبعدين ابعته."),
+                                  messages.ERROR)
+                return redirect(back)
+            if not quote.lines.exists():
+                self.message_user(request, gettext("العرض مفيهوش بنود — ضيف بند واحد على الأقل قبل ما تبعته."),
+                                  messages.ERROR)
+                return redirect(back)
+            quote.status, quote.sent_at = 'sent', timezone.now()
+            quote.save(update_fields=['status', 'sent_at'])
+            self.message_user(request, gettext("العرض اتعلّم إنه اتبعت — العميل يقدر يقبله أو يرفضه من اللينك."),
+                              messages.SUCCESS)
+        wa = self._wa_link(quote) if request.POST.get('wa') else ''
+        return redirect(wa or back)
+
+    def _wa_link(self, obj):
+        from urllib.parse import quote as _q
+        wa = _wa_number(obj.customer_whatsapp or obj.customer_phone
+                        or (obj.customer.whatsapp or obj.customer.phone if obj.customer else ''))
+        if not wa:
+            return ''
+        text = f"أهلاً {obj.customer_display}، ده عرض السعر «{obj.title}» بإجمالي {obj.total:,.2f} {_cur_sym()}:\n{self._public_url(obj)}"
+        return f"https://wa.me/{wa}?text={_q(text)}"
 
     def convert_view(self, request, quote_id):
         """POST from the quote page's «حوّل لطلب» button → the new order's page."""
@@ -66,17 +101,23 @@ class PriceQuotationAdmin(PrintSecureAdmin):
     def quote_actions(self, obj):
         if not obj or not obj.pk:
             return '—'
-        from urllib.parse import quote as _q
         link = self._public_url(obj)
         btn = ('display:inline-block;margin:2px 4px 2px 0;padding:6px 12px;border-radius:8px;border:0;cursor:pointer;'
                'text-decoration:none;font-weight:700;font-size:0.82rem;color:#fff;font-family:inherit;background:{}')
         parts = [format_html('<a href="{}" target="_blank" style="' + btn + '">🔗 {}</a>', link, '#8b5cf6', gettext('معاينة رابط العميل'))]
-        wa = _wa_number(obj.customer_whatsapp or obj.customer_phone
-                        or (obj.customer.whatsapp or obj.customer.phone if obj.customer else ''))
-        if wa:
-            text = f"أهلاً {obj.customer_display}، ده عرض السعر «{obj.title}» بإجمالي {obj.total:,.2f} {_cur_sym()}:\n{link}"
-            parts.append(format_html('<a href="https://wa.me/{}?text={}" target="_blank" rel="noopener" style="' + btn + '">💬 {}</a>',
-                                     wa, _q(text), '#25d366', gettext('ابعته للعميل واتساب')))
+        send_url = reverse('admin:printing_pricequotation_send', args=[obj.pk])
+        if self._wa_link(obj):
+            # بيعدّي على «اتبعت» الأول (المسودة مابتتقبلش من اللينك) وبعدين يفتح واتساب العميل
+            parts.append(format_html(
+                '<button type="submit" formaction="{}" formmethod="post" formnovalidate formtarget="_blank" '
+                'name="wa" value="1" style="' + btn + '">💬 {}</button>', send_url, '#25d366',
+                gettext('ابعته للعميل واتساب')))
+        if obj.status == 'draft':
+            parts.append(format_html(
+                '<button type="submit" formaction="{}" formmethod="post" formnovalidate style="' + btn + '">✅ {}</button>',
+                send_url, '#0ea5e9', gettext('علّمه إنه اتبعت')))
+            parts.append(format_html('<div style="margin-top:6px;font-size:12px;color:#92400E;font-weight:700;">{}</div>',
+                                     gettext('مسودة: العميل مش هيقدر يقبل من اللينك لحد ما تبعته.')))
         if obj.status == 'accepted' and not obj.converted_order_id:
             parts.append(format_html(
                 '<button type="submit" formaction="{}" formmethod="post" formnovalidate style="' + btn + '">🔁 {}</button>',
@@ -115,11 +156,11 @@ class PriceQuotationAdmin(PrintSecureAdmin):
         for f in failed:
             messages.warning(request, f)
     fieldsets = (
-        (_('بيانات العميل'), {
-            'fields': ('customer', 'customer_name', 'customer_phone', 'customer_whatsapp', 'quote_actions')
+        (_('العرض والعميل'), {
+            'fields': ('title', 'customer', 'customer_name', 'customer_phone', 'customer_whatsapp', 'quote_actions')
         }),
-        (_('محتوى العرض'), {
-            'fields': ('title', 'notes', 'discount', 'tax_percent')
+        (_('ملاحظات وخصم وضريبة'), {
+            'fields': ('notes', 'discount', 'tax_percent')
         }),
         (_('الحالة والصلاحية'), {
             'fields': ('status', 'valid_until', 'sent_at', 'responded_at', 'converted_order')

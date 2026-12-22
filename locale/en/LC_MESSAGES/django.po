@@ -34990,3 +34990,44 @@ msgstr "Enter shipping costs as a job line so they count in the total and the ta
 
 msgid "مين استلم؟ (اختياري)"
 msgstr "Who received it? (optional)"
+msgid "العرض والعميل"
+msgstr "Quotation and customer"
+
+msgid "ملاحظات وخصم وضريبة"
+msgstr "Notes, discount and tax"
+
+msgid "مش متحدد"
+msgstr "not set"
+msgid "من غير ماكينة"
+msgstr "No machine"
+msgid "الفاتورة كاملة: %(link)s"
+msgstr "Full invoice: %(link)s"
+
+msgid "لينك الفاتورة للعميل"
+msgstr "Invoice link for the customer"
+
+msgid "الصفحة اللي العميل بيفتحها من غير دخول — انسخ اللينك وابعته"
+msgstr "The page the customer opens without signing in. Copy the link and send it."
+msgid "العرض ده لسه بيتجهّز ومش جاهز للقبول"
+msgstr "This quotation is still being prepared and can't be accepted yet"
+
+msgid "معاينة: العميل هيقدر يقبل بعد ما تبعته من صفحة العرض"
+msgstr "Preview: the customer can accept it once you send it from the quotation page"
+
+msgid "العرض ده لسه بيتجهّز ومش جاهز للقبول. المطبعة هتبعتلك اللينك لما يجهز."
+msgstr "This quotation is still being prepared and can't be accepted yet. The print shop will send you the link when it's ready."
+
+msgid "العرض ده عدّى تاريخ «صالح حتى» — غيّر التاريخ الأول وبعدين ابعته."
+msgstr "This quotation is past its “valid until” date. Change the date first, then send it."
+
+msgid "العرض مفيهوش بنود — ضيف بند واحد على الأقل قبل ما تبعته."
+msgstr "This quotation has no lines. Add at least one line before sending it."
+
+msgid "العرض اتعلّم إنه اتبعت — العميل يقدر يقبله أو يرفضه من اللينك."
+msgstr "The quotation is marked as sent. The customer can now accept or reject it from the link."
+
+msgid "علّمه إنه اتبعت"
+msgstr "Mark as sent"
+
+msgid "مسودة: العميل مش هيقدر يقبل من اللينك لحد ما تبعته."
+msgstr "Draft: the customer can't accept it from the link until you send it."
