@@ -185,7 +185,7 @@
                     {% for ln in lines %}
                     <tr>
                         <td style="color:var(--muted);">{{ forloop.counter }}</td>
-                        <td>{{ ln.description }}</td>
+                        <td>{{ ln.description }}{% if ln.tax_percent is not None %}<div style="color:var(--muted);font-size:12px;">{% blocktrans with p=ln.tax_percent|num:"-2" %}ضريبة البند {{ p }}%{% endblocktrans %}</div>{% endif %}</td>
                         <td class="num" style="text-align:center;">{{ ln.quantity|num:"-2" }}</td>
                         <td class="num col-unit">{{ ln.unit_price|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</td>
                         <td class="num total">{{ ln.line_total|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</td>
@@ -201,7 +201,8 @@
         <div class="totals">
             <div class="row"><span>{% trans "المجموع الفرعي" %}</span><span class="num" style="font-weight:800;">{{ quote.subtotal|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>
             {% if quote.discount %}<div class="row"><span>{% trans "الخصم" %}</span><span class="num" style="color:#dc2626; font-weight:800;">− {{ quote.discount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>{% endif %}
-            {% if quote.tax_percent %}<div class="row"><span>{% blocktrans with p=quote.tax_percent|num:"-2" %}الضريبة ({{ p }}%){% endblocktrans %}</span><span class="num" style="font-weight:800;">+ {{ quote.tax_amount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>{% endif %}
+            {% if quote.has_line_tax %}{% if quote.tax_amount %}<div class="row"><span>{% trans "الضريبة" %}</span><span class="num" style="font-weight:800;">+ {{ quote.tax_amount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>{% endif %}
+            {% elif quote.tax_percent %}<div class="row"><span>{% blocktrans with p=quote.tax_percent|num:"-2" %}الضريبة ({{ p }}%){% endblocktrans %}</span><span class="num" style="font-weight:800;">+ {{ quote.tax_amount|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>{% endif %}
             <div class="row grand"><span>{% trans "الإجمالي النهائي" %}</span><span class="num">{{ quote.total|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</span></div>
         </div>
 

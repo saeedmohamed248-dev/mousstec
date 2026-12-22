@@ -24,9 +24,17 @@ from .production import _proof_links, _wa_number
 
 class QuotationLineInline(admin.TabularInline):
     model = QuotationLine
-    fields = ('description', 'quantity', 'unit_price', 'line_total', 'sort_order')
-    readonly_fields = ('line_total',)
+    fields = ('price_rule', 'description', 'quantity', 'unit_price', 'tax_percent', 'line_total', 'calc_link',
+              'sort_order')
+    readonly_fields = ('line_total', 'calc_link')
+    autocomplete_fields = ['price_rule']
     extra = 1
+
+    @admin.display(description=_("📏 بالمتر"))
+    def calc_link(self, obj):
+        """لينك حاسبة المتر — لشغل الرول (DTF/سبليميشن) اللي سعره من المتر مش من القطعة."""
+        return format_html('<a href="{}" target="_blank" rel="noopener">{} ↗</a>',
+                           reverse('printing:meter_calculator'), gettext("احسب بالمتر"))
 
 
 @admin.register(PriceQuotation)
