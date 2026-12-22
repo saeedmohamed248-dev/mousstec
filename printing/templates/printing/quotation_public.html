@@ -150,7 +150,7 @@
         {% elif quote.status == 'rejected' %}<i class="fas fa-circle-xmark"></i> {% trans "تم رفض هذا العرض" %}
         {% elif quote.status == 'expired' %}<i class="fas fa-clock"></i> {% trans "هذا العرض منتهي الصلاحية" %}
         {% elif quote.status == 'converted' %}<i class="fas fa-arrow-right-arrow-left"></i> {% trans "تم تحويل العرض لطلب رسمي" %}
-        {% else %}<i class="fas fa-file"></i> {% trans "مسودة عرض" %}{% endif %}
+        {% else %}<i class="fas fa-pen-ruler"></i> {% trans "العرض ده لسه بيتجهّز ومش جاهز للقبول" %}{% if is_staff_preview %} — {% trans "معاينة: العميل هيقدر يقبل بعد ما تبعته من صفحة العرض" %}{% endif %}{% endif %}
     </div>
 
     <div class="body-area">
@@ -215,7 +215,7 @@
 
         <!-- Actions -->
         <div class="actions no-print">
-            {% if quote.status == 'sent' or quote.status == 'draft' %}
+            {% if quote.status == 'sent' %}
             <button class="btn btn-accept" type="button" data-action="accept"><i class="fas fa-check"></i> {% trans "قبول العرض" %}</button>
             <button class="btn btn-reject" type="button" data-action="reject"><i class="fas fa-times"></i> {% trans "رفض" %}</button>
             {% endif %}
