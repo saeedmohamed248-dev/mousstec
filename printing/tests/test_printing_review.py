@@ -100,14 +100,62 @@ class PrintingReviewTests(ERPTenantTestCase):
         quote.refresh_from_db()
         self.assertEqual(quote.status, 'draft')
 
-        r = Client().get(url, HTTP_HOST=self.host)        # العميل فتح الرابط
+        # 🛡️ ملاحظة Instinct: لينك مسودة وصل للعميل ⇒ الصفحة تفتح وتقول إنه لسه بيتجهّز، من غير قبول
+        r = Client().get(url, HTTP_HOST=self.host)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, self.tenant.name)
+        self.assertContains(r, 'لسه بيتجهّز')
+        self.assertNotContains(r, 'data-action="accept"')
+        quote.refresh_from_db()
+        self.assertEqual(quote.status, 'draft')
+        r = Client().post(url + 'respond/', '{"action": "accept"}', content_type='application/json',
+                          HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 400)
+        quote.refresh_from_db()
+        self.assertEqual(quote.status, 'draft')
+
+        # المطبعة بتبعته (واتساب أو «علّمه إنه اتبعت») ⇒ العميل يقدر يقبل
+        r = self.c.post(f'/secure-portal/printing/pricequotation/{quote.pk}/send/', HTTP_HOST=self.host)
+        quote.refresh_from_db()
+        self.assertEqual(quote.status, 'sent')
+        self.assertIsNotNone(quote.sent_at)
+        r = Client().get(url, HTTP_HOST=self.host, HTTP_ACCEPT_LANGUAGE='en')
+        self.assertContains(r, 'Accept quotation')
+        r = Client().post(url + 'respond/', '{"action": "accept"}', content_type='application/json',
+                          HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 200)
+        quote.refresh_from_db()
+        self.assertEqual(quote.status, 'accepted')
+
+    def test_whatsapp_button_marks_sent_then_opens_whatsapp(self):
+        quote = PriceQuotation.objects.create(customer_name='زبون', customer_phone='01012345678', title='كروت')
+        QuotationLine.objects.create(quotation=quote, description='كروت', quantity=1, unit_price=D('300'))
+        r = self.c.post(f'/secure-portal/printing/pricequotation/{quote.pk}/send/', {'wa': '1'}, HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r['Location'].startswith('https://wa.me/2'))
         quote.refresh_from_db()
         self.assertEqual(quote.status, 'sent')
 
-        r = Client().get(url, HTTP_HOST=self.host, HTTP_ACCEPT_LANGUAGE='en')
-        self.assertContains(r, 'Accept quotation')
+    def test_expired_or_empty_draft_is_not_sent(self):
+        import datetime
+        from django.utils import timezone as _tz
+        empty = PriceQuotation.objects.create(customer_name='زبون', title='فاضي')
+        self.c.post(f'/secure-portal/printing/pricequotation/{empty.pk}/send/', HTTP_HOST=self.host)
+        empty.refresh_from_db()
+        self.assertEqual(empty.status, 'draft')
+        old = PriceQuotation.objects.create(customer_name='زبون', title='قديم',
+                                            valid_until=_tz.localdate() - datetime.timedelta(days=1))
+        QuotationLine.objects.create(quotation=old, description='x', quantity=1, unit_price=D('10'))
+        self.c.post(f'/secure-portal/printing/pricequotation/{old.pk}/send/', HTTP_HOST=self.host)
+        old.refresh_from_db()
+        self.assertEqual(old.status, 'draft')
+        # وعرض «اتبعت» وصلاحيته خلصت مايتقبلش
+        PriceQuotation.objects.filter(pk=old.pk).update(status='sent')
+        r = Client().post(f'/printing/quotation/view/{old.share_token}/respond/', '{"action": "accept"}',
+                          content_type='application/json', HTTP_HOST=self.host)
+        self.assertEqual(r.status_code, 400)
+        old.refresh_from_db()
+        self.assertEqual(old.status, 'expired')
 
     def test_converting_a_quote_registers_its_customer(self):
         quote = PriceQuotation.objects.create(customer_name='أستوديو الفن', customer_phone='01277776666',
