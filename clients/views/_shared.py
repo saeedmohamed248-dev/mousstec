@@ -21,6 +21,12 @@ from clients.models import (
 logger = logging.getLogger('mouss_tec_core')
 
 
+def _support_wa_local():
+    """رقم الدعم بصيغة محلية 01xxxxxxxxx — نفس مصدر الإعدادات، مفيش رقم مكتوب بالإيد."""
+    d = ''.join(ch for ch in str(getattr(settings, 'SUPPORT_WHATSAPP', '')) if ch.isdigit())
+    return ('0' + d[2:]) if d.startswith('20') and len(d) > 10 else d
+
+
 # ---------------------------------------------------------------------
 # Auth / authorization
 # ---------------------------------------------------------------------
@@ -341,7 +347,7 @@ def _landing_bot_local_reply(msg):
     if any(k in q for k in ['تواصل', 'رقم', 'تليفون', 'هاتف', 'واتس', 'whatsapp', 'contact', 'دعم', 'مساعد', 'مشكل', 'شكوى', 'إنسان', 'موظف', 'بشري']):
         return (
             '📞 تقدر تتواصل معانا في أي وقت:\n\n'
-            '• 📱 اتصال/واتساب: 01094850763\n'
+            '• 📱 اتصال/واتساب: ' + _support_wa_local() + '\n'
             '• 📨 فورم المساعدة موجود فوق في تبويب "محتاج مساعدة؟" — اكتب مشكلتك والفريق هيرد عليك\n'
             '• 📘 فيسبوك: تابعنا للأخبار والعروض\n\n'
             'فريق الدعم متاح ويرد بسرعة! 💜'
