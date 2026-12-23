@@ -21,6 +21,10 @@ from inventory.views.fixit_webhook import fixit_order_webhook
 class FixitInboundTests(ERPTenantTestCase):
     def setUp(self):
         connection.set_tenant(self.tenant)
+        # 🐛 [FIX]: manage.py بينسخ .env.example (FIXIT_BRANCH_ID=1) — من تاني اختبار مفيش فرع رقمه 1
+        env = mock.patch.dict('os.environ', {'FIXIT_BRANCH_ID': ''})
+        env.start()
+        self.addCleanup(env.stop)
         self.branch = make_branch(name='مدينة نصر')
         self.product = make_product(part_number='INB-1', retail_price='1000.00')
         make_inventory(self.product, self.branch, quantity=5)
@@ -100,12 +104,10 @@ class FixitInboundTests(ERPTenantTestCase):
             inv, return_items=[{'item_id': inv.items.first().pk, 'quantity': 1}], note='عيب صناعة')
         with override_settings(FIXIT_SYNC_URL='https://x/api/sync'), \
                 mock.patch.object(fixit_sync, 'push_stock'), mock.patch.object(fixit_sync, 'push_return') as push:
-            with self.captureOnCommitCallbacks(execute=True):
-                ret.status = 'posted'
-                ret.save()
+            ret.status = 'posted'
+            ret.save()
             self.assertEqual(push.call_count, 1)
-            with self.captureOnCommitCallbacks(execute=True):
-                ret.save()
+            ret.save()   # حفظ تاني لنفس المرتجع مايتبعتش
             self.assertEqual(push.call_count, 1)
         ret.refresh_from_db()
         self.assertEqual(fixit_sync.return_payload(ret), {

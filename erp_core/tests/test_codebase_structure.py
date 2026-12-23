@@ -46,7 +46,7 @@ LEGACY_GIANTS = {
     'clients/views/marketplace_core_views.py': 1363,
     'erp_core/ai/design_engine/__init__.py': 2971,
     'erp_core/ai/design_views.py': 1271,
-    'erp_core/settings.py': 1396,  # إعدادات بتكبر طبيعي مع كل خدمة (آخر زيادة: وصلة Claude — التطبيق والـ middleware)
+    'erp_core/settings.py': 1403,  # إعدادات بتكبر طبيعي مع كل خدمة (آخر زيادة: منبّه بوتات FixIt)
     'inventory/admin/dashboard.py': 1338,
     'inventory/services/accounting_service.py': 1234,
     'inventory/views/reports.py': 1377,

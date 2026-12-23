@@ -19,6 +19,10 @@ from inventory.views.fixit_webhook import fixit_order_webhook
 class FixitConfirmedOrderTests(ERPTenantTestCase):
     def setUp(self):
         connection.set_tenant(self.tenant)
+        # 🐛 [FIX]: manage.py بينسخ .env.example (FIXIT_BRANCH_ID=1) — من تاني اختبار مفيش فرع رقمه 1
+        env = mock.patch.dict('os.environ', {'FIXIT_BRANCH_ID': ''})
+        env.start()
+        self.addCleanup(env.stop)
         self.branch = make_branch(name='مدينة نصر')
         self.product = make_product(part_number='CNF-1', retail_price='1000.00')
         make_inventory(self.product, self.branch, quantity=5)
