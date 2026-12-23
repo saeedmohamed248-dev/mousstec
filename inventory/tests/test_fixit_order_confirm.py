@@ -9,7 +9,7 @@ from unittest import mock
 from django.db import connection
 from django.test import RequestFactory, override_settings
 
-from inventory.models import FinancialTransaction, Inventory, SaleInvoice
+from inventory.models import Branch, FinancialTransaction, Inventory, SaleInvoice
 from inventory.tests.base import ERPTenantTestCase
 from inventory.tests.factories import make_branch, make_inventory, make_product
 from inventory.views.fixit_webhook import fixit_order_webhook
@@ -87,7 +87,8 @@ class FixitConfirmedOrderTests(ERPTenantTestCase):
 
     def test_uses_egyptian_branch_that_has_the_stock(self):
         uae = make_branch(name='فرع الإمارات')
-        other = make_branch(name='العاشر')
+        # bulk_create: من غير إشارة حد الباقة (شركة الاختبار باقتها فرعين) — الاختبار عن اختيار الفرع بس
+        other = Branch.objects.bulk_create([Branch(name='العاشر')])[0]
         make_inventory(self.product, uae, quantity=50)
         self.assertFalse(self._send('ORD-8', 'confirmed', qty=8, total=8000)['posted'])
         make_inventory(self.product, other, quantity=10)
