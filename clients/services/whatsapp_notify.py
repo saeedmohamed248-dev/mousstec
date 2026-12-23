@@ -18,22 +18,15 @@ from django.conf import settings
 
 logger = logging.getLogger('mouss_tec_core')
 
-_COUNTRY_CODE = {'EG': '20', 'AE': '971', 'SA': '966'}
-
-
 def normalize_phone(phone: str, country: str = 'EG') -> str | None:
-    """رقم بالصيغة الدولية من غير + (اللي Meta عايزاها): 01012345678 ⇒ 201012345678."""
-    digits = re.sub(r'\D', '', phone or '')
-    if not digits:
-        return None
-    if digits.startswith('00'):
-        digits = digits[2:]
-    cc = _COUNTRY_CODE.get((country or 'EG').upper(), '20')
-    if digits.startswith('0'):
-        digits = cc + digits[1:]
-    elif len(digits) <= 10 and not digits.startswith(cc):
-        digits = cc + digits
-    return digits if 10 <= len(digits) <= 15 else None
+    """رقم بالصيغة الدولية من غير + (اللي Meta عايزاها): 01012345678 ⇒ 201012345678.
+
+    بيستخدم نفس erp_core.phone.wa_number اللي لينكات الواتساب بتستخدمه —
+    كان فيه هنا نسخة تانية بتعدّي الأرقام العربية (٠١٢…) زي ما هي، فكانت
+    هتتبعت لـ Meta رقم غلط.
+    """
+    from erp_core.phone import wa_number
+    return wa_number(phone, country=country)
 
 
 def send_platform_whatsapp(phone: str, *, country: str = 'EG', template: str = '',

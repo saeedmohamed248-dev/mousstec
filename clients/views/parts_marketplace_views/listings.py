@@ -115,11 +115,13 @@ def parts_detail(request, listing_code):
 def _company_contact(listing):
     if not listing.seller_tenant_id:
         return None
-    phone = ''.join(ch for ch in (listing.seller_tenant.phone or '') if ch.isdigit())
-    if not phone:
+    from erp_core.phone import wa_number
+    phone = listing.seller_tenant.phone or ''
+    if not phone.strip():
         return None
-    wa = ('2' + phone) if phone.startswith('01') and len(phone) == 11 else phone
-    return {'phone': listing.seller_tenant.phone, 'whatsapp': wa}
+    # نفس الدالة اللي البوابة وصفحة عرض السعر بيستخدموها — عشان نفس الرقم
+    # مايطلعش لينك شغّال في صفحة ومكسور في صفحة تانية
+    return {'phone': phone, 'whatsapp': wa_number(phone) or ''}
 
 
 def seller_rating_summary(listing):

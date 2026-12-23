@@ -219,7 +219,9 @@
             <button class="btn btn-accept" type="button" data-action="accept"><i class="fas fa-check"></i> {% trans "قبول العرض" %}</button>
             <button class="btn btn-reject" type="button" data-action="reject"><i class="fas fa-times"></i> {% trans "رفض" %}</button>
             {% endif %}
-            {% if shop_whatsapp %}<a class="btn btn-wa" href="https://wa.me/{{ shop_whatsapp }}?text={{ wa_text|urlencode }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "تواصل مع المطبعة" %}</a>{% endif %}
+            {% if shop_whatsapp %}<a class="btn btn-wa" href="https://wa.me/{{ shop_whatsapp }}?text={{ wa_text|urlencode }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "تواصل مع المطبعة" %}</a>
+            {% elif shop_has_shop %}<a class="btn btn-wa" href="{{ shop_url }}"><i class="fas fa-store"></i> {% trans "اطلب من المتجر" %}</a>
+            {% elif shop_email %}<a class="btn btn-wa" href="mailto:{{ shop_email }}"><i class="fas fa-envelope"></i> {% trans "راسل المطبعة" %}</a>{% endif %}
             <button class="btn btn-print" type="button" onclick="window.print()"><i class="fas fa-print"></i> {% trans "اطبع" %}</button>
         </div>
         <div class="msg" id="respondMsg" role="status"></div>

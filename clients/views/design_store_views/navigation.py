@@ -517,6 +517,7 @@ def design_store_my_print_orders(request):
     if gate is not None:
         return gate
 
+    from erp_core.phone import wa_number
     from clients.models import DesignPrintRequest
     orders = (
         DesignPrintRequest.objects
@@ -535,6 +536,9 @@ def design_store_my_print_orders(request):
         o.status_total = len(status_order)
         o.is_cancelled = o.status == 'cancelled'
         o.is_active = o.status in {'pending', 'quoted', 'accepted', 'in_production', 'shipped'}
+        # زرار واتساب: الرقم الدولي الجاهز للينك، أو '' لو الرقم مش صالح
+        # (القالب كان بيحط «2» قدام الرقم على طول، فلينك رقم زي +20… كان بيبقى 2+20…)
+        o.wa_number = wa_number(o.delivery_phone) or ''
 
     # 📈 Quick counters للـ summary chips
     summary = {

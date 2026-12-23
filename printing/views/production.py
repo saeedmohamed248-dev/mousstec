@@ -24,12 +24,13 @@ def proof_share_url(request, proof):
 
 
 def proof_whatsapp_url(request, proof):
-    """رابط واتساب جاهز فيه رابط البروفة لرقم العميل (01xxxxxxxxx ← 201xxxxxxxxx)."""
+    """رابط واتساب جاهز فيه رابط البروفة لرقم العميل، أو '' لو رقمه مش صالح."""
     from urllib.parse import quote as _urlquote
+    from erp_core.phone import wa_number
     customer = proof.job.order.customer
-    number = ''.join(ch for ch in (customer.whatsapp or customer.phone or '') if ch.isdigit())
-    if number.startswith('0'):
-        number = '2' + number
+    number = wa_number(customer.whatsapp or customer.phone)
+    if not number:
+        return ''
     msg = (f'بروفة «{proof.job.description[:80]}» — طلب #{proof.job.order.order_number}\n'
            f'راجعها ووافق أو اطلب تعديل من هنا:\n{proof_share_url(request, proof)}')
     return f'https://wa.me/{number}?text={_urlquote(msg)}'

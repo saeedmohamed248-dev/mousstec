@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy as _
 from erp_core.localization import current_tenant_symbol as _cur_sym
+from erp_core.phone import wa_number as _wa_normalize
 from django.db.models import Sum
 from django.db import models, transaction
 from django.utils import timezone
@@ -209,13 +210,12 @@ def _order_paid(order):
 
 
 def _wa_number(raw):
-    """Egyptian mobile → wa.me international digits (01x… → 201x…)."""
-    digits = ''.join(ch for ch in str(raw or '') if ch.isdigit())
-    if digits.startswith('00'):
-        digits = digits[2:]
-    if digits.startswith('01') and len(digits) == 11:
-        digits = '2' + digits
-    return digits if len(digits) >= 10 else ''
+    """رقم واتساب دولي جاهز للينك، أو '' لو الرقم مش صالح.
+
+    المنطق كله في erp_core.phone — كان هنا نسخة بتفشل مع الأرقام العربية
+    (٠١٢…) والأرقام اللي من غير كود دولة، فبقى فيه مصدر واحد لكل الصفحات.
+    """
+    return _wa_normalize(raw) or ''
 
 
 class PrintJobInlineForm(forms.ModelForm):
@@ -748,9 +748,7 @@ class PrintProofInline(admin.TabularInline):
 
 def _proof_links(proof):
     customer = proof.job.order.customer
-    number = ''.join(ch for ch in (customer.whatsapp or customer.phone or '') if ch.isdigit())
-    if number.startswith('0'):
-        number = '2' + number
+    number = _wa_number(customer.whatsapp or customer.phone)
     from urllib.parse import quote as _urlquote
     from django.conf import settings as _s
     # 🐛 [FIX]: رسالة الواتساب كان فيها رابط من غير دومين («/printing/proof/…») — العميل بيستلم
@@ -761,10 +759,13 @@ def _proof_links(proof):
     except Exception:
         link = path
     msg = _urlquote(f"بروفة «{proof.job.description[:60]}» — راجعها ووافق أو اطلب تعديل: {link}")
-    return format_html(
-        '<a href="/printing/proof/{}/" target="_blank" style="font-weight:700;">🔗 {}</a> · '
-        '<a href="https://wa.me/{}?text={}" target="_blank" style="color:#16a34a;font-weight:700;">{}</a>',
-        proof.share_token, gettext('فتح'), number, msg, gettext('واتساب'))
+    open_link = format_html('<a href="/printing/proof/{}/" target="_blank" style="font-weight:700;">🔗 {}</a>',
+                            proof.share_token, gettext('فتح'))
+    if not number:
+        # رقم العميل مش صالح ⇒ زرار الواتساب بيتشال بدل ما يفتح لينك مكسور
+        return open_link
+    return format_html('{} · <a href="https://wa.me/{}?text={}" target="_blank" style="color:#16a34a;font-weight:700;">{}</a>',
+                       open_link, number, msg, gettext('واتساب'))
 
 
 STAGE_COLORS = {'design': '#94a3b8', 'proof': '#f59e0b', 'printing': '#3b82f6',
