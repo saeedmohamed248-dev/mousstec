@@ -13,6 +13,9 @@
   • cancelled     — المسودة تتعلّم ملغية؛ ولو كانت اتعتمدت بنرجّع needs_return
                     (المرتجع قرار محاسب، مابيتعملش لوحده).
 
+  • returned      — مرتجع اتوافق عليه على الموقع ⇒ فاتورة مرتجع هنا (services/fixit_inbound.py).
+  • stock_in / product — مخزون جديد (فاتورة شراء) أو سعر جديد، ومن غير طلب.
+
 الرابط: POST /inventory/webhooks/fixit/order/
 الحماية: هيدر X-Sync-Secret لازم يساوي FIXIT_SYNC_SECRET.
 """
@@ -30,6 +33,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from ..models import Branch, Customer, Inventory, Product, SaleInvoice, SaleInvoiceItem
+from ..services import fixit_inbound
 from erp_core.localization import current_tenant_symbol as _sym
 
 logger = logging.getLogger('mouss_tec_core')
@@ -132,6 +136,11 @@ def _event_response(invoice, order, event, **extra):
             logger.warning("FixIt order %s stays a draft (#%s): %s", order.get('number'), invoice.pk, reason)
         return JsonResponse({'ok': True, 'invoice_id': invoice.pk, 'posted': not reason,
                              'reason': reason, **extra})
+    if event == 'returned':
+        result = fixit_inbound.record_return(invoice.pk, order.get('ret') or {})
+        if result['reason']:
+            logger.warning("FixIt return %s (#%s): %s", order.get('number'), invoice.pk, result['reason'])
+        return JsonResponse({'ok': True, 'invoice_id': invoice.pk, **result, **extra})
     if event == 'cancelled':
         invoice.refresh_from_db()
         if invoice.status == 'quotation' and CANCEL_MARK not in (invoice.notes or ''):
@@ -140,6 +149,24 @@ def _event_response(invoice, order, event, **extra):
         needs_return = invoice.status != 'quotation' and not invoice.return_invoices.exists()
         return JsonResponse({'ok': True, 'invoice_id': invoice.pk, 'needs_return': needs_return, **extra})
     return JsonResponse({'ok': True, 'invoice_id': invoice.pk, **extra})
+
+
+def _site_branch():
+    branch_id = getattr(settings, 'FIXIT_BRANCH_ID', None) or os.environ.get('FIXIT_BRANCH_ID')
+    return Branch.objects.filter(pk=branch_id).first() if branch_id else Branch.objects.first()
+
+
+def _standalone_event(event, data):
+    """مخزون جديد أو سعر جديد — مش مربوطين بطلب."""
+    try:
+        if event == 'product':
+            return JsonResponse({'ok': True, **fixit_inbound.update_product(data)})
+        branch = _site_branch()
+        if not branch:
+            return JsonResponse({'error': 'no branch configured'}, status=500)
+        return JsonResponse({'ok': True, **fixit_inbound.record_stock_in(data, branch)})
+    except ValidationError as exc:
+        return JsonResponse({'error': '؛ '.join(getattr(exc, 'messages', None) or [str(exc)])}, status=400)
 
 
 @csrf_exempt
@@ -157,6 +184,10 @@ def fixit_order_webhook(request):
     except (ValueError, UnicodeDecodeError):
         return JsonResponse({'error': 'invalid json'}, status=400)
 
+    event = str(order.get('event') or 'new')
+    if event in ('stock_in', 'product'):
+        return _standalone_event(event, order)
+
     number = str(order.get('number') or '').strip()
     customer_data = order.get('customer') or {}
     items = order.get('items') or []
@@ -165,16 +196,17 @@ def fixit_order_webhook(request):
 
     # Idempotency: نفس الطلب ميتسجلش مرتين
     marker = f"[FixIt {number}]"
-    event = str(order.get('event') or 'new')
     existing = (SaleInvoice.objects.filter(notes__contains=marker, is_return=False)
                 .order_by('id').first())
     if existing:
         return _event_response(existing, order, event, duplicate=True)
     if event == 'cancelled':
         return JsonResponse({'ok': True, 'invoice_id': None, 'needs_return': False})
+    if event == 'returned':   # الطلب ماتسجّلش هنا أصلاً ⇒ مفيش بيع يترجع
+        return JsonResponse({'ok': True, 'invoice_id': None, 'return_id': 0, 'posted': False,
+                             'reason': 'الطلب ده مش متسجّل في موس تك أصلاً'})
 
-    branch_id = getattr(settings, 'FIXIT_BRANCH_ID', None) or os.environ.get('FIXIT_BRANCH_ID')
-    branch = Branch.objects.filter(pk=branch_id).first() if branch_id else Branch.objects.first()
+    branch = _site_branch()
     if not branch:
         return JsonResponse({'error': 'no branch configured'}, status=500)
 

@@ -297,7 +297,26 @@ def ping_fixit_bots():
     except requests.RequestException as exc:
         logger.info("FixIt bots ping failed: %s", exc)
         return 'unreachable'
+    _resend_fixit_returns()
     return r.status_code
+
+
+def _resend_fixit_returns():
+    """↩️ مرتجعات طلبات الموقع اللي ماوصلتلوش (الشبكة وقعت لحظة الاعتماد)."""
+    import os
+
+    from django.conf import settings
+
+    from inventory.services.fixit_sync import resend_returns
+
+    schema = getattr(settings, 'FIXIT_TENANT_SCHEMA', None) or os.environ.get('FIXIT_TENANT_SCHEMA')
+    if not schema:
+        return   # من غير تحديد الشركة مانعرفش ندوّر فين
+    try:
+        with schema_context(schema):
+            resend_returns()
+    except Exception as exc:  # noqa: BLE001 — المنبّه نفسه نجح
+        logger.warning("FixIt returns resend failed: %s", exc)
 
 
 @shared_task(name='inventory.tasks.dispatch_maintenance_reminders')

@@ -9,7 +9,7 @@ All business logic lives in inventory/services/*.py
 """
 
 import logging
-from django.db import connection, models
+from django.db import connection, models, transaction
 from django.db.models.signals import post_save, post_delete, pre_delete, pre_save
 from django.dispatch import receiver
 
@@ -235,6 +235,27 @@ def sync_stock_to_fixit_website(sender, instance, **kwargs):
     from .services import fixit_sync
     if fixit_sync.is_enabled():
         fixit_sync.push_stock(instance.product)
+
+
+# =====================================================================
+# ↩️ 6.6 مرتجع بيع اتعتمد لطلب جه من الموقع ← الموقع يتبلّغ (بعد ما الحفظ يثبت)
+# =====================================================================
+@receiver(post_save, sender=SaleInvoice)
+def sync_return_to_fixit_website(sender, instance, created=False, **kwargs):
+    if not (instance.is_return and instance.status == 'posted'):
+        return
+    if not created and getattr(instance, '_previous_status', None) == 'posted':
+        return   # حفظ تاني لمرتجع معتمد من قبل كده
+    from .services import fixit_sync
+    if not fixit_sync.is_enabled():
+        return
+
+    def _push():
+        try:
+            fixit_sync.push_return(instance)
+        except Exception as exc:  # noqa: BLE001 — المرتجع اتسجّل خلاص، والمنبّه هيعيد الإرسال
+            logger.warning("FixIt return sync failed (non-blocking): %s", exc)
+    transaction.on_commit(_push)
 
 
 # =====================================================================
