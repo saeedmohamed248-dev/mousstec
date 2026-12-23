@@ -139,6 +139,9 @@ class PrintStockAdjustment(models.Model):
     REASON_CHOICES = (
         ('count', _('جرد — فرق عدّ')),
         ('damage', _('تالف / هالك')),
+        # 📦 كمية كانت موجودة في المخزن قبل ما النظام يبدأ — بتتقيد رصيد
+        #    افتتاحي في الدفتر بدل فروقات الجرد.
+        ('opening', _('رصيد افتتاحي — كمية أول المدة')),
         ('other', _('أخرى')),
     )
     material = models.ForeignKey(PrintMaterial, on_delete=models.PROTECT, related_name='adjustments',

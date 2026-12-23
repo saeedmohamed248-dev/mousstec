@@ -1,6 +1,7 @@
 """🏢 لوحة المطابع — الفروع والعملاء."""
 from decimal import Decimal
 
+from django import forms
 from django.contrib import admin, messages
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy as _
@@ -64,8 +65,49 @@ def _site_root():
         return ''
 
 
+class PrintCustomerAdminForm(forms.ModelForm):
+    """👥 تحذير «العميل ده مسجّل بالفعل» — تحذير بيتعدّى بتأكيد، مش منع.
+
+    الفورم بيقارن الرقم **المطبَّع** والاسم **المطبَّع** بأي عميل تاني. لو فيه
+    تشابه، الحفظ بيقف برسالة بتسمّي العميل الموجود، وصندوق «أعرف وكمّل»
+    بيظهر. مفيش أي تعديل على السجل الموجود — ولا دمج ولا مسح.
+    """
+
+    confirm_duplicate = forms.BooleanField(
+        required=False,
+        label=_('العميل ده شكله مسجّل بالفعل — أعرف وكمّل'),
+        help_text=_('بيظهر لما يكون فيه عميل تاني بنفس الاسم أو نفس الرقم.'),
+    )
+
+    class Meta:
+        model = PrintCustomer
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # الصندوق مايظهرش غير لما يكون فيه تحذير فعلاً (بعد أول محاولة حفظ)
+        if not self.is_bound:
+            self.fields.pop('confirm_duplicate', None)
+
+    def clean(self):
+        data = super().clean()
+        from ..customer_dedupe import duplicate_customers, duplicate_warning
+        matches = duplicate_customers(
+            name=data.get('name') or '',
+            phone=data.get('phone') or '',
+            exclude_pk=self.instance.pk,
+        )
+        if matches and not data.get('confirm_duplicate'):
+            raise ValidationError(_(
+                'فيه عميل مسجّل بالفعل بنفس الاسم أو نفس الرقم: %(who)s — راجع السجل ده الأول، '
+                'ولو متأكد إنه عميل مختلف علّم على «أعرف وكمّل».'
+            ) % {'who': duplicate_warning(matches)})
+        return data
+
+
 @admin.register(PrintCustomer)
 class PrintCustomerAdmin(_CreatedByFormsetMixin, PrintSecureAdmin):
+    form = PrintCustomerAdminForm
     list_display = ('name', 'company', 'phone', 'whatsapp', 'orders_count', 'balance_display',
                     'credit_display', 'statement_link')
     search_fields = ('name', 'company', 'phone')

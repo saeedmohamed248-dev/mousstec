@@ -63,6 +63,12 @@ class PrintSupplier(models.Model):
             outs=models.Sum('amount', filter=models.Q(transaction_type='out')),
             ins=models.Sum('amount', filter=models.Q(transaction_type='in')))
         paid = (agg['outs'] or zero) - (agg['ins'] or zero)
+        # 💸 «مدفوعة للمورد بالفعل»: الفلوس خرجت بره النظام (مفيش حركة خزنة)،
+        #    والفاتورة بتتسجل مسددة. من غير السطر ده كشف المورد كان بيوري
+        #    مديونية على فاتورة مدفوعة — نفس العَرَض اللي القيد المحاسبي كان
+        #    بيعمله قبل ما يتصلح.
+        paid += sum((p.net_total for p in self.purchases.filter(status='received',
+                                                               payment_terms='paid_outside')), zero)
         return {'purchased': purchased, 'paid': paid, 'balance': purchased - paid}
 
     @property
