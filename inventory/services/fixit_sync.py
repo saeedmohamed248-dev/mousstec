@@ -214,6 +214,62 @@ def push_product(product):
     _post_async(payload)
 
 
+def return_payload(ret):
+    """مرتجع بيع معتمد لفاتورة جاية من الموقع ← بيانات تتبعت للموقع (None لو مش بتاعنا)."""
+    import re
+    from inventory.services.fixit_inbound import return_id_of
+    if not ret.is_return or ret.status != 'posted' or not ret.original_invoice_id:
+        return None
+    order = re.search(r'\[FixIt (ORD-\d+)\]', ret.original_invoice.notes or '')
+    if not order:
+        return None
+    reason = re.sub(r'^مرتجع فاتورة #\d+( — )?|\[FixIt-RET [^\]]*\]|\n📝.*$', '', ret.notes or '', flags=re.S).strip()
+    return {
+        'action': 'return', 'order': order.group(1), 'ref': ret.pk, 'rid': return_id_of(ret.notes),
+        'items': [{'sku': line.product.part_number, 'qty': int(line.quantity or 0)}
+                  for line in ret.items.select_related('product')],
+        'amount': float(ret.total_amount or 0), 'refund': float(ret.paid_amount or 0), 'reason': reason[:200],
+    }
+
+
+def _return_key(ret_id):
+    return f'fixit_return_sent:{getattr(connection, "schema_name", "")}:{ret_id}'
+
+
+def push_return(ret):
+    """يبعت المرتجع للموقع. اللي وصل بيتعلّم في الكاش، واللي ماوصلش `resend_returns` بيعيده.
+
+    الموقع بيتجاهل نفس رقم المرتجع لو اتبعت تاني، فالإعادة آمنة."""
+    from django.core.cache import cache
+    payload = return_payload(ret) if is_enabled() else None
+    if not payload:
+        return
+    key = _return_key(ret.pk)
+
+    def _run():
+        # 409/404 = الموقع رد إنه مايقدرش يطبّقه (اترجع قبل كده/الطلب مش موجود) ⇒ الإعادة مش هتفيد
+        if _post(payload).get('status') in (200, 404, 409):
+            cache.set(key, 1, 14 * 86400)
+    threading.Thread(target=_run, daemon=True).start()
+
+
+def resend_returns(days=7):
+    """⏰ مع منبّه الـ ٥ دقايق: أي مرتجع معتمد لطلب من الموقع ولسه ماوصلوش."""
+    from datetime import timedelta
+    from django.core.cache import cache
+    from django.utils import timezone
+    from inventory.models import SaleInvoice
+    if not is_enabled():
+        return 0
+    rows = (SaleInvoice.objects.filter(is_return=True, status='posted', original_invoice__notes__contains='[FixIt ORD-',
+                                       date_created__gte=timezone.now() - timedelta(days=days))
+            .select_related('original_invoice').order_by('-pk')[:50])
+    late = [r for r in rows if not cache.get(_return_key(r.pk))]
+    for ret in late[:10]:
+        push_return(ret)
+    return len(late)
+
+
 def push_all_products_async(schema_name, prune=False):
     """شغّل المزامنة الكاملة في خيط خلفي (عشان زر الواجهة يرجّع فوراً).
 
