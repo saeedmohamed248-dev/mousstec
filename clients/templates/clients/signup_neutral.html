@@ -1,0 +1,87 @@
+{% load i18n %}
+<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% trans "بعتنالك لينك على إيميلك" %} | Mousstec{% if industry == 'printing' %} Print{% endif %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #090d16 100%);
+            color: #131722;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .card {
+            background: #fff;
+            border: 1px solid #E4E7EC;
+            border-radius: 24px;
+            padding: 36px 28px;
+            text-align: center;
+            max-width: 560px;
+            width: 100%;
+            box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 18px 40px -18px rgba(16,24,40,.25);
+        }
+        .icon {
+            font-size: 52px;
+            color: #2563eb;
+            background: rgba(37, 99, 235, 0.10);
+            width: 96px;
+            height: 96px;
+            line-height: 96px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+        }
+        h1 { font-size: 22px; font-weight: 900; margin: 0 0 14px; }
+        p { font-size: 14.5px; line-height: 2; color: #475467; margin: 0 0 12px; }
+        .mail { font-weight: 800; color: #131722; direction: ltr; display: inline-block; }
+        .note { background: #F8FAFC; border: 1px solid #E4E7EC; border-radius: 14px; padding: 14px 16px; font-size: 13px; color: #475467; text-align: start; line-height: 1.9; }
+        .note b { color: #131722; }
+        .help { margin-top: 18px; font-size: 13px; color: #667085; }
+        .help a { color: #047857; font-weight: 800; text-decoration: none; }
+        .pay { display: inline-block; margin-top: 16px; background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); color: #fff; text-decoration: none; font-weight: 800; font-size: 14px; padding: 12px 22px; border-radius: 12px; }
+    </style>
+</head>
+<body>
+    {# ⚠️ ممنوع تحط في الصفحة دي أي حاجة تختلف بين «تسجيل جديد» و«الإيميل عنده محل»:
+       لا رابط المحل، لا توكن، لا اسم الشركة، لا عدّاد تحويل تلقائي.
+       أي فرق في الرد بيخلّي الفورم أداة يعرف بيها حد مين عنده حساب. #}
+    <div class="card">
+        <div class="icon"><i class="fas fa-envelope-open-text"></i></div>
+        <h1>{% trans "بعتنالك لينك على إيميلك" %}</h1>
+
+        <p>
+            {% trans "بص على إيميلك" %}{% if email %} <span class="mail">{{ email }}</span>{% endif %} —
+            {% trans "بعتنالك عليه اللينك اللي بيدخّلك على محلك." %}
+        </p>
+
+        <div class="note">
+            <div>{% blocktrans %}لو ده أول مرة تسجّل: <b>حسابك اتعمل خلاص</b>، واللينك اللي في الإيميل بيدخّلك عليه.{% endblocktrans %}</div>
+            <div style="margin-top:8px;">{% blocktrans %}ولو عندك حساب عندنا بالفعل: <b>ماعملناش حساب جديد</b> — اللينك بيدخّلك على محلك الموجود.{% endblocktrans %}</div>
+        </div>
+
+        <p style="margin-top:16px; font-size:13px;">
+            {% trans "الإيميل بيوصل في خلال دقيقة. لو مش لاقيه، بص في الـ Spam أو استنى شوية وجرّب تاني." %}
+        </p>
+
+        {% if pay_continue_url %}
+        <a href="{{ pay_continue_url }}" class="pay">
+            <i class="fas fa-credit-card"></i> {% trans "أكمل اشتراكك واختار طريقة الدفع" %}
+        </a>
+        {% endif %}
+
+        <div class="help">
+            <i class="fas fa-headset"></i> {% trans "محتاج مساعدة؟" %}
+            <a href="https://wa.me/{{ SUPPORT_WHATSAPP_DIGITS }}" target="_blank" rel="noopener">{% trans "كلّمنا على واتساب" %} <span dir="ltr">{{ SUPPORT_WHATSAPP_LOCAL }}</span></a>
+        </div>
+    </div>
+</body>
+</html>
