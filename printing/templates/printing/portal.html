@@ -67,7 +67,8 @@
         </div>
         <div class="btns" style="margin-top:12px;">
             {% if has_shop %}<a class="btn main" href="{% url 'printing:print_shop' %}?c={{ token }}"><i class="fas fa-cart-plus"></i> {% trans "اطلب شغل جديد" %}</a>{% endif %}
-            {% if shop_wa %}<a class="btn wa" href="https://wa.me/{{ shop_wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "كلّمنا واتساب" %}</a>{% endif %}
+            {% if shop_wa %}<a class="btn wa" href="https://wa.me/{{ shop_wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "كلّمنا واتساب" %}</a>
+            {% elif not has_shop and shop_email %}<a class="btn main" href="mailto:{{ shop_email }}"><i class="fas fa-envelope"></i> {% trans "راسلنا" %}</a>{% endif %}
         </div>
     </div>
 

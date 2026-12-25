@@ -39,7 +39,12 @@ def _shop_context(request):
     from printing.admin import _wa_number
     phone = getattr(shop, 'phone', '') or ''
     return {'shop_name': getattr(shop, 'name', '') or 'Mouss Tec', 'shop_phone': phone,
-            'shop_logo': logo, 'shop_wa': _wa_number(phone)}
+            'shop_logo': logo, 'shop_wa': _wa_number(phone),
+            # 📞 بديل لما المطبعة مالهاش رقم واتساب صالح: المتجر، وبعده الإيميل،
+            #    وبعده ولا حاجة — مفيش رقم مخترع ولا زرار ميت
+            'shop_email': (getattr(shop, 'email', '') or '').strip(),
+            'shop_has_shop': _public_rules().exists(),
+            'shop_url': reverse('printing:print_shop')}
 
 
 def _portal_customer(token):

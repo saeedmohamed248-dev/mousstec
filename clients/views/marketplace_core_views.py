@@ -17,6 +17,7 @@ import uuid
 from datetime import timedelta
 from decimal import Decimal
 
+from erp_core.phone import wa_number
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection, transaction
@@ -850,11 +851,9 @@ def marketplace_request_detail(request, request_code):
     rated = review_counts(offers)
     for o in offers:
         o.merchant_reviews = rated.get(o.provider_key, 0)
-        # رقم واتساب دولي (مصري: 01xxxxxxxxx ⇒ 201xxxxxxxxx) لزرار «واتساب» بعد القبول
-        digits = ''.join(ch for ch in (o.provider_phone or '') if ch.isdigit())
-        if digits.startswith('0') and len(digits) == 11:
-            digits = '20' + digits[1:]
-        o.whatsapp_number = digits
+        # رقم واتساب دولي لزرار «واتساب» بعد القبول — نفس الدالة المشتركة،
+        # و'' لو الرقم مش صالح عشان الزرار يختفي بدل ما يفتح لينك مكسور
+        o.whatsapp_number = wa_number(o.provider_phone) or ''
 
     context = {
         'customer': customer,

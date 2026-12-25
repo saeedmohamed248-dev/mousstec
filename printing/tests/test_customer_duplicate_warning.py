@@ -89,6 +89,8 @@ class CustomerDuplicateTests(ERPTenantTestCase):
         self.assertEqual(PrintCustomer.objects.count(), 1)
 
     def test_confirm_box_is_hidden_until_a_duplicate_is_actually_detected(self):
+        from django import forms as _forms
         from printing.admin.customers import PrintCustomerAdminForm
-        self.assertNotIn('confirm_duplicate', PrintCustomerAdminForm().fields)
-        self.assertIn('confirm_duplicate', PrintCustomerAdminForm(data={}).fields)
+        # الحقل بيفضل في الفورم (شيله بيكسر صفحة العميل في الأدمن) لكن مخفي
+        self.assertIsInstance(PrintCustomerAdminForm().fields['confirm_duplicate'].widget, _forms.HiddenInput)
+        self.assertNotIsInstance(PrintCustomerAdminForm(data={}).fields['confirm_duplicate'].widget, _forms.HiddenInput)

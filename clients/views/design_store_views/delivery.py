@@ -85,10 +85,12 @@ def design_store_send_whatsapp(request, design_code):
 
     # Build wa.me deep link
     from urllib.parse import quote
+    from erp_core.phone import wa_number
     msg = custom_message or f"تصميمك من Mouss Tec AI Store جاهز!\n\nالعنوان: {design.title}\nالمقاس: {design.actual_size_label}\n\n{design.image_url}"
-    phone_clean = target_phone.lstrip('+').lstrip('0')
-    if not phone_clean.startswith('20'):
-        phone_clean = '20' + phone_clean
+    phone_clean = wa_number(target_phone)
+    if not phone_clean:
+        # كان بيعمل لينك مكسور ويسجّل «اتبعت» — دلوقتي بيرجع خطأ ظاهر
+        return JsonResponse({"error": "رقم الواتساب غير صالح"}, status=400)
     wa_url = f"https://wa.me/{phone_clean}?text={quote(msg)}"
 
     # Mark as sent
