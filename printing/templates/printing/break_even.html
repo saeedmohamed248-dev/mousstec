@@ -54,6 +54,11 @@
             {% for label, v in be.fixed_items %}<tr><td>{{ label }} <span class="qi-hint">/ {% trans "شهر" %}</span></td><td class="v" dir="ltr">{{ v|amount }}</td></tr>{% endfor %}
             <tr><td><b>{% trans "الثابت في الشهر" %}</b></td><td class="v" dir="ltr">{% if be.fixed_monthly is not None %}{{ be.fixed_monthly|amount }}{% else %}—{% endif %}</td></tr>
         </table>
+        {% if be.capacity %}
+        <div class="qi-note" style="margin-top:10px;">⚡ {% if be.utilization is not None %}{% blocktrans with a=be.actual_m|num:0 c=be.capacity|num:0 u=be.utilization %}شغلك {{ a }} متر من طاقة {{ c }} متر في الشهر ({{ u }}%).{% endblocktrans %}{% endif %}
+            {% if be.idle_monthly %}{% blocktrans with i=be.idle_monthly|amount %}الطاقة غير المستغلة بتكلّفك {{ i }} في الشهر.{% endblocktrans %}{% endif %}
+            {% if be.cost_full is not None %}<br>{% blocktrans with h=be.cost_half|amount f=be.cost_full|amount %}تكلفة المتر بنص طاقتك {{ h }}، وبطاقتك الكاملة {{ f }}.{% endblocktrans %}{% endif %}</div>
+        {% endif %}
         {% if be.missing %}
         <div class="qi-note" style="margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% trans "الحسبة ناقصة — مش داخل فيها:" %} {{ be.missing|join:"، " }}
             {% if perms.printing.change_rollcostprofile %} — <a href="{% url 'admin:printing_rollcostprofile_change' p.pk %}">{% trans "كمّلها" %}</a>{% endif %}</div>

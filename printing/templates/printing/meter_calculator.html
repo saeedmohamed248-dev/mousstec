@@ -83,31 +83,134 @@
         <div class="qi-note" style="margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% trans "التكلفة ناقصة — مش داخل فيها:" %} {{ cost.missing_lines|join:"، " }}
             {% if can_edit %} — <a href="{% url 'admin:printing_rollcostprofile_change' profile.pk %}">{% trans "كمّلها" %}</a>{% endif %}</div>
         {% endif %}
+        {% for ln in suspicious %}
+        <div class="mc-warn" style="margin:10px 0 0;">🚨 {% blocktrans with l=ln.label v=ln.display|amount p=profile.sell_price_per_m|amount %}«{{ l }}» لوحده {{ v }} للمتر، وده أكبر من سعر بيعك للمتر ({{ p }}). غالباً فيه خانة مكتوبة غلط — راجع المعادلة:{% endblocktrans %} <span dir="ltr">{{ ln.formula }}</span>
+            {% if can_edit %} — <a href="{% url 'admin:printing_rollcostprofile_change' profile.pk %}">{% trans "صلّحها" %}</a>{% endif %}</div>
+        {% endfor %}
         {% if tiers %}
         <div class="qi-hint" style="margin-top:8px;">📉 {% trans "شرايح الكمية:" %}{% for t in tiers %} <span dir="ltr" style="white-space:nowrap;">{{ t.min_meters|num:2 }}+ m = {{ t.price_per_m|amount }}</span>{% if not forloop.last %} ·{% endif %}{% endfor %}</div>
         {% endif %}
         <div class="qi-hint" style="margin-top:8px;"><a href="{% url 'printing:break_even_report' %}" style="font-weight:800;">📊 {% trans "نقطة التعادل: كام متر في الشهر يغطّوا مصاريفك؟" %}</a></div>
         {% if cost.per_meter is not None and profile.sell_price_per_m is not None and margin < 0 %}
-        <div class="mc-warn" style="margin:10px 0 0;">⛔ {% blocktrans with p=profile.sell_price_per_m|amount c=cost.per_meter|amount %}سعر بيعك للمتر ({{ p }}) أقل من تكلفته الحقيقية ({{ c }}) — بتخسر في كل متر.{% endblocktrans %}</div>
+        <div class="mc-warn" style="margin:10px 0 0;">⛔ {% if cost.direct is not None and profile.sell_price_per_m < cost.direct %}{% blocktrans with p=profile.sell_price_per_m|amount d=cost.direct|amount %}سعر بيعك للمتر ({{ p }}) تحت حد الخسارة ({{ d }}) — بتخسر من جيبك في كل متر.{% endblocktrans %}{% else %}{% blocktrans with p=profile.sell_price_per_m|amount c=cost.per_meter|amount %}سعر بيعك للمتر ({{ p }}) أقل من تكلفته الكاملة ({{ c }}) — بيغطي الخامات بس، ومش بيغطي نصيبه من المصاريف الثابتة.{% endblocktrans %}{% endif %}</div>
         {% endif %}
         <details style="margin-top:12px;" {% if cost.per_meter is None %}open{% endif %}>
             <summary style="font-weight:800;cursor:pointer;">{% trans "تكلفة المتر بالتفصيل" %}</summary>
             <table class="mc-table" style="margin-top:8px;">
                 <tr><td colspan="2"><b>{% trans "التكلفة المباشرة للمتر" %}</b></td></tr>
                 {% for ln in cost.direct_lines %}
-                <tr><td>{{ ln.label }}{% if ln.formula %}<span class="f">{{ ln.formula }}</span>{% endif %}</td>
-                    <td class="v">{% if ln.value is not None %}<span dir="ltr">{{ ln.display|amount }}</span>{% else %}<span class="mc-miss">{% trans "مش متسجل" %}</span>{% endif %}</td></tr>
+                <tr><td>{{ ln.label }}{% if ln.formula %}<span class="f">{{ ln.formula }}</span>{% elif ln.reason %}<span class="f mc-miss" style="direction:inherit;text-align:inherit;">{% trans "ناقص:" %} {{ ln.reason }}</span>{% endif %}</td>
+                    <td class="v">{% if ln.value is not None %}<span dir="ltr">{{ ln.display|amount }}</span>{% else %}<span class="mc-miss">{% trans "مش محسوب" %}</span>{% endif %}</td></tr>
                 {% endfor %}
                 <tr><td><b>{% trans "المباشرة" %}</b></td><td class="v">{% if cost.direct is not None %}<span dir="ltr">{{ cost.direct|amount }}</span>{% else %}—{% endif %}</td></tr>
                 <tr><td colspan="2" style="padding-top:12px;"><b>{% trans "نصيب المتر من التكلفة الثابتة" %}</b><span class="f" style="text-align:inherit;direction:inherit;">{% trans "بتتوزّع على أمتار الشهر: كل ما تطبع أكتر، نصيب المتر يقل." %}</span></td></tr>
                 {% for ln in cost.fixed_lines %}
-                <tr><td>{{ ln.label }}{% if ln.formula %}<span class="f">{{ ln.formula }}</span>{% endif %}</td>
-                    <td class="v">{% if ln.value is not None %}<span dir="ltr">{{ ln.display|amount }}</span>{% else %}<span class="mc-miss">{% trans "مش متسجل" %}</span>{% endif %}</td></tr>
+                <tr><td>{{ ln.label }}{% if ln.formula %}<span class="f">{{ ln.formula }}</span>{% elif ln.reason %}<span class="f mc-miss" style="direction:inherit;text-align:inherit;">{% trans "ناقص:" %} {{ ln.reason }}</span>{% endif %}</td>
+                    <td class="v">{% if ln.value is not None %}<span dir="ltr">{{ ln.display|amount }}</span>{% else %}<span class="mc-miss">{% trans "مش محسوب" %}</span>{% endif %}</td></tr>
                 {% endfor %}
                 <tr><td><b>{% trans "الثابتة" %}</b></td><td class="v">{% if cost.fixed is not None %}<span dir="ltr">{{ cost.fixed|amount }}</span>{% else %}—{% endif %}</td></tr>
                 <tr><td><b>{% trans "تكلفة المتر" %}</b></td><td class="v">{% if cost.per_meter is not None %}<span dir="ltr">{{ cost.per_meter|amount }}</span>{% else %}—{% endif %}</td></tr>
             </table>
         </details>
+    </div>
+
+    {# 1.5) 🏭 بيانات الماكينة والورشة: بتتسجل مرة واحدة. الثابت بيتقسم على الطاقة الطبيعية (تصحيح سعيد ٢٥ ديسمبر) #}
+    <div class="qi-card" id="mcWorkshop">
+        <h6>🏭 {% trans "بيانات الماكينة والورشة" %} <span class="qi-hint">({% trans "بتتسجل مرة واحدة" %})</span></h6>
+        {% if workshop_saved %}<div class="qi-note" style="background:#F0FDF4;border-color:#A7F3D0;color:#065F46;">✅ {% trans "اتحفظت. الحاسبة هتاخدها لوحدها في كل شغلانة." %}</div>{% endif %}
+        <div class="qi-row2" style="text-align:center;">
+            <div class="qi-hint">{% trans "حد الخسارة (التكلفة المباشرة للمتر)" %}<br><b dir="ltr" style="font-size:18px;">{% if cost.direct is not None %}{{ cost.direct|amount }}{% else %}—{% endif %}</b></div>
+            <div class="qi-hint">{% trans "نصيب المتر من المصاريف الثابتة" %}<br><b dir="ltr" style="font-size:18px;">{% if cost.fixed is not None %}{{ cost.fixed|amount }}{% else %}—{% endif %}</b></div>
+        </div>
+        <div class="qi-hint" style="margin-top:4px;">{% trans "لو بعت تحت حد الخسارة بتخسر من جيبك في الأوردر ده." %}</div>
+        <table class="mc-table" style="margin-top:8px;">
+            {% with m=workshop.machine h=workshop.head pl=workshop.place %}
+            <tr><td>{% trans "إهلاك الماكينة للمتر" %}{% if m.formula %}<span class="f">{{ m.formula }}</span>{% elif m.reason %}<span class="f mc-miss" style="direction:inherit;text-align:inherit;">{% trans "مش محسوب — ناقص:" %} {{ m.reason }}</span>{% endif %}</td>
+                <td class="v">{% if m.value is not None %}<span dir="ltr">{{ m.display|amount }}</span>{% else %}<span class="mc-miss">{% trans "مش محسوب" %}</span>{% endif %}</td></tr>
+            <tr><td>{% trans "إهلاك الهيد للمتر" %}{% if h.formula %}<span class="f">{{ h.formula }}</span>{% elif h.reason %}<span class="f mc-miss" style="direction:inherit;text-align:inherit;">{% trans "مش محسوب — ناقص:" %} {{ h.reason }}</span>{% endif %}</td>
+                <td class="v">{% if h.value is not None %}<span dir="ltr">{{ h.display|amount }}</span>{% else %}<span class="mc-miss">{% trans "مش محسوب" %}</span>{% endif %}</td></tr>
+            <tr><td>{% trans "مصاريف المكان الشهرية للمتر" %}{% if pl.formula %}<span class="f">{{ pl.formula }}</span>{% endif %}{% if pl.missing %}<span class="f mc-miss" style="direction:inherit;text-align:inherit;">{% trans "مش داخل:" %} {{ pl.missing|join:"، " }}</span>{% endif %}</td>
+                <td class="v">{% if pl.value is not None %}<span dir="ltr">{{ pl.display|amount }}</span>{% else %}<span class="mc-miss">{% trans "مش محسوب" %}</span>{% endif %}</td></tr>
+            {% endwith %}
+        </table>
+        {% if cost.basis == 'actual' %}
+        <div class="qi-note" style="margin-top:8px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% blocktrans with m=cost.basis_meters|num:0 %}المصاريف الثابتة متقسمة دلوقتي على شغلك الفعلي ({{ m }} متر). في الشهر الواقف ده بيكبّر تكلفة المتر. اكتب الطاقة الطبيعية للماكينة عشان الرقم يبقى ثابت.{% endblocktrans %}</div>
+        {% elif cost.basis == 'capacity' %}
+        <div class="qi-hint" style="margin-top:6px;">{% blocktrans with m=cost.basis_meters|num:0 %}الثابت متقسم على الطاقة الطبيعية للماكينة ({{ m }} متر في الشهر)، مش على شغل الشهر.{% endblocktrans %}</div>
+        {% endif %}
+        {% if profile.machine_life_m and not profile.machine_life_years %}<div class="qi-hint" style="margin-top:6px;">ℹ️ {% blocktrans with n=profile.machine_life_m|num:0 %}عمر الماكينة مكتوب بالأمتار ({{ n }} متر) في إعدادات الخط، وده اللي بيتحسب.{% endblocktrans %}</div>{% endif %}
+
+        {# ⚡ عداد الطاقة الفاضية #}
+        {% if be.capacity and be.cost_full is not None %}
+        <div class="qi-note" style="margin-top:10px;">⚡ <b>{% trans "عداد الطاقة الفاضية" %}</b><br>
+            {% if be.cost_actual is not None %}{% blocktrans with a=be.actual_m|num:0 c=be.cost_actual|amount u=be.utilization %}شغلك {{ a }} متر في الشهر ({{ u }}% من طاقتك)، فتكلفة المتر الحقيقية عليك {{ c }}.{% endblocktrans %}
+            {% if be.actual_source == 'system' %}<span class="qi-hint">({% trans "من الشغل اللي اتطبع على السيستم آخر ٣٠ يوم" %})</span>{% else %}<span class="qi-hint">({% trans "من تقديرك" %})</span>{% endif %}<br>{% endif %}
+            {% blocktrans with h=be.cost_half|amount f=be.cost_full|amount %}لو اشتغلت بنص طاقتك تبقى {{ h }}، وبطاقتك الكاملة {{ f }}.{% endblocktrans %}
+            {% if be.idle_monthly %}<br>{% blocktrans with i=be.idle_monthly|amount %}الطاقة الفاضية بتكلّفك {{ i }} في الشهر، وده مش محطوط على سعر العميل.{% endblocktrans %}{% endif %}
+        </div>
+        {% endif %}
+
+        {# 🧻 كاشف الهالك الحقيقي #}
+        <div class="qi-note" style="margin-top:10px;">🧻 <b>{% trans "الهالك الحقيقي" %}</b><br>
+            {% if roll_marked %}{% trans "اتسجّل إن الرول الجديد اتركّب." %}<br>{% endif %}
+            {% if profile.last_roll_waste_percent is not None %}
+                {% blocktrans with b=profile.last_roll_billed_m|num:1 l=profile.film_roll_length_m|num:0 w=profile.last_roll_waste_percent %}آخر رول: اتفوتر منه {{ b }} متر من {{ l }}، يعني الهالك الحقيقي {{ w }}%.{% endblocktrans %}
+                {% if profile.last_roll_waste_percent < 0 %}<span class="mc-miss">{% trans "اتفوتر أكتر من طول الرول: غالباً الزرار مااتداسش مع الرول اللي قبله." %}</span>{% endif %}
+                {% if planned_waste is not None %}<br>{% blocktrans with p=planned_waste %}الهالك المكتوب في إعداداتك {{ p }}%.{% endblocktrans %}{% endif %}
+            {% elif profile.roll_started_at %}{% blocktrans with d=profile.roll_started_at|date:"j/n/Y" %}بنعدّ من الرول اللي اتركّب يوم <span dir="ltr">{{ d }}</span>. دوس الزرار لما يخلص وتركّب اللي بعده.{% endblocktrans %}
+            {% else %}{% trans "دوس «ركّبت رول جديد» كل ما تغيّر الرول، والنظام هيقارن اللي اتفوتر بطول الرول ويقولك الهالك الحقيقي." %}{% endif %}
+            {% if can_edit %}
+            <form method="post" style="margin-top:8px;">{% csrf_token %}<input type="hidden" name="profile" value="{{ profile.pk }}"><input type="hidden" name="act" value="new_roll">
+                <button type="submit" class="qi-add" style="margin:0;">🧻 {% trans "ركّبت رول جديد" %}</button></form>
+            {% endif %}
+        </div>
+
+        {% if can_edit %}
+        {% if workshop_errors %}<div class="alert alert-danger" style="border-radius:12px;margin-top:8px;">{% for e in workshop_errors %}<div>⚠️ {{ e }}</div>{% endfor %}</div>{% endif %}
+        <details style="margin-top:10px;" {% if workshop_errors or workshop.machine.value is None or workshop.place.value is None or cost.basis != 'capacity' %}open{% endif %}>
+            <summary style="font-weight:800;cursor:pointer;">✏️ {% trans "اكتب أو عدّل بيانات الماكينة والمكان" %}</summary>
+            <form method="post" style="margin-top:10px;" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="profile" value="{{ profile.pk }}">
+                <input type="hidden" name="act" value="workshop">
+                <div class="qi-row2">
+                    <div><label for="wsPrice">{% trans "سعر الماكينة" %}</label><input class="form-control" id="wsPrice" name="machine_price" value="{{ workshop_form.machine_price }}" inputmode="decimal" dir="ltr"></div>
+                    <div><label for="wsLife">{% trans "عمرها (سنين)" %}</label><input class="form-control" id="wsLife" name="machine_life_years" value="{{ workshop_form.machine_life_years }}" inputmode="decimal" dir="ltr">
+                        <div class="qi-hint">{% trans "الـDTF الصيني في مصر عادة 3 سنين. عدّلها لو تعرف غير كده." %}</div></div>
+                </div>
+                <div class="qi-row2" style="margin-top:10px;">
+                    <div><label for="wsHead">{% trans "سعر الهيد" %}</label><input class="form-control" id="wsHead" name="head_price" value="{{ workshop_form.head_price }}" inputmode="decimal" dir="ltr">
+                        <div class="qi-hint">{% trans "تقدير السوق: XP600 من 12 لـ 20 ألف، وI3200 من 45 لـ 65 ألف." %}</div></div>
+                    <div><label for="wsHeadM">{% trans "عمر الهيد (شهور)" %}</label><input class="form-control" id="wsHeadM" name="head_life_months" value="{{ workshop_form.head_life_months }}" inputmode="decimal" dir="ltr">
+                        <div class="qi-hint">{% trans "XP600 من 3 لـ 6 شهور، وI3200 من 8 لـ 14. الماكينة الواقفة بتسدّ الهيد أسرع." %}</div></div>
+                </div>
+                <div class="qi-row2" style="margin-top:10px;">
+                    <div><label for="wsCap">{% trans "الماكينة تطلّع كام متر في شهر شغل عادي؟" %}</label><input class="form-control" id="wsCap" name="capacity_meters_month" value="{{ workshop_form.capacity_meters_month }}" inputmode="decimal" dir="ltr">
+                        <div class="qi-hint">{% trans "الطاقة الطبيعية. المصاريف الثابتة بتتقسم عليها، فالشهر الواقف مايرفعش تكلفة المتر." %}</div></div>
+                    <div><label for="wsRolls">{% trans "بتشتري كام رول في الشهر؟" %}</label><input class="form-control" id="wsRolls" name="rolls_per_month" value="{{ workshop_form.rolls_per_month }}" inputmode="decimal" dir="ltr">
+                        <div class="qi-hint">{% if profile.film_roll_length_m %}{% blocktrans with l=profile.film_roll_length_m|num:0 %}الرول عندك {{ l }} متر، فالنظام بيحسب شغل الشهر لوحده.{% endblocktrans %}{% else %}{% trans "اكتب طول الرول في إعدادات الخط عشان الرولات تتحوّل لأمتار." %}{% endif %}</div></div>
+                </div>
+                <div style="margin-top:12px;"><b>🏠 {% trans "مصاريف المكان الشهرية" %}</b></div>
+                <div class="qi-row2" style="margin-top:6px;">
+                    <div><label for="wsRent">{% trans "الإيجار" %}</label><input class="form-control" id="wsRent" name="monthly_rent" value="{{ workshop_form.monthly_rent }}" inputmode="decimal" dir="ltr"></div>
+                    <div><label for="wsElec">{% trans "الكهربا" %}</label><input class="form-control" id="wsElec" name="monthly_electricity" value="{{ workshop_form.monthly_electricity }}" inputmode="decimal" dir="ltr"></div>
+                </div>
+                <div class="qi-row2" style="margin-top:10px;">
+                    <div><label for="wsLabor">{% trans "العمالة الثابتة" %}</label><input class="form-control" id="wsLabor" name="monthly_labor" value="{{ workshop_form.monthly_labor }}" inputmode="decimal" dir="ltr">
+                        <div class="qi-hint">{% trans "لو إنت اللي بتشغّل الماكينة اكتب 0." %}</div></div>
+                    <div><label for="wsOther">{% trans "النت والتكييف وغيره" %}</label><input class="form-control" id="wsOther" name="monthly_other" value="{{ workshop_form.monthly_other }}" inputmode="decimal" dir="ltr"></div>
+                </div>
+                <div class="qi-row2" style="margin-top:10px;">
+                    <div><label for="wsClean">{% trans "محلول وحبر التنظيف" %}</label><input class="form-control" id="wsClean" name="monthly_cleaning" value="{{ workshop_form.monthly_cleaning }}" inputmode="decimal" dir="ltr">
+                        <div class="qi-hint">{% trans "لو كتبته، سيب «حبر التنظيف في اليوم» فاضي في الإعدادات عشان مايتحسبش مرتين." %}</div></div>
+                    <div><label for="wsWaste">{% trans "الهالك لكل أمر تشغيل (سم)" %}</label><input class="form-control" id="wsWaste" name="waste_cm_per_run" value="{{ workshop_form.waste_cm_per_run }}" inputmode="decimal" dir="ltr" placeholder="15">
+                        <div class="qi-hint">{% trans "مرة واحدة على الشغلانة مهما اتكرر التصميم. عادة 15 لـ 20 سم." %}</div></div>
+                </div>
+                <div class="qi-hint" style="margin-top:8px;">{% trans "الخانة الفاضية بتفضل «مش محسوب» ومابتتحسبش صفر." %}</div>
+                <button type="submit" class="qi-save" style="margin-top:10px;">💾 {% trans "احفظ بيانات الماكينة" %}</button>
+            </form>
+        </details>
+        {% endif %}
     </div>
 
     {# 2) شغل العميل #}
@@ -187,9 +290,12 @@
             <h6>📊 {% trans "النتيجة" %}</h6>
             {% if q.layout %}
             <div class="qi-total"><span>{% trans "الطول المطلوب" %}</span><b dir="ltr">{{ q.meters|num:2 }} m</b></div>
+
             <div class="qi-total"><span>{% trans "قطع في المتر" %}</span><b dir="ltr">{{ q.pieces_per_meter|num:1 }}</b></div>
             <div class="qi-hint">{% blocktrans with r=q.layout.rows w=q.layout.usable_width_cm|num:1 %}{{ r }} صف على عرض صافي {{ w }} سم{% endblocktrans %}{% for label, w, h, rot, per_row, count in q.layout.placements %} · {{ label|default:_("تصميم") }}: {{ per_row }}/{% trans "صف" %}{% if rot %} ↻{% endif %}{% endfor %}</div>
             {% endif %}
+            {% if q.run_waste_cm %}<div class="qi-hint">♻️ {% blocktrans with l=q.base_meters|num:2 c=q.run_waste_cm|num:0 p=q.run_waste_percent %}{{ l }} متر شغل + هالك أمر التشغيل {{ c }} سم ({{ p }}%){% endblocktrans %}</div>
+            {% elif q.run_waste_missing %}<div class="qi-hint mc-miss">♻️ {% trans "الهالك لكل أمر تشغيل مش متسجل، فمش داخل في الأمتار." %}</div>{% endif %}
             {% if q.min_applied %}<div class="qi-hint">{% blocktrans with m=q.billable_m|num:2 %}الشغل أقصر من أقل طول بيتحاسب، فبيتحسب {{ m }} متر.{% endblocktrans %}</div>{% endif %}
 
             {% if q.pressing and q.presses %}<div class="qi-total"><span>{% trans "الكبسات" %}</span><b dir="ltr">{{ q.pieces }} × {{ q.locations }} = {{ q.presses }}</b></div>
@@ -200,7 +306,7 @@
             <div class="qi-note" style="margin-top:10px;">⚠️ {% trans "مش هيطلع سعر غير بمدخلاتك. ناقص:" %} {{ q.blocking|join:"، " }}
                 {% if can_edit %} — <a href="{% url 'admin:printing_rollcostprofile_change' profile.pk %}">{% trans "اكتبها" %}</a>{% endif %}</div>
             {% else %}
-            {% if q.missing %}<div class="qi-note" style="margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% trans "السعر طالع، بس التكلفة ناقصة — مش داخل فيها:" %} {{ q.cost.missing_lines|join:"، " }}{% if q.press_excluded %}{% if q.cost.missing_lines %}، {% endif %}{% trans "سعر الكبسة (العرض من غير كبس)" %}{% endif %}{% if q.design and q.design_fee is None %}{% if q.cost.missing_lines or q.press_excluded %}، {% endif %}{% trans "أجر التصميم للشغلانة" %}{% endif %}</div>{% endif %}
+            {% if q.missing %}<div class="qi-note" style="margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% trans "السعر طالع، بس التكلفة ناقصة — مش داخل فيها:" %} {{ q.cost.missing_lines|join:"، " }}{% if q.press_excluded %}{% if q.cost.missing_lines %}، {% endif %}{% trans "سعر الكبسة (العرض من غير كبس)" %}{% endif %}{% if q.design and q.design_fee is None %}{% if q.cost.missing_lines or q.press_excluded %}، {% endif %}{% trans "أجر التصميم للشغلانة" %}{% endif %}{% if q.run_waste_missing %}{% if q.cost.missing_lines or q.press_excluded or q.design and q.design_fee is None %}، {% endif %}{% trans "الهالك لكل أمر تشغيل (سم)" %}{% endif %}</div>{% endif %}
             <div class="mc-three" style="margin-top:10px;">
                 <div><small>{% trans "التكلفة" %}</small><b dir="ltr">{% if q.cost_total is not None %}{{ q.cost_total|amount }}{% else %}—{% endif %}</b></div>
                 <div><small>{% trans "سعرك للعميل" %}</small><b dir="ltr">{{ q.price_total|amount }}</b></div>
@@ -219,7 +325,7 @@
             <div class="qi-note" style="margin-top:12px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;">⚠️ {% blocktrans with n=last.price_per_m|amount o=q.price_per_m|amount %}السعر ده ({{ o }} للمتر) أقل من آخر سعر اتباع بيه للعميل ده ({{ n }}).{% endblocktrans %}</div>
             {% endif %}
             {% if q.below_cost %}
-            <div class="mc-warn" style="margin-top:12px;">⛔ {% trans "السعر ده أقل من تكلفة المتر — يعني بتخسر في الشغلانة دي." %}
+            <div class="mc-warn" style="margin-top:12px;">⛔ {% if q.below_direct %}{% trans "السعر ده تحت حد الخسارة (التكلفة المباشرة للمتر) — يعني بتخسر من جيبك في الأوردر ده." %}{% else %}{% trans "السعر ده بيغطي الخامات بس، ومش بيغطي نصيب المتر من المصاريف الثابتة." %}{% endif %}
                 <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700;"><input type="checkbox" name="confirm_below" value="1" {% if form.confirm_below %}checked{% endif %}> {% trans "عارف إني بخسر وعايز أطلع عرض السعر" %}</label>
             </div>
             {% endif %}

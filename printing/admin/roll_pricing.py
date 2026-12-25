@@ -66,9 +66,9 @@ class RollCostProfileAdmin(PrintSecureAdmin):
                     'counter_display', 'is_active')
     list_filter = ('process', 'is_active')
     search_fields = ('name',)
-    readonly_fields = ('breakdown', 'counter_status')
+    readonly_fields = ('breakdown', 'counter_status', 'roll_status')
     autocomplete_fields = ('film_material', 'ink_cmyk_material', 'ink_white_material', 'powder_material')
-    actions = ('action_head_changed', 'action_maintenance_done')
+    actions = ('action_head_changed', 'action_maintenance_done', 'action_new_roll')
     fieldsets = (
         (None, {'fields': ('name', 'process', 'machine', 'is_active')}),
         (_("📐 الرول والرص"), {'fields': ('roll_width_cm', 'side_margin_cm', 'gap_cm', 'min_billable_m')}),
@@ -77,10 +77,12 @@ class RollCostProfileAdmin(PrintSecureAdmin):
                                                     'ink_white_price_per_liter', 'ink_white_ml_per_m',
                                                     'white_percent_default',
                                                     'powder_price_per_kg', 'powder_g_per_m')}),
-        (_("♻️ الهالك"), {'fields': ('film_waste_m_per_run', 'run_length_m', 'ink_purge_ml_per_day',
-                                    'work_days_per_month', 'reprint_percent')}),
-        (_("🏭 التكلفة الثابتة في الشهر"), {'fields': ('monthly_meters', 'monthly_rent', 'monthly_electricity',
-                                                     'monthly_labor')}),
+        (_("♻️ الهالك"), {'fields': ('waste_cm_per_run', 'film_waste_m_per_run', 'run_length_m',
+                                    'ink_purge_ml_per_day', 'work_days_per_month', 'reprint_percent')}),
+        (_("🏭 الطاقة ومصاريف المكان الشهرية"), {
+            'fields': ('capacity_meters_month', 'rolls_per_month', 'monthly_meters', 'monthly_rent',
+                       'monthly_electricity', 'monthly_labor', 'monthly_other', 'monthly_cleaning'),
+            'description': _("المصاريف الثابتة بتتقسم على الطاقة الطبيعية للماكينة، مش على شغل الشهر الفعلي.")}),
         (_("🖨️ الماكينة والهيد (إهلاك)"), {'fields': ('machine_price', 'machine_life_years', 'machine_life_m',
                                                      'head_price', 'head_life_m', 'head_life_months')}),
         (_("🔥 الكبس والقص والتصميم"), {'fields': ('press_cost_per_press', 'press_price_per_press', 'design_fee_per_job'),
@@ -92,7 +94,8 @@ class RollCostProfileAdmin(PrintSecureAdmin):
             'description': _("أول ما مهمة جاية من حاسبة المتر تدخل مرحلة «طباعة»، الفيلم بيتخصم بالمتر (ومعاه هالك "
                              "التشغيلة)، والحبر بالمل، والبودر بالجرام. الصنف اللي مش مربوط مابيتخصمش، "
                              "والمهمة والحاسبة بيقولوا كده.")}),
-        (_("🧮 العداد والهيد والصيانة"), {'fields': ('counter_status', 'head_changed_on', 'maintenance_every_m')}),
+        (_("🧮 العداد والهيد والصيانة"), {'fields': ('counter_status', 'roll_status', 'head_changed_on',
+                                                    'maintenance_every_m')}),
         (None, {'fields': ('notes',)}),
     )
 
@@ -212,6 +215,20 @@ class RollCostProfileAdmin(PrintSecureAdmin):
         for p in queryset:
             mark_head_changed(p)
         self.message_user(request, gettext("اتسجّل الهيد الجديد، وعداده بدأ من الصفر."))
+
+    @admin.action(description=_("🧻 ركّبت رول جديد (احسب الهالك الحقيقي للرول اللي خلص)"))
+    def action_new_roll(self, request, queryset):
+        from printing.roll_stock import mark_new_roll
+        for p in queryset:
+            mark_new_roll(p)
+        self.message_user(request, gettext("اتسجّل الرول الجديد. الهالك الحقيقي للرول اللي خلص ظاهر في حاسبة المتر."))
+
+    @admin.display(description=_("الهالك الحقيقي لآخر رول"))
+    def roll_status(self, obj):
+        if not obj or obj.last_roll_waste_percent is None:
+            return gettext("لسه مفيش رول اتقفل. استخدم «ركّبت رول جديد» كل ما تغيّر الرول.")
+        return gettext("اتفوتر %(b)s متر من الرول، والهالك الحقيقي %(w)s%%.") % {
+            'b': obj.last_roll_billed_m, 'w': obj.last_roll_waste_percent}
 
     @admin.action(description=_("🔧 عملت الصيانة النهاردة"))
     def action_maintenance_done(self, request, queryset):

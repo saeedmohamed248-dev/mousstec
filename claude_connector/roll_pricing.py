@@ -34,7 +34,7 @@ def _tenant(tenant_id):
 def list_lines(tenant_id) -> dict:
     """خطوط إنتاج المطبعة (إعدادات تكلفة المتر) ومدى اكتمال كل واحد."""
     from django_tenants.utils import tenant_context
-    from printing.roll_pricing import meter_cost
+    from printing.roll_pricing import meter_cost, suspicious_lines
     t = _tenant(tenant_id)
     with tenant_context(t):
         from printing.models import RollCostProfile
@@ -45,6 +45,11 @@ def list_lines(tenant_id) -> dict:
                 'profile_id': p.pk, 'name': p.name, 'process': p.process, 'roll_width_cm': p.roll_width_cm,
                 'cost_per_meter': _r(c.per_meter), 'cost_complete': c.complete, 'missing': c.missing_lines,
                 'shop_price_per_meter': p.sell_price_per_m,
+                # البنود بالتفصيل عشان نعرف أنهي خانة طالعة غلط (رقم البند ومعادلته، أو سبب إنه مش محسوب)
+                'cost_lines': [{'item': ln.label, 'per_meter': _r(ln.value), 'formula': ln.formula,
+                                'not_counted_because': ln.reason or None} for ln in c.lines],
+                'suspicious': [f'{ln.label}: {_r(ln.value)} للمتر ({ln.formula}) أكبر من سعر بيع المتر لوحده'
+                               for ln in suspicious_lines(p, c)],
                 'tiers': [{'from_meters': x.min_meters, 'price_per_meter': x.price_per_m} for x in p.tiers.all()],
             })
     return {'customer_id': t.pk, 'shop': t.name, 'lines': rows}
@@ -104,6 +109,10 @@ def quote(tenant_id, profile_id, *, meters=None, designs=None, pieces=None, pres
                  'complete': q.cost_complete, 'missing': q.cost.missing_lines},
         'shop_price': {'per_meter': q.price_per_m, 'source': q.price_source, 'total': q.price_total,
                        'per_piece': q.price_per_piece, 'pressing_excluded': q.press_excluded},
+        'run_waste': {'cm': q.run_waste_cm, 'percent': q.run_waste_percent,
+                      'meters_before_waste': q.base_meters, 'not_set': q.run_waste_missing},
+        'loss_floor_per_meter': _r(q.cost.direct), 'below_loss_floor': q.below_direct,
+        'fixed_spread_over': {'basis': q.cost.basis, 'meters_per_month': q.cost.basis_meters},
         'blocking': q.blocking, 'below_cost': q.below_cost,
         'markup': platform_markup(),
     }

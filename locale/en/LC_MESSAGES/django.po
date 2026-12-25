@@ -35078,9 +35078,6 @@ msgstr "Shipping company"
 msgid "طريقة التسليم"
 msgstr "Delivery method"
 
-msgid "عنوان التوصيل"
-msgstr "Delivery address"
-
 msgid "المستلم ورقمه"
 msgstr "Recipient and phone"
 
@@ -35185,3 +35182,298 @@ msgstr "Mark as sent"
 
 msgid "مسودة: العميل مش هيقدر يقبل من اللينك لحد ما تبعته."
 msgstr "Draft: the customer can't accept it from the link until you send it."
+
+# 📏 حاسبة المتر — بيانات الماكينة والطاقة الطبيعية والهالك الحقيقي (٢٥ ديسمبر ٢٠٢٦)
+
+#, python-format
+msgid "%(l)s متر شغل + هالك أمر التشغيل %(c)s سم (%(p)s%%)"
+msgstr "%(l)s m of work + job-run waste %(c)s cm (%(p)s%%)"
+
+msgid "XP600 من 3 لـ 6 شهور، وI3200 من 8 لـ 14. الماكينة الواقفة بتسدّ الهيد أسرع."
+msgstr "XP600: 3 to 6 months, I3200: 8 to 14. An idle machine clogs the head faster."
+
+#, python-format
+msgid "«%(f)s» رقم كبير قوي — راجعه."
+msgstr "\"%(f)s\" is too large — please check it."
+
+#, python-format
+msgid "«%(f)s» لازم يبقى أكبر من صفر."
+msgstr "\"%(f)s\" must be greater than zero."
+
+#, python-format
+msgid "«%(l)s» لوحده %(v)s للمتر، وده أكبر من سعر بيعك للمتر (%(p)s). غالباً فيه خانة مكتوبة غلط — راجع المعادلة:"
+msgstr "\"%(l)s\" alone is %(v)s per meter, more than your selling price per meter (%(p)s). A field is probably entered wrong — check the formula:"
+
+#, python-format
+msgid "آخر رول: اتفوتر منه %(b)s متر من %(l)s، يعني الهالك الحقيقي %(w)s%%."
+msgstr "Last roll: %(b)s m billed out of %(l)s, so the real waste is %(w)s%%."
+
+msgid "أسهل من الأمتار: الحسبة بتضربها في طول الرول وتطلّع أمتار الشهر الفعلية."
+msgstr "Easier than meters: it is multiplied by the roll length to get the actual meters per month."
+
+msgid "إهلاك الماكينة للمتر"
+msgstr "Machine depreciation per meter"
+
+msgid "إهلاك الهيد للمتر"
+msgstr "Print head depreciation per meter"
+
+msgid "اتحفظت. الحاسبة هتاخدها لوحدها في كل شغلانة."
+msgstr "Saved. The calculator will use it for every job."
+
+msgid "اتسجّل إن الرول الجديد اتركّب."
+msgstr "New roll recorded."
+
+msgid "اتسجّل الرول الجديد. الهالك الحقيقي للرول اللي خلص ظاهر في حاسبة المتر."
+msgstr "New roll recorded. The real waste of the finished roll is shown in the meter calculator."
+
+#, python-format
+msgid "اتفوتر %(b)s متر من الرول، والهالك الحقيقي %(w)s%%."
+msgstr "%(b)s m of the roll was billed; real waste %(w)s%%."
+
+msgid "اتفوتر أكتر من طول الرول: غالباً الزرار مااتداسش مع الرول اللي قبله."
+msgstr "More was billed than the roll length: the button was probably not pressed for the previous roll."
+
+msgid "اتفوتر من آخر رول (متر)"
+msgstr "Billed from the last roll (m)"
+
+msgid "احفظ بيانات الماكينة"
+msgstr "Save machine data"
+
+msgid "اكتب أو عدّل بيانات الماكينة والمكان"
+msgstr "Enter or edit machine and workplace data"
+
+msgid "اكتب السنين أو الأمتار، اللي تعرفه. ماكينات الـDTF الصيني في مصر عادة 3 سنين."
+msgstr "Enter years or meters, whichever you know. Chinese DTF machines in Egypt usually last 3 years."
+
+msgid "اكتب طول الرول في إعدادات الخط عشان الرولات تتحوّل لأمتار."
+msgstr "Enter the roll length in the line settings so rolls can be turned into meters."
+
+#, python-format
+msgid "الثابت متقسم على الطاقة الطبيعية للماكينة (%(m)s متر في الشهر)، مش على شغل الشهر."
+msgstr "Fixed costs are spread over the machine's normal capacity (%(m)s m per month), not over this month's work."
+
+msgid "الخانة الفاضية بتفضل «مش محسوب» ومابتتحسبش صفر."
+msgstr "An empty field stays \"not counted\"; it is never counted as zero."
+
+#, python-format
+msgid "الرول عندك %(l)s متر، فالنظام بيحسب شغل الشهر لوحده."
+msgstr "Your roll is %(l)s m, so the system works out the month's meters itself."
+
+msgid "الرولات اللي بتشتريها في الشهر"
+msgstr "Rolls you buy per month"
+
+msgid "السعر ده بيغطي الخامات بس، ومش بيغطي نصيب المتر من المصاريف الثابتة."
+msgstr "This price covers materials only, not the meter's share of fixed costs."
+
+msgid "السعر ده تحت حد الخسارة (التكلفة المباشرة للمتر) — يعني بتخسر من جيبك في الأوردر ده."
+msgstr "This price is below the loss floor (direct cost per meter) — you lose money out of pocket on this order."
+
+msgid "الطاقة الطبيعية للماكينة في الشهر (متر)"
+msgstr "Machine normal capacity per month (m)"
+
+msgid "الطاقة الطبيعية. المصاريف الثابتة بتتقسم عليها، فالشهر الواقف مايرفعش تكلفة المتر."
+msgstr "Normal capacity. Fixed costs are spread over it, so a slow month doesn't raise the cost per meter."
+
+#, python-format
+msgid "الطاقة الفاضية بتكلّفك %(i)s في الشهر، وده مش محطوط على سعر العميل."
+msgstr "Idle capacity costs you %(i)s a month, and it is not added to the customer's price."
+
+#, python-format
+msgid "الطاقة غير المستغلة بتكلّفك %(i)s في الشهر."
+msgstr "Unused capacity costs you %(i)s a month."
+
+msgid "العمالة الثابتة"
+msgstr "Fixed labour"
+
+msgid "الـDTF الصيني في مصر عادة 3 سنين. عدّلها لو تعرف غير كده."
+msgstr "Chinese DTF machines in Egypt usually last 3 years. Change it if you know otherwise."
+
+msgid "الماكينة تطلّع كام متر في شهر شغل عادي؟"
+msgstr "How many meters does the machine produce in a normal working month?"
+
+msgid "المبلغ اللي بيروح على التنظيف اليومي في الشهر. لو كتبته، سيب «حبر التنظيف في اليوم» فاضي عشان مايتحسبش مرتين."
+msgstr "What daily cleaning costs per month. If you enter it, leave \"cleaning ink per day\" empty so it isn't counted twice."
+
+msgid "المرتبات الثابتة. لو إنت اللي بتشغّل الماكينة اكتب 0."
+msgstr "Fixed salaries. If you run the machine yourself, enter 0."
+
+msgid "المصاريف الثابتة بتتقسم على الطاقة الطبيعية للماكينة، مش على شغل الشهر الفعلي."
+msgstr "Fixed costs are spread over the machine's normal capacity, not over the month's actual work."
+
+#, python-format
+msgid "المصاريف الثابتة متقسمة دلوقتي على شغلك الفعلي (%(m)s متر). في الشهر الواقف ده بيكبّر تكلفة المتر. اكتب الطاقة الطبيعية للماكينة عشان الرقم يبقى ثابت."
+msgstr "Fixed costs are currently spread over your actual work (%(m)s m). In a slow month this inflates the cost per meter. Enter the machine's normal capacity to keep the number stable."
+
+msgid "المصاريف الثابتة متقسمة على الطاقة الطبيعية للماكينة. الجزء اللي ماتطبعش ده تكلفته عليك في الشهر، ومش محطوط على سعر العميل. (معلومة بس، مش قيد في الحسابات.)"
+msgstr "Fixed costs are spread over the machine's normal capacity. The unprinted part is a monthly cost to you, not added to the customer's price. (Information only, not a ledger entry.)"
+
+msgid "النت والتكييف وغيره"
+msgstr "Internet, AC and other"
+
+msgid "النت والتكييف وغيره في الشهر"
+msgstr "Internet, AC and other per month"
+
+msgid "الهالك الحقيقي"
+msgstr "Real waste"
+
+msgid "الهالك الحقيقي لآخر رول"
+msgstr "Real waste of the last roll"
+
+msgid "الهالك الحقيقي لآخر رول (%)"
+msgstr "Real waste of the last roll (%)"
+
+#, python-format
+msgid "الهالك المكتوب في إعداداتك %(p)s%%."
+msgstr "The waste in your settings is %(p)s%%."
+
+msgid "الهالك لكل أمر تشغيل (سم)"
+msgstr "Waste per job run (cm)"
+
+msgid "الهالك لكل أمر تشغيل مش متسجل، فمش داخل في الأمتار."
+msgstr "Waste per job run isn't set, so it isn't added to the meters."
+
+msgid "الهيد بيتحسب بالشهور: الماكينة الواقفة بتسدّ الهيد أسرع. تقدير السوق: XP600 من 3 لـ 6 شهور، وI3200 من 8 لـ 14 شهر. لو كتبت الشهور والأمتار، الحسبة بتاخد الشهور."
+msgstr "The head is costed by months: an idle machine clogs the head faster. Market estimate: XP600 3 to 6 months, I3200 8 to 14 months. If you enter both months and meters, months are used."
+
+msgid "بتتسجل مرة واحدة"
+msgstr "entered once"
+
+msgid "بتشتري كام رول في الشهر؟"
+msgstr "How many rolls do you buy per month?"
+
+#, python-format
+msgid "بنعدّ من الرول اللي اتركّب يوم <span dir=\"ltr\">%(d)s</span>. دوس الزرار لما يخلص وتركّب اللي بعده."
+msgstr "Counting from the roll mounted on <span dir=\"ltr\">%(d)s</span>. Press the button when it runs out and you mount the next one."
+
+msgid "بيانات الماكينة والورشة"
+msgstr "Machine and workshop data"
+
+msgid "تقدير السوق: XP600 حوالي 12 لـ 20 ألف، وI3200 حوالي 45 لـ 65 ألف. اكتب سعرك إنت."
+msgstr "Market estimate: XP600 about 12k to 20k, I3200 about 45k to 65k. Enter your own price."
+
+msgid "تقدير السوق: XP600 من 12 لـ 20 ألف، وI3200 من 45 لـ 65 ألف."
+msgstr "Market estimate: XP600 12k to 20k, I3200 45k to 65k."
+
+msgid "تكلفة الطاقة الفاضية في الشهر"
+msgstr "Idle capacity cost this month"
+
+#, python-format
+msgid "تكلفة المتر بنص طاقتك %(h)s، وبطاقتك الكاملة %(f)s."
+msgstr "Cost per meter at half capacity %(h)s, at full capacity %(f)s."
+
+msgid "حد الخسارة (التكلفة المباشرة للمتر)"
+msgstr "Loss floor (direct cost per meter)"
+
+msgid "دوس «ركّبت رول جديد» كل ما تغيّر الرول، والنظام هيقارن اللي اتفوتر بطول الرول ويقولك الهالك الحقيقي."
+msgstr "Press \"New roll mounted\" every time you change the roll; the system compares what was billed with the roll length and shows the real waste."
+
+msgid "ركّبت رول جديد"
+msgstr "New roll mounted"
+
+msgid "سعر الهيد"
+msgstr "Print head price"
+
+#, python-format
+msgid "سعر بيعك للمتر (%(p)s) أقل من تكلفته الكاملة (%(c)s) — بيغطي الخامات بس، ومش بيغطي نصيبه من المصاريف الثابتة."
+msgstr "Your price per meter (%(p)s) is below its full cost (%(c)s) — it covers materials only, not its share of fixed costs."
+
+#, python-format
+msgid "سعر بيعك للمتر (%(p)s) تحت حد الخسارة (%(d)s) — بتخسر من جيبك في كل متر."
+msgstr "Your price per meter (%(p)s) is below the loss floor (%(d)s) — you lose money on every meter."
+
+#, python-format
+msgid "شغلك %(a)s متر في الشهر (%(u)s%% من طاقتك)، فتكلفة المتر الحقيقية عليك %(c)s."
+msgstr "You print %(a)s m a month (%(u)s%% of capacity), so your real cost per meter is %(c)s."
+
+#, python-format
+msgid "شغلك %(a)s متر من طاقة %(c)s متر في الشهر (%(u)s%%)."
+msgstr "You print %(a)s m of a %(c)s m monthly capacity (%(u)s%%)."
+
+msgid "صلّحها"
+msgstr "Fix it"
+
+msgid "طاقة غير مستغلة"
+msgstr "Unused capacity"
+
+msgid "طول بيضيع مرة واحدة مع كل شغلانة (ظبط وتجربة وقص)، مهما اتكرر التصميم. عادة 15 لـ 20 سم. الحاسبة بتضيفه على الأمتار وبتوريك نسبته."
+msgstr "Length lost once per job (setup, test and cutting), however often the design repeats. Usually 15 to 20 cm. The calculator adds it to the meters and shows its percentage."
+
+msgid "عداد الطاقة الفاضية"
+msgstr "Idle capacity meter"
+
+#, python-format
+msgid "عمر الماكينة مكتوب بالأمتار (%(n)s متر) في إعدادات الخط، وده اللي بيتحسب."
+msgstr "Machine life is entered in meters (%(n)s m) in the line settings, and that is what is used."
+
+msgid "عمرها (سنين)"
+msgstr "Life (years)"
+
+msgid "كام متر الماكينة تطلّعها في شهر شغل عادي. المصاريف الثابتة بتتقسم عليها مش على شغل الشهر الفعلي، عشان الشهر الواقف مايرفعش تكلفة المتر. الفرق بيظهر «طاقة غير مستغلة»."
+msgstr "How many meters the machine produces in a normal month. Fixed costs are spread over it rather than the month's actual work, so a slow month doesn't raise the cost per meter. The difference shows as \"unused capacity\"."
+
+msgid "كام متر بتطبع فعلاً في الشهر في المتوسط. لو كتبت الرولات اللي بتشتريها، بتتحسب لوحدها (الرولات × طول الرول)."
+msgstr "How many meters you actually print per month on average. If you enter the rolls you buy, it is worked out for you (rolls × roll length)."
+
+msgid "لا تملك صلاحية تعديل تكلفة المتر."
+msgstr "You don't have permission to edit meter costs."
+
+msgid "لسه مفيش رول اتقفل. استخدم «ركّبت رول جديد» كل ما تغيّر الرول."
+msgstr "No roll has been closed yet. Use \"New roll mounted\" every time you change the roll."
+
+msgid "لو إنت اللي بتشغّل الماكينة اكتب 0."
+msgstr "If you run the machine yourself, enter 0."
+
+#, python-format
+msgid "لو اشتغلت بنص طاقتك تبقى %(h)s، وبطاقتك الكاملة %(f)s."
+msgstr "At half capacity it would be %(h)s, at full capacity %(f)s."
+
+msgid "لو بعت تحت حد الخسارة بتخسر من جيبك في الأوردر ده."
+msgstr "Selling below the loss floor loses you money out of pocket on that order."
+
+msgid "لو كتبته، سيب «حبر التنظيف في اليوم» فاضي في الإعدادات عشان مايتحسبش مرتين."
+msgstr "If you enter it, leave \"cleaning ink per day\" empty in the settings so it isn't counted twice."
+
+msgid "محلول وحبر التنظيف"
+msgstr "Cleaning solution and ink"
+
+msgid "محلول وحبر التنظيف في الشهر"
+msgstr "Cleaning solution and ink per month"
+
+msgid "مرة واحدة على الشغلانة مهما اتكرر التصميم. عادة 15 لـ 20 سم."
+msgstr "Once per job however often the design repeats. Usually 15 to 20 cm."
+
+msgid "مش داخل:"
+msgstr "Not included:"
+
+msgid "مش محسوب"
+msgstr "Not counted"
+
+msgid "مش محسوب — ناقص:"
+msgstr "Not counted — missing:"
+
+msgid "مصاريف المكان الشهرية"
+msgstr "Monthly workplace costs"
+
+msgid "مصاريف المكان الشهرية للمتر"
+msgstr "Monthly workplace costs per meter"
+
+msgid "من الشغل اللي اتطبع على السيستم آخر ٣٠ يوم"
+msgstr "from work printed in the system in the last 30 days"
+
+msgid "من تقديرك"
+msgstr "from your estimate"
+
+msgid "ناقص:"
+msgstr "Missing:"
+
+msgid "نصيب المتر من المصاريف الثابتة"
+msgstr "Meter's share of fixed costs"
+
+msgid "وقت تركيب الرول الحالي"
+msgstr "Current roll mounted at"
+
+msgid "🏭 الطاقة ومصاريف المكان الشهرية"
+msgstr "🏭 Capacity and monthly workplace costs"
+
+msgid "🧻 ركّبت رول جديد (احسب الهالك الحقيقي للرول اللي خلص)"
+msgstr "🧻 New roll mounted (work out the real waste of the finished roll)"
