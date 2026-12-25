@@ -231,6 +231,23 @@
         </div>
     </div>
 
+    {% if idle_rows %}
+    <!-- ⚡ طاقة غير مستغلة (خطوط المتر) -->
+    <div class="section">
+        <h3><i class="fas fa-bolt"></i> {% trans "طاقة غير مستغلة" %}</h3>
+        <p style="color:#64748b;font-size:13px;margin:0 0 8px;">{% trans "المصاريف الثابتة متقسمة على الطاقة الطبيعية للماكينة. الجزء اللي ماتطبعش ده تكلفته عليك في الشهر، ومش محطوط على سعر العميل. (معلومة بس، مش قيد في الحسابات.)" %}</p>
+        {% for r in idle_rows %}
+        <div class="cat-row">
+            <div class="label">{{ r.profile.name }} — <span dir="ltr">{{ r.printed|num:0 }} / {{ r.capacity|num:0 }} m</span></div>
+            <div class="bar"><div class="bar-fill" style="width: {{ r.utilization }}%; background: #10b981;"></div></div>
+            <div class="pct">{{ r.utilization }}%</div>
+            <div class="amount">{% if r.idle_cost is not None %}{{ r.idle_cost|amount }} {{ tenant_currency_symbol|default:'ج.م' }}{% else %}{% trans "مش محسوب" %}{% endif %}</div>
+        </div>
+        {% endfor %}
+        {% if idle_total %}<div style="margin-top:8px;font-weight:800;">{% trans "تكلفة الطاقة الفاضية في الشهر" %}: {{ idle_total|amount }} {{ tenant_currency_symbol|default:'ج.م' }}</div>{% endif %}
+    </div>
+    {% endif %}
+
     <!-- Expense categories -->
     <div class="section">
         <h3><i class="fas fa-tag"></i> {% trans "توزيع مصروفات التشغيل" %}</h3>

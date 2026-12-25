@@ -77,6 +77,32 @@ class MozTechPricingModeTests(ERPTenantTestCase):
             tools.price_roll_job({'customer_id': self.tenant.pk, 'profile_id': 999999, 'meters': 3}, None)
         self.assertTrue(tools.TOOLS['price_roll_job']['annotations']['readOnlyHint'])
 
+    def test_lines_show_each_cost_item_and_flag_a_suspicious_one(self):
+        # بسكي برنت (٢٥ ديسمبر): التكلفة طالعة بالآلاف للمتر — لازم نعرف أنهي بند وليه
+        connection.set_tenant(self.tenant)
+        type(self.p).objects.filter(pk=self.p.pk).update(head_life_m=D('1'))
+        connection.set_schema_to_public()
+        lines = {ln['name']: ln for ln in rp.list_lines(self.tenant.pk)['lines']}
+        dtf = lines['DTF 60']
+        head = next(x for x in dtf['cost_lines'] if x['item'] == 'إهلاك الهيد')
+        self.assertEqual(head['per_meter'], D('60000.00'))
+        self.assertEqual(len(dtf['suspicious']), 1)
+        self.assertIn('إهلاك الهيد', dtf['suspicious'][0])
+        empty_machine = next(x for x in lines['فاضي']['cost_lines'] if x['item'] == 'إهلاك الماكينة')
+        self.assertIsNone(empty_machine['per_meter'])
+        self.assertIn('سعر الماكينة', empty_machine['not_counted_because'])
+
+    def test_quote_reports_the_run_waste_and_the_loss_floor(self):
+        connection.set_tenant(self.tenant)
+        type(self.p).objects.filter(pk=self.p.pk).update(waste_cm_per_run=D('20'))
+        connection.set_schema_to_public()
+        r = rp.quote(self.tenant.pk, self.p.pk, **self.job)
+        self.assertEqual(r['run_waste']['cm'], D('20'))               # مرة واحدة على الشغلانة
+        self.assertEqual(r['meters'], r['run_waste']['meters_before_waste'] + D('0.20'))
+        self.assertEqual(r['loss_floor_per_meter'], D('150.81'))
+        self.assertFalse(r['below_loss_floor'])
+        self.assertEqual(r['fixed_spread_over']['basis'], 'actual')
+
     def test_bad_design_is_a_clear_error(self):
         with self.assertRaises(rp.PricingError):
             rp.quote(self.tenant.pk, self.p.pk, designs=[{'width_cm': 'x', 'height_cm': 10}], pieces=5)

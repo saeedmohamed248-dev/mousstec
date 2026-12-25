@@ -6,6 +6,7 @@
 * المرحلة ٢: شرايح الكمية، سجل أسعار العميل (وتنبيه لو السعر الجديد أقل من آخر مرة)، حفظ إعدادات
   الطباعة لإعادة الطلب، ومقارنة خطوط الإنتاج لنفس الشغلانة.
 """
+from decimal import Decimal
 from urllib.parse import quote
 
 from django.contrib.auth.decorators import login_required
@@ -24,6 +25,41 @@ __all__ = ['meter_calculator', 'break_even_report']
 
 MAX_ROWS = 8
 SETTINGS_FIELDS = ('film_type', 'white_percent', 'press_temp_c', 'press_seconds', 'file_link')
+# 🏭 بيانات الماكينة والورشة: بتتسجل مرة واحدة من الحاسبة نفسها، ومنها إهلاك الماكينة ومصاريف التشغيل للمتر
+WORKSHOP_FIELDS = ('machine_price', 'machine_life_years', 'head_price', 'head_life_months', 'capacity_meters_month',
+                   'rolls_per_month', 'monthly_rent', 'monthly_electricity', 'monthly_labor', 'monthly_other',
+                   'monthly_cleaning', 'waste_cm_per_run')
+# افتراضيات بتظهر مكتوبة في الخانة والمطبعة تعدّلها (تقدير سعيد ٢٥ ديسمبر) — مش أرقام مستخبية في الحسبة
+WORKSHOP_DEFAULTS = {'machine_life_years': '3'}
+
+
+def _save_workshop(profile, post):
+    """حفظ بيانات الماكينة والورشة على خط الإنتاج. الخانة الفاضية بتتحفظ فاضية («مش متسجل»)، مش صفر."""
+    from printing.roll_pricing import parse_decimal
+    values = {}
+    for name in WORKSHOP_FIELDS:
+        field = profile._meta.get_field(name)
+        v = parse_decimal(post.get(name), label=str(field.verbose_name))
+        if v is not None:
+            v = v.quantize(Decimal(1).scaleb(-field.decimal_places))
+            try:
+                field.run_validators(v)
+            except ValidationError:
+                raise ValidationError(_("«%(f)s» رقم كبير قوي — راجعه.") % {'f': field.verbose_name})
+        values[name] = v
+    for name in ('machine_life_years', 'head_life_months', 'capacity_meters_month', 'rolls_per_month'):
+        if values[name] == 0:
+            raise ValidationError(_("«%(f)s» لازم يبقى أكبر من صفر.")
+                                  % {'f': profile._meta.get_field(name).verbose_name})
+    for name, v in values.items():
+        setattr(profile, name, v)
+    fields = [*WORKSHOP_FIELDS, 'updated_at']
+    # بنسأل عن الرولات مش الأمتار: أمتار الشهر = الرولات × طول الرول
+    if profile.rolls_per_month is not None and profile.film_roll_length_m:
+        profile.monthly_meters = (Decimal(profile.rolls_per_month) * Decimal(profile.film_roll_length_m)).quantize(
+            Decimal('1'))
+        fields.append('monthly_meters')
+    profile.save(update_fields=fields)
 
 
 def _designs_from(post, parse):
@@ -118,7 +154,23 @@ def meter_calculator(request):
     errors, q, wa_text, saved, last, alternatives = [], None, '', None, None, []
     # 🔗 عرض متر متحفظ ⇒ عرض سعر رسمي / أوردر (من غير ما حد يكتب الرقم تاني)
     act = request.POST.get('act') if request.method == 'POST' else None
-    if act in ('to_quote', 'to_order') and str(request.POST.get('quote_id', '')).isdigit():
+    workshop_errors, workshop_form = [], None
+    if act == 'workshop' and profile:
+        if not can_edit:
+            return HttpResponseForbidden(_("لا تملك صلاحية تعديل تكلفة المتر."))
+        try:
+            _save_workshop(profile, request.POST)
+            return redirect(f"{reverse('printing:meter_calculator')}?profile={profile.pk}&ws=1")
+        except ValidationError as exc:
+            workshop_errors = exc.messages
+            workshop_form = {k: request.POST.get(k, '') for k in WORKSHOP_FIELDS}
+    elif act == 'new_roll' and profile:
+        if not can_edit:
+            return HttpResponseForbidden(_("لا تملك صلاحية تعديل تكلفة المتر."))
+        from printing.roll_stock import mark_new_roll
+        mark_new_roll(profile)
+        return redirect(f"{reverse('printing:meter_calculator')}?profile={profile.pk}&roll=1#mcWorkshop")
+    elif act in ('to_quote', 'to_order') and str(request.POST.get('quote_id', '')).isdigit():
         from printing.roll_pricing import to_price_quotation, to_print_order
         from printing.views.finance import _can_see_money
         rq = RollQuote.objects.select_related('profile', 'customer').filter(pk=request.POST['quote_id']).first()
@@ -240,6 +292,11 @@ def meter_calculator(request):
         history = list(hq.order_by('-created_at')[:8])
 
     cost = (q.cost if q else meter_cost(profile)) if profile else None
+    from printing.roll_pricing import break_even, suspicious_lines, workshop_summary
+    from printing.roll_stock import planned_waste_percent
+    if profile and workshop_form is None:
+        workshop_form = {k: WORKSHOP_DEFAULTS.get(k, '') if getattr(profile, k) is None else getattr(profile, k)
+                         for k in WORKSHOP_FIELDS}
     lower_than_last = bool(q and q.complete and last and q.price_per_m < last.price_per_m)
     return render(request, 'printing/meter_calculator.html', _ctx(
         request, title=_("📏 حاسبة المتر"), profiles=profiles, profile=profile, cost=cost,
@@ -250,6 +307,12 @@ def meter_calculator(request):
         can_order=_can_order(request.user),
         can_edit=can_edit, can_save=can_save, form=form, errors=errors, q=q, wa_text=wa_text,
         wa_link=('https://wa.me/?text=' + quote(wa_text)) if wa_text else '',
+        workshop=workshop_summary(profile, cost) if profile else None, workshop_form=workshop_form,
+        workshop_errors=workshop_errors, workshop_saved=bool(request.GET.get('ws')),
+        be=break_even(profile) if profile else None,
+        planned_waste=planned_waste_percent(profile) if profile else None,
+        roll_marked=bool(request.GET.get('roll')),
+        suspicious=suspicious_lines(profile, cost) if profile else [],
         last=last, lower_than_last=lower_than_last, alternatives=alternatives, history=history,
         just_saved=bool(saved_from and request.GET.get('saved')),
         customers=list(PrintCustomer.objects.order_by('name').values_list('name', flat=True)[:500])))

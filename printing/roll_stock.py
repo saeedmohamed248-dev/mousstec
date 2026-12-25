@@ -239,3 +239,40 @@ def mark_head_changed(profile, on=None):
 def mark_maintenance(profile):
     profile.last_maintenance_m = profile.meters_printed
     profile.save(update_fields=['last_maintenance_m', 'updated_at'])
+
+
+def planned_waste_percent(profile):
+    """الهالك المكتوب في الإعدادات كنسبة: هالك الفيلم في التشغيلة ÷ متوسط طول التشغيلة."""
+    w, r = profile.film_waste_m_per_run, profile.run_length_m
+    if w is None or not r:
+        return None
+    return (Decimal(w) / Decimal(r) * 100).quantize(Decimal('0.1'))
+
+
+def mark_new_roll(profile, now=None):
+    """🧻 كاشف الهالك الحقيقي: «ركّبت رول جديد».
+
+    من آخر مرة اتداس فيها الزرار ده: الأمتار اللي اتفوترت للعملاء (شغل الحاسبة اللي اتطبع) قصاد طول الرول
+    ⇒ الهالك الحقيقي %. أول ضغطة بتبدأ العد بس. بيرجّع (اللي اتفوتر، النسبة) أو None."""
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    from printing.models import RollConsumption
+
+    now = now or timezone.now()
+    result = None
+    fields = ['roll_started_at', 'updated_at']
+    if profile.roll_started_at:
+        billed = (RollConsumption.objects.filter(profile=profile, created_at__gte=profile.roll_started_at,
+                                                 created_at__lt=now)
+                  .aggregate(s=Sum('quote__meters'))['s']) or Decimal('0')
+        profile.last_roll_billed_m = _q(Decimal(billed))
+        length = profile.film_roll_length_m
+        profile.last_roll_waste_percent = (
+            ((Decimal(length) - Decimal(billed)) / Decimal(length) * 100).quantize(Decimal('0.1'))
+            if length and billed else None)
+        fields += ['last_roll_billed_m', 'last_roll_waste_percent']
+        result = (profile.last_roll_billed_m, profile.last_roll_waste_percent)
+    profile.roll_started_at = now
+    profile.save(update_fields=fields)
+    return result

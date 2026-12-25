@@ -767,6 +767,10 @@ def profit_loss_report(request):
         t['income_pct'] = round(t['income'] / peak * 100)
         t['expense_pct'] = round(t['expense'] / peak * 100)
 
+    # ⚡ طاقة غير مستغلة على خطوط المتر (معلومة، مش قيد): الفرق بين الطاقة الطبيعية والشغل الفعلي
+    from printing.roll_pricing import idle_capacity_rows
+    idle_rows = idle_capacity_rows(start, end) if request.user.has_perm('printing.view_rollcostprofile') else []
+
     months_ar = ['يناير', 'فبراير', 'مارس', 'إبريل', 'مايو', 'يونيو',
                  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 
@@ -792,6 +796,8 @@ def profit_loss_report(request):
         'orders_outstanding': max(orders_total_amount - orders_paid, Decimal('0')),
         'trend': trend,
         'missing_cost_orders': missing_cost,
+        'idle_rows': idle_rows,
+        'idle_total': sum((r['idle_cost'] for r in idle_rows if r['idle_cost'] is not None), Decimal('0')),
     })
 
 

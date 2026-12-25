@@ -23,6 +23,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 CENT = Decimal('0.01')
 HUNDRED = Decimal('100')
@@ -74,6 +75,13 @@ class CostLine:
     def display(self):
         return _q(self.value)
 
+    @property
+    def reason(self):
+        """سبب إن البند «مش محسوب»: الخانات الناقصة (من غير تكرار اسم البند نفسه)."""
+        if self.value is not None:
+            return ''
+        return '، '.join(m for m in self.missing if not m.startswith(self.label)) or self.label
+
 
 @dataclass
 class MeterCost:
@@ -83,6 +91,8 @@ class MeterCost:
     lines: list
     per_meter: Decimal | None            # None = ولا سطر اتحسب
     missing: list                        # أسامي الخانات الناقصة (من غير تكرار)
+    basis: str | None = None             # الثابت متقسم على إيه: capacity (الطاقة الطبيعية) / actual (شغل الشهر)
+    basis_meters: Decimal | None = None
 
     @property
     def complete(self):
@@ -157,12 +167,38 @@ def _consumption_line(profile, key, label, qty, qty_name, price_name, unit, fact
     return CostLine(key, label, f, v)
 
 
+def actual_monthly_meters(profile):
+    """أمتار الشهر الفعلية: الرولات اللي بتشتريها × طول الرول، أو «أمتار الشهر» لو مكتوبة."""
+    r, length = profile.rolls_per_month, profile.film_roll_length_m
+    if r is not None and length:
+        return Decimal(r) * Decimal(length)
+    return Decimal(profile.monthly_meters) if profile.monthly_meters else None
+
+
+def fixed_basis(profile):
+    """المصاريف الثابتة بتتقسم على إيه (تصحيح سعيد ٢٥ ديسمبر): الطاقة الطبيعية للماكينة، مش شغل الشهر.
+    التقسيم على شغل الشهر بيعمل دوامة: الشهر الواقف ⇒ تكلفة أعلى ⇒ سعر أعلى ⇒ عملاء أقل.
+    لو الطاقة الطبيعية مش مكتوبة بنرجع لأمتار الشهر الفعلية، والحاسبة بتنبّه إن الرقم ممكن يطلع منفوخ."""
+    cap = profile.capacity_meters_month
+    if cap:
+        return Decimal(cap), 'capacity'
+    actual = actual_monthly_meters(profile)
+    if actual:
+        return actual, 'actual'
+    return None, None
+
+
 def _per_month_meters(profile, monthly_value):
-    """مصروف شهري ÷ أمتار الشهر."""
-    mm = profile.monthly_meters
-    if mm is None or mm == 0:
-        return None, [_label(profile, 'monthly_meters')]
-    return Decimal(monthly_value) / Decimal(mm), []
+    """مصروف شهري ÷ الطاقة الطبيعية (أو أمتار الشهر لو مش مكتوبة)."""
+    den, _basis = fixed_basis(profile)
+    if den is None:
+        return None, [_label(profile, 'capacity_meters_month')]
+    return Decimal(monthly_value) / den, []
+
+
+def _month_txt(profile):
+    den, _basis = fixed_basis(profile)
+    return f"{_num(den)} {_('متر في الشهر')}"
 
 
 def meter_cost(profile, *, white_percent=None) -> MeterCost:
@@ -203,7 +239,7 @@ def meter_cost(profile, *, white_percent=None) -> MeterCost:
         purge.missing = miss or miss_m
     else:
         purge.value = per_m
-        purge.formula = f"{_num(ml)} {_('مل')} × {_num(days)} {_('يوم')} × {_num(price)} ÷ 1000 ÷ {_num(profile.monthly_meters)} {_('متر')}"
+        purge.formula = f"{_num(ml)} {_('مل')} × {_num(days)} {_('يوم')} × {_num(price)} ÷ 1000 ÷ {_month_txt(profile)}"
     lines.append(purge)
     direct = [ln.value for ln in lines if ln.value is not None]
     rp = profile.reprint_percent
@@ -217,39 +253,94 @@ def meter_cost(profile, *, white_percent=None) -> MeterCost:
         reprint.missing = [_("التكلفة المباشرة")]
     lines.append(reprint)
 
-    # ── نصيب المتر من التكلفة الثابتة ──
-    for key, label, name in (('rent', _("الإيجار"), 'monthly_rent'),
-                             ('electricity', _("الكهربا"), 'monthly_electricity'),
-                             ('labor', _("العمالة"), 'monthly_labor')):
-        lines.append(_div_line(profile, key, label, name, 'monthly_meters', _("متر في الشهر"), FIXED))
+    # ── نصيب المتر من التكلفة الثابتة (مصاريف المكان الشهرية + الإهلاك) ÷ الطاقة الطبيعية ──
+    for key, label, name in PLACE_ITEMS:
+        lines.append(_monthly_line(profile, key, label, name))
     lines.append(_life_line(profile, 'machine', _("إهلاك الماكينة"), 'machine_price', 'machine_life_m',
                             'machine_life_years', Decimal('12')))
-    lines.append(_life_line(profile, 'head', _("إهلاك الهيد"), 'head_price', 'head_life_m', 'head_life_months', Decimal('1')))
+    # الهيد بالشهور أولى (الماكينة الواقفة بتسدّه أسرع) — تصحيح سعيد ٢٥ ديسمبر
+    lines.append(_life_line(profile, 'head', _("إهلاك الهيد"), 'head_price', 'head_life_m', 'head_life_months',
+                            Decimal('1'), time_first=True))
 
     missing = list(dict.fromkeys(m for ln in lines for m in ln.missing))
     vals = [ln.value for ln in lines if ln.value is not None]
-    return MeterCost(lines, sum(vals, Decimal('0')) if vals else None, missing)
+    den, basis = fixed_basis(profile)
+    return MeterCost(lines, sum(vals, Decimal('0')) if vals else None, missing, basis, den)
 
 
-def _life_line(profile, key, label, price_name, life_m_name, life_t_name, months_per_unit):
-    """إهلاك بالعمر: بالأمتار (السعر ÷ الأمتار) أو بالزمن (السعر ÷ الشهور ÷ أمتار الشهر). الأمتار أولى."""
+# 🏠 مصاريف المكان الشهرية (تصحيح سعيد: مش «إيجار وكهربا» بس)
+PLACE_ITEMS = (('rent', gettext_lazy("الإيجار"), 'monthly_rent'),
+               ('electricity', gettext_lazy("الكهربا"), 'monthly_electricity'),
+               ('labor', gettext_lazy("العمالة"), 'monthly_labor'),
+               ('other', gettext_lazy("النت والتكييف وغيره"), 'monthly_other'),
+               ('cleaning', gettext_lazy("محلول وحبر التنظيف"), 'monthly_cleaning'))
+PLACE_KEYS = tuple(k for k, _l, _n in PLACE_ITEMS)
+
+
+def _monthly_line(profile, key, label, name):
+    v = getattr(profile, name)
+    ln = CostLine(key, str(label), group=FIXED)
+    if v is None:
+        ln.missing = [_label(profile, name)]
+        return ln
+    per_m, miss = _per_month_meters(profile, v)
+    if miss:
+        ln.missing = miss
+    else:
+        ln.value, ln.formula = per_m, f"{_num(v)} ÷ {_month_txt(profile)}"
+    return ln
+
+
+def _life_line(profile, key, label, price_name, life_m_name, life_t_name, months_per_unit, time_first=False):
+    """إهلاك بالعمر: بالأمتار (السعر ÷ الأمتار) أو بالزمن (السعر ÷ الشهور ÷ الطاقة الطبيعية).
+    الماكينة: الأمتار أولى لو مكتوبة. الهيد (time_first): الشهور أولى."""
     price, life_m, life_t = (getattr(profile, n) for n in (price_name, life_m_name, life_t_name))
     ln = CostLine(key, label, group=FIXED)
+    by_time = life_t and (time_first or not life_m)
     if price is None:
         ln.missing = [_label(profile, price_name)]
-    elif life_m:
+    elif life_m and not by_time:
         ln.value, ln.formula = Decimal(price) / Decimal(life_m), f"{_num(price)} ÷ {_num(life_m)} {_('متر')}"
-    elif life_t:
+    elif by_time:
         months = Decimal(life_t) * months_per_unit
         per_m, miss = _per_month_meters(profile, Decimal(price) / months)
         if miss:
             ln.missing = miss
         else:
             ln.value = per_m
-            ln.formula = f"{_num(price)} ÷ {_num(months)} {_('شهر')} ÷ {_num(profile.monthly_meters)} {_('متر')}"
+            ln.formula = f"{_num(price)} ÷ {_num(months)} {_('شهر')} ÷ {_month_txt(profile)}"
     else:
         ln.missing = [_("%(a)s أو %(b)s") % {'a': _label(profile, life_m_name), 'b': _label(profile, life_t_name)}]
     return ln
+
+
+def workshop_summary(profile, cost: MeterCost):
+    """🏭 بيانات الماكينة والورشة اللي بتتسجل مرة واحدة ⇒ بنود بالاسم في تكلفة المتر.
+
+    * إهلاك الماكينة للمتر = سعر الماكينة ÷ (العمر بالسنين × 12 × الطاقة الطبيعية) — أو ÷ العمر بالأمتار.
+    * إهلاك الهيد = سعر الهيد ÷ عمره بالشهور ÷ الطاقة الطبيعية.
+    * مصاريف المكان للمتر = (إيجار + كهربا + عمالة + نت وتكييف + تنظيف) ÷ الطاقة الطبيعية.
+    البند الناقص بيرجع «مش محسوب» ومعاه السبب، مش صفر."""
+    by_key = {ln.key: ln for ln in cost.lines}
+    parts = [by_key[k] for k in PLACE_KEYS]
+    place = CostLine('place', _("مصاريف المكان الشهرية"), group=FIXED)
+    done = [ln for ln in parts if ln.value is not None]
+    if done:
+        place.value = sum((ln.value for ln in done), Decimal('0'))
+        total = sum((Decimal(getattr(profile, n)) for k, _l, n in PLACE_ITEMS if by_key[k].value is not None),
+                    Decimal('0'))
+        place.formula = f"{_num(total)} ÷ {_month_txt(profile)}"
+    place.missing = list(dict.fromkeys(m for ln in parts if ln.value is None for m in ln.missing))
+    return {'machine': by_key['machine'], 'head': by_key['head'], 'place': place, 'place_parts': parts}
+
+
+def suspicious_lines(profile, cost: MeterCost):
+    """🚨 بنود رقمها لوحده أكبر من سعر بيع المتر — غالباً خانة مكتوبة بوحدة غلط
+    (زي عمر الهيد «1» بدل 2000 متر). بنقول البند ومعادلته عشان الغلطة تبان."""
+    price = profile.sell_price_per_m
+    if price is None or price <= 0:
+        return []
+    return [ln for ln in cost.lines if ln.value is not None and ln.value > Decimal(price)]
 
 
 def margin_percent(cost, price):
@@ -423,6 +514,11 @@ class JobQuote:
     min_applied: bool = False
     design: bool = False                   # فيه تصميم جديد للشغلانة (أجر المصمم مرة واحدة)
     design_fee: Decimal | None = None
+    base_meters: Decimal | None = None     # طول الشغل من غير هالك أمر التشغيل
+    run_waste_cm: Decimal | None = None    # الهالك لكل أمر تشغيل (مرة واحدة على الشغلانة)
+    run_waste_percent: Decimal | None = None   # نسبته من طول الشغل
+    run_waste_missing: bool = False        # الخانة مش متسجلة ⇒ الهالك مش داخل في الأمتار
+    below_direct: bool = False             # السعر تحت حد الخسارة (التكلفة المباشرة) ⇒ خسارة من الجيب
 
     @property
     def complete(self):
@@ -494,6 +590,18 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
         raise ValidationError(_("اكتب عدد الأمتار، أو مقاسات التصميمات وعدد القطع."))
 
     if q.meters is not None:
+        # ♻️ الهالك لكل أمر تشغيل: مرة واحدة على الشغلانة مهما اتكرر التصميم (٥٠ تيشيرت = هالك واحد)
+        q.base_meters = q.meters
+        per = profile.waste_cm_per_run
+        if per is None:
+            q.run_waste_missing = True
+            missing.append(_label(profile, 'waste_cm_per_run'))
+        elif per > 0:
+            base_cm = q.layout.length_cm if q.layout else q.meters * HUNDRED
+            q.run_waste_cm = Decimal(per)
+            q.meters = ((base_cm + q.run_waste_cm) / HUNDRED).quantize(CENT, rounding=ROUND_CEILING)
+            if base_cm > 0:
+                q.run_waste_percent = (q.run_waste_cm / base_cm * HUNDRED).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)
         q.billable_m = q.meters
         if profile.min_billable_m is not None and q.meters < profile.min_billable_m:
             q.billable_m, q.min_applied = Decimal(profile.min_billable_m), True
@@ -551,6 +659,7 @@ def quote_job(profile, *, meters=None, designs=(), pieces=None, pressing=False, 
             q.price_total = _q(pt)
     if q.price_per_m is not None:
         q.below_cost = _below(cost, q.price_per_m)
+        q.below_direct = cost.direct is not None and q.price_per_m < cost.direct
     return q
 
 
@@ -725,10 +834,49 @@ class BreakEven:
     monthly_meters: Decimal | None = None
     monthly_profit: Decimal | None = None  # على أمتار الشهر المعتادة
     impossible: bool = False             # السعر مابيغطيش حتى المتغيّر
+    # ⚡ الطاقة غير المستغلة (تصحيح سعيد ٢٥ ديسمبر): الثابت متقسم على الطاقة الطبيعية، والفرق مصروف شهري لوحده
+    capacity: Decimal | None = None      # الطاقة الطبيعية في الشهر
+    actual_m: Decimal | None = None      # الشغل الفعلي في الشهر
+    actual_source: str = ''              # system (من الشغل اللي اتطبع آخر ٣٠ يوم) / estimate (تقدير المطبعة)
+    idle_monthly: Decimal | None = None  # نصيب الطاقة الفاضية من الثابت في الشهر
+    utilization: Decimal | None = None   # الشغل ÷ الطاقة %
+
+    def cost_at(self, meters):
+        """تكلفة المتر لو الماكينة طلّعت الأمتار دي في الشهر (المتغيّر + الثابت ÷ الأمتار)."""
+        if self.variable_per_m is None or self.fixed_monthly is None or not meters:
+            return None
+        return _q(self.variable_per_m + self.fixed_monthly / Decimal(meters))
+
+    @property
+    def cost_actual(self):
+        return self.cost_at(self.actual_m)
+
+    @property
+    def cost_half(self):
+        return self.cost_at(self.capacity / 2) if self.capacity else None
+
+    @property
+    def cost_full(self):
+        return self.cost_at(self.capacity)
 
     @property
     def complete(self):
         return self.meters is not None and not self.missing
+
+
+def system_meters(profile, days=30):
+    """الأمتار اللي اتطبعت فعلاً على الخط ده آخر ٣٠ يوم (من شغل الحاسبة اللي اتطبع على السيستم)."""
+    if not profile.pk:
+        return None
+    from datetime import timedelta
+
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    from printing.models import RollConsumption
+    v = (RollConsumption.objects.filter(profile=profile, created_at__gte=timezone.now() - timedelta(days=days))
+         .aggregate(s=Sum('meters_run'))['s'])
+    return Decimal(v) if v else None
 
 
 def break_even(profile, price_per_m=None) -> BreakEven:
@@ -738,8 +886,8 @@ def break_even(profile, price_per_m=None) -> BreakEven:
     missing += [m for ln in cost.direct_lines if ln.key != 'purge' for m in ln.missing]
 
     fixed = []
-    for label, name in ((_("الإيجار"), 'monthly_rent'), (_("الكهربا"), 'monthly_electricity'),
-                        (_("العمالة"), 'monthly_labor')):
+    for _key, label, name in PLACE_ITEMS:
+        label = str(label)
         v = getattr(profile, name)
         if v is None:
             missing.append(_label(profile, name))
@@ -756,11 +904,12 @@ def break_even(profile, price_per_m=None) -> BreakEven:
             (_("إهلاك الماكينة"), 'machine_price', 'machine_life_m', 'machine_life_years', 12),
             (_("الهيد"), 'head_price', 'head_life_m', 'head_life_months', 1)):
         price, life_m, life_t = (getattr(profile, n) for n in (price_n, life_m_n, life_t_n))
+        by_time = life_t and (months_per == 1 or not life_m)     # الهيد بالشهور أولى
         if price is None:
             missing.append(_label(profile, price_n))
-        elif life_m:
+        elif life_m and not by_time:
             variable.append(Decimal(price) / Decimal(life_m))
-        elif life_t:
+        elif by_time:
             fixed.append((label, Decimal(price) / (Decimal(life_t) * months_per)))
         else:
             missing.append(_("%(a)s أو %(b)s") % {'a': _label(profile, life_m_n), 'b': _label(profile, life_t_n)})
@@ -772,7 +921,18 @@ def break_even(profile, price_per_m=None) -> BreakEven:
     be = BreakEven(price_per_m=price, variable_per_m=_q(sum(variable, Decimal('0'))) if variable else None,
                    fixed_monthly=_q(sum((v for _l, v in fixed), Decimal('0'))) if fixed else None,
                    fixed_items=[(lbl, _q(v)) for lbl, v in fixed], missing=list(dict.fromkeys(missing)),
-                   monthly_meters=profile.monthly_meters)
+                   monthly_meters=actual_monthly_meters(profile))
+    be.capacity = Decimal(profile.capacity_meters_month) if profile.capacity_meters_month else None
+    sys_m = system_meters(profile)
+    if sys_m:
+        be.actual_m, be.actual_source = sys_m, 'system'
+    elif be.monthly_meters:
+        be.actual_m, be.actual_source = be.monthly_meters, 'estimate'
+    if be.capacity and be.actual_m is not None:
+        used = min(be.actual_m / be.capacity, Decimal('1'))
+        be.utilization = (used * HUNDRED).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        if be.fixed_monthly is not None:
+            be.idle_monthly = _q(be.fixed_monthly * (1 - used))
     if price is not None and be.variable_per_m is not None:
         be.contribution = _q(price - be.variable_per_m)
         if be.contribution <= 0:
@@ -782,3 +942,23 @@ def break_even(profile, price_per_m=None) -> BreakEven:
             if be.monthly_meters:
                 be.monthly_profit = _q(be.contribution * Decimal(be.monthly_meters) - be.fixed_monthly)
     return be
+
+
+def idle_capacity_rows(start, end):
+    """⚡ «طاقة غير مستغلة» لتقرير الأرباح: لكل خط ليه طاقة طبيعية، الأمتار اللي اتطبعت فعلاً في الفترة
+    قصاد الطاقة، ونصيب الطاقة الفاضية من المصاريف الثابتة. معلومة للمطبعة، مش قيد في الدفاتر."""
+    from django.db.models import Sum
+
+    from printing.models import RollConsumption, RollCostProfile
+    rows = []
+    for p in RollCostProfile.objects.filter(is_active=True, capacity_meters_month__gt=0).order_by('name'):
+        be = break_even(p)
+        printed = (RollConsumption.objects.filter(profile=p, created_at__date__gte=start, created_at__date__lt=end)
+                   .aggregate(s=Sum('meters_run'))['s']) or Decimal('0')
+        cap = Decimal(p.capacity_meters_month)
+        used = min(Decimal(printed) / cap, Decimal('1'))
+        rows.append({'profile': p, 'printed': _q(Decimal(printed)), 'capacity': cap,
+                     'utilization': (used * HUNDRED).quantize(Decimal('1'), rounding=ROUND_HALF_UP),
+                     'fixed_monthly': be.fixed_monthly,
+                     'idle_cost': _q(be.fixed_monthly * (1 - used)) if be.fixed_monthly is not None else None})
+    return rows

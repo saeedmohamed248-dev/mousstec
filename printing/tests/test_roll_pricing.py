@@ -35,10 +35,11 @@ FULL = dict(
     ink_white_price_per_liter=D('2500'), ink_white_ml_per_m=D('20'), white_percent_default=D('100'),
     powder_price_per_kg=D('800'), powder_g_per_m=D('30'),
     film_waste_m_per_run=D('1'), run_length_m=D('20'), ink_purge_ml_per_day=D('10'), work_days_per_month=D('25'),
-    reprint_percent=D('5'),
+    reprint_percent=D('5'), waste_cm_per_run=D('0'),
     machine_price=D('600000'), machine_life_years=D('5'),
     head_price=D('60000'), head_life_m=D('3000'), monthly_meters=D('1000'),
     monthly_electricity=D('3000'), monthly_labor=D('20000'), monthly_rent=D('7000'),
+    monthly_other=D('0'), monthly_cleaning=D('0'),
     press_cost_per_press=D('4'), press_price_per_press=D('10'),
     sell_price_per_m=D('300'),
 )
