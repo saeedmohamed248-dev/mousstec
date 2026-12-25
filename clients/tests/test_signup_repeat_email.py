@@ -102,10 +102,11 @@ class RepeatSignupTests(ERPTenantTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(self._live_clients().count(), 1)
         self.assertTrue(Domain.objects.filter(domain='repeat-shop.test.com').exists())
-        # الشاشة بقت واحدة في الحالتين: «بعتنالك لينك على إيميلك» — مفيش رابط محل
+        # ✅ قرار سعيد (٢٥ ديسمبر): المحل الجديد بياخد صفحة «تم التأسيس» ويدخل على طول —
+        #    مش الصفحة المحايدة (دي للإيميل اللي عنده محل بس).
         body = _html(resp)
-        self.assertIn('بعتنالك لينك على إيميلك', body)
-        self.assertNotIn('repeat-shop.test.com', body)
+        self.assertNotIn('بعتنالك لينك على إيميلك', body)
+        self.assertIn('repeat-shop.test.com', body)
 
     # ── 2 + 3. التسجيل التاني: مفيش محل تاني، والرد زي الأول ───────────
     def test_repeat_signup_creates_no_second_workspace(self):
@@ -118,18 +119,20 @@ class RepeatSignupTests(ERPTenantTestCase):
             self._live_clients().filter(schema_name__startswith='repeat_shop_').exists(),
             'اتعملت سكيمة بصوفكس للتسجيل المكرر')
 
-    def test_repeat_signup_response_is_identical(self):
-        first = self._first_signup()
-        second = self._post()
-        self.assertEqual(first.status_code, second.status_code)
-        self.assertEqual(_html(first), _html(second),
-                         'الرد مختلف بين تسجيل جديد وتسجيل مكرر ⇒ الفورم بيسرّب مين عنده حساب')
+    def test_repeat_signup_shows_the_neutral_page_without_the_existing_shop(self):
+        self._first_signup()
+        body = _html(self._post())
+        self.assertIn('بعتنالك لينك على إيميلك', body)
+        # ولا رابط المحل الموجود ولا توكن دخول ليه على الشاشة
+        self.assertNotIn('repeat-shop.test.com', body)
+        self.assertNotIn('auto-login', body)
 
-    def test_repeat_response_identical_even_with_a_different_company_name(self):
-        first = self._first_signup()
-        second = self._post(company_name='اسم تاني خالص', subdomain='another-link')
-        self.assertEqual(_html(first), _html(second),
-                         'تغيير اسم الشركة غيّر الرد ⇒ نفس التسريب')
+    def test_repeat_response_same_even_with_a_different_company_name(self):
+        self._first_signup()
+        second = self._post()
+        third = self._post(company_name='اسم تاني خالص', subdomain='another-link')
+        self.assertEqual(_html(second), _html(third),
+                         'تغيير اسم الشركة غيّر رد الإيميل المسجّل ⇒ تسريب')
 
     # ── 4. إيميل واحد على العنوان الصح ─────────────────────────────────
     def test_repeat_signup_sends_exactly_one_link_to_the_registered_address(self):
