@@ -120,12 +120,6 @@ class PrintCustomerAdmin(_CreatedByFormsetMixin, PrintSecureAdmin):
     actions = ['settle_open_orders_from_credit']
     readonly_fields = ('portal_box',)
 
-    def get_fields(self, request, obj=None):
-        # 🐛 [FIX]: الفورم بيشيل صندوق «أعرف وكمّل» قبل أول محاولة حفظ، والأدمن كان لسه بيحاول
-        #    يرسمه ⇒ KeyError وصفحة العميل كلها بتقع. بنشيله من قايمة الحقول في الفتح كمان.
-        fields = super().get_fields(request, obj)
-        return fields if request.method == 'POST' else [f for f in fields if f != 'confirm_duplicate']
-
     def portal_box(self, obj):
         """🔗 رابط بوابة العميل (طلباته وفواتيره وبروفاته وحسابه) — بيتبعت له واتساب."""
         if not obj or not obj.pk:
