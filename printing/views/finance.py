@@ -406,10 +406,9 @@ def quotation_create(request):
     public_url = request.build_absolute_uri(f'/printing/quotation/view/{quote.share_token}/')
     from urllib.parse import quote as _urlquote
     msg = f'عرض سعر #{quote.quote_number} — {quote.title}\n{public_url}'
-    wa_number = ''.join(ch for ch in (quote.customer_whatsapp or quote.customer_phone
-                                      or (customer_obj.phone if customer_obj else '') or '') if ch.isdigit())
-    if wa_number.startswith('0'):
-        wa_number = '2' + wa_number   # رقم مصري محلي 01xxxxxxxxx → 201xxxxxxxxx
+    from erp_core.phone import wa_number
+    wa_to = wa_number(quote.customer_whatsapp or quote.customer_phone
+                      or (customer_obj.phone if customer_obj else ''))
     return JsonResponse({
         'success': True,
         'message': _t('تم إنشاء العرض بنجاح'),
@@ -417,7 +416,8 @@ def quotation_create(request):
         'quote_number': quote.quote_number,
         'total': str(quote.total),
         'share_url': public_url,
-        'whatsapp_url': f'https://wa.me/{wa_number}?text={_urlquote(msg)}',
+        # '' لو رقم العميل مش صالح — الواجهة بتخفي زرار الواتساب بدل لينك مكسور
+        'whatsapp_url': (f'https://wa.me/{wa_to}?text={_urlquote(msg)}' if wa_to else ''),
     })
 
 
@@ -472,6 +472,7 @@ def quotation_public_view(request, share_token):
         shop_logo = ''
     shop_phone = getattr(shop, 'phone', '') or ''
     from printing.admin import _wa_number
+    from printing.views.portal import _public_rules
     return render(request, 'printing/quotation_public.html', {
         'quote': quote,
         'lines': quote.lines.all().order_by('sort_order'),
@@ -479,6 +480,10 @@ def quotation_public_view(request, share_token):
         'shop_logo': shop_logo,
         'shop_phone': shop_phone,
         'shop_whatsapp': _wa_number(shop_phone),
+        # بديل زرار الواتساب لما المطبعة مالهاش رقم صالح: المتجر، وبعده الإيميل
+        'shop_email': (getattr(shop, 'email', '') or '').strip(),
+        'shop_has_shop': _public_rules().exists(),
+        'shop_url': reverse('printing:print_shop'),
         'wa_text': _('بخصوص عرض السعر رقم %(no)s') % {'no': quote.quote_number},
         'is_staff_preview': is_staff_preview,
     })

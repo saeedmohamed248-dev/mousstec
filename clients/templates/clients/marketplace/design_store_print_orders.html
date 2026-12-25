@@ -231,8 +231,8 @@
                         <i class="fas fa-image"></i> التصميم
                     </a>
                     {% endif %}
-                    {% if o.delivery_phone %}
-                    <a class="btn btn-warning" href="https://wa.me/2{{ o.delivery_phone }}" target="_blank">
+                    {% if o.wa_number %}
+                    <a class="btn btn-warning" href="https://wa.me/{{ o.wa_number }}" target="_blank">
                         <i class="fab fa-whatsapp"></i> واتساب
                     </a>
                     {% endif %}

@@ -85,9 +85,13 @@ class PrintCustomerAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # الصندوق مايظهرش غير لما يكون فيه تحذير فعلاً (بعد أول محاولة حفظ)
+        # الصندوق مايظهرش غير لما يكون فيه تحذير فعلاً (بعد أول محاولة حفظ).
+        # 🐛 [FIX]: كان بيتشال من fields، والأدمن بيقرا أسماء الحقول من
+        #    base_fields وبعدين بيجيب كل واحد من الفورم ⇒ KeyError
+        #    'confirm_duplicate' ⇒ صفحة العميل كانت بتضرب 500.
+        #    دلوقتي بيتخفي (HiddenInput) ويفضل موجود في الفورم.
         if not self.is_bound:
-            self.fields.pop('confirm_duplicate', None)
+            self.fields['confirm_duplicate'].widget = forms.HiddenInput()
 
     def clean(self):
         data = super().clean()
@@ -115,12 +119,6 @@ class PrintCustomerAdmin(_CreatedByFormsetMixin, PrintSecureAdmin):
     inlines = [OnAccountPaymentInline]
     actions = ['settle_open_orders_from_credit']
     readonly_fields = ('portal_box',)
-
-    def get_fields(self, request, obj=None):
-        # 🐛 [FIX]: الفورم بيشيل صندوق «أعرف وكمّل» قبل أول محاولة حفظ، والأدمن كان لسه بيحاول
-        #    يرسمه ⇒ KeyError وصفحة العميل كلها بتقع. بنشيله من قايمة الحقول في الفتح كمان.
-        fields = super().get_fields(request, obj)
-        return fields if request.method == 'POST' else [f for f in fields if f != 'confirm_duplicate']
 
     def portal_box(self, obj):
         """🔗 رابط بوابة العميل (طلباته وفواتيره وبروفاته وحسابه) — بيتبعت له واتساب."""
