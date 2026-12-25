@@ -13,7 +13,6 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db import connection, models, transaction
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.utils.text import slugify
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -23,6 +22,12 @@ from django_tenants.utils import get_public_schema_name, schema_context
 from clients.forms import TenantSignupForm
 from clients.views.market_login_hint import market_account_login_url
 from clients.models import Client, DesignPackage, Domain
+from clients.views.signup_responses import (
+    _RepeatSignup,
+    _neutral_signup_response,
+    _signup_industry,
+    signup_success_response,
+)
 from clients.services.existing_workspace import (
     existing_workspace_for_email,
     send_existing_workspace_email,
@@ -119,68 +124,6 @@ def _throttle(key: str, limit: int, window: int) -> tuple[bool, int]:
 # =====================================================================
 # 🏢 محرك التخليق الآلي للمؤسسات المعزولة (Automated Onboarding Engine)
 # =====================================================================
-# =====================================================================
-# 🔁 التسجيل التاني بنفس الإيميل — محل واحد بس، ورد واحد في الحالتين
-# =====================================================================
-class _RepeatSignup(Exception):
-    """الإيميل عنده محل بالفعل — مفيش محل تاني بيتعمل."""
-
-    def __init__(self, tenant):
-        super().__init__('repeat signup')
-        self.tenant = tenant
-
-
-def _neutral_pay_url(sub_intent_ctx):
-    """زرار «أكمل اشتراكك» للزائر اللي جاي من صفحة الأسعار.
-
-    🐛 بيتبني من اختيار الباقة اللي في الطلب نفسه — مش من المحل — عشان يبقى
-    **نفس الرابط** في حالة «تسجيل جديد» وحالة «الإيميل عنده محل».
-    """
-    plan = (sub_intent_ctx.get('sub_intent_plan') or '').strip()
-    coupon_live = bool(sub_intent_ctx.get('sub_intent_coupon_live'))
-    coupon = (sub_intent_ctx.get('sub_intent_coupon') or '').strip()
-    if not plan and not (coupon_live and coupon):
-        return ''
-    from urllib.parse import urlencode
-    q = {}
-    if plan:
-        q['plan'] = plan
-        q['billing_period'] = sub_intent_ctx.get('sub_intent_billing') or 'monthly'
-    if coupon_live and coupon:
-        q['coupon'] = coupon
-    return f"{reverse('saas_pricing')}?{urlencode(q)}"
-
-
-def _signup_industry(request):
-    """القطاع اللي في الطلب — براند الصفحة بس. نفس القيمة في كل ردود التسجيل
-    عشان الصفحة تبقى متطابقة حرفياً بين «تسجيل جديد» و«الإيميل عنده محل»."""
-    industry = (request.POST.get('industry') or '').strip()
-    return industry if industry in ('automotive', 'printing') else ''
-
-
-def _neutral_signup_response(request, email, industry, sub_intent_ctx):
-    """صفحة «بعتنالك لينك على إيميلك» — نفس المخرجات بالحرف في الحالتين.
-
-    ⚠️ ممنوع يتحط هنا أي حاجة تختلف بين «تسجيل جديد» و«الإيميل عنده محل»:
-    رابط المحل، توكن الدخول، اسم الشركة، عدّاد تحويل. أي فرق في الرد بيخلّي
-    فورم التسجيل أداة يعرف بيها حد مين عنده حساب.
-    """
-    _resp = render(request, 'clients/signup_neutral.html', {
-        'email': email,
-        'industry': industry,          # براند الصفحة (PRINT للمطابع) — نفس القيمة في الحالتين
-        'pay_continue_url': _neutral_pay_url(sub_intent_ctx),
-    })
-    # 🐛 [QA] كوكي اللغة على الدومين الأساسي — الجرّاج يفتح بلغة التسجيل مش لغة المتصفح.
-    try:
-        _bd = (os.getenv('BASE_DOMAIN') or 'mousstec.com').strip('.')
-        _sl = getattr(request, 'LANGUAGE_CODE', '') or settings.LANGUAGE_CODE
-        _resp.set_cookie('django_language', _sl, max_age=365 * 24 * 3600, domain=_bd,
-                         samesite='Lax', secure=request.is_secure())
-    except Exception:  # noqa: BLE001 — الكوكي مايوقفش التسجيل لو حصل أي حاجة
-        pass
-    return _resp
-
-
 def register_new_tenant_saas(request):
     """
     محرك التأسيس السحابي (SaaS Onboarding Engine) مزود بنواة ضخ البيانات الذكية (Smart Seeding).
@@ -449,7 +392,8 @@ def register_new_tenant_saas(request):
                         data['email'], company=company_name, url=verify_url,
                         name=data['full_name'], login_url=login_url)
                     if not email_sent:
-                        logger.error("[SIGNUP] verification email to %s failed", data['email'])
+                        logger.error("[SIGNUP] verification email to %s failed — showing the link on screen",
+                                     data['email'])
                 else:
                     # 🚀 محاولة في الخلفية (منافذ SMTP محظورة على أغلب السحابات وبتعلّق الطلب).
                     import threading
@@ -460,11 +404,16 @@ def register_new_tenant_saas(request):
                         daemon=True,
                     ).start()
 
-                # 🐛 [FIX]: الرد بقى **واحد** في الحالتين — تسجيل جديد أو إيميل
-                #    عنده محل. الشاشة مابتقولش أي حاجة عن المحل (لا رابط، لا توكن)،
-                #    والفرق كله في الإيميل اللي بيروح لصاحب العنوان بس.
-                return _neutral_signup_response(request, email_norm,
-                                                _signup_industry(request), sub_intent_ctx)
+                # ✅ قرار سعيد (٢٥ ديسمبر): صاحب المحل الجديد بيدخل سيستمه على طول بعد التسجيل،
+                #    واللينك بيظهر على الشاشة لو الإيميل ماوصلش. صفحة «بعتنالك لينك» المحايدة
+                #    فاضلة للإيميل اللي عنده محل بالفعل بس (مفيش محل تاني ولا توكن للمحل القديم).
+                return signup_success_response(
+                    request, data=data, company_name=company_name, industry=industry,
+                    tenant=tenant, admin_user=admin_user, schema_name=schema_name,
+                    tenant_host=f"{url_safe_final}.{base_domain}", login_url=login_url,
+                    verify_url=verify_url, email_sent=email_sent, ev_gate=_ev_gate,
+                    sub_intent_plan=sub_intent_plan, sub_intent_billing=sub_intent_billing,
+                    live_intent_coupon=_live_intent_coupon, sub_intent_ctx=sub_intent_ctx)
             else:
                 form.add_error(None, _t("🛑 فشل التأسيس: الأسماء مقفلة، جرب اسماً مختلفاً."))
     else:
