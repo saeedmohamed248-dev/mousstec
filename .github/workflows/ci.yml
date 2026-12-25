@@ -206,7 +206,8 @@ jobs:
       - name: "تشغيل السيرفر (زي الإنتاج — DEBUG=0 + daphne + شركة تجريبية)"
         run: |
           nohup scripts/e2e_server.sh > e2e-server.log 2>&1 &
-          for i in $(seq 1 120); do
+          # ⏱ تجهيز السيرفر (مهاجرات + بيانات تجريبية) بقى ياخد ٢.٥–٤ دقايق، فالـ ٤ دقايق كانت على الحافة
+          for i in $(seq 1 210); do
             curl -sf -o /dev/null http://127.0.0.1:8000/ && exit 0
             sleep 2
           done

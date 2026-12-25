@@ -472,8 +472,14 @@ def sync_purchase(purchase):
         return None
     lines = []
     if p.status == 'received':
+        # 💸 «مدفوعة للمورد بالفعل»: الفلوس خرجت بره النظام (مفيش حركة خزنة،
+        #    والفاتورة بتتسجل مسددة). يعني مفيش مديونية على المورد المفروض
+        #    تتقيد في «الموردين» (2100) — وإلا المستند يقول مدفوعة وكشف المورد
+        #    يقول عليه فلوس. المقابل بيتقيد على «رصيد افتتاحي» (3005) لأن
+        #    الفلوس جت من برّه النشاط.
+        credit_account = 'opening_equity' if p.payment_terms == 'paid_outside' else 'ap'
         lines = [('materials', _q(p.inventory_value)), ('vat_input', _q(p.tax_amount)),
-                 ('ap', -_q(p.net_total))]
+                 (credit_account, -_q(p.net_total))]
     return sync(ref_purchase(p.pk), lines, journal_type='purchase', date=p.date, branch=p.branch_id,
                 description=f'فاتورة شراء خامات #{p.number} — {p.supplier.name}', created_by=p.created_by)
 
@@ -484,6 +490,14 @@ def sync_adjustment(adj):
     if adj is None:
         return None
     value = adj.value
+    # 📦 «رصيد افتتاحي»: الكمية كانت موجودة قبل ما النظام يبدأ ⇒ بتتقيد على
+    #    حقوق ملكية افتتاحية (3005)، مش على فروقات الجرد (خلط الاتنين كان
+    #    بيخلي رصيد أول المدة يبان خسارة جرد).
+    if adj.reason == 'opening':
+        return sync(ref_adjustment(adj.pk), [('materials', value), ('opening_equity', -value)],
+                    journal_type='opening', date=adj.created_at, created_by=adj.created_by,
+                    branch=adj.material.branch_id,
+                    description=f'رصيد افتتاحي — {adj.material.name}')
     return sync(ref_adjustment(adj.pk), [('materials', value), ('variance', -value)],
                 journal_type='adjustment', date=adj.created_at, created_by=adj.created_by,
                 branch=adj.material.branch_id,
