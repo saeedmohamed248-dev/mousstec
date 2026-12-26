@@ -78,6 +78,12 @@ class OpsAlertTests(TestCase):
 
 
 class BackupScriptTests(SimpleTestCase):
+    def test_db_container_has_enough_shared_memory(self):
+        # 🐛 [FIX]: ‎/dev/shm‎ الافتراضي (٦٤ ميجا) كان بيوقّع استعلامات متوازية على الموقع والنسخة.
+        s = (Path(settings.BASE_DIR) / 'docker-compose.yml').read_text(encoding='utf-8')
+        db_block = s.split('\n  db:\n', 1)[1].split('\n  redis:\n', 1)[0]
+        self.assertIn('shm_size: 256mb', db_block)
+
     def test_alerts_on_failure_and_prunes_spaces(self):
         s = (Path(settings.BASE_DIR) / 'deploy/backup.sh').read_text(encoding='utf-8')
         self.assertIn('trap _alert_on_failure EXIT', s)
