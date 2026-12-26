@@ -31,7 +31,7 @@
     <div class="top"><a href="/">← Mouss Tec</a>
         <span>{% if LANGUAGE_CODE == 'en' %}<a href="?lang=ar">العربية</a>{% else %}<a href="?lang=en">English</a>{% endif %}</span></div>
     <article>{% block content %}{% endblock %}</article>
-    <footer><a href="{% url 'legal_privacy' %}">{% trans "سياسة الخصوصية" %}</a><a href="{% url 'legal_terms' %}">{% trans "الشروط والأحكام" %}</a></footer>
+    <footer><a href="{% url 'legal_privacy' %}">{% trans "سياسة الخصوصية" %}</a><a href="{% url 'legal_terms' %}">{% trans "الشروط والأحكام" %}</a><a href="mailto:support@mousstec.com" dir="ltr">support@mousstec.com</a></footer>
 </div>
 </body>
 </html>
