@@ -20,6 +20,12 @@ services:
               "-c", "max_locks_per_transaction=512",
               "-c", "idle_session_timeout=600000",
               "-c", "idle_in_transaction_session_timeout=300000"]
+    # 🐛 [FIX]: «could not resize shared memory segment … No space left on device» (parallel worker)
+    #    على صفحات الموقع نفسها (مثلاً /marketplace/sell/) مش النسخة بس. ده مش الهارد: Docker بيدي
+    #    الحاوية ‎/dev/shm‎ ٦٤ ميجا بس، والاستعلامات الكبيرة بتشتغل بـ workers متوازيين محتاجين أكتر.
+    #    ٢٥٦ ميجا كفاية (السيرفر ٤ جيجا رام)، ومابتتحجزش إلا لما تتستخدم.
+    #    ⚠️ بيتطبّق بعد إعادة إنشاء حاوية الداتابيز (deploy.sh بيعملها لوحده: ثواني).
+    shm_size: 256mb
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
