@@ -21,6 +21,7 @@ from django.core.cache import cache
 from django.db import connection
 from django.test import Client, SimpleTestCase, override_settings
 from django.urls import reverse
+from django.utils import translation
 
 from inventory.tests.base import ERPTenantTestCase
 from printing.models import RollConsumption, RollCostProfile, RollQuote
@@ -43,11 +44,21 @@ BISKY = dict(MATERIALS, machine_price=D('600000'), machine_life_years=D('5'), mo
              monthly_rent=D('3000'), monthly_electricity=D('1300'))
 
 
+class _ArabicTestCase(SimpleTestCase):
+    """🐛 [FIX]: اختبار قبلنا في نفس الـ shard ممكن يسيب اللغة إنجليزي ⇒ النصوص هنا كانت بتطلع مترجمة وتقع."""
+
+    def setUp(self):
+        super().setUp()
+        lang = translation.override('ar')
+        lang.__enter__()
+        self.addCleanup(lang.__exit__, None, None, None)
+
+
 def _line(cost, key):
     return next(ln for ln in cost.lines if ln.key == key)
 
 
-class CapacityBasisTests(SimpleTestCase):
+class CapacityBasisTests(_ArabicTestCase):
     def test_instinct_numbers_when_only_actual_meters_are_known(self):
         p = RollCostProfile(**BISKY)
         c = meter_cost(p)
@@ -100,7 +111,7 @@ class CapacityBasisTests(SimpleTestCase):
         self.assertEqual(_line(meter_cost(p), 'head').value, D('6'))   # 15000 ÷ 5 ÷ 500 (مش ÷ 3000)
 
 
-class RunWasteTests(SimpleTestCase):
+class RunWasteTests(_ArabicTestCase):
     def test_waste_is_once_per_job_not_per_design(self):
         base = quote_job(_p(waste_cm_per_run=D('0')), designs=TSHIRT, pieces=50)
         q = quote_job(_p(waste_cm_per_run=D('20')), designs=TSHIRT, pieces=50)
@@ -125,7 +136,7 @@ class RunWasteTests(SimpleTestCase):
         self.assertEqual(q.meters, q.base_meters)
 
 
-class LossFloorTests(SimpleTestCase):
+class LossFloorTests(_ArabicTestCase):
     def test_two_levels_under_cost(self):
         # FULL: المباشرة 150.81 والكاملة 210.81
         between = quote_job(_p(), meters=D('3'), price_per_m=D('180'))
@@ -136,7 +147,7 @@ class LossFloorTests(SimpleTestCase):
         self.assertTrue(under.below_direct)
 
 
-class IdleCapacityTests(SimpleTestCase):
+class IdleCapacityTests(_ArabicTestCase):
     def test_idle_capacity_meter(self):
         p = RollCostProfile(**{**BISKY, 'capacity_meters_month': D('500'), 'monthly_meters': D('100')})
         be = break_even(p)
@@ -154,7 +165,7 @@ class IdleCapacityTests(SimpleTestCase):
         self.assertIsNone(be.idle_monthly)
 
 
-class SuspiciousLineTests(SimpleTestCase):
+class SuspiciousLineTests(_ArabicTestCase):
     def test_a_line_bigger_than_the_sell_price_is_flagged(self):
         p = _p(head_life_m=D('1'))                                   # عمر الهيد «1» بدل 3000 متر
         bad = suspicious_lines(p, meter_cost(p))
