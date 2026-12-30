@@ -35848,3 +35848,6 @@ msgstr "Set of 4"
 
 msgid "اكتب كل شريحة كده: 1-10 = 90، ورا بعض من ١، والأخيرة 11+ = 75."
 msgstr "Write each tier like 1-10 = 90, consecutive from 1, with the last one like 11+ = 75."
+
+msgid "منتجات رمضان"
+msgstr "Ramadan products"

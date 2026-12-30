@@ -81,6 +81,19 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         self.assertEqual(self.web.get('/ramadan/').status_code, 404)
         self.assertIn('cart-01', self._shown('/3d/'))
 
+    def test_ramadan_is_first_in_the_printing_market(self):
+        url = '/marketplace/catalog/printing/'
+        r = self.web.get(url)
+        html = r.content.decode()
+        self.assertLess(html.index('id="ramadan"'), html.index('class="chips"'))
+        strip = r.context['ramadan']
+        self.assertEqual(len({i.options['kind'] for i in strip['items'][:5]}), 5)       # متنوع مش نوع واحد
+        self.assertTrue(all('-r' in i.photo for i in strip['items']))
+        self.assertNotContains(self.web.get(url, {'q': 'كارت'}), 'id="ramadan"')
+        self.assertNotContains(self.web.get('/marketplace/catalog/automotive/'), 'id="ramadan"')
+        CatalogStore.objects.filter(pk=self.ramadan.pk).update(is_active=False)
+        self.assertNotContains(self.web.get(url), 'id="ramadan"')
+
     def test_item_page_has_both_photos(self):
         html = self.web.get(f'/marketplace/catalog/item/{self.item.item_code}/').content.decode()
         self.assertIn('cart-01-n', html)

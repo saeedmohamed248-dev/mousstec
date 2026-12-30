@@ -51,6 +51,26 @@ def page_photo(item, store):
     return item.image.url if item.image else ''
 
 
+def ramadan_strip(limit=12):
+    """🌙 شريط رمضان في سوق الطباعة: منتجات متنوعة (واحد من كل نوع بالدور) بصورها الرمضانية. فاضي بعد الموسم."""
+    store = ramadan3d.active_store()
+    if store is None:
+        return {'items': [], 'count': 0}
+    items = page_items(store).exclude(image='').exclude(image__isnull=True)
+    rows = list(items.values_list('pk', 'options__kind').order_by('sort', 'id'))
+    seen, ranked = {}, []
+    for pk, kind in rows:
+        seen[kind] = seen.get(kind, 0) + 1
+        ranked.append((seen[kind], pk))
+    pks = [pk for _n, pk in sorted(ranked, key=lambda r: r[0])[:limit]]
+    by_pk = items.in_bulk(pks)
+    out = [by_pk[pk] for pk in pks if pk in by_pk]
+    for it in out:
+        it.photo = page_photo(it, store)
+        it.prices = ramadan3d.price_info(it)
+    return {'items': out, 'count': len(rows)}
+
+
 def load_products():
     with open(PRODUCTS_FILE, encoding='utf-8') as fh:
         return json.load(fh)

@@ -267,7 +267,7 @@ def catalog_home(request, sector):
         .annotate(n=Count('items', filter=Q(items__is_active=True)),
                   # 🏷️ الشركات اللي معروضاتها عليها اسم براند (شغل حقيقي) تظهر الأول
                   n_brand=Count('items', filter=Q(items__is_active=True, items__image__contains='-brand-')))
-        .order_by(Case(When(n_brand__gt=0, then=Value(0)), default=Value(1), output_field=IntegerField()),
+        .order_by(Case(When(slug__in=store3d.SLUGS, then=Value(-1)), When(n_brand__gt=0, then=Value(0)), default=Value(1), output_field=IntegerField()),
                   '-is_featured', '-platform_score', 'sort'))
     makes = []
     if sector == 'automotive':
@@ -291,6 +291,8 @@ def catalog_home(request, sector):
         'wanted_count': wanted.count(), 'offers_count': page.paginator.count,
         'new_request_url': _new_request_url(sector, customer),
         'show_activity': not (q or cat or make) and page.number == 1,
+        'ramadan': (store3d.ramadan_strip() if sector == 'printing' and page.number == 1
+                    and not (q or cat or make) else None),
         'recent': catalog_stats.recent_requests(sector) if page.number == 1 else [],
         'top': catalog_stats.top_items(sector) if not (q or cat or make) and page.number == 1 else [],
     })
