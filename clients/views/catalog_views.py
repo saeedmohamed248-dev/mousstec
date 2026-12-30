@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
-from clients import catalog_cart, catalog_options, ramadan3d, shop3d
+from clients import catalog_cart, catalog_options, ramadan3d, shop3d, store3d
 from clients.catalog_seed import (
     PARTS_CATEGORIES,
     PARTS_CATEGORIES_EN,
@@ -267,7 +267,7 @@ def catalog_home(request, sector):
         .annotate(n=Count('items', filter=Q(items__is_active=True)),
                   # 🏷️ الشركات اللي معروضاتها عليها اسم براند (شغل حقيقي) تظهر الأول
                   n_brand=Count('items', filter=Q(items__is_active=True, items__image__contains='-brand-')))
-        .order_by(Case(When(n_brand__gt=0, then=Value(0)), default=Value(1), output_field=IntegerField()),
+        .order_by(Case(When(slug__in=store3d.SLUGS, then=Value(-1)), When(n_brand__gt=0, then=Value(0)), default=Value(1), output_field=IntegerField()),
                   '-is_featured', '-platform_score', 'sort'))
     makes = []
     if sector == 'automotive':
@@ -291,6 +291,8 @@ def catalog_home(request, sector):
         'wanted_count': wanted.count(), 'offers_count': page.paginator.count,
         'new_request_url': _new_request_url(sector, customer),
         'show_activity': not (q or cat or make) and page.number == 1,
+        'ramadan': (store3d.ramadan_strip() if sector == 'printing' and page.number == 1
+                    and not (q or cat or make) else None),
         'recent': catalog_stats.recent_requests(sector) if page.number == 1 else [],
         'top': catalog_stats.top_items(sector) if not (q or cat or make) and page.number == 1 else [],
     })
@@ -479,9 +481,10 @@ def catalog_item(request, item_code):
         'item': item, 'store': item.store, 'sector': item.store.sector, 'meta': SECTORS[item.store.sector],
         'form': form, 'errors': errors, 'related': related, 'customer': customer,
         'sent': request.GET.get('sent') == '1', 'is_ramadan': item.store.slug == ramadan3d.STORE_SLUG,
-        'prices': ramadan3d.price_info(item) if item.store.slug == ramadan3d.STORE_SLUG else None,
-        # 🛒 المنتج اللي عليه سعر ⇒ «أضف للسلة» (والطلب الخاص لسه بـ «اطلب سعر» تحت)
-        'can_buy': item.store.slug == ramadan3d.STORE_SLUG and catalog_cart.item_prices(item) is not None,
+        'second_photo': store3d.second_url(item),
+        'prices': ramadan3d.price_info(item) if item.store.slug in store3d.SLUGS else None,
+        # 🛒 منتج رمضان/3D اللي عليه سعر ⇒ «أضف للسلة» (والطلب الخاص لسه بـ «اطلب سعر» تحت)
+        'can_buy': item.store.slug in store3d.SLUGS and catalog_cart.item_prices(item) is not None,
         'buy_kind': (item.options or {}).get('kind', ''), 'cart_count': catalog_cart.cart_count(request),
         'cart_error': request.session.pop('cart_error', ''),
         'category_label': item_category_label(SECTORS[item.store.sector], item),

@@ -142,6 +142,26 @@
         {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
         <button type="submit"><i class="fas fa-magnifying-glass"></i> {% trans "دوّر" %}</button>
     </form>
+    {# 🌙 رمضان أول حاجة في سوق الطباعة — بيختفي لوحده لما متجر رمضان يتقفل من السوبر أدمن #}
+    {% if ramadan.items %}
+    <style>
+        .rm { background:#A3182A; color:#fff; border-radius:18px; padding:16px; margin:14px 0; }
+        .rm-h { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+        .rm-h h2 { margin:0; font-size:1.35rem; } .rm-h p { margin:2px 0 0; font-size:.95rem; }
+        .rm-h a { background:#fff; color:#7D0F1E; border-radius:10px; padding:11px 18px; font-weight:800; text-decoration:none; }
+        .rm-s { display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; }
+        .rm-s a { flex:0 0 148px; scroll-snap-align:start; background:#fff; color:#1C2430; border-radius:12px; overflow:hidden; text-decoration:none; }
+        .rm-s img { display:block; width:100%; aspect-ratio:4/5; object-fit:cover; }
+        .rm-s span { display:block; padding:8px 10px 10px; font-size:.88rem; font-weight:700; line-height:1.5; }
+        .rm a:focus-visible { outline:3px solid #ffd76a; outline-offset:2px; }
+    </style>
+    <section class="rm" id="ramadan" aria-labelledby="rm-t">
+        <div class="rm-h"><div><h2 id="rm-t"><i class="fas fa-moon" aria-hidden="true"></i> {% trans "منتجات رمضان" %}</h2>
+            <p>{% blocktrans with n=ramadan.count %}{{ n }} فانوس وزينة وهدية مطبوعين 3D، باسمك أو بلوجو شركتك{% endblocktrans %}</p></div>
+            <a href="{% url 'ramadan_home' %}">{% trans "شوف كل منتجات رمضان" %}</a></div>
+        <div class="rm-s">{% for it in ramadan.items %}<a href="{% url 'catalog_item' it.item_code %}"><img src="{{ it.photo }}" alt="" loading="lazy" width="148" height="185"><span>{{ it.l_title }}</span></a>{% endfor %}</div>
+    </section>
+    {% endif %}
     <nav class="chips" aria-label="{% trans 'الأقسام' %}">
         <a class="chip {% if not cat %}on{% endif %}" href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if make %}make={{ make|urlencode }}{% endif %}"><i class="fas fa-border-all"></i> {% trans "الكل" %}</a>
         {% for key, label, icon in categories %}

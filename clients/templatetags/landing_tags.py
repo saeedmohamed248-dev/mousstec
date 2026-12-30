@@ -116,7 +116,7 @@ def coupon_banner(context, on_pricing=False):
 @register.simple_tag
 def ramadan_promo():
     """🌙 بيانات بانر رمضان في الرئيسية — None لو المتجر مقفول أو فاضي (البانر بيختفي لوحده)."""
-    from clients import ramadan3d
+    from clients import ramadan3d, store3d
     store = ramadan3d.active_store()
-    count = store.items.filter(is_active=True).count() if store else 0
+    count = store3d.page_items(store).count() if store else 0
     return {'count': count, 'audiences': ramadan3d.AUDIENCES} if count else None

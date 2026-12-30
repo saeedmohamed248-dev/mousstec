@@ -22756,7 +22756,6 @@ msgstr[1] "%(n)s invoices"
 msgid "أكبر من الباقي على الفاتورة — لو دافع زيادة اختار «على الحساب»"
 msgstr "More than the invoice balance — if they paid extra, choose “On account”"
 
-
 # 💸🏭 مصروف وسداد مورد سريع
 msgid "أكبر من الباقي على الفاتورة — لو دفعة مقدّمة اختار «على الحساب»"
 msgstr "More than the invoice balance — for an advance, choose “On account”"
@@ -35647,6 +35646,159 @@ msgstr "Search: phone holder, vase, toy…"
 msgid "شوف ألعاب وديكور وباقي منتجات 3D"
 msgstr "See toys, decor and our other 3D products"
 
+msgid "فوانيس كبيرة"
+msgstr "Large lanterns"
+
+msgid "كوبايات ومجات"
+msgstr "Cups and mugs"
+
+msgid "أطباق ومناديل"
+msgstr "Plates and napkins"
+
+msgid "ستاندات"
+msgstr "Stands"
+
+msgid "مجسمات"
+msgstr "Figures"
+
+msgid "منتجات رمضان والـ3D"
+msgstr "Ramadan and 3D products"
+
+msgid "إظهار • صور • أسماء • أسعار • إضافة"
+msgstr "Visibility • photos • names • prices • add"
+
+#, python-format
+msgid "%(a)s ظاهر من %(b)s"
+msgstr "%(a)s visible of %(b)s"
+
+msgid "افتح الصفحة"
+msgstr "Open page"
+
+msgid "دوّر باسم المنتج"
+msgstr "Search by product name"
+
+msgid "المتجرين"
+msgstr "Both stores"
+
+msgid "لكل الناس"
+msgstr "Everyone"
+
+msgid "ظاهر ومخفي"
+msgstr "Visible and hidden"
+
+msgid "الظاهر"
+msgstr "Visible"
+
+msgid "المخفي"
+msgstr "Hidden"
+
+msgid "كل الصور"
+msgstr "All photos"
+
+msgid "بصورتين"
+msgstr "Two photos"
+
+msgid "بصورة واحدة"
+msgstr "One photo"
+
+msgid "علّم على الصفحة كلها"
+msgstr "Select the whole page"
+
+msgid "مفيش منتجات بالفلتر ده."
+msgstr "No products match this filter."
+
+msgid "على مين"
+msgstr "Apply to"
+
+msgid "المتعلّم عليهم"
+msgstr "Selected"
+
+#, python-format
+msgid "كل النتيجة (%(n)s)"
+msgstr "All results (%(n)s)"
+
+msgid "التعديل"
+msgstr "Change"
+
+msgid "اظهرهم"
+msgstr "Show"
+
+msgid "اخفيهم"
+msgstr "Hide"
+
+msgid "غيّر النوع"
+msgstr "Change type"
+
+msgid "ضيف لفئة"
+msgstr "Add to audience"
+
+msgid "شيل من فئة"
+msgstr "Remove from audience"
+
+msgid "نفّذ"
+msgstr "Apply"
+
+msgid "التعديل هيتنفّذ على كل نتيجة البحث. تمام؟"
+msgstr "This will change every search result. Continue?"
+
+msgid "راجع البيانات وجرّب تاني."
+msgstr "Check the details and try again."
+
+msgid "الصورة التانية"
+msgstr "Second photo"
+
+msgid "امسح الصورة التانية"
+msgstr "Remove the second photo"
+
+msgid "شوفه زي العميل"
+msgstr "View as a customer"
+
+msgid "امسح المنتج"
+msgstr "Delete product"
+
+msgid "اخفيه من الموقع"
+msgstr "Hide from the site"
+
+msgid "في متجر رمضان الأساسية هي الرمضانية والتانية هي العادية، وفي متجر الـ3D العكس. المنتج اللي ليه صورتين بيظهر في الصفحتين، وكل صفحة بصورتها."
+msgstr "In the Ramadan store the main photo is the Ramadan one and the second is the everyday one; in the 3D store it is the reverse. A product with two photos appears on both pages, each with its own photo."
+
+msgid "المقاسات (كل سطر: عربي | English)"
+msgstr "Sizes (one per line: Arabic | English)"
+
+msgid "الترتيب (الأصغر الأول)"
+msgstr "Order (lowest first)"
+
+msgid "حط صورة للمنتج."
+msgstr "Add a product photo."
+
+msgid "الصفحة ظاهرة للعملاء"
+msgstr "Page visible to customers"
+
+msgid "الكلام اللي فوق الصفحة"
+msgstr "Text at the top of the page"
+
+msgid "نفس الكلام بالإنجليزي"
+msgstr "The same text in English"
+
+msgid "علّم على منتج واحد على الأقل."
+msgstr "Select at least one product."
+
+#, python-format
+msgid "اتعدّل %(n)s منتج."
+msgstr "%(n)s products updated."
+
+msgid "اكتب السعر رقم."
+msgstr "Enter the price as a number."
+
+msgid "اختار التعديل المطلوب."
+msgstr "Choose a change to apply."
+
+msgid "اتمسح."
+msgstr "Deleted."
+
+msgid "اتخفى من الموقع."
+msgstr "Hidden from the site."
+
 #, python-format
 msgid "%(p)s ج.م الطقم (٤ قطع)"
 msgstr "EGP %(p)s per set of 4"
@@ -35965,3 +36117,24 @@ msgstr "Catalog order"
 
 msgid "🛒 طلبات شراء الكتالوج"
 msgstr "🛒 Catalog orders"
+
+msgid "السعر حسب الكمية"
+msgstr "Price by quantity"
+
+msgid "السعر في كتالوج ميتا"
+msgstr "Meta catalog price"
+
+msgid "السعر اللي بيظهر للعميل حسب الكمية (كل سطر: 1-10 = 90)"
+msgstr "Customer price by quantity (one per line: 1-10 = 90)"
+
+msgid "السعر لـ"
+msgstr "Price is per"
+
+msgid "الطقم (٤ قطع)"
+msgstr "Set of 4"
+
+msgid "اكتب كل شريحة كده: 1-10 = 90، ورا بعض من ١، والأخيرة 11+ = 75."
+msgstr "Write each tier like 1-10 = 90, consecutive from 1, with the last one like 11+ = 75."
+
+msgid "منتجات رمضان"
+msgstr "Ramadan products"

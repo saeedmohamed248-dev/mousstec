@@ -8,7 +8,7 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import render
 
-from clients import catalog_cart, ramadan3d, shop3d
+from clients import catalog_cart, ramadan3d, shop3d, store3d
 from clients.services.search_text import text_filter
 
 PER_PAGE = 36
@@ -20,7 +20,8 @@ def _url(path, **params):
     return path + (f'?{q}' if q else '') + '#products'
 
 
-def _listing(request, path, base, kinds, **extra):
+def _listing(request, path, store, kinds, **extra):
+    base = store3d.page_items(store)
     who = request.GET.get('for', '')
     who = who if who in ramadan3d.AUDIENCE_KEYS else ''
     kind = request.GET.get('kind', '')
@@ -37,10 +38,11 @@ def _listing(request, path, base, kinds, **extra):
     for it in page.object_list:
         sizes = (it.options or {}).get('sizes') or []
         it.size_ar, it.size_en = sizes[0] if sizes else ('', '')
+        it.photo = store3d.page_photo(it, store)
         it.prices = ramadan3d.price_info(it)
     state = {'for': who, 'kind': kind, 'q': q}
     return render(request, 'clients/ramadan.html', {
-        'page': page, 'q': q, 'who': who, 'kind': kind, 'path': path,
+        'store': store, 'page': page, 'q': q, 'who': who, 'kind': kind, 'path': path,
         'audiences': [{'name': n, 'icon': i, 'on': k == who, 'url': _url(path, **{'for': '' if k == who else k, 'q': q}),
                        'text': t} for k, n, t, i in extra.pop('audiences')],
         'kinds': [{'name': n, 'on': k == kind, 'url': _url(path, **{**state, 'kind': k})}
@@ -58,7 +60,7 @@ def ramadan_home(request):
     if store is None:
         raise Http404
     general = ramadan3d.active_store(shop3d.STORE_SLUG)
-    return _listing(request, '/ramadan/', store.items.filter(is_active=True), ramadan3d.KINDS,
+    return _listing(request, '/ramadan/', store, ramadan3d.KINDS,
                     audiences=ramadan3d.AUDIENCES, is_ramadan=True,
                     other_url='/3d/' if general and shop3d.visible_items(general).exists() else '')
 
@@ -67,5 +69,5 @@ def shop3d_home(request):
     store = ramadan3d.active_store(shop3d.STORE_SLUG)
     if store is None:
         raise Http404
-    return _listing(request, '/3d/', shop3d.visible_items(store), shop3d.KINDS, audiences=shop3d.AUDIENCES,
+    return _listing(request, '/3d/', store, shop3d.KINDS, audiences=shop3d.AUDIENCES,
                     is_ramadan=False, other_url='/ramadan/' if ramadan3d.active_store() else '')

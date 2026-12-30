@@ -30,6 +30,7 @@ from clients.views import screen_recording_views as screen_rec_views
 from clients.views import catalog_views as catalog_views
 from clients.views import catalog_order_views as catalog_order_views
 from clients.views import ramadan_views as ramadan_views
+from clients.views import store3d_admin as store3d_admin
 from clients.views import market_seller_views as seller_views
 from clients.views import price_board_views
 from clients.views.admin_views import market_sellers as market_sellers_admin
@@ -873,6 +874,14 @@ urlpatterns = [
     path('marketplace/prices/confirm/<str:token>/', price_board_views.prices_confirm, name='prices_confirm'),
     # 📣 Feed منتجات المطابع لكتالوج ميتا (فيسبوك/إنستجرام)
     path('feeds/meta/printing.csv', meta_feed_views.meta_printing_feed, name='meta_printing_feed'),
+    # 🎛️ منتجات رمضان والـ3D: تحكم كامل لصاحب المنصة
+    path('superadmin/store3d/', store3d_admin.dashboard, name='store3d_admin'),
+    path('superadmin/store3d/new/', store3d_admin.item_edit, name='store3d_admin_new'),
+    path('superadmin/store3d/bulk/', store3d_admin.bulk, name='store3d_admin_bulk'),
+    path('superadmin/store3d/export.csv', store3d_admin.export, name='store3d_admin_export'),
+    path('superadmin/store3d/store/<int:pk>/', store3d_admin.store_save, name='store3d_admin_store'),
+    path('superadmin/store3d/<int:pk>/', store3d_admin.item_edit, name='store3d_admin_item'),
+    path('superadmin/store3d/<int:pk>/delete/', store3d_admin.item_delete, name='store3d_admin_delete'),
     path('superadmin/catalog/requests/', catalog_views.catalog_requests_admin, name='catalog_requests_admin'),
     path('superadmin/catalog/orders/', catalog_order_views.orders_admin, name='catalog_orders_admin'),
     path('superadmin/catalog/orders/<int:order_id>/update/', catalog_order_views.order_update, name='catalog_order_update'),
