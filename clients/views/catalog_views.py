@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
-from clients import catalog_options, ramadan3d
+from clients import catalog_options, ramadan3d, shop3d
 from clients.catalog_seed import (
     PARTS_CATEGORIES,
     PARTS_CATEGORIES_EN,
@@ -299,6 +299,8 @@ def catalog_home(request, sector):
 def catalog_store(request, slug):
     if slug == ramadan3d.STORE_SLUG:      # 🌙 متجر رمضان ليه صفحته بالفلاتر (دي بتعرض ١٠٠ منتج بس)
         return redirect('ramadan_home')
+    if slug == shop3d.STORE_SLUG:
+        return redirect('shop3d_home')
     store = get_object_or_404(CatalogStore, slug=slug, is_active=True)
     catalog_stats.decorate_stores([store])
     items = _with_photo_first(store.items.filter(is_active=True)).order_by('-has_photo', 'sort', 'id')

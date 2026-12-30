@@ -49,8 +49,8 @@ SHAPES = [['زي الصورة', 'As pictured'], ['باسم أو لوجو من ع
 FINISHES = [['خامة PLA', 'PLA'], ['خامة PETG (بتستحمل الحرارة أكتر)', 'PETG (more heat resistant)']]
 
 
-def load_products():
-    with open(PRODUCTS_FILE, encoding='utf-8') as fh:
+def load_products(path=PRODUCTS_FILE):
+    with open(path, encoding='utf-8') as fh:
         return json.load(fh)
 
 
@@ -87,7 +87,7 @@ def seed(Store, Item, storage=None, photos=True):
     return new, shots
 
 
-def active_store():
+def active_store(slug=STORE_SLUG):
     """المتجر لو ظاهر، وإلا None (بعد الموسم أو قبل أول زرع)."""
     from clients.models import CatalogStore
-    return CatalogStore.objects.filter(slug=STORE_SLUG, is_active=True).first()
+    return CatalogStore.objects.filter(slug=slug, is_active=True).first()

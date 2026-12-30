@@ -35583,3 +35583,66 @@ msgid "%(n)s منتج"
 msgid_plural "%(n)s منتج"
 msgstr[0] "%(n)s product"
 msgstr[1] "%(n)s products"
+
+msgid "ألعاب"
+msgstr "Toys"
+
+msgid "ديكور"
+msgstr "Decor"
+
+msgid "للمكتب"
+msgstr "Desk"
+
+msgid "للمطبخ"
+msgstr "Kitchen"
+
+msgid "للحمام"
+msgstr "Bathroom"
+
+msgid "مجوهرات وإكسسوارات"
+msgstr "Jewellery & accessories"
+
+msgid "موبايل وأجهزة"
+msgstr "Phone & devices"
+
+msgid "أدوات وتنظيم"
+msgstr "Tools & storage"
+
+msgid "للجنينة"
+msgstr "Garden"
+
+msgid "هوايات"
+msgstr "Hobbies"
+
+msgid "مكاتب مرتّبة وهدايا بلوجو شركتك"
+msgstr "Tidy desks and gifts with your logo"
+
+msgid "ألعاب وهدايا لحبايبك وأصحابك"
+msgstr "Toys and gifts for family and friends"
+
+msgid "حاجات عملية لبيتك ومطبخك"
+msgstr "Handy things for your home and kitchen"
+
+msgid "منتجات 3D | ألعاب وديكور وأدوات مطبوعة 3D | Mouss Tec"
+msgstr "3D products | 3D printed toys, decor and tools | Mouss Tec"
+
+msgid "ألعاب وديكور وأدوات للمكتب والمطبخ والبيت مطبوعة 3D باللون اللي تختاره. اطلب سعر من غير تسجيل."
+msgstr "3D printed toys, decor and tools for the desk, kitchen and home in the colour you choose. Request a quote without signing up."
+
+msgid "فوانيس وزينة رمضان وصلت، شوفها"
+msgstr "Ramadan lanterns and decor are here, take a look"
+
+msgid "منتجات 3D"
+msgstr "3D products"
+
+msgid "ألعاب وديكور وأدوات بنطبعها باللون اللي تختاره."
+msgstr "Toys, decor and tools printed in the colour you choose."
+
+msgid "دوّر في منتجات 3D"
+msgstr "Search 3D products"
+
+msgid "دوّر: حامل موبايل، فازة، لعبة…"
+msgstr "Search: phone holder, vase, toy…"
+
+msgid "شوف ألعاب وديكور وباقي منتجات 3D"
+msgstr "See toys, decor and our other 3D products"

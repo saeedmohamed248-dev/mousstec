@@ -226,6 +226,8 @@ class StaticSitemap(_Base):
         from clients.ramadan3d import active_store
         if active_store():      # 🌙 الصفحة 404 بره الموسم ⇒ ماتدخلش الـ sitemap
             out.append((reverse('ramadan_home'), 0.9))
+        if active_store('mousstec-3d'):
+            out.append((reverse('shop3d_home'), 0.8))
         return out
 
     def location(self, item):
