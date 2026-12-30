@@ -1,0 +1,62 @@
+{% load i18n %}{% get_current_language as LANG %}{% get_current_language_bidi as BIDI %}<!DOCTYPE html>
+<html lang="{{ LANG|default:'ar' }}" dir="{% if BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+<title>{% trans "السلة" %} | Mouss Tec</title>
+{% include "clients/ramadan_shop/_head.html" %}
+</head>
+<body>
+<header class="bar"><div class="w"><a href="/ramadan/"><b>MOUSS TEC</b> · {% trans "رمضان 3D" %}</a><span class="sp"></span>{% include "clients/_language_switcher.html" %}</div></header>
+<main class="w" id="cart">
+<h1><i class="fas fa-cart-shopping" aria-hidden="true"></i> {% trans "السلة" %}</h1>
+{% if added %}<div class="ok"><i class="fas fa-circle-check"></i> {% trans "المنتج اتحط في السلة." %} <a href="/ramadan/">{% trans "كمّل تسوّق" %}</a></div>{% endif %}
+{% for e in errors %}<div class="err">{{ e }}</div>{% endfor %}
+{% if lines %}
+<form class="bx" method="post" action="/ramadan/cart/#cart">
+{% csrf_token %}
+{% for line in lines %}
+<div class="ln">
+<a class="im" href="{% url 'catalog_item' line.code %}">{% if line.image %}<img src="{{ line.image.url }}" alt="" width="64" height="80">{% endif %}</a>
+<div><b>{{ line.item.l_title }}</b>
+{% if line.text %}<small>{% trans "يتطبع عليه:" %} «{{ line.text }}»</small><br>{% endif %}
+<small>{% if line.unit == 'set4' %}{% blocktrans with p=line.price %}{{ p }} ج.م للطقم (٤ قطع){% endblocktrans %}{% else %}{% blocktrans with p=line.price %}{{ p }} ج.م للقطعة{% endblocktrans %}{% endif %}{% if line.group_qty != line.qty %} · {% blocktrans with n=line.group_qty %}سعر شريحة {{ n }} في السلة كلها{% endblocktrans %}{% endif %}</small><br>
+<label for="qty-{{ line.idx }}" style="display:inline;font-weight:400;margin:0">{% if line.unit == 'set4' %}{% trans "عدد الأطقم" %}{% else %}{% trans "العدد" %}{% endif %}</label>
+<input class="qt" id="qty-{{ line.idx }}" name="qty_{{ line.idx }}" type="number" min="1" max="2000" value="{{ line.qty }}" inputmode="numeric" dir="ltr">
+<button class="rm" type="submit" name="action" value="remove_{{ line.idx }}">{% trans "شيل" %}</button></div>
+<div class="am"><b>{% blocktrans with t=line.line_total %}{{ t }} ج.م{% endblocktrans %}</b></div>
+</div>
+{% endfor %}
+<button class="lite" type="submit" name="action" value="update">{% trans "حدّث الكميات" %}</button>
+<div class="tot"><span>{% trans "الإجمالي" %}</span><span>{% blocktrans with t=total %}{{ t }} ج.م{% endblocktrans %}</span></div>
+<p class="mut" style="margin:6px 0 0">{% trans "السعر بيقل مع الكمية، وبيتحسب على مجموع القطع من نفس النوع في السلة. مصاريف التوصيل مش محسوبة هنا، وهنكلمك نتفق عليها قبل الشحن." %}</p>
+</form>
+
+<form class="bx" method="post" action="/ramadan/cart/#checkout" enctype="multipart/form-data" id="checkout">
+{% csrf_token %}
+<input type="hidden" name="action" value="checkout">
+<h2>{% trans "بياناتك للتوصيل" %}</h2>
+<label for="c-name">{% trans "الاسم" %} *</label>
+<input id="c-name" name="name" value="{{ form.name }}" required maxlength="120" autocomplete="name">
+<label for="c-phone">{% trans "رقم الموبايل (واتساب)" %} *</label>
+<input id="c-phone" name="phone" type="tel" value="{{ form.phone }}" required maxlength="30" dir="ltr" placeholder="01012345678" autocomplete="tel">
+<label for="c-gov">{% trans "المحافظة" %} *</label>
+<select id="c-gov" name="governorate" required><option value="">{% trans "اختار" %}</option>{% for g in governorates %}<option value="{{ g }}"{% if form.governorate == g %} selected{% endif %}>{{ g }}</option>{% endfor %}</select>
+<label for="c-addr">{% trans "العنوان بالتفصيل" %} *</label>
+<input id="c-addr" name="address" value="{{ form.address }}" required maxlength="300" autocomplete="street-address">
+{% if needs_logo %}
+<label for="c-file">{% trans "لوجو الشركة (اختياري)" %}</label>
+<input id="c-file" type="file" name="attachment" accept=".png,.jpg,.jpeg,.webp,.heic,.pdf,.ai,.eps,.psd,.svg,.cdr,image/*,application/pdf">
+<small class="mut">{% trans "صورة أو PDF أو ملف تصميم — لحد ١٥ ميجا." %}</small>
+{% endif %}
+<label for="c-notes">{% trans "ملاحظات (اختياري)" %}</label>
+<textarea id="c-notes" name="notes" maxlength="2000" placeholder="{% trans 'الألوان اللي تحبها، المعاد اللي محتاجه فيه…' %}">{{ form.notes }}</textarea>
+<fieldset style="border:0;padding:0;margin:14px 0 0"><legend style="font-weight:600;margin-bottom:6px">{% trans "هتدفع إزاي؟" %}</legend>
+<div class="pick">{% for k, label in methods %}<label><input type="radio" name="payment_method" value="{{ k }}"{% if form.payment_method == k %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></fieldset>
+<button class="go" type="submit">{% blocktrans with t=total %}اطلب — الإجمالي {{ t }} ج.م{% endblocktrans %}</button>
+<p class="mut">{% trans "بعد الطلب هتلاقي رقم التحويل، تحوّل وترفع سكرين التحويل. بنأكد طلبك بعد ما نتأكد إن الفلوس وصلت." %}</p>
+</form>
+{% else %}
+<div class="bx soft"><p>{% trans "السلة فاضية." %}</p><a class="go" href="/ramadan/">{% trans "شوف منتجات رمضان" %}</a></div>
+{% endif %}
+</main>
+<footer>Powered by Mouss Tec</footer>
+</body></html>

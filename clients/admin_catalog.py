@@ -10,7 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from .admin import _PlatformOnlyAdminMixin
 
 # 🛍️ كتالوج السوق (متاجر Mouss Tec) — تعديل المتاجر والمنتجات ورفع الصور (لصاحب المنصة بس)
-from .models import CatalogItem, CatalogQuoteRequest, CatalogStore
+from .models import CatalogItem, CatalogOrder, CatalogQuoteRequest, CatalogStore
 
 
 class _CatalogItemInline(admin.TabularInline):
@@ -106,6 +106,22 @@ class MarketSellerAdmin(_PlatformOnlyAdminMixin, admin.ModelAdmin):
     def hide_stores(self, request, queryset):
         n = CatalogStore.objects.filter(seller__in=queryset).update(is_active=False)
         self.message_user(request, f'اتخفى {n} متجر.')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_module_permission(self, request):
+        return connection.schema_name == 'public' and request.user.is_superuser
+
+
+@admin.register(CatalogOrder)
+class CatalogOrderAdmin(_PlatformOnlyAdminMixin, admin.ModelAdmin):
+    # 🛒 الشغل اليومي من /superadmin/catalog/orders/ — هنا للبحث والتصدير بس (تأكيد الدفع من صفحة الطلبات)
+    list_display = ('id', 'name', 'phone', 'total', 'payment_method', 'status', 'is_test', 'created_at')
+    list_filter = ('status', 'payment_method', 'is_test')
+    search_fields = ('name', 'phone', 'sender_phone', 'txn_reference')
+    readonly_fields = ('order_code', 'lines', 'total', 'store', 'customer', 'receipt', 'receipt_at', 'status',
+                       'paid_confirmed_by', 'paid_confirmed_at', 'ip_address', 'created_at', 'updated_at')
 
     def has_add_permission(self, request):
         return False

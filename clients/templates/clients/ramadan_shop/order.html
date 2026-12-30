@@ -1,0 +1,57 @@
+{% load i18n %}{% get_current_language as LANG %}{% get_current_language_bidi as BIDI %}<!DOCTYPE html>
+<html lang="{{ LANG|default:'ar' }}" dir="{% if BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+<title>{% blocktrans with ref=order.ref %}طلب {{ ref }}{% endblocktrans %} | Mouss Tec</title>
+{% include "clients/ramadan_shop/_head.html" %}
+</head>
+<body>
+<header class="bar"><div class="w"><a href="/ramadan/"><b>MOUSS TEC</b> · {% trans "رمضان 3D" %}</a><span class="sp"></span>{% include "clients/_language_switcher.html" %}</div></header>
+<main class="w">
+<h1>{% trans "طلبك رقم" %} <span dir="ltr">{{ order.ref }}</span></h1>
+<p class="mut">{% trans "احفظ اللينك ده عشان تتابع طلبك منه." %}</p>
+{% if cancelled %}<div class="err">{% trans "الطلب ده اتلغى. لو ده غلط كلّمنا." %}</div>
+{% else %}<ol class="steps">{% for s in steps %}<li class="{% if s.now %}nw{% elif s.done %}dn{% endif %}">{{ s.label }}</li>{% endfor %}</ol>{% endif %}
+{% if sent %}<div class="ok"><i class="fas fa-circle-check"></i> {% trans "استلمنا سكرين التحويل. بنراجع إن الفلوس وصلت، وهنكلمك على الموبايل أول ما نتأكد." %}</div>{% endif %}
+{% for e in errors %}<div class="err">{{ e }}</div>{% endfor %}
+
+<div class="bx">
+<h2>{% trans "الطلب" %}</h2>
+{% for line in order.lines %}
+<div class="ln" style="grid-template-columns:1fr auto">
+<div><b>{{ line.title }}</b>{% if line.text %}<small>{% trans "يتطبع عليه:" %} «{{ line.text }}»</small><br>{% endif %}
+<small>{% if line.unit == 'set4' %}{% blocktrans with n=line.qty p=line.price %}{{ n }} طقم × {{ p }} ج.م{% endblocktrans %}{% else %}{% blocktrans with n=line.qty p=line.price %}{{ n }} قطعة × {{ p }} ج.م{% endblocktrans %}{% endif %}</small></div>
+<div class="am"><b>{% blocktrans with t=line.line_total %}{{ t }} ج.م{% endblocktrans %}</b></div>
+</div>
+{% endfor %}
+<div class="tot"><span>{% trans "الإجمالي" %}</span><span>{% blocktrans with t=order.total_int %}{{ t }} ج.م{% endblocktrans %}</span></div>
+<p class="mut" style="margin:6px 0 0">{% trans "مصاريف التوصيل مش محسوبة هنا، وهنكلمك نتفق عليها قبل الشحن." %}</p>
+<p class="mut" style="margin:6px 0 0">{% trans "التوصيل لـ:" %} {{ order.name }} · {{ order.governorate }} · {{ order.address }}</p>
+</div>
+
+{% if can_upload %}
+<div class="bx soft" id="pay">
+<h2><i class="fas fa-money-bill-transfer" aria-hidden="true"></i> {% blocktrans with t=order.total_int %}حوّل {{ t }} ج.م{% endblocktrans %}</h2>
+<p style="margin:0 0 6px">{% trans "حوّل المبلغ على واحد من دول، واكتب رقم الطلب في ملاحظة التحويل لو ينفع:" %} <b dir="ltr">{{ order.ref }}</b></p>
+{% if acc.instapay %}<div class="acct"><span>{% trans "إنستاباي" %}<br><b dir="ltr">{{ acc.instapay }}</b></span>{% if acc.instapay_link %}<a class="lite" href="{{ acc.instapay_link }}" target="_blank" rel="noopener">{% trans "افتح إنستاباي" %}</a>{% endif %}</div>{% endif %}
+{% if acc.vodafone %}<div class="acct"><span>{% trans "فودافون كاش" %}<br><b dir="ltr">{{ acc.vodafone }}</b></span></div>{% endif %}
+<form method="post" action="#pay" enctype="multipart/form-data">
+{% csrf_token %}
+<fieldset style="border:0;padding:0;margin:10px 0 0"><legend style="font-weight:600;margin-bottom:6px">{% trans "حوّلت بإيه؟" %}</legend>
+<div class="pick">{% for k, label in methods %}<label><input type="radio" name="payment_method" value="{{ k }}"{% if order.payment_method == k %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></fieldset>
+<label for="p-from">{% trans "الرقم أو عنوان إنستاباي اللي حوّلت منه" %} *</label>
+<input id="p-from" name="sender_phone" value="{{ form.sender_phone }}" required maxlength="30" dir="ltr">
+<label for="p-ref">{% trans "رقم العملية (لو موجود)" %}</label>
+<input id="p-ref" name="txn_reference" value="{{ form.txn_reference }}" maxlength="120" dir="ltr">
+<label for="p-file">{% trans "سكرين التحويل" %} *</label>
+<input id="p-file" type="file" name="receipt" required accept=".png,.jpg,.jpeg,.webp,.heic,.pdf,image/*,application/pdf">
+<button class="go" type="submit">{% if order.receipt %}{% trans "ابعت سكرين تاني" %}{% else %}{% trans "ابعت سكرين التحويل" %}{% endif %}</button>
+<p class="mut">{% trans "بنأكد طلبك ونبدأ الطباعة بعد ما نتأكد إن الفلوس وصلت حسابنا فعلاً." %}</p>
+</form>
+</div>
+{% elif not cancelled %}
+<div class="ok">{% if order.status == 'paid' %}{% trans "اتأكدنا إن الفلوس وصلت، وطلبك داخل الطباعة قريب." %}{% elif order.status == 'in_production' %}{% trans "طلبك بيتطبع دلوقتي." %}{% elif order.status == 'shipped' %}{% trans "طلبك اتشحن." %}{% else %}{% trans "طلبك اتسلّم. شكراً ليك!" %}{% endif %}</div>
+{% endif %}
+<a class="go alt" href="/ramadan/">{% trans "ارجع لمنتجات رمضان" %}</a>
+</main>
+<footer>Powered by Mouss Tec</footer>
+</body></html>

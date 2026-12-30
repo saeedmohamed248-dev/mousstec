@@ -7,10 +7,11 @@
 """
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.utils.translation import get_language, gettext_lazy as _
 
-__all__ = ['CatalogStore', 'CatalogItem', 'CatalogQuoteRequest', 'CatalogReview', 'MarketSeller']
+__all__ = ['CatalogStore', 'CatalogItem', 'CatalogQuoteRequest', 'CatalogReview', 'CatalogOrder', 'MarketSeller']
 
 def _is_en():
     return (get_language() or 'ar').startswith('en')
@@ -206,6 +207,79 @@ class CatalogReview(models.Model):
         if not parts:
             return ''
         return parts[0] + (f' {parts[1][0]}.' if len(parts) > 1 and parts[1] else '')
+
+
+class CatalogOrder(models.Model):
+    """🛒 طلب شراء مباشر من الكتالوج — للمنتجات اللي عليها سعر (ميداليات وكوستر رمضان 3D).
+
+    العميل بيحط في السلة ويطلب ويحوّل بإنستاباي أو فودافون كاش ويرفع سكرين التحويل.
+    ⚠️ السكرين لوحده عمره ما بيأكّد الدفع: الطلب بيفضل «مستني مراجعة التحويل» لحد ما حد من الفريق
+    يتأكد إن الفلوس وصلت فعلاً ويدوس «الفلوس وصلت» من صفحة الطلبات في السوبر أدمن.
+    السطور (lines) نسخة ثابتة وقت الطلب: [{item_id, code, title, kind, unit, qty, price, line_total, text, color}].
+    """
+    STATUS_CHOICES = (
+        ('awaiting_payment', _('مستني الدفع')),
+        ('payment_check', _('مستني مراجعة التحويل')),
+        ('paid', _('الفلوس وصلت')),
+        ('in_production', _('بيتطبع')),
+        ('shipped', _('اتشحن')),
+        ('done', _('اتسلّم')),
+        ('cancelled', _('ملغي')),
+    )
+    PAYMENT_METHODS = (
+        ('instapay', _('إنستاباي')),
+        ('vodafone_cash', _('فودافون كاش')),
+    )
+    order_code = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    store = models.ForeignKey(CatalogStore, on_delete=models.SET_NULL, null=True, blank=True, related_name='orders')
+    customer = models.ForeignKey('MarketplaceCustomer', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='catalog_orders')
+    name = models.CharField(max_length=120, verbose_name=_("الاسم"))
+    phone = models.CharField(max_length=30, verbose_name=_("الموبايل"))
+    governorate = models.CharField(max_length=40, verbose_name=_("المحافظة"))
+    address = models.CharField(max_length=300, verbose_name=_("العنوان"))
+    notes = models.TextField(blank=True, verbose_name=_("ملاحظات العميل"))
+    lines = models.JSONField(default=list, verbose_name=_("المنتجات"))
+    total = models.DecimalField(max_digits=12, decimal_places=2, verbose_name=_("الإجمالي"))
+    payment_method = models.CharField(max_length=20, choices=PAYMENT_METHODS, default='instapay',
+                                      verbose_name=_("طريقة الدفع"))
+    # 📎 لوجو/تصميم العميل (فوانيس الدعاية) — اختياري
+    attachment = models.FileField(upload_to='catalog/orders/', blank=True, null=True)
+    # 💵 بيانات التحويل اللي العميل كتبها + السكرين (للمراجعة بس — مابتأكدش حاجة لوحدها)
+    sender_phone = models.CharField(max_length=30, blank=True, verbose_name=_("المحوّل منه"))
+    txn_reference = models.CharField(max_length=120, blank=True, verbose_name=_("رقم العملية"))
+    receipt = models.FileField(upload_to='catalog/orders/receipts/', blank=True, null=True,
+                               verbose_name=_("سكرين التحويل"))
+    receipt_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='awaiting_payment', db_index=True)
+    paid_confirmed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                          blank=True, related_name='+')
+    paid_confirmed_at = models.DateTimeField(null=True, blank=True)
+    # 🧪 طلب تجربة (من الفريق) — مابيدخلش في العدادات
+    is_test = models.BooleanField(default=False, db_index=True, verbose_name=_("طلب تجربة"))
+    admin_notes = models.TextField(blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    notified_email = models.BooleanField(null=True, blank=True)
+    notified_whatsapp = models.BooleanField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("طلب شراء من الكتالوج")
+        verbose_name_plural = _("🛒 طلبات شراء الكتالوج")
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.ref} — {self.name}"
+
+    @property
+    def ref(self):
+        """رقم الطلب اللي العميل بيكتبه في ملاحظة التحويل: MT-00012"""
+        return f"MT-{self.pk or 0:05d}"
+
+    @property
+    def total_int(self):
+        return int(self.total) if self.total == int(self.total) else self.total
 
 
 class MarketSeller(models.Model):

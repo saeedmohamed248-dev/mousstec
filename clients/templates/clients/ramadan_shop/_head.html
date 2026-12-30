@@ -1,0 +1,52 @@
+{% load i18n %}<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+<style>
+:root{--red:#A3182A;--red-d:#7D0F1E;--blue:#12468F;--ink:#22181A;--mut:#6A5B5D;--line:#E3DBDA;--stone:#F4F2F0;--grn:#166534}
+*{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans Arabic','Cairo',system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.6}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.w{max-width:880px;margin:0 auto;padding:0 16px}
+.bar{background:var(--red-d);color:#fff}
+.bar .w{display:flex;align-items:center;gap:14px;min-height:52px}
+.bar a{text-decoration:none}.bar .sp{flex:1}
+h1{font-size:1.6rem;margin:22px 0 6px}
+h2{font-size:1.15rem;margin:0 0 10px}
+.bx{border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;background:#fff}
+.bx.soft{background:var(--stone);border-color:var(--stone)}
+.ln{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ln:first-of-type{border-top:0}
+.ln .im{width:64px;height:80px;border-radius:10px;background:var(--stone);overflow:hidden}
+.ln .im img{width:100%;height:100%;object-fit:cover}
+.ln b{display:block;line-height:1.4}.ln small{color:var(--mut)}
+.ln .qt{width:84px;font:inherit;border:1px solid #B9ACAC;border-radius:8px;padding:6px 8px;text-align:center}
+.ln .am{text-align:end;white-space:nowrap}
+.rm{border:0;background:none;color:var(--red);font:inherit;font-size:.85rem;cursor:pointer;padding:0;text-decoration:underline}
+.tot{display:flex;justify-content:space-between;align-items:center;font-size:1.2rem;font-weight:700;padding-top:12px;border-top:2px solid var(--ink);margin-top:6px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=tel],input:not([type]),select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid #B9ACAC;border-radius:10px;padding:10px 12px;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.pick{display:flex;gap:10px;flex-wrap:wrap}
+.pick label{flex:1;min-width:150px;margin:0;border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;font-weight:600;position:relative}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pick label:has(input:checked){border-color:var(--red);background:#FCF1F2}
+.go{display:block;width:100%;border:0;border-radius:12px;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:1.05rem;padding:14px;margin-top:16px;cursor:pointer;text-align:center;text-decoration:none}
+.go.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.lite{border:1px solid #B9ACAC;background:#fff;border-radius:10px;font:inherit;padding:8px 14px;cursor:pointer}
+.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 12px;margin:8px 0}
+.ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:12px;padding:12px;margin:12px 0}
+.mut{color:var(--mut);font-size:.9rem}
+.acct{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed #B9ACAC;border-radius:12px;padding:12px;margin:8px 0;background:#fff}
+.acct b{font-size:1.15rem}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:14px 0;overflow-x:auto}
+.steps li{flex:1;min-width:92px;text-align:center;font-size:.82rem;color:var(--mut);border-top:4px solid var(--line);padding-top:6px}
+.steps li.dn{border-color:var(--grn);color:var(--grn)}
+.steps li.nw{border-color:var(--red);color:var(--red);font-weight:700}
+footer{padding:22px 0 40px;color:var(--mut);font-size:.9rem;text-align:center}
+@media (max-width:560px){.ln{grid-template-columns:52px 1fr}.ln .im{width:52px;height:66px}.ln .am{grid-column:2;text-align:start}}
+</style>

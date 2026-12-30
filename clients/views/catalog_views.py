@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
-from clients import catalog_options, ramadan3d, shop3d
+from clients import catalog_cart, catalog_options, ramadan3d, shop3d
 from clients.catalog_seed import (
     PARTS_CATEGORIES,
     PARTS_CATEGORIES_EN,
@@ -480,6 +480,10 @@ def catalog_item(request, item_code):
         'form': form, 'errors': errors, 'related': related, 'customer': customer,
         'sent': request.GET.get('sent') == '1', 'is_ramadan': item.store.slug == ramadan3d.STORE_SLUG,
         'prices': ramadan3d.price_info(item) if item.store.slug == ramadan3d.STORE_SLUG else None,
+        # 🛒 المنتج اللي عليه سعر ⇒ «أضف للسلة» (والطلب الخاص لسه بـ «اطلب سعر» تحت)
+        'can_buy': item.store.slug == ramadan3d.STORE_SLUG and catalog_cart.item_prices(item) is not None,
+        'buy_kind': (item.options or {}).get('kind', ''), 'cart_count': catalog_cart.cart_count(request),
+        'cart_error': request.session.pop('cart_error', ''),
         'category_label': item_category_label(SECTORS[item.store.sector], item),
         'seo_jsonld': _item_ld(item),
     })
