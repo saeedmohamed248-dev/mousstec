@@ -242,6 +242,8 @@
     {% endif %}
     <p class="note"><i class="fas fa-circle-info"></i> {% trans "بتطلب سعر، وبيكلّمك يا فريق Mouss Tec يا صاحب المتجر لو متجر مستقل — ونتابع معاك لحد ما تستلم." %}</p>
 </main>
+{# 📘 لينك صفحة فيسبوك + الشروط تحت منتجات الطباعة (مخفي جوه التطبيق) #}
+{% if sector == 'printing' %}<footer data-app-hide style="text-align:center;padding:18px 16px 90px;font-size:.8rem;color:var(--mt-muted);">{% include "clients/_legal_links.html" %}</footer>{% endif %}
 {% include 'clients/ai_chatbot_widget.html' %}
 </body>
 </html>

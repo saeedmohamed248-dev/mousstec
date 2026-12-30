@@ -165,6 +165,17 @@ class CatalogQuoteLeadTests(_TenantDomainMixin, TestCase):
         self.assertContains(page, escapejs(event_id))
         self.assertNotContains(c.get(url), "fbq('track', 'Lead'")
 
+    def test_print_product_reports_view_once_and_links_facebook_page(self):
+        c = DjangoClient()
+        url = f'/marketplace/catalog/item/{self.item.item_code}/'
+        page = c.get(url)
+        self.assertContains(page, "fbq('track', 'ViewContent'", count=1)
+        self.assertNotContains(c.get(url + '?sent=1'), "fbq('track', 'ViewContent'")
+        for path in (url, '/marketplace/catalog/printing/'):
+            body = c.get(path).content.decode()
+            footer = body[body.index('<footer data-app-hide'):].split('</footer>')[0]
+            self.assertIn('https://www.facebook.com/profile.php?id=61589886542375', footer)
+
     def test_invalid_request_sends_nothing(self):
         with mock.patch.object(meta_capi, 'send_contact') as send:
             r = DjangoClient().post(f'/marketplace/catalog/item/{self.item.item_code}/', {'name': 'م', 'phone': '1'})

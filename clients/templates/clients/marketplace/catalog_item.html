@@ -43,6 +43,8 @@
     {{ seo_jsonld }}
 {# 📣 Meta Pixel — زيارات الكتالوج (Retargeting) + حدث «Lead» بعد طلب السعر #}
 {% include 'clients/_meta_pixel.html' %}
+{# 📣 «مشاهدة منتج» لمنتجات الطباعة — مش بعد إرسال الطلب ولا مع أخطاء الفورم، عشان المشاهدة ماتتعدش مرتين #}
+{% if META_PIXEL_ID and sector == 'printing' and not sent and not errors %}<script>fbq('track', 'ViewContent', {content_type: 'product', content_ids: ['{{ item.item_code|escapejs }}'], content_name: '{{ item.title|escapejs }}', content_category: 'printing'});</script>{% endif %}
 </head>
 <body>
 {% include "clients/marketplace/_print_app.html" %}
@@ -156,6 +158,8 @@
     </div>
     {% endif %}
 </main>
+{# 📘 لينك صفحة فيسبوك + الشروط تحت منتجات الطباعة (مخفي جوه التطبيق) #}
+{% if sector == 'printing' %}<footer data-app-hide style="text-align:center;padding:18px 16px 90px;font-size:.8rem;color:var(--mt-muted);">{% include "clients/_legal_links.html" %}</footer>{% endif %}
 {% include 'clients/ai_chatbot_widget.html' %}
 <script>
 /* 🎨 اسم اللون المختار جنب «اللون» */
