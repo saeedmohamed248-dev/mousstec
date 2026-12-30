@@ -63,6 +63,7 @@
             <div class="pic{% if is_ramadan %} tall{% endif %}" style="background:{{ store.color }};">{% if item.image %}<img src="{{ item.image.url }}" draggable="false" alt="{{ item.l_title }}">{% else %}<i class="fas {{ item.icon }}"></i>{% endif %}</div>
             {# 🌙 الصورة التانية (رمضانية/عادية) لمنتجات الـ3D #}
             {% if second_photo %}<div class="pic tall" style="background:{{ store.color }};margin-top:12px;"><img src="{{ second_photo }}" draggable="false" loading="lazy" alt="{{ item.l_title }}"></div>{% endif %}
+            {% if is_render %}<p class="muted" style="margin:8px 2px 0;font-size:.88rem;"><i class="fas fa-circle-info"></i> {% trans "الصور تصميم بالكمبيوتر بمقاسات القطعة الحقيقية، ودرجة اللون ممكن تفرق شوية حسب الخامة." %}</p>{% endif %}
             <div class="box" style="margin-top:12px;">
                 <h1>{{ item.l_title }}</h1>
                 <div class="meta">
