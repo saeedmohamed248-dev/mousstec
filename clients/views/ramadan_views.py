@@ -8,7 +8,7 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import render
 
-from clients import ramadan3d, shop3d, store3d
+from clients import catalog_cart, ramadan3d, shop3d, store3d
 from clients.services.search_text import text_filter
 
 PER_PAGE = 36
@@ -48,6 +48,7 @@ def _listing(request, path, store, kinds, **extra):
         'kinds': [{'name': n, 'on': k == kind, 'url': _url(path, **{**state, 'kind': k})}
                   for k, n in kinds if k in present],
         'all_kinds_url': _url(path, **{**state, 'kind': ''}), 'reset_url': f'{path}#products',
+        'cart_count': catalog_cart.cart_count(request),
         'prev_url': _url(path, **state, page=page.previous_page_number()) if page.has_previous() else '',
         'next_url': _url(path, **state, page=page.next_page_number()) if page.has_next() else '',
         **extra,

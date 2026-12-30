@@ -65,7 +65,7 @@ body.gen{--red:#12468F;--red-d:#0C2F63;--blue:#A3182A}
 {% include 'clients/_meta_pixel.html' %}
 </head>
 <body{% if not is_ramadan %} class="gen"{% endif %}>
-<header class="bar"><div class="w"><a href="/"><b>MOUSS TEC</b></a><span class="sp"></span>{% include "clients/_language_switcher.html" %}</div></header>
+<header class="bar"><div class="w"><a href="/"><b>MOUSS TEC</b></a><span class="sp"></span>{% if cart_count %}<a href="/ramadan/cart/"><i class="fas fa-cart-shopping" aria-hidden="true"></i> {% trans "السلة" %} ({{ cart_count }})</a>{% endif %}{% include "clients/_language_switcher.html" %}</div></header>
 {% if not is_ramadan %}{% if other_url %}<a class="oth" href="{{ other_url }}">{% trans "فوانيس وزينة رمضان وصلت، شوفها" %}</a>{% endif %}
 <section class="hero"><h1>{% trans "منتجات 3D" %}</h1><p>{{ store.l_description }}</p></section>
 {% else %}<section class="rt">
@@ -95,6 +95,7 @@ body.gen{--red:#12468F;--red-d:#0C2F63;--blue:#A3182A}
 {% if is_ramadan %}<li>{% trans "الصور تصميم بالكمبيوتر بمقاسات القطعة الحقيقية، ودرجة اللون ممكن تفرق شوية حسب الخامة." %}</li>{% endif %}
 <li>{% trans "أي منتج ينفع يتغيّر لونه أو يتكتب عليه اسمك، وللشركات بنحط اللوجو." %}</li>
 <li>{% trans "اضغط على المنتج واكتب اسمك وموبايلك، وهنكلمك بالسعر والمعاد من غير أي التزام." %}</li>
+{% if is_ramadan %}<li>{% trans "المنتجات اللي عليها سعر تقدر تحطها في السلة وتطلبها على طول، وتدفع بإنستاباي أو فودافون كاش." %}</li>{% endif %}
 <li>{% trans "الميداليات والقطع الصغيرة مش ألعاب للأطفال أقل من ٣ سنين." %}</li>
 </ul>{% if is_ramadan and other_url %}<p style="margin:20px 0 0"><a class="btn" href="{{ other_url }}">{% trans "شوف ألعاب وديكور وباقي منتجات 3D" %}</a></p>{% endif %}</div></section>
 <footer>Powered by Mouss Tec</footer>

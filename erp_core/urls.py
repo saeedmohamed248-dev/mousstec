@@ -28,6 +28,7 @@ from clients.views import platform_finance_views as platform_finance_views
 from clients.views import agent_api as agent_api_views
 from clients.views import screen_recording_views as screen_rec_views
 from clients.views import catalog_views as catalog_views
+from clients.views import catalog_order_views as catalog_order_views
 from clients.views import ramadan_views as ramadan_views
 from clients.views import store3d_admin as store3d_admin
 from clients.views import market_seller_views as seller_views
@@ -412,6 +413,10 @@ urlpatterns = [
     path('blog/', include('blog.urls')),
     path('ramadan/', ramadan_views.ramadan_home, name='ramadan_home'),   # 🌙 منتجات رمضان 3D
     path('3d/', ramadan_views.shop3d_home, name='shop3d_home'),          # 🧊 باقي منتجات الـ3D
+    # 🛒 السلة والطلب والدفع (إنستاباي/فودافون كاش) للمنتجات اللي عليها سعر
+    path('ramadan/cart/', catalog_order_views.cart_view, name='catalog_cart'),
+    path('ramadan/cart/add/<uuid:item_code>/', catalog_order_views.cart_add, name='catalog_cart_add'),
+    path('ramadan/order/<uuid:order_code>/', catalog_order_views.order_page, name='catalog_order'),
     path('robots/', include('robot_store.urls')),   # 🤖 متجر الروبوتات
     path('superadmin/robots/', include('robot_store.admin_urls')),  # 🛠️ إدارته من السوبر أدمن
 
@@ -878,6 +883,8 @@ urlpatterns = [
     path('superadmin/store3d/<int:pk>/', store3d_admin.item_edit, name='store3d_admin_item'),
     path('superadmin/store3d/<int:pk>/delete/', store3d_admin.item_delete, name='store3d_admin_delete'),
     path('superadmin/catalog/requests/', catalog_views.catalog_requests_admin, name='catalog_requests_admin'),
+    path('superadmin/catalog/orders/', catalog_order_views.orders_admin, name='catalog_orders_admin'),
+    path('superadmin/catalog/orders/<int:order_id>/update/', catalog_order_views.order_update, name='catalog_order_update'),
     # 🏪 لوحة بائعين السوق لصاحب المنصة
     path('superadmin/market/sellers/', market_sellers_admin.sellers_list, name='market_sellers_admin'),
     path('superadmin/market/sellers/bulk/', market_sellers_admin.sellers_bulk, name='market_sellers_bulk'),

@@ -21,7 +21,7 @@
 | `blog` | public (مشتركة للمنصة) | 1 |
 | `bmw_ecu` | جوه schema كل شركة | 17 |
 | `claude_connector` | public (مشتركة للمنصة) | 9 |
-| `clients` | public (مشتركة للمنصة) | 84 |
+| `clients` | public (مشتركة للمنصة) | 85 |
 | `diagnostics_catalog` | public (مشتركة للمنصة) | 5 |
 | `hr` | جوه schema كل شركة | 13 |
 | `inventory` | جوه schema كل شركة | 70 |
@@ -102,6 +102,7 @@
 | `BroadcastCampaign` | `clients_broadcastcampaign` | auth.User |
 | `BroadcastDismissal` | `clients_broadcastdismissal` | auth.User |
 | `CatalogItem` | `clients_catalogitem` | — |
+| `CatalogOrder` | `clients_catalogorder` | auth.User |
 | `CatalogQuoteRequest` | `clients_catalogquoterequest` | — |
 | `CatalogReview` | `clients_catalogreview` | — |
 | `CatalogStore` | `clients_catalogstore` | — |

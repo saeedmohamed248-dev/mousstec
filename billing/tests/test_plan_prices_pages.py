@@ -53,7 +53,8 @@ class PlanPricesPagesTests(ERPTenantTestCase):
         self._set_country('AE')
         r = self.c.get('/subscription/manage/', HTTP_HOST=self.domain.domain)
         self.assertContains(r, '77')
-        self.assertNotContains(r, '975')
+        # 🐛 [FIX]: اسم الـ schema العشوائي (test_49755d) فيه «975» ساعات ⇒ الاختبار كان بيقع من غير سبب
+        self.assertNotIn('975', r.content.decode().replace(self.tenant.schema_name, ''))
 
     def test_card_checkout_refused_for_uae_company(self):
         self._set_country('AE')

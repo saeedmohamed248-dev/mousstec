@@ -22756,7 +22756,6 @@ msgstr[1] "%(n)s invoices"
 msgid "أكبر من الباقي على الفاتورة — لو دافع زيادة اختار «على الحساب»"
 msgstr "More than the invoice balance — if they paid extra, choose “On account”"
 
-
 # 💸🏭 مصروف وسداد مورد سريع
 msgid "أكبر من الباقي على الفاتورة — لو دفعة مقدّمة اختار «على الحساب»"
 msgstr "More than the invoice balance — for an advance, choose “On account”"
@@ -35830,6 +35829,294 @@ msgstr "%(n)s or more"
 #, python-format
 msgid "%(p)s ج.م"
 msgstr "EGP %(p)s"
+
+# 🛒 سلة وطلب ودفع منتجات رمضان 3D
+msgid "رمضان 3D"
+msgstr "Ramadan 3D"
+
+msgid "المنتج اتحط في السلة."
+msgstr "The product is in your cart."
+
+msgid "يتطبع عليه:"
+msgstr "Printed with:"
+
+msgid "حدّث الكميات"
+msgstr "Update quantities"
+
+msgid "السعر بيقل مع الكمية، وبيتحسب على مجموع القطع من نفس النوع في السلة. مصاريف التوصيل مش محسوبة هنا، وهنكلمك نتفق عليها قبل الشحن."
+msgstr "The price drops with quantity, counted on all pieces of the same type in your cart. Delivery is not included here; we will call you to agree on it before shipping."
+
+msgid "بياناتك للتوصيل"
+msgstr "Your delivery details"
+
+msgid "اختار"
+msgstr "Choose"
+
+msgid "العنوان بالتفصيل"
+msgstr "Full address"
+
+msgid "هتدفع إزاي؟"
+msgstr "How will you pay?"
+
+msgid "بعد الطلب هتلاقي رقم التحويل، تحوّل وترفع سكرين التحويل. بنأكد طلبك بعد ما نتأكد إن الفلوس وصلت."
+msgstr "After you order you will see where to transfer; transfer and upload a screenshot. We confirm your order once we check the money arrived."
+
+msgid "السلة فاضية."
+msgstr "Your cart is empty."
+
+msgid "شوف منتجات رمضان"
+msgstr "See Ramadan products"
+
+msgid "الألوان اللي تحبها، المعاد اللي محتاجه فيه…"
+msgstr "Colours you like, when you need it…"
+
+#, python-format
+msgid "%(p)s ج.م للطقم (٤ قطع)"
+msgstr "EGP %(p)s per set (4 pieces)"
+
+#, python-format
+msgid "سعر شريحة %(n)s في السلة كلها"
+msgstr "tier price for %(n)s in your cart"
+
+#, python-format
+msgid "%(t)s ج.م"
+msgstr "EGP %(t)s"
+
+#, python-format
+msgid "اطلب — الإجمالي %(t)s ج.م"
+msgstr "Order — total EGP %(t)s"
+
+msgid "طلبك رقم"
+msgstr "Your order no."
+
+msgid "احفظ اللينك ده عشان تتابع طلبك منه."
+msgstr "Save this link to follow your order."
+
+msgid "الطلب ده اتلغى. لو ده غلط كلّمنا."
+msgstr "This order was cancelled. If that is a mistake, contact us."
+
+msgid "استلمنا سكرين التحويل. بنراجع إن الفلوس وصلت، وهنكلمك على الموبايل أول ما نتأكد."
+msgstr "We got your transfer screenshot. We are checking the money arrived and will call you once it is confirmed."
+
+msgid "مصاريف التوصيل مش محسوبة هنا، وهنكلمك نتفق عليها قبل الشحن."
+msgstr "Delivery is not included here; we will call you to agree on it before shipping."
+
+msgid "التوصيل لـ:"
+msgstr "Deliver to:"
+
+msgid "حوّل المبلغ على واحد من دول، واكتب رقم الطلب في ملاحظة التحويل لو ينفع:"
+msgstr "Transfer the amount to one of these, and add the order number to the transfer note if you can:"
+
+msgid "الرقم أو عنوان إنستاباي اللي حوّلت منه"
+msgstr "The number or InstaPay address you sent from"
+
+msgid "رقم العملية (لو موجود)"
+msgstr "Transaction number (if any)"
+
+msgid "سكرين التحويل"
+msgstr "Transfer screenshot"
+
+msgid "ابعت سكرين تاني"
+msgstr "Send another screenshot"
+
+msgid "ابعت سكرين التحويل"
+msgstr "Send the transfer screenshot"
+
+msgid "بنأكد طلبك ونبدأ الطباعة بعد ما نتأكد إن الفلوس وصلت حسابنا فعلاً."
+msgstr "We confirm your order and start printing once the money has actually reached our account."
+
+msgid "اتأكدنا إن الفلوس وصلت، وطلبك داخل الطباعة قريب."
+msgstr "Payment confirmed; your order goes to printing soon."
+
+msgid "طلبك بيتطبع دلوقتي."
+msgstr "Your order is being printed."
+
+msgid "طلبك اتشحن."
+msgstr "Your order has shipped."
+
+msgid "طلبك اتسلّم. شكراً ليك!"
+msgstr "Your order was delivered. Thank you!"
+
+msgid "ارجع لمنتجات رمضان"
+msgstr "Back to Ramadan products"
+
+#, python-format
+msgid "طلب %(ref)s"
+msgstr "Order %(ref)s"
+
+#, python-format
+msgid "%(n)s طقم × %(p)s ج.م"
+msgstr "%(n)s sets × EGP %(p)s"
+
+#, python-format
+msgid "%(n)s قطعة × %(p)s ج.م"
+msgstr "%(n)s pcs × EGP %(p)s"
+
+#, python-format
+msgid "حوّل %(t)s ج.م"
+msgstr "Transfer EGP %(t)s"
+
+msgid "طلبات شراء الكتالوج"
+msgstr "Catalog orders"
+
+msgid "طلبات العملاء اللي اشتروا من السلة (ميداليات وكوستر رمضان 3D) ودفعوا بإنستاباي أو فودافون كاش."
+msgstr "Orders from the cart (Ramadan 3D keychains and coasters) paid by InstaPay or Vodafone Cash."
+
+msgid "السكرين لوحده مش تأكيد. افتح حساب إنستاباي أو فودافون كاش واتأكد إن المبلغ وصل فعلاً قبل ما تدوس «الفلوس وصلت»."
+msgstr "A screenshot alone is not proof. Open the InstaPay or Vodafone Cash account and check the amount arrived before you press “Payment received”."
+
+msgid "طلب تجربة"
+msgstr "Test order"
+
+msgid "صفحة العميل"
+msgstr "Customer page"
+
+msgid "اللوجو/التصميم"
+msgstr "Logo/design"
+
+msgid "التحويل"
+msgstr "Transfer"
+
+msgid "رقم العملية:"
+msgstr "Transaction no.:"
+
+msgid "العميل لسه مارفعش سكرين."
+msgstr "No screenshot yet."
+
+msgid "اتأكد الدفع:"
+msgstr "Payment confirmed:"
+
+msgid "الفلوس ماوصلتش (العميل يرفع تاني)"
+msgstr "Money not received (customer re-uploads)"
+
+msgid "مش تجربة"
+msgstr "Not a test"
+
+msgid "علّمه تجربة"
+msgstr "Mark as test"
+
+msgid "احفظ الملاحظات"
+msgstr "Save notes"
+
+msgid "رقم الطلب MT-…، الاسم، الموبايل، رقم العملية"
+msgstr "Order no. MT-…, name, phone, transaction no."
+
+msgid "اتأكدت إن المبلغ وصل حساب إنستاباي أو فودافون كاش فعلاً؟"
+msgstr "Did you check the amount actually reached the InstaPay or Vodafone Cash account?"
+
+msgid "تلغي الطلب ده؟"
+msgstr "Cancel this order?"
+
+msgid "ملاحظات الفريق"
+msgstr "Team notes"
+
+msgid "اطلب واشتري"
+msgstr "Order and buy"
+
+msgid "حط المنتج في السلة واطلب، وادفع بإنستاباي أو فودافون كاش."
+msgstr "Add it to your cart, order, and pay by InstaPay or Vodafone Cash."
+
+msgid "عدد الأطقم (الطقم ٤ قطع)"
+msgstr "Number of sets (4 pieces each)"
+
+msgid "الاسم اللي يتطبع"
+msgstr "Name to print"
+
+msgid "اسم الشركة أو الكلام اللي يتطبع (اختياري)"
+msgstr "Company name or text to print (optional)"
+
+msgid "اسم يتطبع على الميدالية (اختياري)"
+msgstr "Name to print on the keychain (optional)"
+
+msgid "اللوجو بترفعه في السلة قبل ما تطلب."
+msgstr "You upload the logo in the cart before ordering."
+
+msgid "السعر بيقل لما مجموع الكمية يكبر، حتى لو من كذا تصميم."
+msgstr "The price drops as the total quantity grows, even across designs."
+
+msgid "أضف للسلة"
+msgstr "Add to cart"
+
+msgid "عايز حاجة خاصة؟ اطلب سعر"
+msgstr "Want something custom? Ask for a price"
+
+msgid "المنتجات اللي عليها سعر تقدر تحطها في السلة وتطلبها على طول، وتدفع بإنستاباي أو فودافون كاش."
+msgstr "Products with a price can go straight into your cart, ordered and paid by InstaPay or Vodafone Cash."
+
+msgid "طلبات شراء رفعت سكرين تحويل — اتأكد إن الفلوس وصلت"
+msgstr "Orders with a transfer screenshot — check the money arrived"
+
+msgid "سلة رمضان 3D: التحويلات والطلبات"
+msgstr "Ramadan 3D cart: transfers and orders"
+
+msgid "السلة فاضية — اختار منتج الأول."
+msgstr "Your cart is empty — pick a product first."
+
+msgid "اكتب العنوان بالتفصيل عشان التوصيل."
+msgstr "Write your full address for delivery."
+
+msgid "ارفع سكرين التحويل."
+msgstr "Upload the transfer screenshot."
+
+msgid "ارفع السكرين صورة أو PDF."
+msgstr "Upload the screenshot as an image or PDF."
+
+msgid "الصورة أكبر من ١٠ ميجا."
+msgstr "The image is larger than 10 MB."
+
+msgid "اكتب الرقم أو عنوان إنستاباي اللي حوّلت منه."
+msgstr "Write the number or InstaPay address you sent from."
+
+msgid "بعتّ كتير في وقت قصير — استنى شوية وجرّب تاني."
+msgstr "Too many tries in a short time — wait a bit and try again."
+
+msgid "حوّل وارفع السكرين"
+msgstr "Transfer and upload"
+
+msgid "بنتأكد إن الفلوس وصلت"
+msgstr "We check the payment"
+
+msgid "بنطبع"
+msgstr "We print"
+
+msgid "بنشحن"
+msgstr "We ship"
+
+msgid "المنتج ده من غير سعر ثابت — اطلب سعر وهنكلمك."
+msgstr "This product has no fixed price — ask for a price and we will call you."
+
+msgid "اكتب الكمية (رقم من ١ لفوق)."
+msgstr "Enter the quantity (1 or more)."
+
+msgid "اكتب الاسم اللي عايزه يتطبع على الميدالية."
+msgstr "Write the name to print on the keychain."
+
+msgid "السلة فيها منتجات كتير — كمّل الطلب ده الأول."
+msgstr "Your cart has too many items — finish this order first."
+
+msgid "مستني مراجعة التحويل"
+msgstr "Checking transfer"
+
+msgid "الفلوس وصلت"
+msgstr "Payment received"
+
+msgid "بيتطبع"
+msgstr "Printing"
+
+msgid "اتشحن"
+msgstr "Shipped"
+
+msgid "اتسلّم"
+msgstr "Delivered"
+
+msgid "المحوّل منه"
+msgstr "Sent from"
+
+msgid "طلب شراء من الكتالوج"
+msgstr "Catalog order"
+
+msgid "🛒 طلبات شراء الكتالوج"
+msgstr "🛒 Catalog orders"
 
 msgid "السعر حسب الكمية"
 msgstr "Price by quantity"

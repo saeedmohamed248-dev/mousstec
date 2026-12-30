@@ -1,0 +1,126 @@
+{% load static i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_language_bidi as LANGUAGE_BIDI %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% trans "طلبات شراء الكتالوج" %} — Mouss Tec Super Admin</title>
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+    <style>
+        :root { --ink:#1C2430; --navy:#1E2A57; --muted:#6B6F76; --line:#E6E1D8; --bg:#F5F3EE; --amber:#b45309; --green:#16a34a; --red:#b91c1c; }
+        * { box-sizing:border-box; }
+        body { font-family:'IBM Plex Sans Arabic','Cairo',sans-serif; background:var(--bg); color:var(--ink); margin:0; }
+        a { color:inherit; }
+        .wrap { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+        .crumb { font-size:12px; color:var(--muted); margin-bottom:10px; }
+        .crumb a { color:var(--navy); text-decoration:none; }
+        h1 { color:var(--navy); font-weight:900; margin:0 0 4px; font-size:24px; }
+        .sub { color:var(--muted); font-size:13px; line-height:1.7; max-width:760px; }
+        .warn { background:#fffbeb; border:1px solid #f2d39b; color:#92400e; border-radius:12px; padding:10px 12px; margin:12px 0; font-size:13.5px; }
+        .tabs { display:flex; gap:6px; overflow-x:auto; margin:12px 0; padding-bottom:4px; }
+        .tabs a { flex:0 0 auto; text-decoration:none; border:1px solid #D9D2C5; background:#fff; border-radius:999px; padding:6px 13px; font-size:13px; }
+        .tabs a.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+        .srch { display:flex; gap:8px; margin:6px 0 12px; }
+        .srch input { flex:1; border:1px solid #D9D2C5; border-radius:10px; padding:9px 10px; font:inherit; font-size:13.5px; }
+        .b { display:inline-flex; gap:6px; align-items:center; border:1px solid transparent; border-radius:9px; padding:7px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; background:#fff; border-color:#CFC8BA; color:var(--navy); }
+        .b.navy { background:var(--navy); color:#fff; border-color:var(--navy); }
+        .b.green { background:var(--green); color:#fff; border-color:var(--green); }
+        .b.red { color:var(--red); }
+        .ord { background:#fff; border:1px solid var(--line); border-radius:16px; margin-bottom:14px; overflow:hidden; }
+        .ord.chk { border-inline-start:5px solid var(--amber); }
+        .ord.tst { opacity:.6; }
+        .oh { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); background:#FBF9F5; }
+        .oh .t { font-weight:900; font-size:16px; }
+        .oh .m { color:var(--muted); font-size:12.5px; }
+        .oh .s { flex:1; }
+        .pl { display:inline-block; padding:2px 10px; border-radius:999px; font-weight:700; font-size:12px; background:#F3EFE7; }
+        .pl.payment_check { background:#fef3c7; color:#92400e; }
+        .pl.paid, .pl.in_production, .pl.shipped { background:#e0e7ff; color:#3730a3; }
+        .pl.done { background:#dcfce7; color:#166534; }
+        .pl.cancelled { background:#f1f5f9; color:#64748b; }
+        .ob { display:grid; grid-template-columns:1fr 1.3fr 1fr; }
+        .cl { padding:14px 16px; min-width:0; font-size:13.5px; line-height:1.8; }
+        .cl + .cl { border-inline-start:1px solid var(--line); }
+        .cl h4 { margin:0 0 8px; font-size:11.5px; color:var(--muted); font-weight:800; }
+        .rc img { max-width:100%; max-height:220px; border-radius:10px; border:1px solid var(--line); }
+        .of { border-top:1px solid var(--line); padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+        .of form { display:inline; margin:0; }
+        .of textarea { width:100%; min-height:44px; border:1px solid #D9D2C5; border-radius:10px; padding:8px; font:inherit; font-size:13px; }
+        .nf { flex-basis:100%; }
+        @media (max-width:860px) { .ob { grid-template-columns:1fr; } .cl + .cl { border-inline-start:0; border-top:1px solid var(--line); } }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="crumb"><a href="/superadmin/">{% trans "السوبر أدمن" %}</a> ‹ <a href="{% url 'catalog_requests_admin' %}">{% trans "طلبات أسعار الكتالوج" %}</a></div>
+    <h1><i class="fas fa-cart-shopping"></i> {% trans "طلبات شراء الكتالوج" %}</h1>
+    <p class="sub">{% trans "طلبات العملاء اللي اشتروا من السلة (ميداليات وكوستر رمضان 3D) ودفعوا بإنستاباي أو فودافون كاش." %}</p>
+    <div class="warn"><i class="fas fa-triangle-exclamation"></i> {% trans "السكرين لوحده مش تأكيد. افتح حساب إنستاباي أو فودافون كاش واتأكد إن المبلغ وصل فعلاً قبل ما تدوس «الفلوس وصلت»." %}
+        {% if acc.instapay %}<span dir="ltr">{{ acc.instapay }}</span>{% endif %}{% if acc.vodafone %} · <span dir="ltr">{{ acc.vodafone }}</span>{% endif %}</div>
+
+    <nav class="tabs">
+        <a href="?status=open" class="{% if status == 'open' %}on{% endif %}">{% trans "المفتوحة" %}</a>
+        {% for key, label, n in tabs %}<a href="?status={{ key }}" class="{% if status == key %}on{% endif %}">{{ label }} <span>{{ n }}</span></a>{% endfor %}
+        <a href="?status=all" class="{% if status == 'all' %}on{% endif %}">{% trans "الكل" %}</a>
+    </nav>
+    <form class="srch" method="get"><input type="hidden" name="status" value="{{ status }}"><input name="q" value="{{ q }}" placeholder="{% trans 'رقم الطلب MT-…، الاسم، الموبايل، رقم العملية' %}"><button class="b navy" type="submit"><i class="fas fa-magnifying-glass"></i></button></form>
+
+    {% for o in page %}
+    <div class="ord{% if o.status == 'payment_check' %} chk{% endif %}{% if o.is_test %} tst{% endif %}">
+        <div class="oh">
+            <span class="t" dir="ltr">{{ o.ref }}</span>
+            <span class="pl {{ o.status }}">{{ o.get_status_display }}</span>
+            {% if o.is_test %}<span class="pl">🧪 {% trans "طلب تجربة" %}</span>{% endif %}
+            <span class="m"><span dir="ltr">{{ o.created_at|date:"Y-m-d H:i" }}</span></span>
+            <span class="s"></span>
+            <b>{% blocktrans with t=o.total_int %}{{ t }} ج.م{% endblocktrans %}</b> · <span>{{ o.get_payment_method_display }}</span>
+            <a class="b" href="/ramadan/order/{{ o.order_code }}/" target="_blank" rel="noopener">{% trans "صفحة العميل" %}</a>
+        </div>
+        <div class="ob">
+            <div class="cl"><h4>{% trans "العميل" %}</h4>
+                <b>{{ o.name }}</b><br>
+                <span dir="ltr">{{ o.phone_local }}</span>
+                {% if o.wa_number %} · <a href="https://wa.me/{{ o.wa_number }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> {% trans "واتساب" %}</a>{% endif %}<br>
+                {{ o.governorate }} — {{ o.address }}
+                {% if o.notes %}<br><i class="fas fa-note-sticky"></i> {{ o.notes|linebreaksbr }}{% endif %}
+                {% if o.attachment_url %}<br><a href="{{ o.attachment_url }}" target="_blank" rel="noopener"><i class="fas fa-paperclip"></i> {% trans "اللوجو/التصميم" %}</a>{% endif %}
+            </div>
+            <div class="cl"><h4>{% trans "المنتجات" %}</h4>
+                {% for line in o.lines %}• {{ line.title }} × <b>{{ line.qty }}</b>{% if line.unit == 'set4' %} {% trans "طقم" %}{% endif %} — {{ line.price }} = <b>{{ line.line_total }}</b>{% if line.text %} · «{{ line.text }}»{% endif %}<br>{% endfor %}
+            </div>
+            <div class="cl rc"><h4>{% trans "التحويل" %}</h4>
+                {% if o.receipt_url %}
+                    {% if o.sender_phone %}{% trans "من:" %} <span dir="ltr">{{ o.sender_phone }}</span><br>{% endif %}
+                    {% if o.txn_reference %}{% trans "رقم العملية:" %} <span dir="ltr">{{ o.txn_reference }}</span><br>{% endif %}
+                    {% if o.receipt_is_image %}<a href="{{ o.receipt_url }}" target="_blank" rel="noopener"><img src="{{ o.receipt_url }}" alt="{% trans 'سكرين التحويل' %}"></a>{% else %}<a href="{{ o.receipt_url }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> {% trans "سكرين التحويل" %}</a>{% endif %}
+                {% else %}<span class="m">{% trans "العميل لسه مارفعش سكرين." %}</span>{% endif %}
+                {% if o.paid_confirmed_at %}<br><i class="fas fa-circle-check" style="color:var(--green)"></i> {% trans "اتأكد الدفع:" %} <span dir="ltr">{{ o.paid_confirmed_at|date:"Y-m-d H:i" }}</span>{% if o.paid_confirmed_by %} — {{ o.paid_confirmed_by }}{% endif %}{% endif %}
+            </div>
+        </div>
+        <div class="of">
+            {% for key, label in o.next_actions %}
+            <form method="post" action="{% url 'catalog_order_update' o.pk %}"{% if key == 'paid' %} onsubmit="return confirm(this.dataset.msg)" data-msg="{% trans 'اتأكدت إن المبلغ وصل حساب إنستاباي أو فودافون كاش فعلاً؟' %}"{% elif key == 'cancelled' %} onsubmit="return confirm(this.dataset.msg)" data-msg="{% trans 'تلغي الطلب ده؟' %}"{% endif %}>
+                {% csrf_token %}<input type="hidden" name="status" value="{{ key }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="b{% if key == 'paid' %} green{% elif key == 'cancelled' %} red{% endif %}" type="submit">{% if key == 'awaiting_payment' %}{% trans "الفلوس ماوصلتش (العميل يرفع تاني)" %}{% else %}{{ label }}{% endif %}</button>
+            </form>
+            {% endfor %}
+            <form method="post" action="{% url 'catalog_order_update' o.pk %}">
+                {% csrf_token %}<input type="hidden" name="is_test" value="{% if o.is_test %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="b" type="submit">{% if o.is_test %}{% trans "مش تجربة" %}{% else %}🧪 {% trans "علّمه تجربة" %}{% endif %}</button>
+            </form>
+            <form class="nf" method="post" action="{% url 'catalog_order_update' o.pk %}">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <textarea name="admin_notes" placeholder="{% trans 'ملاحظات الفريق' %}">{{ o.admin_notes }}</textarea>
+                <button class="b" type="submit">{% trans "احفظ الملاحظات" %}</button>
+            </form>
+        </div>
+    </div>
+    {% empty %}
+    <p class="sub">{% trans "مفيش طلبات هنا." %}</p>
+    {% endfor %}
+    {% if page.has_other_pages %}<p>{% if page.has_previous %}<a class="b" href="?status={{ status }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">{% trans "السابق" %}</a>{% endif %} {{ page.number }} / {{ page.paginator.num_pages }} {% if page.has_next %}<a class="b" href="?status={{ status }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">{% trans "التالي" %}</a>{% endif %}</p>{% endif %}
+</div>
+</body>
+</html>

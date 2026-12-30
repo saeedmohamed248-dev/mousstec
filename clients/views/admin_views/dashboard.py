@@ -714,6 +714,9 @@ def super_admin_dashboard(request):
     # 🛍️ طلبات أسعار جديدة من كتالوج السوق (متاجر Mouss Tec)
     from clients.models import CatalogQuoteRequest
     catalog_new = CatalogQuoteRequest.objects.filter(status='new').count()
+    # 🛒 طلبات شراء من السلة العميل رفع فيها سكرين تحويل — مستنية حد يتأكد إن الفلوس وصلت
+    from clients.models import CatalogOrder
+    catalog_orders_check = CatalogOrder.objects.filter(status='payment_check', is_test=False).count()
     # 🏪 بائعين السوق: بيظهروا على طول — هنا للعلم (المتاجر الجديدة في آخر ٧ أيام) عشان تراجعها وتخفي لو لزم
     # 🐛 [FIX]: البائع اللي بيسجّل ماكانش بيظهر هنا خالص (كان في أدمن Django بس)
     from clients.models import MarketSeller
@@ -727,7 +730,7 @@ def super_admin_dashboard(request):
     # ↩️ طلبات اتلغت لصالح العميل بعد ما دفع — فلوسه لسه على المنصة لحد ما تتسجّل راجعة
     pm_refunds_due = MarketOrder.refunds_due().count()
     attention_total = (
-        catalog_new + sellers_new + pm_payments_pending + pm_disputes + pm_payouts_due + pm_refunds_due +
+        catalog_new + catalog_orders_check + sellers_new + pm_payments_pending + pm_disputes + pm_payouts_due + pm_refunds_due +
         uploaded_receipts_count + support_unseen + len(pending_refund_orders)
         + len(pending_design_purchases) + len(pending_marketplace_requests)
         + len(pending_parts_listings) + print_needs_action
@@ -755,6 +758,7 @@ def super_admin_dashboard(request):
         'pm_payouts_due': pm_payouts_due,
         'pm_refunds_due': pm_refunds_due,
         'catalog_new': catalog_new,
+        'catalog_orders_check': catalog_orders_check,
         'sellers_new': sellers_new,
         'pending_design_purchases': pending_design_purchases,
         'pending_manual_receipts': pending_manual_receipts,
