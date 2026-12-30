@@ -479,6 +479,7 @@ def catalog_item(request, item_code):
         'item': item, 'store': item.store, 'sector': item.store.sector, 'meta': SECTORS[item.store.sector],
         'form': form, 'errors': errors, 'related': related, 'customer': customer,
         'sent': request.GET.get('sent') == '1', 'is_ramadan': item.store.slug == ramadan3d.STORE_SLUG,
+        'prices': ramadan3d.price_info(item) if item.store.slug == ramadan3d.STORE_SLUG else None,
         'category_label': item_category_label(SECTORS[item.store.sector], item),
         'seo_jsonld': _item_ld(item),
     })
