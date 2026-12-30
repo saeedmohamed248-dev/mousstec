@@ -119,8 +119,9 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.context['page'].object_list)
         self.assertTrue(all(i.options['kind'] == 'cups' for i in r.context['page'].object_list))
-        self.assertEqual([i.options['key'] for i in self.c.get(URL, {'photo': 'one'}).context['page'].object_list],
-                         ['lantern-01'])
+        one = self.c.get(URL, {'photo': 'one'}).context['page'].object_list
+        self.assertIn('lantern-01', [i.options['key'] for i in one])
+        self.assertFalse([i for i in one if 'image2' in i.options])
         CatalogItem.objects.filter(pk=self.item.pk).update(title='=1+1')
         body = self.c.get(URL + 'export.csv').content.decode()
         self.assertIn('cart-01', body)

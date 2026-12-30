@@ -497,5 +497,679 @@
    "gifts",
    "personal"
   ]
+ },
+ {
+  "key": "bank-01",
+  "two": true,
+  "ar": "حصّالة أطفال",
+  "en": "Kids money box",
+  "dar": "حصالة بفتحة للعملات. التصميم الرمضاني فانوس بوش مبتسم، والعادي خنزير بينك.",
+  "den": "A money box with a coin slot. Ramadan design is a smiling lantern, the everyday one is a pink piggy bank.",
+  "kind": "toys",
+  "size": "84 × 84 × 117",
+  "colors": [
+   "red",
+   "navy",
+   "gold",
+   "pink"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "biglantern-01",
+  "two": false,
+  "ar": "فانوس كبير سداسي بنجوم إسلامية",
+  "en": "Large lantern, hexagonal with Islamic stars",
+  "dar": "فانوس كبير سداسي بنجوم إسلامية بيتطبع على مراحل ويتركّب عندنا. ينفع ترابيزة أو تعليق. لشمعة LED بس، مش شمعة نار.",
+  "den": "A large lantern, hexagonal with Islamic stars, printed in stages and assembled by us. Stands on a table or hangs. For LED candles only, never a real flame.",
+  "kind": "lantern",
+  "size": "130 × 116 × 190",
+  "colors": [
+   "red",
+   "navy",
+   "gold"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "character-01",
+  "two": true,
+  "ar": "مجسم الشيف",
+  "en": "Chef figure",
+  "dar": "مجسم للمكتب والرف من تصميمنا. الرمضاني شايل صينية كحك، والعادي ماسك طاسة.",
+  "den": "A shelf figure of our own design. Ramadan design holds a tray of kahk, the everyday one a frying pan.",
+  "kind": "figure",
+  "size": "56 × 56 × 82",
+  "colors": [
+   "white",
+   "red",
+   "brown"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "dates-01",
+  "two": true,
+  "ar": "طبق مقسوم للبلح والمكسرات",
+  "en": "Sectioned dates and nuts dish",
+  "dar": "طبق بست خانات وخانة في النص. التصميم الرمضاني بحافة مفصّصة، والعادي على شكل نجمة. للأكل المغلّف، أو حط فيه ورق زبدة أو علب صغيرة.",
+  "den": "A dish with six sections and a centre one. Ramadan design has a scalloped edge, the everyday one is star shaped. For wrapped food, or line it with baking paper or small cups.",
+  "kind": "table",
+  "size": "170 × 170 × 26",
+  "colors": [
+   "purple",
+   "gold",
+   "green",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "frame-01",
+  "two": true,
+  "ar": "برواز صورة للمكتب",
+  "en": "Desk photo frame",
+  "dar": "برواز بسنّادة من ورا. التصميم الرمضاني محراب بنجوم، والعادي مستطيل بنقط. الصورة اللي جواه مثال، وانت بتحط صورتك.",
+  "den": "A frame with a back stand. Ramadan design is a mihrab with stars, the everyday one is a rectangle with dots. The picture inside is an example; you add your own.",
+  "kind": "decor",
+  "size": "118 × 60 × 156",
+  "colors": [
+   "navy",
+   "gold",
+   "beige",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "hook-01",
+  "two": true,
+  "ar": "علاقة مفاتيح للحيطة",
+  "en": "Wall key holder",
+  "dar": "علاقة بخمس خطاطيف. التصميم الرمضاني جامع وهلال، والعادي سحابة بتضحك. بتتلزق بلزق وش ووش أو بمسمار.",
+  "den": "A key holder with five hooks. Ramadan design is a mosque with a crescent, the everyday one is a smiling cloud. Fix it with double-sided tape or screws.",
+  "kind": "decor",
+  "size": "156 × 22 × 74",
+  "colors": [
+   "teal",
+   "gold",
+   "yellow",
+   "grey"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "nameplate-01",
+  "two": true,
+  "ar": "ستاند اسم للمكتب",
+  "en": "Desk name stand",
+  "dar": "اسمك مجسّم على قاعدة مكتوب عليها اللي تحبه. التصميم الرمضاني بفانوس صغير، والعادي بكوباية أقلام.",
+  "den": "Your name in 3D on a base with any line you like. Ramadan design has a small lantern, the everyday one a pen cup.",
+  "kind": "stand",
+  "size": "160 × 40 × 60",
+  "colors": [
+   "maroon",
+   "gold",
+   "navy",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "stacker-01",
+  "two": true,
+  "ar": "برج حلقات للأطفال",
+  "en": "Stacking rings tower",
+  "dar": "لعبة ترتيب خمس حلقات من الكبير للصغير. التصميم الرمضاني حلقات مثمّنة وهلال، والعادي حلقات ملوّنة وكورة. للأطفال من ٣ سنين وفوق.",
+  "den": "A five-ring stacking toy. Ramadan design has octagon rings and a crescent, the everyday one has colourful rings and a ball. For ages 3 and up.",
+  "kind": "toys",
+  "size": "84 × 84 × 118",
+  "colors": [
+   "red",
+   "orange",
+   "yellow",
+   "green"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "tealight-01",
+  "two": true,
+  "ar": "حامل شمعة LED، نجوم إسلامية وخلية نحل",
+  "en": "LED candle holder, Islamic stars and honeycomb",
+  "dar": "حامل مفرّغ بيرمي ضل على الترابيزة. التصميم الرمضاني نجوم إسلامية، والعادي خلية نحل. لشمعة LED بس، مش شمعة نار.",
+  "den": "An openwork holder that throws patterns on the table. Ramadan design has Islamic stars, the everyday one has honeycomb. For LED candles only, never a real flame.",
+  "kind": "decor",
+  "size": "82 × 82 × 90",
+  "colors": [
+   "navy",
+   "gold",
+   "white",
+   "grey"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "vase-01",
+  "two": true,
+  "ar": "فازة مضلّعة، شكل كمّثرى",
+  "en": "Fluted vase, pear shape",
+  "dar": "فازة ديكور مضلّعة على شكل كمّثرى. التصميم الرمضاني بحافة دهبي، والعادي بحافة بيضا. للورد الصناعي والمجفف، مش للميّه.",
+  "den": "A fluted decor vase, pear shape. Ramadan design has a gold rim, the everyday one a white rim. For dried or artificial flowers, not water.",
+  "kind": "decor",
+  "size": "98 × 98 × 107",
+  "colors": [
+   "green",
+   "teal",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "xo-01",
+  "two": true,
+  "ar": "لعبة إكس أو",
+  "en": "Tic-tac-toe board",
+  "dar": "لوحة إكس أو بقطعها. التصميم الرمضاني فوانيس وأهلّة، والعادي X وO. للأطفال من ٣ سنين وفوق.",
+  "den": "A tic-tac-toe board with its pieces. Ramadan design plays lanterns against crescents, the everyday one is X and O. For ages 3 and up.",
+  "kind": "toys",
+  "size": "128 × 128 × 17",
+  "colors": [
+   "green",
+   "gold",
+   "red",
+   "white"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "biglantern-02",
+  "two": false,
+  "ar": "فانوس كبير مدوّر بأهلّة",
+  "en": "Large lantern, round with crescents",
+  "dar": "فانوس كبير مدوّر بأهلّة بيتطبع على مراحل ويتركّب عندنا. ينفع ترابيزة أو تعليق. لشمعة LED بس، مش شمعة نار.",
+  "den": "A large lantern, round with crescents, printed in stages and assembled by us. Stands on a table or hangs. For LED candles only, never a real flame.",
+  "kind": "lantern",
+  "size": "116 × 116 × 185",
+  "colors": [
+   "maroon",
+   "orange",
+   "gold"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "character-02",
+  "two": true,
+  "ar": "مجسم الولد والمغرفة أو رائد الفضا",
+  "en": "Boy with a ladle or astronaut figure",
+  "dar": "مجسم للمكتب والرف من تصميمنا. الرمضاني ولد بطربوش ومغرفة دهبي، والعادي رائد فضا.",
+  "den": "A shelf figure of our own design. Ramadan design is a boy with a tarboosh and gold ladle, the everyday one is an astronaut.",
+  "kind": "figure",
+  "size": "56 × 56 × 82",
+  "colors": [
+   "sky",
+   "red",
+   "white",
+   "grey"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "tealight-02",
+  "two": true,
+  "ar": "حامل شمعة LED، عقود وورق شجر",
+  "en": "LED candle holder, arches and leaves",
+  "dar": "حامل مفرّغ بيرمي ضل على الترابيزة. التصميم الرمضاني عقود، والعادي ورق شجر. لشمعة LED بس، مش شمعة نار.",
+  "den": "An openwork holder that throws patterns on the table. Ramadan design has arches, the everyday one has leaves. For LED candles only, never a real flame.",
+  "kind": "decor",
+  "size": "82 × 82 × 90",
+  "colors": [
+   "green",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "vase-02",
+  "two": true,
+  "ar": "فازة مضلّعة، شكل كورة",
+  "en": "Fluted vase, globe shape",
+  "dar": "فازة ديكور مضلّعة على شكل كورة. التصميم الرمضاني بحافة دهبي، والعادي بحافة بيضا. للورد الصناعي والمجفف، مش للميّه.",
+  "den": "A fluted decor vase, globe shape. Ramadan design has a gold rim, the everyday one a white rim. For dried or artificial flowers, not water.",
+  "kind": "decor",
+  "size": "110 × 110 × 131",
+  "colors": [
+   "purple",
+   "pink",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "biglantern-03",
+  "two": false,
+  "ar": "فانوس كبير مربع بعقود",
+  "en": "Large lantern, square with arches",
+  "dar": "فانوس كبير مربع بعقود بيتطبع على مراحل ويتركّب عندنا. ينفع ترابيزة أو تعليق. لشمعة LED بس، مش شمعة نار.",
+  "den": "A large lantern, square with arches, printed in stages and assembled by us. Stands on a table or hangs. For LED candles only, never a real flame.",
+  "kind": "lantern",
+  "size": "112 × 112 × 200",
+  "colors": [
+   "teal",
+   "purple",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "character-03",
+  "two": true,
+  "ar": "مجسم شايل الفانوس أو الملك",
+  "en": "Lantern bearer or king figure",
+  "dar": "مجسم للمكتب والرف من تصميمنا. الرمضاني راجل بعمّة شايل فانوس، والعادي ملك بتاج وعصاية.",
+  "den": "A shelf figure of our own design. Ramadan design is a man in a turban with a lantern, the everyday one is a king with crown and staff.",
+  "kind": "figure",
+  "size": "56 × 56 × 82",
+  "colors": [
+   "white",
+   "purple",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "tealight-03",
+  "two": true,
+  "ar": "حامل شمعة LED، أهلّة وقلوب",
+  "en": "LED candle holder, crescents and hearts",
+  "dar": "حامل مفرّغ بيرمي ضل على الترابيزة. التصميم الرمضاني أهلّة، والعادي قلوب. لشمعة LED بس، مش شمعة نار.",
+  "den": "An openwork holder that throws patterns on the table. Ramadan design has crescents, the everyday one has hearts. For LED candles only, never a real flame.",
+  "kind": "decor",
+  "size": "82 × 82 × 90",
+  "colors": [
+   "purple",
+   "gold",
+   "red",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "vase-03",
+  "two": true,
+  "ar": "فازة مضلّعة، شكل كاس",
+  "en": "Fluted vase, flared shape",
+  "dar": "فازة ديكور مضلّعة على شكل كاس. التصميم الرمضاني بحافة دهبي، والعادي بحافة بيضا. للورد الصناعي والمجفف، مش للميّه.",
+  "den": "A fluted decor vase, flared shape. Ramadan design has a gold rim, the everyday one a white rim. For dried or artificial flowers, not water.",
+  "kind": "decor",
+  "size": "96 × 96 × 136",
+  "colors": [
+   "navy",
+   "sky",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "biglantern-04",
+  "two": false,
+  "ar": "فانوس كبير طويل باتناشر ضلع",
+  "en": "Large lantern, tall, twelve sided",
+  "dar": "فانوس كبير طويل باتناشر ضلع بيتطبع على مراحل ويتركّب عندنا. ينفع ترابيزة أو تعليق. لشمعة LED بس، مش شمعة نار.",
+  "den": "A large lantern, tall, twelve sided, printed in stages and assembled by us. Stands on a table or hangs. For LED candles only, never a real flame.",
+  "kind": "lantern",
+  "size": "96 × 96 × 240",
+  "colors": [
+   "green",
+   "navy",
+   "gold"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "character-04",
+  "two": true,
+  "ar": "مجسم المدرّسة أو الدكتور",
+  "en": "Teacher or doctor figure",
+  "dar": "مجسم للمكتب والرف من تصميمنا. الرمضاني بنت محجبة ماسكة لوحة ينفع نكتب عليها اسم، والعادي دكتور بشنطة إسعاف.",
+  "den": "A shelf figure of our own design. Ramadan design is a girl in hijab holding a sign we can write a name on, the everyday one is a doctor with a first aid bag.",
+  "kind": "figure",
+  "size": "56 × 56 × 82",
+  "colors": [
+   "teal",
+   "gold",
+   "white",
+   "sky"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "tealight-04",
+  "two": true,
+  "ar": "حامل شمعة LED، معيّنات ودواير",
+  "en": "LED candle holder, diamonds and dots",
+  "dar": "حامل مفرّغ بيرمي ضل على الترابيزة. التصميم الرمضاني معيّنات، والعادي دواير. لشمعة LED بس، مش شمعة نار.",
+  "den": "An openwork holder that throws patterns on the table. Ramadan design has diamonds, the everyday one has dots. For LED candles only, never a real flame.",
+  "kind": "decor",
+  "size": "82 × 82 × 90",
+  "colors": [
+   "teal",
+   "gold",
+   "yellow",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "vase-04",
+  "two": true,
+  "ar": "فازة مضلّعة، شكل برميل",
+  "en": "Fluted vase, barrel shape",
+  "dar": "فازة ديكور مضلّعة على شكل برميل. التصميم الرمضاني بحافة دهبي، والعادي بحافة بيضا. للورد الصناعي والمجفف، مش للميّه.",
+  "den": "A fluted decor vase, barrel shape. Ramadan design has a gold rim, the everyday one a white rim. For dried or artificial flowers, not water.",
+  "kind": "decor",
+  "size": "106 × 106 × 126",
+  "colors": [
+   "maroon",
+   "orange",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "biglantern-05",
+  "two": false,
+  "ar": "فانوس كبير خماسي بورد",
+  "en": "Large lantern, five sided with flowers",
+  "dar": "فانوس كبير خماسي بورد بيتطبع على مراحل ويتركّب عندنا. ينفع ترابيزة أو تعليق. لشمعة LED بس، مش شمعة نار.",
+  "den": "A large lantern, five sided with flowers, printed in stages and assembled by us. Stands on a table or hangs. For LED candles only, never a real flame.",
+  "kind": "lantern",
+  "size": "172 × 164 × 195",
+  "colors": [
+   "purple",
+   "pink",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "character-05",
+  "two": true,
+  "ar": "مجسم بياع البلح أو الفلاح",
+  "en": "Dates seller or farmer figure",
+  "dar": "مجسم للمكتب والرف من تصميمنا. الرمضاني شايل قفة بلح، والعادي فلاح بمذراة.",
+  "den": "A shelf figure of our own design. Ramadan design carries a basket of dates, the everyday one is a farmer with a fork.",
+  "kind": "figure",
+  "size": "56 × 56 × 82",
+  "colors": [
+   "beige",
+   "green",
+   "navy",
+   "yellow"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "tealight-05",
+  "two": true,
+  "ar": "حامل شمعة LED، نجوم ونقط ميّه",
+  "en": "LED candle holder, stars and drops",
+  "dar": "حامل مفرّغ بيرمي ضل على الترابيزة. التصميم الرمضاني نجوم، والعادي نقط ميّه. لشمعة LED بس، مش شمعة نار.",
+  "den": "An openwork holder that throws patterns on the table. Ramadan design has stars, the everyday one has drops. For LED candles only, never a real flame.",
+  "kind": "decor",
+  "size": "82 × 82 × 90",
+  "colors": [
+   "maroon",
+   "gold",
+   "sky",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "vase-05",
+  "two": true,
+  "ar": "فازة مضلّعة، شكل ساعة رملية",
+  "en": "Fluted vase, hourglass shape",
+  "dar": "فازة ديكور مضلّعة على شكل ساعة رملية. التصميم الرمضاني بحافة دهبي، والعادي بحافة بيضا. للورد الصناعي والمجفف، مش للميّه.",
+  "den": "A fluted decor vase, hourglass shape. Ramadan design has a gold rim, the everyday one a white rim. For dried or artificial flowers, not water.",
+  "kind": "decor",
+  "size": "94 × 94 × 131",
+  "colors": [
+   "gold",
+   "yellow",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "biglantern-06",
+  "two": false,
+  "ar": "فانوس كبير مثمّن واسع بنجوم",
+  "en": "Large lantern, wide octagon with stars",
+  "dar": "فانوس كبير مثمّن واسع بنجوم بيتطبع على مراحل ويتركّب عندنا. ينفع ترابيزة أو تعليق. لشمعة LED بس، مش شمعة نار.",
+  "den": "A large lantern, wide octagon with stars, printed in stages and assembled by us. Stands on a table or hangs. For LED candles only, never a real flame.",
+  "kind": "lantern",
+  "size": "130 × 130 × 175",
+  "colors": [
+   "red",
+   "gold",
+   "navy"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "character-06",
+  "two": true,
+  "ar": "مجسم الجد القارئ أو الطالب",
+  "en": "Reading grandfather or student figure",
+  "dar": "مجسم للمكتب والرف من تصميمنا. الرمضاني جد بيقرا في كتاب، والعادي طالب بنضارة وكتاب.",
+  "den": "A shelf figure of our own design. Ramadan design is a grandfather reading, the everyday one is a student with glasses and a book.",
+  "kind": "figure",
+  "size": "56 × 56 × 82",
+  "colors": [
+   "white",
+   "maroon",
+   "yellow",
+   "red"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "tealight-06",
+  "two": true,
+  "ar": "حامل شمعة LED، ورد وموج",
+  "en": "LED candle holder, flowers and waves",
+  "dar": "حامل مفرّغ بيرمي ضل على الترابيزة. التصميم الرمضاني ورد، والعادي موج. لشمعة LED بس، مش شمعة نار.",
+  "den": "An openwork holder that throws patterns on the table. Ramadan design has flowers, the everyday one has waves. For LED candles only, never a real flame.",
+  "kind": "decor",
+  "size": "82 × 82 × 90",
+  "colors": [
+   "red",
+   "gold",
+   "sky",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "vase-06",
+  "two": true,
+  "ar": "فازة مضلّعة، شكل موجة",
+  "en": "Fluted vase, wave shape",
+  "dar": "فازة ديكور مضلّعة على شكل موجة. التصميم الرمضاني بحافة دهبي، والعادي بحافة بيضا. للورد الصناعي والمجفف، مش للميّه.",
+  "den": "A fluted decor vase, wave shape. Ramadan design has a gold rim, the everyday one a white rim. For dried or artificial flowers, not water.",
+  "kind": "decor",
+  "size": "90 × 90 × 141",
+  "colors": [
+   "teal",
+   "white",
+   "gold"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "vase-07",
+  "two": true,
+  "ar": "فازة مضلّعة، شكل رقبة طويلة",
+  "en": "Fluted vase, long neck shape",
+  "dar": "فازة ديكور مضلّعة على شكل رقبة طويلة. التصميم الرمضاني بحافة دهبي، والعادي بحافة بيضا. للورد الصناعي والمجفف، مش للميّه.",
+  "den": "A fluted decor vase, long neck shape. Ramadan design has a gold rim, the everyday one a white rim. For dried or artificial flowers, not water.",
+  "kind": "decor",
+  "size": "102 × 102 × 141",
+  "colors": [
+   "red",
+   "sky",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "vase-08",
+  "two": true,
+  "ar": "فازة مضلّعة، شكل قرطاس",
+  "en": "Fluted vase, cone shape",
+  "dar": "فازة ديكور مضلّعة على شكل قرطاس. التصميم الرمضاني بحافة دهبي، والعادي بحافة بيضا. للورد الصناعي والمجفف، مش للميّه.",
+  "den": "A fluted decor vase, cone shape. Ramadan design has a gold rim, the everyday one a white rim. For dried or artificial flowers, not water.",
+  "kind": "decor",
+  "size": "102 × 102 × 141",
+  "colors": [
+   "navy",
+   "green",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
  }
 ]
