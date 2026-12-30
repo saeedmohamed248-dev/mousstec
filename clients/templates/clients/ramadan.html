@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% trans "رمضان | فوانيس وزينة وهدايا مطبوعة 3D | Mouss Tec" %}</title>
-<meta name="description" content="{% trans 'فوانيس وميداليات أسماء وزينة ومغناطيس وتوبر كيك وهدايا رمضان للشركات، مطبوعة 3D باسمك أو بلوجو شركتك. اطلب سعر من غير تسجيل.' %}">
+{% if is_ramadan %}<title>{% trans "رمضان | فوانيس وزينة وهدايا مطبوعة 3D | Mouss Tec" %}</title>
+<meta name="description" content="{% trans 'فوانيس وميداليات أسماء وزينة ومغناطيس وتوبر كيك وهدايا رمضان للشركات، مطبوعة 3D باسمك أو بلوجو شركتك. اطلب سعر من غير تسجيل.' %}">{% else %}<title>{% trans "منتجات 3D | ألعاب وديكور وأدوات مطبوعة 3D | Mouss Tec" %}</title>
+<meta name="description" content="{% trans 'ألعاب وديكور وأدوات للمكتب والمطبخ والبيت مطبوعة 3D باللون اللي تختاره. اطلب سعر من غير تسجيل.' %}">{% endif %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Rakkas&display=swap" rel="stylesheet">
@@ -51,30 +52,38 @@ form.s button{font:inherit;font-weight:700;border:0;border-radius:10px;backgroun
 .how h2{margin:0 0 14px;font-size:1.5rem}
 .how ul{margin:0;padding-inline-start:1.2em;max-width:44em;display:grid;gap:8px}
 footer{padding:22px 0;color:var(--mut);font-size:.9rem;text-align:center}
+body.gen{--red:#12468F;--red-d:#0C2F63;--blue:#A3182A}
+.gen .hero{background:#EAF0F8;padding:44px 16px 36px}
+.gen .c .im{aspect-ratio:1}
+.gen .hero h1{font-family:inherit;font-weight:700;font-size:clamp(2.4rem,9vw,4rem);line-height:1.2}
+.oth{display:block;text-align:center;background:var(--blue);color:#fff;font-weight:700;padding:11px 16px}
+.oth:hover{text-decoration:underline}
 @media (max-width:700px){.who{grid-template-columns:1fr}.g{grid-template-columns:1fr 1fr;gap:16px 10px}.c h3{font-size:.92rem}}
 @media (prefers-reduced-motion:reduce){.c img{transition:none}}
 </style>
 {% include 'clients/_meta_pixel.html' %}
 </head>
-<body>
+<body{% if not is_ramadan %} class="gen"{% endif %}>
 <header class="bar"><div class="w"><a href="/"><b>MOUSS TEC</b></a><span class="sp"></span>{% include "clients/_language_switcher.html" %}</div></header>
-<section class="rt">
+{% if not is_ramadan %}{% if other_url %}<a class="oth" href="{{ other_url }}">{% trans "فوانيس وزينة رمضان وصلت، شوفها" %}</a>{% endif %}
+<section class="hero"><h1>{% trans "منتجات 3D" %}</h1><p>{% trans "ألعاب وديكور وأدوات بنطبعها باللون اللي تختاره." %}</p></section>
+{% else %}<section class="rt">
 {% include 'clients/_ramadan_tent.html' %}
 <div class="w hero"><h1>{% trans "رمضان" %}</h1>
 <p>{% trans "فوانيس وزينة وهدايا بنصمّمها ونطبعها 3D، باسمك أو بلوجو شركتك." %}</p></div>
-</section>
+</section>{% endif %}
 <main class="w" id="products">
 <nav class="who" aria-label="{% trans 'المنتج لمين؟' %}">{% for a in audiences %}<a href="{{ a.url }}" class="{% if a.on %}on{% endif %}"{% if a.on %} aria-current="true"{% endif %}><i class="fas {{ a.icon }}" aria-hidden="true"></i><b>{{ a.name }}</b><small>{{ a.text }}</small></a>{% endfor %}</nav>
-<form class="s" action="/ramadan/#products" method="get" role="search">
+<form class="s" action="{{ path }}#products" method="get" role="search">
 {% if who %}<input type="hidden" name="for" value="{{ who }}">{% endif %}
-<input type="search" name="q" value="{{ q }}" aria-label="{% trans 'دوّر في منتجات رمضان' %}" placeholder="{% trans 'دوّر باسم أو نقشة: مريم، ضفيرة، جامع…' %}">
+<input type="search" name="q" value="{{ q }}" {% if is_ramadan %}aria-label="{% trans 'دوّر في منتجات رمضان' %}" placeholder="{% trans 'دوّر باسم أو نقشة: مريم، ضفيرة، جامع…' %}"{% else %}aria-label="{% trans 'دوّر في منتجات 3D' %}" placeholder="{% trans 'دوّر: حامل موبايل، فازة، لعبة…' %}"{% endif %}>
 <button type="submit">{% trans "بحث" %}</button></form>
 <div class="tools"><nav class="kinds" aria-label="{% trans 'نوع المنتج' %}"><a href="{{ all_kinds_url }}" class="{% if not kind %}on{% endif %}">{% trans "كل الأنواع" %}</a>{% for k in kinds %}<a href="{{ k.url }}" class="{% if k.on %}on{% endif %}"{% if k.on %} aria-current="true"{% endif %}>{{ k.name }}</a>{% endfor %}</nav></div>
 {% if page.object_list %}
 <p class="cnt">{% blocktrans count n=page.paginator.count %}{{ n }} منتج{% plural %}{{ n }} منتج{% endblocktrans %}{% if who or kind or q %} · <a href="{{ reset_url }}" style="text-decoration:underline">{% trans "امسح الفلتر" %}</a>{% endif %}</p>
 <div class="g">{% for it in page %}
 <a class="c" href="{% url 'catalog_item' it.item_code %}"><span class="im">{% if it.image %}<img src="{{ it.image.url }}" alt="{{ it.l_title }}" width="560" height="700"{% if forloop.counter > 4 %} loading="lazy"{% endif %}>{% endif %}</span>
-<h3>{{ it.l_title }}</h3><small>{% if BIDI %}{{ it.size_ar }}{% else %}{{ it.size_en }}{% endif %}</small><span class="q">{% trans "اطلب سعر" %}</span></a>{% endfor %}
+<h3>{{ it.l_title }}</h3>{% if is_ramadan %}<small>{% if BIDI %}{{ it.size_ar }}{% else %}{{ it.size_en }}{% endif %}</small>{% endif %}<span class="q">{% trans "اطلب سعر" %}</span></a>{% endfor %}
 </div>
 {% if page.has_other_pages %}<nav class="pg" aria-label="{% trans 'الصفحات' %}">{% if prev_url %}<a class="btn" href="{{ prev_url }}">{% trans "السابق" %}</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if next_url %}<a class="btn" href="{{ next_url }}">{% trans "التالي" %}</a>{% endif %}</nav>{% endif %}
 {% else %}
@@ -82,10 +91,10 @@ footer{padding:22px 0;color:var(--mut);font-size:.9rem;text-align:center}
 {% endif %}
 </main>
 <section class="how"><div class="w"><h2>{% trans "قبل ما تطلب" %}</h2><ul>
-<li>{% trans "الصور تصميم بالكمبيوتر بمقاسات القطعة الحقيقية، ودرجة اللون ممكن تفرق شوية حسب الخامة." %}</li>
+{% if is_ramadan %}<li>{% trans "الصور تصميم بالكمبيوتر بمقاسات القطعة الحقيقية، ودرجة اللون ممكن تفرق شوية حسب الخامة." %}</li>{% endif %}
 <li>{% trans "أي منتج ينفع يتغيّر لونه أو يتكتب عليه اسمك، وللشركات بنحط اللوجو." %}</li>
 <li>{% trans "اضغط على المنتج واكتب اسمك وموبايلك، وهنكلمك بالسعر والمعاد من غير أي التزام." %}</li>
 <li>{% trans "الميداليات والقطع الصغيرة مش ألعاب للأطفال أقل من ٣ سنين." %}</li>
-</ul></div></section>
+</ul>{% if is_ramadan and other_url %}<p style="margin:20px 0 0"><a class="btn" href="{{ other_url }}">{% trans "شوف ألعاب وديكور وباقي منتجات 3D" %}</a></p>{% endif %}</div></section>
 <footer>Powered by Mouss Tec</footer>
 </body></html>

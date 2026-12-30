@@ -410,6 +410,7 @@ urlpatterns = [
     # 📝 المقالات (SEO)
     path('blog/', include('blog.urls')),
     path('ramadan/', ramadan_views.ramadan_home, name='ramadan_home'),   # 🌙 منتجات رمضان 3D
+    path('3d/', ramadan_views.shop3d_home, name='shop3d_home'),          # 🧊 باقي منتجات الـ3D
     path('robots/', include('robot_store.urls')),   # 🤖 متجر الروبوتات
     path('superadmin/robots/', include('robot_store.admin_urls')),  # 🛠️ إدارته من السوبر أدمن
 
