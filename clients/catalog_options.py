@@ -15,6 +15,7 @@ COLORS = {
     'grey': ('رمادي', 'Grey', '#9CA3AF'), 'beige': ('بيج', 'Beige', '#E7D8C0'),
     'kraft': ('كرافت', 'Kraft', '#C69C6D'), 'gold': ('دهبي', 'Gold', '#D4AF37'),
     'silver': ('فضي', 'Silver', '#C0C7CF'), 'maroon': ('نبيتي', 'Maroon', '#7F1D1D'),
+    'teal': ('تركواز', 'Teal', '#0F8C8C'), 'brown': ('بني', 'Brown', '#6B4226'),
 }
 
 _ALL = ['white', 'black', 'red', 'navy', 'sky', 'green', 'yellow', 'orange', 'pink', 'purple', 'grey', 'maroon']

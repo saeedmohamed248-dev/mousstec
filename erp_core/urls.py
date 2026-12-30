@@ -28,6 +28,7 @@ from clients.views import platform_finance_views as platform_finance_views
 from clients.views import agent_api as agent_api_views
 from clients.views import screen_recording_views as screen_rec_views
 from clients.views import catalog_views as catalog_views
+from clients.views import ramadan_views as ramadan_views
 from clients.views import market_seller_views as seller_views
 from clients.views import price_board_views
 from clients.views.admin_views import market_sellers as market_sellers_admin
@@ -408,6 +409,7 @@ urlpatterns = [
     path('print/', include('print_market.seo_urls')),
     # 📝 المقالات (SEO)
     path('blog/', include('blog.urls')),
+    path('ramadan/', ramadan_views.ramadan_home, name='ramadan_home'),   # 🌙 منتجات رمضان 3D
     path('robots/', include('robot_store.urls')),   # 🤖 متجر الروبوتات
     path('superadmin/robots/', include('robot_store.admin_urls')),  # 🛠️ إدارته من السوبر أدمن
 

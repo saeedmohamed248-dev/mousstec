@@ -35477,3 +35477,109 @@ msgstr "🏭 Capacity and monthly workplace costs"
 
 msgid "🧻 ركّبت رول جديد (احسب الهالك الحقيقي للرول اللي خلص)"
 msgstr "🧻 New roll mounted (work out the real waste of the finished roll)"
+
+msgid "لوجوك على هدية رمضان لعملائك وموظفينك"
+msgstr "Your logo on a Ramadan gift for clients and staff"
+
+msgid "للأفراد"
+msgstr "For individuals"
+
+msgid "أسماء وهدايا لحبايبك وأصحابك"
+msgstr "Names and gifts for family and friends"
+
+msgid "للاستخدام الشخصي"
+msgstr "For your home"
+
+msgid "زينة بيتك وسفرتك ومطبخك"
+msgstr "Decor for your home, table and kitchen"
+
+msgid "ميداليات فوانيس"
+msgstr "Lantern keychains"
+
+msgid "ميداليات أسماء"
+msgstr "Name keychains"
+
+msgid "فوانيس دعاية"
+msgstr "Promo lanterns"
+
+msgid "مغناطيس تلاجة"
+msgstr "Fridge magnets"
+
+msgid "زينة تعليق"
+msgstr "Hanging decor"
+
+msgid "كوسترات"
+msgstr "Coasters"
+
+msgid "توبر كيك"
+msgstr "Cake toppers"
+
+msgid "قطّاعات بسكويت"
+msgstr "Cookie cutters"
+
+msgid "فواصل كتب"
+msgstr "Bookmarks"
+
+msgid "تاجات هدايا"
+msgstr "Gift tags"
+
+msgid "رمضان"
+msgstr "Ramadan"
+
+msgid "شوف كل منتجات رمضان"
+msgstr "See all Ramadan products"
+
+msgid "رمضان | فوانيس وزينة وهدايا مطبوعة 3D | Mouss Tec"
+msgstr "Ramadan | 3D printed lanterns, decor and gifts | Mouss Tec"
+
+msgid "فوانيس وميداليات أسماء وزينة ومغناطيس وتوبر كيك وهدايا رمضان للشركات، مطبوعة 3D باسمك أو بلوجو شركتك. اطلب سعر من غير تسجيل."
+msgstr "3D printed Ramadan lanterns, name keychains, decor, magnets, cake toppers and corporate gifts with your name or logo. Request a quote without signing up."
+
+msgid "فوانيس وزينة وهدايا بنصمّمها ونطبعها 3D، باسمك أو بلوجو شركتك."
+msgstr "Lanterns, decor and gifts we design and 3D print, with your name or company logo."
+
+msgid "المنتج لمين؟"
+msgstr "Who is it for?"
+
+msgid "دوّر في منتجات رمضان"
+msgstr "Search Ramadan products"
+
+msgid "دوّر باسم أو نقشة: مريم، ضفيرة، جامع…"
+msgstr "Search by name or pattern: Mariam, woven, mosque…"
+
+msgid "امسح الفلتر"
+msgstr "Clear filters"
+
+msgid "الصفحات"
+msgstr "Pages"
+
+msgid "مفيش منتج بالاسم ده. ابعتلنا الفكرة ونصمّمهالك."
+msgstr "No product matches that. Send us the idea and we will design it."
+
+msgid "شوف كل المنتجات"
+msgstr "See all products"
+
+msgid "قبل ما تطلب"
+msgstr "Before you order"
+
+msgid "الصور تصميم بالكمبيوتر بمقاسات القطعة الحقيقية، ودرجة اللون ممكن تفرق شوية حسب الخامة."
+msgstr "Pictures are computer renders made to the real dimensions; shades may differ slightly with the material."
+
+msgid "أي منتج ينفع يتغيّر لونه أو يتكتب عليه اسمك، وللشركات بنحط اللوجو."
+msgstr "Any product can change colour or carry your name, and we add logos for companies."
+
+msgid "اضغط على المنتج واكتب اسمك وموبايلك، وهنكلمك بالسعر والمعاد من غير أي التزام."
+msgstr "Open a product, leave your name and mobile, and we will call you with the price and timing, no obligation."
+
+msgid "الميداليات والقطع الصغيرة مش ألعاب للأطفال أقل من ٣ سنين."
+msgstr "Keychains and small pieces are not toys for children under 3."
+
+#, python-format
+msgid "%(n)s فانوس وزينة وهدية مطبوعين 3D، باسمك أو بلوجو شركتك"
+msgstr "%(n)s 3D printed lanterns, decor and gifts, with your name or company logo"
+
+#, python-format
+msgid "%(n)s منتج"
+msgid_plural "%(n)s منتج"
+msgstr[0] "%(n)s product"
+msgstr[1] "%(n)s products"

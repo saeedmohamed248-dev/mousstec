@@ -978,7 +978,12 @@ def landing_starting_price(request):
 
 def mousstec_landing_page(request):
     from erp_core.seo import jsonld, organization_ld
+    from clients import ramadan3d
+    # 🌙 بانر رمضان أول حاجة في الصفحة — طول ما المتجر ظاهر وفيه منتجات
+    store = ramadan3d.active_store()
+    ramadan_count = store.items.filter(is_active=True).count() if store else 0
     return render(request, 'clients/landing.html', {
+        'ramadan_count': ramadan_count, 'ramadan_audiences': ramadan3d.AUDIENCES,
         'seo_jsonld': jsonld(organization_ld()),
         'starting_price': landing_starting_price(request),
     })
