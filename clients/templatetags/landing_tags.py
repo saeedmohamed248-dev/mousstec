@@ -111,3 +111,12 @@ def coupon_banner(context, on_pricing=False):
         'new_only': bool(coupon and (coupon.new_customers_only or coupon.referrer_id)),
         'on_pricing': on_pricing,
     }
+
+
+@register.simple_tag
+def ramadan_promo():
+    """🌙 بيانات بانر رمضان في الرئيسية — None لو المتجر مقفول أو فاضي (البانر بيختفي لوحده)."""
+    from clients import ramadan3d
+    store = ramadan3d.active_store()
+    count = store.items.filter(is_active=True).count() if store else 0
+    return {'count': count, 'audiences': ramadan3d.AUDIENCES} if count else None

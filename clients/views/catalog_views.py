@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
-from clients import catalog_options
+from clients import catalog_options, ramadan3d
 from clients.catalog_seed import (
     PARTS_CATEGORIES,
     PARTS_CATEGORIES_EN,
@@ -297,6 +297,8 @@ def catalog_home(request, sector):
 
 
 def catalog_store(request, slug):
+    if slug == ramadan3d.STORE_SLUG:      # 🌙 متجر رمضان ليه صفحته بالفلاتر (دي بتعرض ١٠٠ منتج بس)
+        return redirect('ramadan_home')
     store = get_object_or_404(CatalogStore, slug=slug, is_active=True)
     catalog_stats.decorate_stores([store])
     items = _with_photo_first(store.items.filter(is_active=True)).order_by('-has_photo', 'sort', 'id')
@@ -474,7 +476,7 @@ def catalog_item(request, item_code):
         'reviews': item.store.reviews.filter(is_visible=True)[:5],
         'item': item, 'store': item.store, 'sector': item.store.sector, 'meta': SECTORS[item.store.sector],
         'form': form, 'errors': errors, 'related': related, 'customer': customer,
-        'sent': request.GET.get('sent') == '1',
+        'sent': request.GET.get('sent') == '1', 'is_ramadan': item.store.slug == ramadan3d.STORE_SLUG,
         'category_label': item_category_label(SECTORS[item.store.sector], item),
         'seo_jsonld': _item_ld(item),
     })

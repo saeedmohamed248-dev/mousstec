@@ -57,6 +57,7 @@ KEEP_QUERY = ('page',)
 OG_IMAGES = (
     # 🐛 [FIX]: لينك /robots/ على فيسبوك كان بيطلع بصورة «برنامج حسابات وأسواق» العامة.
     ('/robots', 'seo/og-robots.jpg'),
+    ('/ramadan', 'seo/og-ramadan.jpg'),
     ('/marketplace/print-market', 'seo/og-print-market.jpg'),
     ('/marketplace/catalog/automotive', 'seo/og-automotive.jpg'),
     ('/marketplace/automotive', 'seo/og-automotive.jpg'),
@@ -222,6 +223,9 @@ class StaticSitemap(_Base):
             except Exception:  # noqa: BLE001 — صفحة اتشالت مايوقّعش الـ sitemap
                 continue
         out += [(reverse('catalog_home', args=[s]), 0.9) for s in ('printing', 'automotive')]
+        from clients.ramadan3d import active_store
+        if active_store():      # 🌙 الصفحة 404 بره الموسم ⇒ ماتدخلش الـ sitemap
+            out.append((reverse('ramadan_home'), 0.9))
         return out
 
     def location(self, item):
