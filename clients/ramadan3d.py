@@ -32,6 +32,8 @@ KINDS = (
     ('magnet', _('مغناطيس تلاجة')), ('ornament', _('زينة تعليق')), ('coaster', _('كوسترات')),
     ('topper', _('توبر كيك')), ('cutter', _('قطّاعات بسكويت')), ('bookmark', _('فواصل كتب')),
     ('tag', _('تاجات هدايا')),
+    ('lantern', _('فوانيس كبيرة')), ('cups', _('كوبايات ومجات')), ('table', _('أطباق ومناديل')),
+    ('stand', _('ستاندات')), ('figure', _('مجسمات')), ('toys', _('ألعاب')),
 )
 AUDIENCE_KEYS = tuple(a[0] for a in AUDIENCES)
 KIND_KEYS = tuple(k[0] for k in KINDS)

@@ -1,0 +1,64 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_language_bidi as LANGUAGE_BIDI %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if item %}{{ item.l_title }}{% else %}{% trans "منتج جديد" %}{% endif %} — Mouss Tec Super Admin</title>
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+    <style>
+        :root { --ink:#1C2430; --navy:#1E2A57; --muted:#5F6470; --line:#E6E1D8; --bg:#F5F3EE; --green:#15803d; --red:#b91c1c; }
+        * { box-sizing:border-box; }
+        body { font-family:'IBM Plex Sans Arabic','Cairo',sans-serif; background:var(--bg); color:var(--ink); margin:0; }
+        .container { max-width:1180px; margin:0 auto; padding:20px 16px 90px; }
+        .breadcrumb { font-size:13px; color:var(--muted); margin-bottom:10px; } .breadcrumb a { color:var(--navy); }
+        h1 { color:var(--navy); font-size:24px; margin:0 0 14px; } h2 { font-size:16px; margin:0 0 10px; }
+        .box { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; }
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:42px; border:1px solid #CFC8BA; background:#fff; color:var(--navy); border-radius:10px; padding:8px 14px; font:inherit; font-size:14px; font-weight:700; text-decoration:none; cursor:pointer; }
+        .btn.main { background:var(--navy); border-color:var(--navy); color:#fff; } .btn.red { color:var(--red); }
+        input[type=text],input[type=search],input[type=number],select,textarea { width:100%; border:1px solid #CFC8BA; border-radius:10px; padding:9px 10px; font:inherit; font-size:16px; background:#fff; min-height:42px; }
+        input[type=checkbox] { width:20px; height:20px; accent-color:var(--navy); }
+        a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:3px solid #7aa2ff; outline-offset:1px; }
+        .msg { padding:10px 14px; border-radius:10px; margin-bottom:10px; background:#dcfce7; color:#14532d; } .msg.error { background:#fee2e2; color:#7f1d1d; }
+        .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+        .cols > *, .pics > * { min-width:0; } .pics input[type=file] { width:100%; }
+        .cols { display:grid; grid-template-columns:1.3fr 1fr; gap:14px; align-items:start; }
+        .fl { margin-bottom:12px; } .fl > label { display:block; font-weight:700; font-size:14px; margin-bottom:4px; }
+        .fl ul,.fl > div { list-style:none; margin:0; padding:0; } .err { color:var(--red); font-size:13px; }
+        .chips > div { display:flex; flex-wrap:wrap; gap:4px 14px; } .chips label { display:inline-flex !important; align-items:center; gap:6px; font-weight:400 !important; min-height:32px; }
+        .pics { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .pics img { width:100%; border-radius:10px; display:block; margin-bottom:6px; } .pics input[type=file] { max-width:100%; font-size:13px; }
+        @media (max-width:800px) { .cols { grid-template-columns:1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb"><a href="/superadmin/">{% trans "لوحة المالك" %}</a> / <a href="{% url 'store3d_admin' %}">{% trans "منتجات رمضان والـ3D" %}</a></div>
+    <h1>{% if item %}{{ item.l_title }}{% else %}{% trans "منتج جديد" %}{% endif %}</h1>
+    {% for m in messages %}<div class="msg {{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+    {% if form.errors %}<div class="msg error" role="alert">{% trans "راجع البيانات وجرّب تاني." %}</div>{% endif %}
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+        <div class="cols">
+            <div class="box">
+                {% for x in form %}{% if x.name not in "photo photo2 drop_photo2" %}
+                <div class="fl{% if x.name == 'audience' or x.name == 'colors' %} chips{% endif %}"><label for="{{ x.id_for_label }}">{{ x.label }}</label>{{ x }}{% for e in x.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+                {% endif %}{% endfor %}
+            </div>
+            <div class="box">
+                <h2>{% trans "الصور" %}</h2>
+                <div class="pics">
+                    <div>{% if item.image %}<img src="{{ item.image.url }}" alt="{% trans 'الصورة الأساسية' %}">{% endif %}<label for="{{ form.photo.id_for_label }}">{{ form.photo.label }}</label>{{ form.photo }}{% for e in form.photo.errors %}<div class="err">{{ e }}</div>{% endfor %}</div>
+                    <div>{% if photo2 %}<img src="{{ photo2 }}" alt="{% trans 'الصورة التانية' %}">{% endif %}<label for="{{ form.photo2.id_for_label }}">{{ form.photo2.label }}</label>{{ form.photo2 }}{% for e in form.photo2.errors %}<div class="err">{{ e }}</div>{% endfor %}
+                        {% if photo2 %}<label class="row" style="margin-top:8px;">{{ form.drop_photo2 }} {{ form.drop_photo2.label }}</label>{% endif %}</div>
+                </div>
+                <p style="color:var(--muted);font-size:13.5px;line-height:1.8;">{% trans "في متجر رمضان الأساسية هي الرمضانية والتانية هي العادية، وفي متجر الـ3D العكس. المنتج اللي ليه صورتين بيظهر في الصفحتين، وكل صفحة بصورتها." %}</p>
+                <div class="row"><button class="btn main" type="submit">{% trans "احفظ" %}</button>
+                    {% if item %}<a class="btn" href="/marketplace/catalog/item/{{ item.item_code }}/" target="_blank" rel="noopener">{% trans "شوفه زي العميل" %}</a>{% endif %}</div>
+            </div>
+        </div>
+    </form>
+    {% if item %}<form method="post" action="{% url 'store3d_admin_delete' item.pk %}" style="margin-top:14px;" onsubmit="return confirm('{% trans "متأكد؟"|escapejs %}')">{% csrf_token %}<button class="btn red" type="submit">{% if own %}{% trans "امسح المنتج" %}{% else %}{% trans "اخفيه من الموقع" %}{% endif %}</button></form>{% endif %}
+</div>
+</body>
+</html>

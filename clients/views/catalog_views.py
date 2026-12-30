@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _l
 from django.views.decorators.http import require_POST
 
-from clients import catalog_options, ramadan3d, shop3d
+from clients import catalog_options, ramadan3d, shop3d, store3d
 from clients.catalog_seed import (
     PARTS_CATEGORIES,
     PARTS_CATEGORIES_EN,
@@ -479,6 +479,7 @@ def catalog_item(request, item_code):
         'item': item, 'store': item.store, 'sector': item.store.sector, 'meta': SECTORS[item.store.sector],
         'form': form, 'errors': errors, 'related': related, 'customer': customer,
         'sent': request.GET.get('sent') == '1', 'is_ramadan': item.store.slug == ramadan3d.STORE_SLUG,
+        'second_photo': store3d.second_url(item),
         'category_label': item_category_label(SECTORS[item.store.sector], item),
         'seo_jsonld': _item_ld(item),
     })

@@ -66,11 +66,11 @@ body.gen{--red:#12468F;--red-d:#0C2F63;--blue:#A3182A}
 <body{% if not is_ramadan %} class="gen"{% endif %}>
 <header class="bar"><div class="w"><a href="/"><b>MOUSS TEC</b></a><span class="sp"></span>{% include "clients/_language_switcher.html" %}</div></header>
 {% if not is_ramadan %}{% if other_url %}<a class="oth" href="{{ other_url }}">{% trans "فوانيس وزينة رمضان وصلت، شوفها" %}</a>{% endif %}
-<section class="hero"><h1>{% trans "منتجات 3D" %}</h1><p>{% trans "ألعاب وديكور وأدوات بنطبعها باللون اللي تختاره." %}</p></section>
+<section class="hero"><h1>{% trans "منتجات 3D" %}</h1><p>{{ store.l_description }}</p></section>
 {% else %}<section class="rt">
 {% include 'clients/_ramadan_tent.html' %}
 <div class="w hero"><h1>{% trans "رمضان" %}</h1>
-<p>{% trans "فوانيس وزينة وهدايا بنصمّمها ونطبعها 3D، باسمك أو بلوجو شركتك." %}</p></div>
+<p>{{ store.l_description }}</p></div>
 </section>{% endif %}
 <main class="w" id="products">
 <nav class="who" aria-label="{% trans 'المنتج لمين؟' %}">{% for a in audiences %}<a href="{{ a.url }}" class="{% if a.on %}on{% endif %}"{% if a.on %} aria-current="true"{% endif %}><i class="fas {{ a.icon }}" aria-hidden="true"></i><b>{{ a.name }}</b><small>{{ a.text }}</small></a>{% endfor %}</nav>
@@ -82,7 +82,7 @@ body.gen{--red:#12468F;--red-d:#0C2F63;--blue:#A3182A}
 {% if page.object_list %}
 <p class="cnt">{% blocktrans count n=page.paginator.count %}{{ n }} منتج{% plural %}{{ n }} منتج{% endblocktrans %}{% if who or kind or q %} · <a href="{{ reset_url }}" style="text-decoration:underline">{% trans "امسح الفلتر" %}</a>{% endif %}</p>
 <div class="g">{% for it in page %}
-<a class="c" href="{% url 'catalog_item' it.item_code %}"><span class="im">{% if it.image %}<img src="{{ it.image.url }}" alt="{{ it.l_title }}" width="560" height="700"{% if forloop.counter > 4 %} loading="lazy"{% endif %}>{% endif %}</span>
+<a class="c" href="{% url 'catalog_item' it.item_code %}"><span class="im">{% if it.photo %}<img src="{{ it.photo }}" alt="{{ it.l_title }}" width="560" height="700"{% if forloop.counter > 4 %} loading="lazy"{% endif %}>{% endif %}</span>
 <h3>{{ it.l_title }}</h3>{% if is_ramadan %}<small>{% if BIDI %}{{ it.size_ar }}{% else %}{{ it.size_en }}{% endif %}</small>{% endif %}<span class="q">{% trans "اطلب سعر" %}</span></a>{% endfor %}
 </div>
 {% if page.has_other_pages %}<nav class="pg" aria-label="{% trans 'الصفحات' %}">{% if prev_url %}<a class="btn" href="{{ prev_url }}">{% trans "السابق" %}</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if next_url %}<a class="btn" href="{{ next_url }}">{% trans "التالي" %}</a>{% endif %}</nav>{% endif %}

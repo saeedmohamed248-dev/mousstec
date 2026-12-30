@@ -1,0 +1,501 @@
+[
+ {
+  "key": "lantern-01",
+  "two": false,
+  "ar": "فانوس كبير بيتركّب، ٢٦ سم",
+  "en": "Large assembled lantern, 26 cm",
+  "dar": "فانوس بيتطبع على مراحل (قاعدة وجسم وسقف وقبة) ويتركّب عندنا، بثمن جوانب مشربية. بيشتغل بشمعة LED بس، مش شمعة نار.",
+  "den": "A lantern printed in stages (base, body, roof and dome) and assembled by us, with eight mashrabiya sides. For LED candles only, never a real flame.",
+  "kind": "lantern",
+  "size": "116 × 116 × 260",
+  "colors": [
+   "navy",
+   "teal",
+   "gold",
+   "red"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cart-01",
+  "two": true,
+  "ar": "عربية أكل مجسمة",
+  "en": "Miniature food cart",
+  "dar": "عربية ديكور بعجل. التصميم الرمضاني عربية فول بالقدرة والأطباق، والعادي عربية آيس كريم. ينفع يتكتب عليها اسم محلك.",
+  "den": "A decor cart on wheels. Ramadan design is a foul cart with its pot and bowls, the everyday one is an ice cream cart. Your shop name can go on it.",
+  "kind": "figure",
+  "size": "105 × 56 × 90",
+  "colors": [
+   "red",
+   "gold",
+   "pink",
+   "teal"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "figure-01",
+  "two": true,
+  "ar": "مجسم شخصية كرتونية",
+  "en": "Cartoon character figure",
+  "dar": "مجسم للمكتب والرف من تصميمنا. التصميم الرمضاني المسحراتي بطبلته، والعادي لاعب كورة برقم تختاره.",
+  "den": "A shelf figure of our own design. Ramadan design is the mesaharaty with his drum, the everyday one is a footballer with the number you choose.",
+  "kind": "figure",
+  "size": "56 × 56 × 76",
+  "colors": [
+   "red",
+   "white",
+   "orange",
+   "green"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "finger-01",
+  "two": true,
+  "ar": "عرايس صوابع للأطفال، ٥ قطع",
+  "en": "Finger puppets for kids, set of 5",
+  "dar": "خمس عرايس صوابع للحكايات. التصميم الرمضاني فانوس وهلال وخروف ومسحراتي وجمل، والعادي قطة وأرنب ودب وضفدع وكتكوت. للأطفال من ٣ سنين وفوق.",
+  "den": "Five finger puppets for story time. Ramadan set: lantern, crescent, sheep, mesaharaty and camel. Everyday set: cat, rabbit, bear, frog and chick. For ages 3 and up.",
+  "kind": "toys",
+  "size": "22 × 22 × 60",
+  "colors": [
+   "orange",
+   "pink",
+   "yellow",
+   "green"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "sleeve-01",
+  "two": true,
+  "ar": "كفر مج مفرّغ",
+  "en": "Openwork mug sleeve",
+  "dar": "كفر بيتلبس على المج ويحمي إيدك من السخونية، بفتحة لليد. التصميم الرمضاني نجوم والعادي خلية نحل.",
+  "den": "A sleeve that slips over your mug and keeps your hand off the heat, with a gap for the handle. Ramadan design has stars, the everyday one has honeycomb.",
+  "kind": "cups",
+  "size": "84 × 84 × 62",
+  "colors": [
+   "purple",
+   "gold",
+   "teal",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "tissue-01",
+  "two": true,
+  "ar": "ستاند علبة مناديل مربع",
+  "en": "Square tissue box cover",
+  "dar": "غطا لعلبة المناديل المكعبة. التصميم الرمضاني عقود ومشربية، والعادي دواير.",
+  "den": "A cover for cube tissue boxes. Ramadan design has arches and mashrabiya, the everyday one has circles.",
+  "kind": "table",
+  "size": "120 × 120 × 124",
+  "colors": [
+   "green",
+   "gold",
+   "white",
+   "pink"
+  ],
+  "for": [
+   "companies",
+   "personal"
+  ]
+ },
+ {
+  "key": "napkin-01",
+  "two": true,
+  "ar": "ستاند مناديل السفرة",
+  "en": "Table napkin holder",
+  "dar": "ستاند مناديل للسفرة. التصميم الرمضاني جامع بقبة ومآذن، والعادي ورقة شجر.",
+  "den": "A napkin holder for the table. Ramadan design is a mosque with dome and minarets, the everyday one is a leaf.",
+  "kind": "table",
+  "size": "132 × 50 × 102",
+  "colors": [
+   "navy",
+   "gold",
+   "green",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "personal"
+  ]
+ },
+ {
+  "key": "rahle-01",
+  "two": true,
+  "ar": "حامل مصحف وكتاب قابل للطي",
+  "en": "Folding book and Quran stand",
+  "dar": "حامل بمفصلة بيتفتح ويتقفل. التصميم الرمضاني نجوم للمصحف، والعادي خلية نحل للكتاب والتابلت.",
+  "den": "A hinged stand that folds flat. Ramadan design has stars for the Quran, the everyday one has honeycomb for a book or tablet.",
+  "kind": "stand",
+  "size": "116 × 100 × 90",
+  "colors": [
+   "brown",
+   "gold",
+   "teal",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "phone-01",
+  "two": true,
+  "ar": "ستاند موبايل للمكتب",
+  "en": "Desk phone stand",
+  "dar": "ستاند ثابت للموبايل بحافة تمسكه. التصميم الرمضاني محراب وهلال، والعادي قطة.",
+  "den": "A steady phone stand with a front lip. Ramadan design is a mihrab with a crescent, the everyday one is a cat.",
+  "kind": "stand",
+  "size": "92 × 84 × 145",
+  "colors": [
+   "navy",
+   "gold",
+   "grey",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-01",
+  "two": true,
+  "ar": "لعبة مفصلية بتتحرك",
+  "en": "Flexible jointed toy",
+  "dar": "لعبة بمفاصل بتتلوي في الإيد. التصميم الرمضاني دودة بطربوش، والعادي ديناصور. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed toy that wiggles in your hand. Ramadan design is a caterpillar with a tarboosh, the everyday one is a dinosaur. For ages 3 and up.",
+  "kind": "toys",
+  "size": "112 × 60 × 28",
+  "colors": [
+   "purple",
+   "gold",
+   "green",
+   "orange"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cup-01",
+  "two": true,
+  "ar": "كوباية مكتب وديكور، النجمة الخاتم وخلية النحل",
+  "en": "Desk and decor cup, khatam stars and honeycomb",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة النجمة الخاتم، والعادي بنقشة خلية النحل. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has khatam stars, the everyday one has honeycomb. For decor and storage, not for direct contact with food or drink.",
+  "kind": "cups",
+  "size": "83 × 83 × 101",
+  "colors": [
+   "navy",
+   "gold",
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "plate-01",
+  "two": true,
+  "ar": "طبق ديكور بحامل، الأرابيسك والورد",
+  "en": "Decor plate with stand, arabesque and flowers",
+  "dar": "طبق ديكور قطره ١٧ سم ومعاه حامل. التصميم الرمضاني بنقشة الأرابيسك، والعادي بنقشة الورد. للأكل المغلّف والديكور بس.",
+  "den": "A 17 cm decor plate with its stand. Ramadan design has arabesque, the everyday one has flowers. For decor and wrapped food only.",
+  "kind": "table",
+  "size": "175 × 175 × 15",
+  "colors": [
+   "navy",
+   "gold",
+   "red",
+   "teal"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cup-02",
+  "two": true,
+  "ar": "كوباية مكتب وديكور، الأرابيسك وموج النيل",
+  "en": "Desk and decor cup, arabesque and nile waves",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة الأرابيسك، والعادي بنقشة موج النيل. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has arabesque, the everyday one has nile waves. For decor and storage, not for direct contact with food or drink.",
+  "kind": "cups",
+  "size": "83 × 83 × 101",
+  "colors": [
+   "navy",
+   "gold",
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "plate-02",
+  "two": true,
+  "ar": "طبق ديكور بحامل، النجمة الخاتم وشعاع الشمس",
+  "en": "Decor plate with stand, khatam stars and sunburst",
+  "dar": "طبق ديكور قطره ١٧ سم ومعاه حامل. التصميم الرمضاني بنقشة النجمة الخاتم، والعادي بنقشة شعاع الشمس. للأكل المغلّف والديكور بس.",
+  "den": "A 17 cm decor plate with its stand. Ramadan design has khatam stars, the everyday one has sunburst. For decor and wrapped food only.",
+  "kind": "table",
+  "size": "175 × 175 × 15",
+  "colors": [
+   "navy",
+   "gold",
+   "red",
+   "teal"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cup-03",
+  "two": true,
+  "ar": "كوباية مكتب وديكور، العقود الفاطمية والقشور",
+  "en": "Desk and decor cup, fatimid arches and scales",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة العقود الفاطمية، والعادي بنقشة القشور. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has fatimid arches, the everyday one has scales. For decor and storage, not for direct contact with food or drink.",
+  "kind": "cups",
+  "size": "83 × 83 × 101",
+  "colors": [
+   "navy",
+   "gold",
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "plate-03",
+  "two": true,
+  "ar": "طبق ديكور بحامل، العقود الفاطمية وخلية النحل",
+  "en": "Decor plate with stand, fatimid arches and honeycomb",
+  "dar": "طبق ديكور قطره ١٧ سم ومعاه حامل. التصميم الرمضاني بنقشة العقود الفاطمية، والعادي بنقشة خلية النحل. للأكل المغلّف والديكور بس.",
+  "den": "A 17 cm decor plate with its stand. Ramadan design has fatimid arches, the everyday one has honeycomb. For decor and wrapped food only.",
+  "kind": "table",
+  "size": "175 × 175 × 15",
+  "colors": [
+   "navy",
+   "gold",
+   "red",
+   "teal"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cup-04",
+  "two": true,
+  "ar": "كوباية مكتب وديكور، شعاع الشمس والورد",
+  "en": "Desk and decor cup, sunburst and flowers",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة شعاع الشمس، والعادي بنقشة الورد. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has sunburst, the everyday one has flowers. For decor and storage, not for direct contact with food or drink.",
+  "kind": "cups",
+  "size": "83 × 83 × 101",
+  "colors": [
+   "navy",
+   "gold",
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "plate-04",
+  "two": true,
+  "ar": "طبق ديكور بحامل، الموزاييك وموج النيل",
+  "en": "Decor plate with stand, mosaic and nile waves",
+  "dar": "طبق ديكور قطره ١٧ سم ومعاه حامل. التصميم الرمضاني بنقشة الموزاييك، والعادي بنقشة موج النيل. للأكل المغلّف والديكور بس.",
+  "den": "A 17 cm decor plate with its stand. Ramadan design has mosaic, the everyday one has nile waves. For decor and wrapped food only.",
+  "kind": "table",
+  "size": "175 × 175 × 15",
+  "colors": [
+   "navy",
+   "gold",
+   "red",
+   "teal"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cup-05",
+  "two": true,
+  "ar": "كوباية مكتب وديكور، الموزاييك والزجزاج",
+  "en": "Desk and decor cup, mosaic and zigzag",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة الموزاييك، والعادي بنقشة الزجزاج. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has mosaic, the everyday one has zigzag. For decor and storage, not for direct contact with food or drink.",
+  "kind": "cups",
+  "size": "83 × 83 × 101",
+  "colors": [
+   "navy",
+   "gold",
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "plate-05",
+  "two": true,
+  "ar": "طبق ديكور بحامل، المشربية المفرّغة والقشور",
+  "en": "Decor plate with stand, openwork mashrabiya and scales",
+  "dar": "طبق ديكور قطره ١٧ سم ومعاه حامل. التصميم الرمضاني بنقشة المشربية المفرّغة، والعادي بنقشة القشور. للأكل المغلّف والديكور بس.",
+  "den": "A 17 cm decor plate with its stand. Ramadan design has openwork mashrabiya, the everyday one has scales. For decor and wrapped food only.",
+  "kind": "table",
+  "size": "175 × 175 × 15",
+  "colors": [
+   "navy",
+   "gold",
+   "red",
+   "teal"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cup-06",
+  "two": true,
+  "ar": "كوباية مكتب وديكور، الدوّامة والبازل",
+  "en": "Desk and decor cup, swirl and puzzle",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة الدوّامة، والعادي بنقشة البازل. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has swirl, the everyday one has puzzle. For decor and storage, not for direct contact with food or drink.",
+  "kind": "cups",
+  "size": "83 × 83 × 101",
+  "colors": [
+   "navy",
+   "gold",
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "plate-06",
+  "two": true,
+  "ar": "طبق ديكور بحامل، الدوّامة والمعيّنات",
+  "en": "Decor plate with stand, swirl and harlequin",
+  "dar": "طبق ديكور قطره ١٧ سم ومعاه حامل. التصميم الرمضاني بنقشة الدوّامة، والعادي بنقشة المعيّنات. للأكل المغلّف والديكور بس.",
+  "den": "A 17 cm decor plate with its stand. Ramadan design has swirl, the everyday one has harlequin. For decor and wrapped food only.",
+  "kind": "table",
+  "size": "175 × 175 × 15",
+  "colors": [
+   "navy",
+   "gold",
+   "red",
+   "teal"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cup-07",
+  "two": true,
+  "ar": "كوباية مكتب وديكور، المشربية المفرّغة والمعيّنات",
+  "en": "Desk and decor cup, openwork mashrabiya and harlequin",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة المشربية المفرّغة، والعادي بنقشة المعيّنات. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has openwork mashrabiya, the everyday one has harlequin. For decor and storage, not for direct contact with food or drink.",
+  "kind": "cups",
+  "size": "83 × 83 × 101",
+  "colors": [
+   "navy",
+   "gold",
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "cup-08",
+  "two": true,
+  "ar": "كوباية مكتب وديكور، الضفيرة والموزاييك",
+  "en": "Desk and decor cup, woven and mosaic",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة الضفيرة، والعادي بنقشة الموزاييك. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has woven, the everyday one has mosaic. For decor and storage, not for direct contact with food or drink.",
+  "kind": "cups",
+  "size": "83 × 83 × 101",
+  "colors": [
+   "navy",
+   "gold",
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ }
+]

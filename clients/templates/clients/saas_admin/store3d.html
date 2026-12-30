@@ -1,0 +1,128 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_language_bidi as LANGUAGE_BIDI %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% trans "منتجات رمضان والـ3D" %} — Mouss Tec Super Admin</title>
+    <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+    <style>
+        :root { --ink:#1C2430; --navy:#1E2A57; --muted:#5F6470; --line:#E6E1D8; --bg:#F5F3EE; --green:#15803d; --red:#b91c1c; }
+        * { box-sizing:border-box; }
+        body { font-family:'IBM Plex Sans Arabic','Cairo',sans-serif; background:var(--bg); color:var(--ink); margin:0; }
+        .container { max-width:1180px; margin:0 auto; padding:20px 16px 90px; }
+        .breadcrumb { font-size:13px; color:var(--muted); margin-bottom:10px; } .breadcrumb a { color:var(--navy); }
+        h1 { color:var(--navy); font-size:24px; margin:0 0 14px; } h2 { font-size:16px; margin:0 0 10px; }
+        .box { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; }
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:42px; border:1px solid #CFC8BA; background:#fff; color:var(--navy); border-radius:10px; padding:8px 14px; font:inherit; font-size:14px; font-weight:700; text-decoration:none; cursor:pointer; }
+        .btn.main { background:var(--navy); border-color:var(--navy); color:#fff; } .btn.red { color:var(--red); }
+        input[type=text],input[type=search],input[type=number],select,textarea { width:100%; border:1px solid #CFC8BA; border-radius:10px; padding:9px 10px; font:inherit; font-size:16px; background:#fff; min-height:42px; }
+        input[type=checkbox] { width:20px; height:20px; accent-color:var(--navy); }
+        a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:3px solid #7aa2ff; outline-offset:1px; }
+        .msg { padding:10px 14px; border-radius:10px; margin-bottom:10px; background:#dcfce7; color:#14532d; } .msg.error { background:#fee2e2; color:#7f1d1d; }
+        .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+        .stores { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; margin-bottom:14px; }
+        .stores label { display:block; font-size:13px; color:var(--muted); margin:8px 0 4px; }
+        .on-off { display:flex !important; align-items:center; gap:8px; font-size:15px !important; color:var(--ink) !important; font-weight:700; }
+        .filters { display:grid; grid-template-columns:2fr repeat(5,1fr) auto; gap:8px; margin-bottom:12px; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:12px; margin:12px 0; }
+        .it { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; position:relative; }
+        .it.off { opacity:.62; } .it .ph { display:flex; aspect-ratio:4/5; background:#eee; }
+        .it .ph img { flex:1; min-width:0; object-fit:cover; height:100%; }
+        .it .ck { position:absolute; top:0; inset-inline-start:0; padding:10px; } .it .ck input { width:24px; height:24px; }
+        .it .tx { padding:8px 10px 10px; font-size:13.5px; line-height:1.5; } .it .tx a { color:var(--ink); font-weight:700; text-decoration:none; }
+        .it small { color:var(--muted); display:block; }
+        .bulk { position:sticky; bottom:0; background:#fff; border:1px solid var(--line); border-radius:14px 14px 0 0; padding:10px; box-shadow:0 -4px 14px rgba(0,0,0,.07); }
+        .bulk select,.bulk input[type=text] { width:auto; flex:1 1 130px; }
+        .pager { display:flex; justify-content:center; align-items:center; gap:10px; margin:14px 0; }
+        @media (max-width:800px) { .filters { grid-template-columns:1fr 1fr; } .filters input[type=search] { grid-column:1/-1; } .grid { grid-template-columns:1fr 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb"><a href="/superadmin/">{% trans "لوحة المالك" %}</a> / {% trans "منتجات رمضان والـ3D" %}</div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+        <h1 style="margin:0;">{% trans "منتجات رمضان والـ3D" %}</h1>
+        <div class="row">
+            <a class="btn main" href="{% url 'store3d_admin_new' %}"><i class="fas fa-plus"></i> {% trans "منتج جديد" %}</a>
+            <a class="btn" href="{% url 'store3d_admin_export' %}?{{ qs }}"><i class="fas fa-file-excel"></i> {% trans "تحميل Excel" %}</a>
+            <a class="btn" href="{% url 'catalog_requests_admin' %}">{% trans "طلبات الأسعار" %}</a>
+        </div>
+    </div>
+    {% for m in messages %}<div class="msg {{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+
+    <div class="stores">
+        {% for s in stores %}
+        <form class="box" method="post" action="{% url 'store3d_admin_store' s.pk %}">{% csrf_token %}
+            <h2>{{ s.l_name }} · {% blocktrans with a=s.shown b=s.total %}{{ a }} ظاهر من {{ b }}{% endblocktrans %}</h2>
+            <label class="on-off">{{ s.form.is_active }} {{ s.form.is_active.label }}</label>
+            <label for="{{ s.form.description.id_for_label }}">{{ s.form.description.label }}</label>{{ s.form.description }}
+            <label for="{{ s.form.description_en.id_for_label }}">{{ s.form.description_en.label }}</label>{{ s.form.description_en }}
+            <div class="row" style="margin-top:10px;"><button class="btn main" type="submit">{% trans "احفظ" %}</button>
+                <a class="btn" href="{{ s.page_url }}" target="_blank" rel="noopener">{% trans "افتح الصفحة" %}</a></div>
+        </form>
+        {% endfor %}
+    </div>
+
+    <form class="filters" method="get">
+        <input type="search" name="q" value="{{ f.q }}" placeholder="{% trans 'دوّر باسم المنتج' %}" aria-label="{% trans 'دوّر باسم المنتج' %}">
+        <select name="store" aria-label="{% trans 'المتجر' %}"><option value="">{% trans "المتجرين" %}</option>{% for s in stores %}<option value="{{ s.slug }}"{% if f.store == s.slug %} selected{% endif %}>{{ s.l_name }}</option>{% endfor %}</select>
+        <select name="kind" aria-label="{% trans 'نوع المنتج' %}"><option value="">{% trans "كل الأنواع" %}</option>{% for k, n in kinds %}<option value="{{ k }}"{% if f.kind == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+        <select name="for" aria-label="{% trans 'المنتج لمين؟' %}"><option value="">{% trans "لكل الناس" %}</option>{% for a in audiences %}<option value="{{ a.0 }}"{% if f.for == a.0 %} selected{% endif %}>{{ a.1 }}</option>{% endfor %}</select>
+        <select name="show" aria-label="{% trans 'الحالة' %}"><option value="">{% trans "ظاهر ومخفي" %}</option><option value="on"{% if f.show == 'on' %} selected{% endif %}>{% trans "الظاهر" %}</option><option value="off"{% if f.show == 'off' %} selected{% endif %}>{% trans "المخفي" %}</option></select>
+        <select name="photo" aria-label="{% trans 'الصور' %}"><option value="">{% trans "كل الصور" %}</option><option value="two"{% if f.photo == 'two' %} selected{% endif %}>{% trans "بصورتين" %}</option><option value="one"{% if f.photo == 'one' %} selected{% endif %}>{% trans "بصورة واحدة" %}</option></select>
+        <button class="btn main" type="submit">{% trans "بحث" %}</button>
+    </form>
+
+    <form method="post" action="{% url 'store3d_admin_bulk' %}" id="bulk">{% csrf_token %}
+        <input type="hidden" name="back" value="{{ back }}">
+        {% for k, v in f.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <div class="row"><label class="row" style="min-height:42px;"><input type="checkbox" id="all"> {% trans "علّم على الصفحة كلها" %}</label><span style="color:var(--muted);">{% blocktrans count n=page.paginator.count %}{{ n }} منتج{% plural %}{{ n }} منتج{% endblocktrans %}</span></div>
+        <div class="grid">
+            {% for it in page %}
+            <div class="it{% if not it.is_active %} off{% endif %}">
+                <label class="ck"><input type="checkbox" name="ids" value="{{ it.pk }}" aria-label="{{ it.l_title }}"></label>
+                <a class="ph" href="{% url 'store3d_admin_item' it.pk %}" tabindex="-1" aria-hidden="true">{% if it.image %}<img src="{{ it.image.url }}" alt="" loading="lazy">{% endif %}{% if it.photo2 %}<img src="{{ it.photo2 }}" alt="" loading="lazy">{% endif %}</a>
+                <div class="tx"><a href="{% url 'store3d_admin_item' it.pk %}">{{ it.l_title }}</a>
+                    <small>{{ it.kind_name }}{% if it.price_from is not None %} · <span dir="ltr">{{ it.price_from|floatformat:"-2" }}</span> {% trans "ج.م" %}{% endif %}{% if not it.is_active %} · {% trans "مخفي" %}{% endif %}</small></div>
+            </div>
+            {% empty %}<p>{% trans "مفيش منتجات بالفلتر ده." %}</p>{% endfor %}
+        </div>
+        {% if page.has_other_pages %}<nav class="pager" aria-label="{% trans 'الصفحات' %}">{% if page.has_previous %}<a class="btn" href="?{{ qs }}&amp;page={{ page.previous_page_number }}">{% trans "السابق" %}</a>{% endif %}<span dir="ltr">{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn" href="?{{ qs }}&amp;page={{ page.next_page_number }}">{% trans "التالي" %}</a>{% endif %}</nav>{% endif %}
+        <div class="bulk row">
+            <select name="scope" aria-label="{% trans 'على مين' %}"><option value="">{% trans "المتعلّم عليهم" %}</option><option value="all">{% blocktrans with n=page.paginator.count %}كل النتيجة ({{ n }}){% endblocktrans %}</option></select>
+            <select name="action" id="act" aria-label="{% trans 'التعديل' %}">
+                <option value="show">{% trans "اظهرهم" %}</option><option value="hide">{% trans "اخفيهم" %}</option>
+                <option value="price">{% trans "السعر يبدأ من" %}</option><option value="kind">{% trans "غيّر النوع" %}</option>
+                <option value="for_add">{% trans "ضيف لفئة" %}</option><option value="for_del">{% trans "شيل من فئة" %}</option>
+            </select>
+            <input type="text" inputmode="decimal" name="value" data-for="price" placeholder="{% trans 'السعر بالجنيه' %}" aria-label="{% trans 'السعر بالجنيه' %}" hidden disabled>
+            <select name="value" data-for="kind" aria-label="{% trans 'نوع المنتج' %}" hidden disabled>{% for k, n in kinds %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+            <select name="value" data-for="for_add for_del" aria-label="{% trans 'المنتج لمين؟' %}" hidden disabled>{% for a in audiences %}<option value="{{ a.0 }}">{{ a.1 }}</option>{% endfor %}</select>
+            <button class="btn main" type="submit">{% trans "نفّذ" %}</button>
+        </div>
+    </form>
+</div>
+<script>
+(function () {
+    var form = document.getElementById('bulk'), act = document.getElementById('act');
+    document.getElementById('all').addEventListener('change', function () {
+        var on = this.checked;
+        form.querySelectorAll('input[name=ids]').forEach(function (c) { c.checked = on; });
+    });
+    function sync() {
+        form.querySelectorAll('[data-for]').forEach(function (el) {
+            var on = el.dataset.for.split(' ').indexOf(act.value) > -1;
+            el.hidden = !on; el.disabled = !on;
+        });
+    }
+    act.addEventListener('change', sync); sync();
+    form.addEventListener('submit', function (e) {
+        if (form.scope.value === 'all' && !confirm('{% trans "التعديل هيتنفّذ على كل نتيجة البحث. تمام؟"|escapejs %}')) e.preventDefault();
+    });
+})();
+</script>
+</body>
+</html>
