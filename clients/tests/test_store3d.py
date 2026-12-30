@@ -99,6 +99,12 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         self.assertIn('cart-01-n', html)
         self.assertIn('cart-01-r', html)
 
+    def test_customer_is_told_the_photo_is_a_render_until_a_real_one_is_uploaded(self):
+        url, note = f'/marketplace/catalog/item/{self.item.item_code}/', 'الصور تصميم بالكمبيوتر'
+        self.assertContains(self.web.get(url), note)
+        self._post(self.item.pk, photo=_png())
+        self.assertNotContains(self.web.get(url), note)
+
     def test_seed_again_changes_nothing(self):
         CatalogItem.objects.filter(pk=self.item.pk).update(title='من الأدمن', is_active=False)
         self.assertEqual(store3d.seed(CatalogStore, CatalogItem, storage=self.storage), (0, 0))

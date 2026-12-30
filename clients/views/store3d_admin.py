@@ -146,6 +146,7 @@ class ItemForm(forms.ModelForm):
         name = f"{store3d.STORAGE_DIR}/{opts['key']}"
         if d.get('photo'):
             item.image.name = default_storage.save(f'{name}.webp', _webp(d['photo']))
+            opts['own_photo'] = True      # صورة حقيقية من الأدمن ⇒ جملة «تصميم بالكمبيوتر» تتشال
         if d.get('photo2'):
             opts['image2'] = default_storage.save(f'{name}-2.webp', _webp(d['photo2']))
         elif d.get('drop_photo2'):

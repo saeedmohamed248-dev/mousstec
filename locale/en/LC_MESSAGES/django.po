@@ -36138,3 +36138,6 @@ msgstr "Write each tier like 1-10 = 90, consecutive from 1, with the last one li
 
 msgid "منتجات رمضان"
 msgstr "Ramadan products"
+
+msgid "المنتجات اللي ليها صورتين، رمضانية وعادية، صورها تصميم بالكمبيوتر بمقاسات القطعة الحقيقية."
+msgstr "Products with two photos, Ramadan and everyday, are shown as computer renders made to the real dimensions."

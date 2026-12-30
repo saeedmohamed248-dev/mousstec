@@ -35,6 +35,14 @@ def second_url(item):
     return storage_url((item.options or {}).get('image2'))
 
 
+def is_render(item):
+    """صورة المنتج تصميم كمبيوتر (مش صورة حقيقية) ⇒ العميل لازم يعرف. بتتشال أول ما الأدمن يرفع صورته."""
+    opts = item.options or {}
+    if item.store.slug not in SLUGS or opts.get('own_photo') or str(opts.get('key', '')).startswith('admin-'):
+        return False
+    return item.store.slug == ramadan3d.STORE_SLUG or 'image2' in opts
+
+
 def page_items(store):
     """منتجات صفحة المتجر + منتجات المتجر التاني (لو ظاهر) اللي ليها صورة تناسب الصفحة دي."""
     from clients.models import CatalogItem
