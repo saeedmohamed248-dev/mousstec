@@ -1824,5 +1824,735 @@
    "gifts",
    "personal"
   ]
+ },
+ {
+  "key": "animal-01",
+  "two": true,
+  "ar": "مجسم دب قاعد",
+  "en": "Sitting bear figure",
+  "dar": "مجسم دب على قاعدة. التصميم الرمضاني بطربوش وماسك فانوس، والعادي بفيونكة.",
+  "den": "A bear figure on a base. Ramadan design wears a tarboosh and holds a lantern, the everyday one wears a bow.",
+  "kind": "figure",
+  "size": "60 × 60 × 76",
+  "colors": [
+   "brown",
+   "beige",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "bookend-01",
+  "two": true,
+  "ar": "سنّادة كتب محراب بمشربية أو دب",
+  "en": "Bookend, mihrab with mashrabiya or bear",
+  "dar": "سنّادة للكتب على المكتب أو الرف. التصميم الرمضاني محراب بمشربية، والعادي دب. الكتب للتوضيح ومش مع المنتج.",
+  "den": "A bookend for desk or shelf. Ramadan design is mihrab with mashrabiya, the everyday one is bear. Books are not included.",
+  "kind": "stand",
+  "size": "85 × 88 × 122",
+  "colors": [
+   "teal",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "planter-01",
+  "two": true,
+  "ar": "أصيص زرع مثمّن بطبق",
+  "en": "Planter with saucer, octagon",
+  "dar": "أصيص للصبّار والزرع الصغير. التصميم الرمضاني بحافة ولمسات دهبي، والعادي بلونين. الزرع اللي في الصورة للتوضيح ومش مع المنتج.",
+  "den": "A planter for cacti and small plants. Ramadan design has gold trim, the everyday one is two-tone. The plant shown is not included.",
+  "kind": "decor",
+  "size": "100 × 100 × 64",
+  "colors": [
+   "green",
+   "gold",
+   "beige",
+   "red"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "ride-01",
+  "two": true,
+  "ar": "لعبة عربية ملاكي",
+  "en": "Toy car",
+  "dar": "لعبة عربية ملاكي من تصميمنا. التصميم الرمضاني بفانوس فوقيها وألوان دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A toy car of our own design. Ramadan design carries a lantern with gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "104 × 44 × 53",
+  "colors": [
+   "green",
+   "gold",
+   "red",
+   "white"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "spintop-01",
+  "two": true,
+  "ar": "نحلة دوّارة، ٨ شرايح",
+  "en": "Spinning top, eight stripes",
+  "dar": "نحلة بتلف بالإيد على الترابيزة. التصميم الرمضاني بلمسات دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A hand-spun top for the table. Ramadan design has gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "70 × 70 × 70",
+  "colors": [
+   "green",
+   "gold",
+   "white",
+   "beige",
+   "red"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "wallart-01",
+  "two": true,
+  "ar": "لوحة حيطة مدوّرة، جامع وشجرة",
+  "en": "Round wall art, mosque and tree",
+  "dar": "لوحة مفرّغة قطرها حوالي ١٧ سم. التصميم الرمضاني جامع، والعادي شجرة. بتتعلّق بمسمار صغير أو لزق وش ووش.",
+  "den": "An openwork wall piece about 17 cm wide. Ramadan design is mosque, the everyday one is tree. Hangs on a small nail or double-sided tape.",
+  "kind": "decor",
+  "size": "167 × 167 × 6",
+  "colors": [
+   "navy",
+   "gold",
+   "green",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "animal-02",
+  "two": true,
+  "ar": "مجسم أرنب قاعد",
+  "en": "Sitting rabbit figure",
+  "dar": "مجسم أرنب على قاعدة. التصميم الرمضاني بطربوش وماسك فانوس، والعادي بفيونكة.",
+  "den": "A rabbit figure on a base. Ramadan design wears a tarboosh and holds a lantern, the everyday one wears a bow.",
+  "kind": "figure",
+  "size": "60 × 60 × 92",
+  "colors": [
+   "pink",
+   "white",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "bookend-02",
+  "two": true,
+  "ar": "سنّادة كتب هلال ونجمة أو قلب",
+  "en": "Bookend, crescent and star or heart",
+  "dar": "سنّادة للكتب على المكتب أو الرف. التصميم الرمضاني هلال ونجمة، والعادي قلب. الكتب للتوضيح ومش مع المنتج.",
+  "den": "A bookend for desk or shelf. Ramadan design is crescent and star, the everyday one is heart. Books are not included.",
+  "kind": "stand",
+  "size": "85 × 88 × 122",
+  "colors": [
+   "navy",
+   "pink"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "planter-02",
+  "two": true,
+  "ar": "أصيص زرع خماسي بطبق",
+  "en": "Planter with saucer, pentagon",
+  "dar": "أصيص للصبّار والزرع الصغير. التصميم الرمضاني بحافة ولمسات دهبي، والعادي بلونين. الزرع اللي في الصورة للتوضيح ومش مع المنتج.",
+  "den": "A planter for cacti and small plants. Ramadan design has gold trim, the everyday one is two-tone. The plant shown is not included.",
+  "kind": "decor",
+  "size": "96 × 96 × 64",
+  "colors": [
+   "purple",
+   "gold",
+   "sky",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "ride-02",
+  "two": true,
+  "ar": "لعبة أتوبيس",
+  "en": "Toy bus",
+  "dar": "لعبة أتوبيس من تصميمنا. التصميم الرمضاني بفانوس فوقيها وألوان دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A toy bus of our own design. Ramadan design carries a lantern with gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "114 × 44 × 66",
+  "colors": [
+   "purple",
+   "gold",
+   "yellow",
+   "white"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "spintop-02",
+  "two": true,
+  "ar": "نحلة دوّارة، ملفوفة",
+  "en": "Spinning top, swirl",
+  "dar": "نحلة بتلف بالإيد على الترابيزة. التصميم الرمضاني بلمسات دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A hand-spun top for the table. Ramadan design has gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "70 × 70 × 70",
+  "colors": [
+   "maroon",
+   "gold",
+   "orange",
+   "navy",
+   "yellow"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "wallart-02",
+  "two": true,
+  "ar": "لوحة حيطة مدوّرة، فانوس وقطة",
+  "en": "Round wall art, lantern and cat",
+  "dar": "لوحة مفرّغة قطرها حوالي ١٧ سم. التصميم الرمضاني فانوس، والعادي قطة. بتتعلّق بمسمار صغير أو لزق وش ووش.",
+  "den": "An openwork wall piece about 17 cm wide. Ramadan design is lantern, the everyday one is cat. Hangs on a small nail or double-sided tape.",
+  "kind": "decor",
+  "size": "167 × 167 × 6",
+  "colors": [
+   "maroon",
+   "gold",
+   "black",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "animal-03",
+  "two": true,
+  "ar": "مجسم بطريق قاعد",
+  "en": "Sitting penguin figure",
+  "dar": "مجسم بطريق على قاعدة. التصميم الرمضاني بطربوش وماسك فانوس، والعادي بفيونكة.",
+  "den": "A penguin figure on a base. Ramadan design wears a tarboosh and holds a lantern, the everyday one wears a bow.",
+  "kind": "figure",
+  "size": "60 × 60 × 76",
+  "colors": [
+   "navy",
+   "white",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "bookend-03",
+  "two": true,
+  "ar": "سنّادة كتب جامع أو جبل",
+  "en": "Bookend, mosque or mountain",
+  "dar": "سنّادة للكتب على المكتب أو الرف. التصميم الرمضاني جامع، والعادي جبل. الكتب للتوضيح ومش مع المنتج.",
+  "den": "A bookend for desk or shelf. Ramadan design is mosque, the everyday one is mountain. Books are not included.",
+  "kind": "stand",
+  "size": "85 × 88 × 122",
+  "colors": [
+   "maroon",
+   "green"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "planter-03",
+  "two": true,
+  "ar": "أصيص زرع ملفوف واسع بطبق",
+  "en": "Planter with saucer, wide twisted",
+  "dar": "أصيص للصبّار والزرع الصغير. التصميم الرمضاني بحافة ولمسات دهبي، والعادي بلونين. الزرع اللي في الصورة للتوضيح ومش مع المنتج.",
+  "den": "A planter for cacti and small plants. Ramadan design has gold trim, the everyday one is two-tone. The plant shown is not included.",
+  "kind": "decor",
+  "size": "96 × 96 × 64",
+  "colors": [
+   "maroon",
+   "gold",
+   "navy",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "ride-03",
+  "two": true,
+  "ar": "لعبة قطر",
+  "en": "Toy train engine",
+  "dar": "لعبة قطر من تصميمنا. التصميم الرمضاني بفانوس فوقيها وألوان دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A toy train engine of our own design. Ramadan design carries a lantern with gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "124 × 48 × 72",
+  "colors": [
+   "red",
+   "gold",
+   "green"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "spintop-03",
+  "two": true,
+  "ar": "نحلة دوّارة، ٦ شرايح",
+  "en": "Spinning top, six stripes",
+  "dar": "نحلة بتلف بالإيد على الترابيزة. التصميم الرمضاني بلمسات دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A hand-spun top for the table. Ramadan design has gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "70 × 70 × 70",
+  "colors": [
+   "teal",
+   "gold",
+   "white",
+   "pink"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "wallart-03",
+  "two": true,
+  "ar": "لوحة حيطة مدوّرة، هلال ونجمة وشمس",
+  "en": "Round wall art, crescent and star and sun",
+  "dar": "لوحة مفرّغة قطرها حوالي ١٧ سم. التصميم الرمضاني هلال ونجمة، والعادي شمس. بتتعلّق بمسمار صغير أو لزق وش ووش.",
+  "den": "An openwork wall piece about 17 cm wide. Ramadan design is crescent and star, the everyday one is sun. Hangs on a small nail or double-sided tape.",
+  "kind": "decor",
+  "size": "167 × 167 × 6",
+  "colors": [
+   "purple",
+   "gold",
+   "orange",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "animal-04",
+  "two": true,
+  "ar": "مجسم فيل قاعد",
+  "en": "Sitting elephant figure",
+  "dar": "مجسم فيل على قاعدة. التصميم الرمضاني بطربوش وماسك فانوس، والعادي بفيونكة.",
+  "den": "A elephant figure on a base. Ramadan design wears a tarboosh and holds a lantern, the everyday one wears a bow.",
+  "kind": "figure",
+  "size": "60 × 60 × 76",
+  "colors": [
+   "grey",
+   "pink",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "bookend-04",
+  "two": true,
+  "ar": "سنّادة كتب نجمة ثمانية أو عمارات",
+  "en": "Bookend, eight-point star or city skyline",
+  "dar": "سنّادة للكتب على المكتب أو الرف. التصميم الرمضاني نجمة ثمانية، والعادي عمارات. الكتب للتوضيح ومش مع المنتج.",
+  "den": "A bookend for desk or shelf. Ramadan design is eight-point star, the everyday one is city skyline. Books are not included.",
+  "kind": "stand",
+  "size": "85 × 88 × 122",
+  "colors": [
+   "purple",
+   "grey"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "planter-04",
+  "two": true,
+  "ar": "أصيص زرع مدوّر بوش بطبق",
+  "en": "Planter with saucer, round smiley",
+  "dar": "أصيص للصبّار والزرع الصغير. التصميم الرمضاني بنجوم دهبي بارزة، والعادي بوش بيضحك. الزرع اللي في الصورة للتوضيح ومش مع المنتج.",
+  "den": "A planter for cacti and small plants. Ramadan design has raised gold stars, the everyday one a smiling face. The plant shown is not included.",
+  "kind": "decor",
+  "size": "92 × 92 × 64",
+  "colors": [
+   "red",
+   "gold",
+   "green",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "ride-04",
+  "two": true,
+  "ar": "لعبة عربية نقل",
+  "en": "Toy truck",
+  "dar": "لعبة عربية نقل من تصميمنا. التصميم الرمضاني بفانوس فوقيها وألوان دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A toy truck of our own design. Ramadan design carries a lantern with gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "120 × 44 × 64",
+  "colors": [
+   "navy",
+   "purple",
+   "gold",
+   "yellow"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "spintop-04",
+  "two": true,
+  "ar": "نحلة دوّارة، شمس",
+  "en": "Spinning top, sunburst",
+  "dar": "نحلة بتلف بالإيد على الترابيزة. التصميم الرمضاني بلمسات دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A hand-spun top for the table. Ramadan design has gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "70 × 70 × 70",
+  "colors": [
+   "navy",
+   "gold",
+   "pink",
+   "orange",
+   "white"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "wallart-04",
+  "two": true,
+  "ar": "لوحة حيطة مدوّرة، رمضان كريم وبيت",
+  "en": "Round wall art, Ramadan Kareem and home",
+  "dar": "لوحة مفرّغة قطرها حوالي ١٧ سم. التصميم الرمضاني رمضان كريم، والعادي بيت. بتتعلّق بمسمار صغير أو لزق وش ووش.",
+  "den": "An openwork wall piece about 17 cm wide. Ramadan design is Ramadan Kareem, the everyday one is home. Hangs on a small nail or double-sided tape.",
+  "kind": "decor",
+  "size": "167 × 167 × 6",
+  "colors": [
+   "green",
+   "gold",
+   "brown",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "animal-05",
+  "two": true,
+  "ar": "مجسم أسد قاعد",
+  "en": "Sitting lion figure",
+  "dar": "مجسم أسد على قاعدة. التصميم الرمضاني بطربوش وماسك فانوس، والعادي بفيونكة.",
+  "den": "A lion figure on a base. Ramadan design wears a tarboosh and holds a lantern, the everyday one wears a bow.",
+  "kind": "figure",
+  "size": "60 × 60 × 76",
+  "colors": [
+   "yellow",
+   "orange",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "planter-05",
+  "two": true,
+  "ar": "أصيص زرع سداسي بطبق",
+  "en": "Planter with saucer, hexagon",
+  "dar": "أصيص للصبّار والزرع الصغير. التصميم الرمضاني بحافة ولمسات دهبي، والعادي بلونين. الزرع اللي في الصورة للتوضيح ومش مع المنتج.",
+  "den": "A planter for cacti and small plants. Ramadan design has gold trim, the everyday one is two-tone. The plant shown is not included.",
+  "kind": "decor",
+  "size": "98 × 98 × 64",
+  "colors": [
+   "teal",
+   "gold",
+   "pink",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "ride-05",
+  "two": true,
+  "ar": "لعبة طيارة مروحة",
+  "en": "Toy propeller plane",
+  "dar": "لعبة طيارة مروحة من تصميمنا. التصميم الرمضاني بفانوس فوقيها وألوان دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A toy propeller plane of our own design. Ramadan design carries a lantern with gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "110 × 88 × 54",
+  "colors": [
+   "teal",
+   "gold",
+   "sky",
+   "red"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "wallart-05",
+  "two": true,
+  "ar": "لوحة حيطة مدوّرة، نجمة ثمانية وقلب",
+  "en": "Round wall art, eight-point star and heart",
+  "dar": "لوحة مفرّغة قطرها حوالي ١٧ سم. التصميم الرمضاني نجمة ثمانية، والعادي قلب. بتتعلّق بمسمار صغير أو لزق وش ووش.",
+  "den": "An openwork wall piece about 17 cm wide. Ramadan design is eight-point star, the everyday one is heart. Hangs on a small nail or double-sided tape.",
+  "kind": "decor",
+  "size": "167 × 167 × 6",
+  "colors": [
+   "teal",
+   "gold",
+   "red",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "animal-06",
+  "two": true,
+  "ar": "مجسم خروف قاعد",
+  "en": "Sitting sheep figure",
+  "dar": "مجسم خروف على قاعدة. التصميم الرمضاني بطربوش وماسك فانوس، والعادي بفيونكة.",
+  "den": "A sheep figure on a base. Ramadan design wears a tarboosh and holds a lantern, the everyday one wears a bow.",
+  "kind": "figure",
+  "size": "60 × 60 × 76",
+  "colors": [
+   "white",
+   "beige",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "planter-06",
+  "two": true,
+  "ar": "أصيص زرع ملفوف ضيّق بطبق",
+  "en": "Planter with saucer, slim twisted",
+  "dar": "أصيص للصبّار والزرع الصغير. التصميم الرمضاني بحافة ولمسات دهبي، والعادي بلونين. الزرع اللي في الصورة للتوضيح ومش مع المنتج.",
+  "den": "A planter for cacti and small plants. Ramadan design has gold trim, the everyday one is two-tone. The plant shown is not included.",
+  "kind": "decor",
+  "size": "94 × 94 × 64",
+  "colors": [
+   "navy",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "ride-06",
+  "two": true,
+  "ar": "لعبة مركب",
+  "en": "Toy boat",
+  "dar": "لعبة مركب من تصميمنا. التصميم الرمضاني بفانوس فوقيها وألوان دهبي، والعادي بألوان مبهجة. للأطفال من ٣ سنين وفوق.",
+  "den": "A toy boat of our own design. Ramadan design carries a lantern with gold touches, the everyday one has bright colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "124 × 44 × 66",
+  "colors": [
+   "maroon",
+   "gold",
+   "orange",
+   "white"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "wallart-06",
+  "two": true,
+  "ar": "لوحة حيطة مدوّرة، قبة ومشربية وجبال",
+  "en": "Round wall art, dome and mashrabiya and mountains",
+  "dar": "لوحة مفرّغة قطرها حوالي ١٧ سم. التصميم الرمضاني قبة ومشربية، والعادي جبال. بتتعلّق بمسمار صغير أو لزق وش ووش.",
+  "den": "An openwork wall piece about 17 cm wide. Ramadan design is dome and mashrabiya, the everyday one is mountains. Hangs on a small nail or double-sided tape.",
+  "kind": "decor",
+  "size": "167 × 167 × 6",
+  "colors": [
+   "red",
+   "gold",
+   "navy",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "animal-07",
+  "two": true,
+  "ar": "مجسم عجل صغير قاعد",
+  "en": "Sitting calf figure",
+  "dar": "مجسم عجل صغير على قاعدة. التصميم الرمضاني بطربوش وماسك فانوس، والعادي بفيونكة.",
+  "den": "A calf figure on a base. Ramadan design wears a tarboosh and holds a lantern, the everyday one wears a bow.",
+  "kind": "figure",
+  "size": "60 × 60 × 76",
+  "colors": [
+   "beige",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "wallart-07",
+  "two": true,
+  "ar": "لوحة حيطة مدوّرة، جمل وهلال وحوت",
+  "en": "Round wall art, camel and crescent and whale",
+  "dar": "لوحة مفرّغة قطرها حوالي ١٧ سم. التصميم الرمضاني جمل وهلال، والعادي حوت. بتتعلّق بمسمار صغير أو لزق وش ووش.",
+  "den": "An openwork wall piece about 17 cm wide. Ramadan design is camel and crescent, the everyday one is whale. Hangs on a small nail or double-sided tape.",
+  "kind": "decor",
+  "size": "167 × 167 × 6",
+  "colors": [
+   "brown",
+   "gold",
+   "navy",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "animal-08",
+  "two": true,
+  "ar": "مجسم ضفدع قاعد",
+  "en": "Sitting frog figure",
+  "dar": "مجسم ضفدع على قاعدة. التصميم الرمضاني بطربوش وماسك فانوس، والعادي بفيونكة.",
+  "den": "A frog figure on a base. Ramadan design wears a tarboosh and holds a lantern, the everyday one wears a bow.",
+  "kind": "figure",
+  "size": "60 × 60 × 76",
+  "colors": [
+   "green",
+   "yellow",
+   "red",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "wallart-08",
+  "two": true,
+  "ar": "لوحة حيطة مدوّرة، عقود وفراشة",
+  "en": "Round wall art, arches and butterfly",
+  "dar": "لوحة مفرّغة قطرها حوالي ١٧ سم. التصميم الرمضاني عقود، والعادي فراشة. بتتعلّق بمسمار صغير أو لزق وش ووش.",
+  "den": "An openwork wall piece about 17 cm wide. Ramadan design is arches, the everyday one is butterfly. Hangs on a small nail or double-sided tape.",
+  "kind": "decor",
+  "size": "167 × 167 × 6",
+  "colors": [
+   "navy",
+   "gold",
+   "pink",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
  }
 ]
