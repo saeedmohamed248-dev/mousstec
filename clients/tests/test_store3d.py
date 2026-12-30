@@ -30,7 +30,7 @@ def _png(name='x.png'):
 class Store3dDataTests(SimpleTestCase):
     def test_products_file(self):
         products = store3d.load_products()
-        self.assertGreater(len(products), 20)
+        self.assertGreater(len(products), 1000)
         for field in ('key', 'ar', 'en'):
             self.assertEqual(len({p[field] for p in products}), len(products), field)
         for p in products:
@@ -57,6 +57,11 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         self.addCleanup(p.stop)
         self.ramadan = CatalogStore.objects.create(slug=ramadan3d.STORE_SLUG, **ramadan3d.STORE)
         self.shop = CatalogStore.objects.create(slug=shop3d.STORE_SLUG, **shop3d.STORE)
+        # أول الدفعات كفاية هنا (الملف كله بيتفحص في Store3dDataTests) — ٢٦٠٠ صورة في كل اختبار بتبطّأ السويت
+        first = store3d.load_products()[:store3d.FIRST]
+        p = mock.patch('clients.store3d.load_products', lambda: first)
+        p.start()
+        self.addCleanup(p.stop)
         store3d.seed(CatalogStore, CatalogItem, storage=self.storage)
         self.item = self.shop.items.get(options__key='cart-01')
         self.web = HttpClient(HTTP_ACCEPT_LANGUAGE='ar')

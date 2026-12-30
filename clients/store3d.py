@@ -9,6 +9,7 @@
 import json
 from pathlib import Path
 
+from django.core.cache import cache
 from django.db.models import Q
 
 from clients import ramadan3d, shop3d
@@ -17,6 +18,7 @@ _BASE = Path(__file__).resolve().parent
 PRODUCTS_FILE = _BASE / 'store3d_products.json'
 PHOTOS_DIR = _BASE / 'store3d_photos'
 STORAGE_DIR = 'catalog/store3d'
+FIRST = 125        # أول دفعات بتظهر الأول، والتشكيلة الكبيرة بعد المنتجات اللي ليها أسعار
 SLUGS = (ramadan3d.STORE_SLUG, shop3d.STORE_SLUG)
 DESIGNS = [['التصميم اللي في الصورة', 'Design as pictured'], ['التصميم الرمضاني', 'Ramadan design'],
            ['التصميم العادي', 'Everyday design'], ['باسم أو لوجو من عندي', 'With my name or logo']]
@@ -65,18 +67,22 @@ def ramadan_strip(limit=12):
     if store is None:
         return {'items': [], 'count': 0}
     items = page_items(store).exclude(image='').exclude(image__isnull=True)
-    rows = list(items.values_list('pk', 'options__kind').order_by('sort', 'id'))
-    seen, ranked = {}, []
-    for pk, kind in rows:
-        seen[kind] = seen.get(kind, 0) + 1
-        ranked.append((seen[kind], pk))
-    pks = [pk for _n, pk in sorted(ranked, key=lambda r: r[0])[:limit]]
+    # المتجر فيه آلاف المنتجات وصفحة السوق عليها زحمة ⇒ الاختيار بيتحفظ ١٠ دقايق (المخفي بيتشال فوراً من in_bulk)
+    saved = cache.get(f'store3d:strip:{limit}')
+    if saved is None:
+        seen, ranked = {}, []
+        for pk, kind in items.values_list('pk', 'options__kind').order_by('sort', 'id'):
+            seen[kind] = seen.get(kind, 0) + 1
+            ranked.append((seen[kind], pk))
+        saved = [pk for _n, pk in sorted(ranked, key=lambda r: r[0])[:limit]], len(ranked)
+        cache.set(f'store3d:strip:{limit}', saved, 600)
+    pks, total = saved
     by_pk = items.in_bulk(pks)
     out = [by_pk[pk] for pk in pks if pk in by_pk]
     for it in out:
         it.photo = page_photo(it, store)
         it.prices = ramadan3d.price_info(it)
-    return {'items': out, 'count': len(rows)}
+    return {'items': out, 'count': total}
 
 
 def load_products():
@@ -132,7 +138,7 @@ def seed(Store, Item, storage=None):
         if p['key'] in have:
             shots += _refresh(have[p['key']], p, save)
             continue
-        item = Item(store=store, **item_fields(p, sort - 1000))      # الجديد يظهر الأول
+        item = Item(store=store, **item_fields(p, sort - 1000 if sort < FIRST else sort + 1000))
         item.image.name = save(p, 'n' if p.get('two') else 'r')
         shots += 1
         if p.get('two'):
