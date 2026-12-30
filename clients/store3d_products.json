@@ -1171,5 +1171,658 @@
    "gifts",
    "personal"
   ]
+ },
+ {
+  "key": "clock-01",
+  "two": true,
+  "ar": "ساعة حيطة، النجمة الخاتم وخلية النحل",
+  "en": "Wall clock, khatam stars and honeycomb",
+  "dar": "ساعة حيطة قطرها حوالي ١٧ سم. التصميم الرمضاني بنقشة النجمة الخاتم وحافة دهبي، والعادي بنقشة خلية النحل. بماكينة ساعة ببطارية بنركّبها إحنا.",
+  "den": "A wall clock about 17 cm wide. Ramadan design has khatam stars with a gold rim, the everyday one has honeycomb. Fitted with a battery clock movement.",
+  "kind": "decor",
+  "size": "178 × 178 × 18",
+  "colors": [
+   "purple",
+   "gold",
+   "sky",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "giftbox-01",
+  "two": true,
+  "ar": "علبة هدايا بغطا، مدوّرة",
+  "en": "Gift box with lid, round",
+  "dar": "علبة هدايا مدوّرة بغطا بيتشال. التصميم الرمضاني غطاه بنقشة النجمة الخاتم وهلال، والعادي بنقشة خلية النحل وفيونكة. للأكل المغلّف والهدايا.",
+  "den": "A round gift box with a lift-off lid. Ramadan lid has khatam stars and a crescent, the everyday one has honeycomb and a bow. For gifts and wrapped sweets.",
+  "kind": "decor",
+  "size": "107 × 107 × 60",
+  "colors": [
+   "navy",
+   "gold",
+   "white",
+   "pink"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "organizer-01",
+  "two": true,
+  "ar": "منظم مكتب أنابيب بارتفاعات مختلفة",
+  "en": "Desk organiser, stepped tubes",
+  "dar": "منظم أقلام وأدوات للمكتب. الرمضاني أنابيب مثمّنة، والعادي سداسية. الأدوات اللي في الصورة للتوضيح.",
+  "den": "A pen and tool organiser. Ramadan design has octagon tubes, the everyday one hexagon tubes. Items shown inside are for illustration.",
+  "kind": "stand",
+  "size": "122 × 62 × 96",
+  "colors": [
+   "navy",
+   "gold",
+   "white",
+   "sky"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "phonestand-01",
+  "two": true,
+  "ar": "ستاند موبايل هلال أو دب",
+  "en": "Phone stand, crescent or bear",
+  "dar": "ستاند ثابت بحافة تمسك الموبايل. التصميم الرمضاني هلال، والعادي دب.",
+  "den": "A steady phone stand with a front lip. Ramadan design is crescent, the everyday one is bear.",
+  "kind": "stand",
+  "size": "92 × 84 × 150",
+  "colors": [
+   "navy",
+   "gold",
+   "brown"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "clock-02",
+  "two": true,
+  "ar": "ساعة حيطة، الأرابيسك والورد",
+  "en": "Wall clock, arabesque and flowers",
+  "dar": "ساعة حيطة قطرها حوالي ١٧ سم. التصميم الرمضاني بنقشة الأرابيسك وحافة دهبي، والعادي بنقشة الورد. بماكينة ساعة ببطارية بنركّبها إحنا.",
+  "den": "A wall clock about 17 cm wide. Ramadan design has arabesque with a gold rim, the everyday one has flowers. Fitted with a battery clock movement.",
+  "kind": "decor",
+  "size": "178 × 178 × 18",
+  "colors": [
+   "maroon",
+   "gold",
+   "navy",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-02",
+  "two": true,
+  "ar": "لعبة سلحفة مفصلية",
+  "en": "Flexible turtle toy",
+  "dar": "سلحفة بمفاصل بتتحرك في الإيد. التصميم الرمضاني بطربوش ولمسات دهبي، والعادي بألوانه. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed turtle that moves in your hand. Ramadan design wears a tarboosh with gold touches, the everyday one has its own colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "78 × 92 × 25",
+  "colors": [
+   "green",
+   "orange",
+   "teal"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "giftbox-02",
+  "two": true,
+  "ar": "علبة هدايا بغطا، سداسية",
+  "en": "Gift box with lid, hexagon",
+  "dar": "علبة هدايا سداسية بغطا بيتشال. التصميم الرمضاني غطاه بنقشة الأرابيسك وهلال، والعادي بنقشة الورد وفيونكة. للأكل المغلّف والهدايا.",
+  "den": "A hexagon gift box with a lift-off lid. Ramadan lid has arabesque and a crescent, the everyday one has flowers and a bow. For gifts and wrapped sweets.",
+  "kind": "decor",
+  "size": "124 × 108 × 60",
+  "colors": [
+   "green",
+   "gold",
+   "beige",
+   "red"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "organizer-02",
+  "two": true,
+  "ar": "منظم مكتب بضهر وخانات",
+  "en": "Desk organiser, with back panel and trays",
+  "dar": "منظم أقلام وأدوات للمكتب. الرمضاني بضهر جامع وهلال، والعادي بضهر عمارات. الأدوات اللي في الصورة للتوضيح.",
+  "den": "A pen and tool organiser. Ramadan design has a mosque skyline, the everyday one a city skyline. Items shown inside are for illustration.",
+  "kind": "stand",
+  "size": "144 × 82 × 115",
+  "colors": [
+   "green",
+   "gold",
+   "grey",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "phonestand-02",
+  "two": true,
+  "ar": "ستاند موبايل فانوس أو أرنب",
+  "en": "Phone stand, lantern or rabbit",
+  "dar": "ستاند ثابت بحافة تمسك الموبايل. التصميم الرمضاني فانوس، والعادي أرنب.",
+  "den": "A steady phone stand with a front lip. Ramadan design is lantern, the everyday one is rabbit.",
+  "kind": "stand",
+  "size": "92 × 84 × 150",
+  "colors": [
+   "red",
+   "gold",
+   "pink",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "clock-03",
+  "two": true,
+  "ar": "ساعة حيطة، شعاع الشمس",
+  "en": "Wall clock, sunburst",
+  "dar": "ساعة حيطة قطرها حوالي ١٧ سم. التصميم الرمضاني بنقشة شعاع الشمس وحافة دهبي، والعادي بنقشة شعاع الشمس. بماكينة ساعة ببطارية بنركّبها إحنا.",
+  "den": "A wall clock about 17 cm wide. Ramadan design has sunburst with a gold rim, the everyday one has sunburst. Fitted with a battery clock movement.",
+  "kind": "decor",
+  "size": "178 × 178 × 18",
+  "colors": [
+   "red",
+   "gold",
+   "green",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-03",
+  "two": true,
+  "ar": "لعبة أخطبوط مفصلية",
+  "en": "Flexible octopus toy",
+  "dar": "أخطبوط بمفاصل بتتحرك في الإيد. التصميم الرمضاني بطربوش ولمسات دهبي، والعادي بألوانه. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed octopus that moves in your hand. Ramadan design wears a tarboosh with gold touches, the everyday one has its own colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "110 × 110 × 45",
+  "colors": [
+   "purple",
+   "pink",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "giftbox-03",
+  "two": true,
+  "ar": "علبة هدايا بغطا، مثمّنة",
+  "en": "Gift box with lid, octagon",
+  "dar": "علبة هدايا مثمّنة بغطا بيتشال. التصميم الرمضاني غطاه بنقشة العقود الفاطمية وهلال، والعادي بنقشة البازل وفيونكة. للأكل المغلّف والهدايا.",
+  "den": "A octagon gift box with a lift-off lid. Ramadan lid has fatimid arches and a crescent, the everyday one has puzzle and a bow. For gifts and wrapped sweets.",
+  "kind": "decor",
+  "size": "116 × 116 × 60",
+  "colors": [
+   "purple",
+   "gold",
+   "sky",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "organizer-03",
+  "two": true,
+  "ar": "منظم مكتب مدرّج ٣ أدوار",
+  "en": "Desk organiser, three-step",
+  "dar": "منظم أقلام وأدوات للمكتب. الرمضاني بنجوم، والعادي بدواير. الأدوات اللي في الصورة للتوضيح.",
+  "den": "A pen and tool organiser. Ramadan design has stars, the everyday one has dots. Items shown inside are for illustration.",
+  "kind": "stand",
+  "size": "120 × 77 × 74",
+  "colors": [
+   "purple",
+   "gold",
+   "yellow",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "phonestand-03",
+  "two": true,
+  "ar": "ستاند موبايل جامع أو صبّار",
+  "en": "Phone stand, mosque or cactus",
+  "dar": "ستاند ثابت بحافة تمسك الموبايل. التصميم الرمضاني جامع، والعادي صبّار.",
+  "den": "A steady phone stand with a front lip. Ramadan design is mosque, the everyday one is cactus.",
+  "kind": "stand",
+  "size": "92 × 84 × 150",
+  "colors": [
+   "teal",
+   "gold",
+   "green",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "clock-04",
+  "two": true,
+  "ar": "ساعة حيطة، العقود الفاطمية وموج النيل",
+  "en": "Wall clock, fatimid arches and nile waves",
+  "dar": "ساعة حيطة قطرها حوالي ١٧ سم. التصميم الرمضاني بنقشة العقود الفاطمية وحافة دهبي، والعادي بنقشة موج النيل. بماكينة ساعة ببطارية بنركّبها إحنا.",
+  "den": "A wall clock about 17 cm wide. Ramadan design has fatimid arches with a gold rim, the everyday one has nile waves. Fitted with a battery clock movement.",
+  "kind": "decor",
+  "size": "178 × 178 × 18",
+  "colors": [
+   "teal",
+   "gold",
+   "pink",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-04",
+  "two": true,
+  "ar": "لعبة سمكة مفصلية",
+  "en": "Flexible fish toy",
+  "dar": "سمكة بمفاصل بتتحرك في الإيد. التصميم الرمضاني بطربوش ولمسات دهبي، والعادي بألوانه. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed fish that moves in your hand. Ramadan design wears a tarboosh with gold touches, the everyday one has its own colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "116 × 50 × 36",
+  "colors": [
+   "orange",
+   "white",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "giftbox-04",
+  "two": true,
+  "ar": "علبة هدايا بغطا، مربعة",
+  "en": "Gift box with lid, square",
+  "dar": "علبة هدايا مربعة بغطا بيتشال. التصميم الرمضاني غطاه بنقشة الموزاييك وهلال، والعادي بنقشة الزجزاج وفيونكة. للأكل المغلّف والهدايا.",
+  "den": "A square gift box with a lift-off lid. Ramadan lid has mosaic and a crescent, the everyday one has zigzag and a bow. For gifts and wrapped sweets.",
+  "kind": "decor",
+  "size": "96 × 96 × 60",
+  "colors": [
+   "maroon",
+   "gold",
+   "navy",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "organizer-04",
+  "two": true,
+  "ar": "منظم مكتب مدوّر مقسوم",
+  "en": "Desk organiser, round divided",
+  "dar": "منظم أقلام وأدوات للمكتب. الرمضاني مفصّص بحافة دهبي، والعادي ملفوف. الأدوات اللي في الصورة للتوضيح.",
+  "den": "A pen and tool organiser. Ramadan design is scalloped with a gold rim, the everyday one is twisted. Items shown inside are for illustration.",
+  "kind": "stand",
+  "size": "82 × 82 × 84",
+  "colors": [
+   "maroon",
+   "gold",
+   "green",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "phonestand-04",
+  "two": true,
+  "ar": "ستاند موبايل نجمة ثمانية أو قلب",
+  "en": "Phone stand, eight-point star or heart",
+  "dar": "ستاند ثابت بحافة تمسك الموبايل. التصميم الرمضاني نجمة ثمانية، والعادي قلب.",
+  "den": "A steady phone stand with a front lip. Ramadan design is eight-point star, the everyday one is heart.",
+  "kind": "stand",
+  "size": "92 × 84 × 150",
+  "colors": [
+   "purple",
+   "gold",
+   "red",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "clock-05",
+  "two": true,
+  "ar": "ساعة حيطة، الموزاييك والبازل",
+  "en": "Wall clock, mosaic and puzzle",
+  "dar": "ساعة حيطة قطرها حوالي ١٧ سم. التصميم الرمضاني بنقشة الموزاييك وحافة دهبي، والعادي بنقشة البازل. بماكينة ساعة ببطارية بنركّبها إحنا.",
+  "den": "A wall clock about 17 cm wide. Ramadan design has mosaic with a gold rim, the everyday one has puzzle. Fitted with a battery clock movement.",
+  "kind": "decor",
+  "size": "178 × 178 × 18",
+  "colors": [
+   "navy",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-05",
+  "two": true,
+  "ar": "لعبة قطة مفصلية",
+  "en": "Flexible cat toy",
+  "dar": "قطة بمفاصل بتتحرك في الإيد. التصميم الرمضاني بطربوش ولمسات دهبي، والعادي بألوانه. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed cat that moves in your hand. Ramadan design wears a tarboosh with gold touches, the everyday one has its own colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "60 × 110 × 42",
+  "colors": [
+   "grey",
+   "white",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "giftbox-05",
+  "two": true,
+  "ar": "علبة هدايا بغطا، باتناشر ضلع",
+  "en": "Gift box with lid, twelve sided",
+  "dar": "علبة هدايا باتناشر ضلع بغطا بيتشال. التصميم الرمضاني غطاه بنقشة شعاع الشمس وهلال، والعادي بنقشة القشور وفيونكة. للأكل المغلّف والهدايا.",
+  "den": "A twelve sided gift box with a lift-off lid. Ramadan lid has sunburst and a crescent, the everyday one has scales and a bow. For gifts and wrapped sweets.",
+  "kind": "decor",
+  "size": "111 × 111 × 60",
+  "colors": [
+   "red",
+   "gold",
+   "green",
+   "yellow"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "phonestand-05",
+  "two": true,
+  "ar": "ستاند موبايل جمل أو بومة",
+  "en": "Phone stand, camel or owl",
+  "dar": "ستاند ثابت بحافة تمسك الموبايل. التصميم الرمضاني جمل، والعادي بومة.",
+  "den": "A steady phone stand with a front lip. Ramadan design is camel, the everyday one is owl.",
+  "kind": "stand",
+  "size": "92 × 84 × 150",
+  "colors": [
+   "maroon",
+   "gold",
+   "navy",
+   "orange"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "clock-06",
+  "two": true,
+  "ar": "ساعة حيطة، الورد والقشور",
+  "en": "Wall clock, flowers and scales",
+  "dar": "ساعة حيطة قطرها حوالي ١٧ سم. التصميم الرمضاني بنقشة الورد وحافة دهبي، والعادي بنقشة القشور. بماكينة ساعة ببطارية بنركّبها إحنا.",
+  "den": "A wall clock about 17 cm wide. Ramadan design has flowers with a gold rim, the everyday one has scales. Fitted with a battery clock movement.",
+  "kind": "decor",
+  "size": "178 × 178 × 18",
+  "colors": [
+   "navy",
+   "gold",
+   "orange",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-06",
+  "two": true,
+  "ar": "لعبة كلب مفصلية",
+  "en": "Flexible dog toy",
+  "dar": "كلب بمفاصل بتتحرك في الإيد. التصميم الرمضاني بطربوش ولمسات دهبي، والعادي بألوانه. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed dog that moves in your hand. Ramadan design wears a tarboosh with gold touches, the everyday one has its own colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "60 × 110 × 36",
+  "colors": [
+   "beige",
+   "brown",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "giftbox-06",
+  "two": true,
+  "ar": "علبة هدايا بغطا، وردة",
+  "en": "Gift box with lid, flower",
+  "dar": "علبة هدايا وردة بغطا بيتشال. التصميم الرمضاني غطاه بنقشة الورد وهلال، والعادي بنقشة المعيّنات وفيونكة. للأكل المغلّف والهدايا.",
+  "den": "A flower gift box with a lift-off lid. Ramadan lid has flowers and a crescent, the everyday one has harlequin and a bow. For gifts and wrapped sweets.",
+  "kind": "decor",
+  "size": "112 × 112 × 60",
+  "colors": [
+   "teal",
+   "gold",
+   "pink",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "phonestand-06",
+  "two": true,
+  "ar": "ستاند موبايل رمضان كريم أو صاروخ",
+  "en": "Phone stand, Ramadan Kareem or rocket",
+  "dar": "ستاند ثابت بحافة تمسك الموبايل. التصميم الرمضاني رمضان كريم، والعادي صاروخ.",
+  "den": "A steady phone stand with a front lip. Ramadan design is Ramadan Kareem, the everyday one is rocket.",
+  "kind": "stand",
+  "size": "92 × 84 × 150",
+  "colors": [
+   "green",
+   "gold",
+   "white",
+   "red"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-07",
+  "two": true,
+  "ar": "لعبة تمساح مفصلية",
+  "en": "Flexible crocodile toy",
+  "dar": "تمساح بمفاصل بتتحرك في الإيد. التصميم الرمضاني بطربوش ولمسات دهبي، والعادي بألوانه. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed crocodile that moves in your hand. Ramadan design wears a tarboosh with gold touches, the everyday one has its own colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "124 × 60 × 24",
+  "colors": [
+   "green",
+   "yellow",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "giftbox-07",
+  "two": true,
+  "ar": "علبة هدايا بغطا، خماسية",
+  "en": "Gift box with lid, pentagon",
+  "dar": "علبة هدايا خماسية بغطا بيتشال. التصميم الرمضاني غطاه بنقشة الضفيرة وهلال، والعادي بنقشة موج النيل وفيونكة. للأكل المغلّف والهدايا.",
+  "den": "A pentagon gift box with a lift-off lid. Ramadan lid has woven and a crescent, the everyday one has nile waves and a bow. For gifts and wrapped sweets.",
+  "kind": "decor",
+  "size": "124 × 118 × 60",
+  "colors": [
+   "navy",
+   "gold",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-08",
+  "two": true,
+  "ar": "لعبة كابوريا مفصلية",
+  "en": "Flexible crab toy",
+  "dar": "كابوريا بمفاصل بتتحرك في الإيد. التصميم الرمضاني بطربوش ولمسات دهبي، والعادي بألوانه. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed crab that moves in your hand. Ramadan design wears a tarboosh with gold touches, the everyday one has its own colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "116 × 85 × 42",
+  "colors": [
+   "red",
+   "orange",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "giftbox-08",
+  "two": true,
+  "ar": "علبة هدايا بغطا، قلب",
+  "en": "Gift box with lid, heart",
+  "dar": "علبة هدايا قلب بغطا بيتشال. التصميم الرمضاني غطاه بنقشة الأرابيسك وهلال، والعادي بنقشة الموزاييك وفيونكة. للأكل المغلّف والهدايا.",
+  "den": "A heart gift box with a lift-off lid. Ramadan lid has arabesque and a crescent, the everyday one has mosaic and a bow. For gifts and wrapped sweets.",
+  "kind": "decor",
+  "size": "106 × 98 × 60",
+  "colors": [
+   "navy",
+   "gold",
+   "orange",
+   "white"
+  ],
+  "for": [
+   "companies",
+   "gifts",
+   "personal"
+  ]
+ },
+ {
+  "key": "flexi-09",
+  "two": true,
+  "ar": "لعبة تعبان مفصلية",
+  "en": "Flexible snake toy",
+  "dar": "تعبان بمفاصل بتتحرك في الإيد. التصميم الرمضاني بطربوش ولمسات دهبي، والعادي بألوانه. للأطفال من ٣ سنين وفوق.",
+  "den": "A jointed snake that moves in your hand. Ramadan design wears a tarboosh with gold touches, the everyday one has its own colours. For ages 3 and up.",
+  "kind": "toys",
+  "size": "96 × 96 × 22",
+  "colors": [
+   "teal",
+   "yellow",
+   "gold"
+  ],
+  "for": [
+   "gifts",
+   "personal"
+  ]
  }
 ]
