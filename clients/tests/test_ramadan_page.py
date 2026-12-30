@@ -95,3 +95,37 @@ class RamadanPageTests(_TenantDomainMixin, TestCase):
         q = CatalogQuoteRequest.objects.get(item=item)
         self.assertEqual(q.options['shape'], 'باسم أو لوجو من عندي')
         self.assertEqual(q.options['size'], item.options['sizes'][0][0])
+
+    def test_prices_by_quantity(self):
+        """💰 الميداليات بالقطعة والكوستر بالطقم، والأنواع التانية من غير سعر."""
+        def item(kind):
+            return self.store.items.filter(options__kind=kind).first()
+        key = item('keychain')
+        self.assertEqual(key.options['prices']['tiers'][0], [1, 10, 90])
+        self.assertEqual(key.options['prices']['tiers'][-1], [150, None, 40])
+        self.assertEqual(item('coaster').options['prices'],
+                         {'unit': 'set4', 'tiers': [[1, 10, 445], [11, 25, 400], [26, None, 360]]})
+        self.assertNotIn('prices', item('magnet').options)
+        # الكارت في الصفحة
+        r = self.http.get('/ramadan/', {'kind': 'coaster'})
+        self.assertContains(r, '445 ج.م الطقم (٤ قطع)')
+        # صفحة المنتج فيها جدول الشرايح
+        r = self.http.get(f'/marketplace/catalog/item/{key.item_code}/')
+        self.assertContains(r, 'سعر القطعة حسب الكمية')
+        self.assertContains(r, '150 وأكتر')
+        self.assertContains(r, '<b>40 ج.م</b>', html=False)
+        self.assertNotContains(self.http.get(f'/marketplace/catalog/item/{item("magnet").item_code}/'),
+                               'سعر القطعة حسب الكمية')
+
+    def test_prices_added_to_old_items_but_admin_prices_kept(self):
+        old = self.store.items.filter(options__kind='name').first()
+        edited = self.store.items.filter(options__kind='coaster').first()
+        old.options.pop('prices')
+        old.save(update_fields=['options'])
+        edited.options['prices'] = {'unit': 'set4', 'tiers': [[1, None, 500]]}
+        edited.save(update_fields=['options'])
+        self.assertEqual(ramadan3d.seed(CatalogStore, CatalogItem, photos=False), (0, 0))
+        old.refresh_from_db()
+        edited.refresh_from_db()
+        self.assertEqual(old.options['prices']['tiers'][0], [1, 10, 90])
+        self.assertEqual(edited.options['prices']['tiers'], [[1, None, 500]])

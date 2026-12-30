@@ -48,6 +48,30 @@ SIZE_CUSTOM = ['مقاس خاص', 'Custom size']      # نفس catalog_options.C
 SHAPES = [['زي الصورة', 'As pictured'], ['باسم أو لوجو من عندي', 'With my name or logo']]
 FINISHES = [['خامة PLA', 'PLA'], ['خامة PETG (بتستحمل الحرارة أكتر)', 'PETG (more heat resistant)']]
 
+# 💰 الأسعار حسب الكمية (سعيد، ٣٠ ديسمبر ٢٠٢٦) — [من، لحد (None = وأكتر)، السعر بالجنيه].
+#    الميداليات (فوانيس وأسماء ودعاية) بالقطعة، والكوستر بالطقم (٤ قطع). الأنواع التانية من غير سعر لسه.
+#    بتتحفظ في CatalogItem.options['prices'] ⇒ تعديلها من الأدمن مابيترجعش في النشر الجاي.
+_KEYCHAIN_PRICES = {'unit': 'piece', 'tiers': [[1, 10, 90], [11, 50, 75], [51, 99, 60], [100, 149, 50], [150, None, 40]]}
+PRICES = {
+    'keychain': _KEYCHAIN_PRICES, 'name': _KEYCHAIN_PRICES, 'business': _KEYCHAIN_PRICES,
+    'coaster': {'unit': 'set4', 'tiers': [[1, 10, 445], [11, 25, 400], [26, None, 360]]},
+}
+
+
+def _prices_for(kind):
+    spec = PRICES.get(kind)
+    return {'unit': spec['unit'], 'tiers': [list(t) for t in spec['tiers']]} if spec else None
+
+
+def price_info(item):
+    """شرايح السعر للعرض (الكارت وصفحة المنتج)، أو None لو المنتج من غير سعر."""
+    prices = (item.options or {}).get('prices') or {}
+    tiers = [t for t in prices.get('tiers') or [] if isinstance(t, (list, tuple)) and len(t) == 3]
+    if not tiers:
+        return None
+    rows = [{'lo': lo, 'hi': hi, 'price': price} for lo, hi, price in tiers]
+    return {'set': prices.get('unit') == 'set4', 'first': rows[0]['price'], 'rows': rows}
+
 
 def load_products(path=PRODUCTS_FILE):
     with open(path, encoding='utf-8') as fh:
@@ -56,11 +80,13 @@ def load_products(path=PRODUCTS_FILE):
 
 def item_fields(p, sort):
     size = [f"{p['w']} × {p['h']} مم", f"{p['w']} × {p['h']} mm"]
+    options = {'key': p['key'], 'kind': p['kind'], 'for': p['for'], 'sizes': [size, SIZE_CUSTOM],
+               'colors': p['colors'], 'shapes': SHAPES, 'finishes': FINISHES}
+    if _prices_for(p['kind']):
+        options['prices'] = _prices_for(p['kind'])
     return {
         'title': p['ar'], 'title_en': p['en'], 'description': p['dar'], 'description_en': p['den'],
-        'category': 'ramadan', 'icon': 'fa-moon', 'sort': sort,
-        'options': {'key': p['key'], 'kind': p['kind'], 'for': p['for'], 'sizes': [size, SIZE_CUSTOM],
-                    'colors': p['colors'], 'shapes': SHAPES, 'finishes': FINISHES},
+        'category': 'ramadan', 'icon': 'fa-moon', 'sort': sort, 'options': options,
     }
 
 
@@ -78,6 +104,10 @@ def seed(Store, Item, storage=None, photos=True):
         if item is None:
             item = Item.objects.create(store=store, **item_fields(p, sort))
             new += 1
+        elif 'prices' not in (item.options or {}) and _prices_for(p['kind']):
+            # 💰 المنتجات اللي اتزرعت قبل الأسعار — بنضيف السعر بس لو الأدمن ماحطّش سعر
+            item.options = {**(item.options or {}), 'prices': _prices_for(p['kind'])}
+            item.save(update_fields=['options'])
         if photos and not item.image:
             src = PHOTOS_DIR / f"{p['key']}.webp"
             if src.exists():

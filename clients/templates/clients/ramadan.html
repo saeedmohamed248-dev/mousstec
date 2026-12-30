@@ -44,6 +44,7 @@ form.s button{font:inherit;font-weight:700;border:0;border-radius:10px;backgroun
 .c:hover img{transform:scale(1.04)}
 .c h3{font-size:1rem;font-weight:600;line-height:1.5;margin:10px 0 2px}
 .c small{color:var(--mut)}
+.c .pr{display:block;margin-top:4px;font-size:.95rem}.c .pr em{display:block;font-style:normal;font-weight:400;color:var(--mut);font-size:.82rem}
 .c .q{margin-top:auto;padding-top:6px;color:var(--red);font-weight:700}
 .pg{display:flex;justify-content:center;align-items:center;gap:14px;margin:34px 0}
 .btn{display:inline-block;border-radius:10px;padding:11px 22px;font-weight:700;background:var(--red);color:#fff}
@@ -83,7 +84,7 @@ body.gen{--red:#12468F;--red-d:#0C2F63;--blue:#A3182A}
 <p class="cnt">{% blocktrans count n=page.paginator.count %}{{ n }} منتج{% plural %}{{ n }} منتج{% endblocktrans %}{% if who or kind or q %} · <a href="{{ reset_url }}" style="text-decoration:underline">{% trans "امسح الفلتر" %}</a>{% endif %}</p>
 <div class="g">{% for it in page %}
 <a class="c" href="{% url 'catalog_item' it.item_code %}"><span class="im">{% if it.image %}<img src="{{ it.image.url }}" alt="{{ it.l_title }}" width="560" height="700"{% if forloop.counter > 4 %} loading="lazy"{% endif %}>{% endif %}</span>
-<h3>{{ it.l_title }}</h3>{% if is_ramadan %}<small>{% if BIDI %}{{ it.size_ar }}{% else %}{{ it.size_en }}{% endif %}</small>{% endif %}<span class="q">{% trans "اطلب سعر" %}</span></a>{% endfor %}
+<h3>{{ it.l_title }}</h3>{% if is_ramadan %}<small>{% if BIDI %}{{ it.size_ar }}{% else %}{{ it.size_en }}{% endif %}</small>{% endif %}{% if it.prices %}<b class="pr">{% if it.prices.set %}{% blocktrans with p=it.prices.first %}{{ p }} ج.م الطقم (٤ قطع){% endblocktrans %}{% else %}{% blocktrans with p=it.prices.first %}{{ p }} ج.م للقطعة{% endblocktrans %}{% endif %} <em>{% trans "والسعر بيقل مع الكمية" %}</em></b><span class="q">{% trans "اطلب" %}</span>{% else %}<span class="q">{% trans "اطلب سعر" %}</span>{% endif %}</a>{% endfor %}
 </div>
 {% if page.has_other_pages %}<nav class="pg" aria-label="{% trans 'الصفحات' %}">{% if prev_url %}<a class="btn" href="{{ prev_url }}">{% trans "السابق" %}</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if next_url %}<a class="btn" href="{{ next_url }}">{% trans "التالي" %}</a>{% endif %}</nav>{% endif %}
 {% else %}

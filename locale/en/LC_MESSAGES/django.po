@@ -35646,3 +35646,34 @@ msgstr "Search: phone holder, vase, toy…"
 
 msgid "شوف ألعاب وديكور وباقي منتجات 3D"
 msgstr "See toys, decor and our other 3D products"
+
+#, python-format
+msgid "%(p)s ج.م الطقم (٤ قطع)"
+msgstr "EGP %(p)s per set of 4"
+
+#, python-format
+msgid "%(p)s ج.م للقطعة"
+msgstr "EGP %(p)s per piece"
+
+msgid "والسعر بيقل مع الكمية"
+msgstr "Cheaper in bigger quantities"
+
+msgid "سعر الطقم (٤ قطع) حسب عدد الأطقم"
+msgstr "Price per set of 4, by number of sets"
+
+msgid "سعر القطعة حسب الكمية"
+msgstr "Price per piece, by quantity"
+
+msgid "عدد الأطقم"
+msgstr "Sets"
+
+msgid "سعر الطقم"
+msgstr "Price per set"
+
+#, python-format
+msgid "%(n)s وأكتر"
+msgstr "%(n)s or more"
+
+#, python-format
+msgid "%(p)s ج.م"
+msgstr "EGP %(p)s"
