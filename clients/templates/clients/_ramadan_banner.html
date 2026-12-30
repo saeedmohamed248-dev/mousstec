@@ -4,9 +4,9 @@
     {% include 'clients/_ramadan_tent.html' %}
     <div class="mtx" style="text-align:center;padding:18px 20px 34px;">
         <h2 id="ramadan-title" style="font-family:'Rakkas','Cairo',serif;font-weight:400;color:#fff;font-size:clamp(52px,13vw,96px);line-height:1.05;margin:0;"><a href="{% url 'ramadan_home' %}" style="color:inherit;">{% trans "رمضان" %}</a></h2>
-        <p style="margin:6px auto 18px;max-width:560px;font-size:clamp(15px,3.6vw,18px);font-weight:500;">{% blocktrans with n=ramadan_count %}{{ n }} فانوس وزينة وهدية مطبوعين 3D، باسمك أو بلوجو شركتك{% endblocktrans %}</p>
+        <p style="margin:6px auto 18px;max-width:560px;font-size:clamp(15px,3.6vw,18px);font-weight:500;">{% blocktrans with n=ramadan.count %}{{ n }} فانوس وزينة وهدية مطبوعين 3D، باسمك أو بلوجو شركتك{% endblocktrans %}</p>
         <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
-            {% for a in ramadan_audiences %}<a href="{% url 'ramadan_home' %}?for={{ a.0 }}#products" class="mt-btn" style="background:#fff;color:#7D0F1E;padding:12px 20px;font-size:15px;"><i class="fas {{ a.3 }}"></i> {{ a.1 }}</a>{% endfor %}
+            {% for a in ramadan.audiences %}<a href="{% url 'ramadan_home' %}?for={{ a.0 }}#products" class="mt-btn" style="background:#fff;color:#7D0F1E;padding:12px 20px;font-size:15px;"><i class="fas {{ a.3 }}"></i> {{ a.1 }}</a>{% endfor %}
         </div>
         <a href="{% url 'ramadan_home' %}" style="display:inline-block;margin-top:16px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:5px;">{% trans "شوف كل منتجات رمضان" %}</a>
     </div>
