@@ -54,15 +54,26 @@ FINISHES = [['خامة PLA', 'PLA'], ['خامة PETG (بتستحمل الحرا�
 #    الميداليات (فوانيس وأسماء ودعاية) بالقطعة، والكوستر بالطقم (٤ قطع). الأنواع التانية من غير سعر لسه.
 #    بتتحفظ في CatalogItem.options['prices'] ⇒ تعديلها من الأدمن مابيترجعش في النشر الجاي.
 _KEYCHAIN_PRICES = {'unit': 'piece', 'tiers': [[1, 10, 90], [11, 50, 75], [51, 99, 60], [100, 149, 50], [150, None, 40]]}
+# ✍️ ميدالية الاسم: القطعة من ١ لـ ١٠ بـ ١٥٥ (سعيد، ٣٠ ديسمبر) — والكميات الأكبر زي باقي الميداليات
+_NAME_PRICES = {'unit': 'piece', 'tiers': [[1, 10, 155], [11, 50, 75], [51, 99, 60], [100, 149, 50], [150, None, 40]]}
 PRICES = {
-    'keychain': _KEYCHAIN_PRICES, 'name': _KEYCHAIN_PRICES, 'business': _KEYCHAIN_PRICES,
+    'keychain': _KEYCHAIN_PRICES, 'name': _NAME_PRICES, 'business': _KEYCHAIN_PRICES,
     'coaster': {'unit': 'set4', 'tiers': [[1, 10, 445], [11, 25, 400], [26, None, 360]]},
 }
+# أسعار قديمة اتزرعت قبل كده — لو المنتج لسه عليها (الأدمن ماغيّرهاش) الزرع بيحدّثها للسعر الجديد
+_OLD_PRICES = {'name': [_KEYCHAIN_PRICES]}
 
 
 def _prices_for(kind):
     spec = PRICES.get(kind)
     return {'unit': spec['unit'], 'tiers': [list(t) for t in spec['tiers']]} if spec else None
+
+
+def _needs_price_update(options, kind):
+    current = options.get('prices')
+    if current is None:
+        return True
+    return current != _prices_for(kind) and current in _OLD_PRICES.get(kind, [])
 
 
 def price_info(item):
@@ -106,8 +117,8 @@ def seed(Store, Item, storage=None, photos=True):
         if item is None:
             item = Item.objects.create(store=store, **item_fields(p, sort))
             new += 1
-        elif 'prices' not in (item.options or {}) and _prices_for(p['kind']):
-            # 💰 المنتجات اللي اتزرعت قبل الأسعار — بنضيف السعر بس لو الأدمن ماحطّش سعر
+        elif _prices_for(p['kind']) and _needs_price_update(item.options or {}, p['kind']):
+            # 💰 المنتجات اللي اتزرعت قبل الأسعار (أو بسعر قديم) — مابنكتبش فوق سعر حطّه الأدمن
             item.options = {**(item.options or {}), 'prices': _prices_for(p['kind'])}
             item.save(update_fields=['options'])
         if photos and not item.image:

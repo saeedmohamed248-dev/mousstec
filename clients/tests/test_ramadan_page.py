@@ -127,5 +127,21 @@ class RamadanPageTests(_TenantDomainMixin, TestCase):
         self.assertEqual(ramadan3d.seed(CatalogStore, CatalogItem, photos=False), (0, 0))
         old.refresh_from_db()
         edited.refresh_from_db()
-        self.assertEqual(old.options['prices']['tiers'][0], [1, 10, 90])
+        self.assertEqual(old.options['prices']['tiers'][0], [1, 10, 155])
         self.assertEqual(edited.options['prices']['tiers'], [[1, None, 500]])
+
+    def test_name_keychain_single_price_is_155(self):
+        """✍️ ميدالية الاسم: ١–١٠ بـ ١٥٥ والباقي زي الميداليات — والسعر القديم (٩٠) بيتحدّث في النشر."""
+        name = self.store.items.filter(options__kind='name').first()
+        lantern = self.store.items.filter(options__kind='keychain').first()
+        self.assertEqual(name.options['prices']['tiers'][0], [1, 10, 155])
+        self.assertEqual(name.options['prices']['tiers'][1:], lantern.options['prices']['tiers'][1:])
+        self.assertEqual(lantern.options['prices']['tiers'][0], [1, 10, 90])
+        name.options['prices'] = {'unit': 'piece', 'tiers': [[1, 10, 90], [11, 50, 75], [51, 99, 60],
+                                                             [100, 149, 50], [150, None, 40]]}
+        name.save(update_fields=['options'])
+        ramadan3d.seed(CatalogStore, CatalogItem, photos=False)
+        name.refresh_from_db()
+        self.assertEqual(name.options['prices']['tiers'][0], [1, 10, 155])
+        r = self.http.get('/ramadan/', {'kind': 'name'})
+        self.assertContains(r, '155 ج.م للقطعة')
