@@ -116,7 +116,7 @@ class Store3dTests(_TenantDomainMixin, TestCase):
     def _post(self, pk=None, **kw):
         data = {'store': self.shop.pk, 'title': 'اسم جديد', 'title_en': 'New', 'description': 'وصف', 'price_from': '75.50',
                 'sort': '3', 'is_active': 'on', 'kind': 'stand', 'audience': ['gifts'], 'colors': ['red', 'gold'],
-                'sizes': '١٠ سم | 10 cm\nكبير'}
+                'sizes': '١٠ سم | 10 cm\nكبير', 'unit': 'piece', 'tiers': '١-10 = 90\n11+ = 75'}
         data.update(kw)
         return self.c.post(f'{URL}{pk}/' if pk else f'{URL}new/', data)
 
@@ -134,7 +134,26 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         self._post(self.item.pk, photo2=_png())
         self.assertIn('image2', CatalogItem.objects.get(pk=self.item.pk).options)
 
+    def test_tier_prices_reach_the_customer_and_stay_removed(self):
+        self._post(self.item.pk)
+        page = f'/marketplace/catalog/item/{self.item.item_code}/'
+        self.assertEqual([r['price'] for r in self.web.get(page).context['prices']['rows']], [90, 75])
+        # سعر رمضان اللي اتشال من هنا مابيرجعش مع النشر اللي بعده
+        ramadan3d.seed(CatalogStore, CatalogItem, photos=False)
+        key = self.ramadan.items.filter(options__kind='keychain').first()
+        self.assertTrue(key.options['prices']['tiers'])
+        self.c.post(URL + 'bulk/', {'ids': [key.pk], 'action': 'tiers', 'value': ''})
+        ramadan3d.seed(CatalogStore, CatalogItem, photos=False)
+        key.refresh_from_db()
+        self.assertEqual(key.options['prices']['tiers'], [])
+        self.c.post(URL + 'bulk/', {'ids': [key.pk], 'action': 'tiers', 'value': '1-5 = 80, 6+ = 70'})
+        self.c.post(URL + 'bulk/', {'ids': [key.pk], 'action': 'tiers', 'value': '1-5 = 80, 9+ = 70'})     # فجوة ⇒ مرفوض
+        key.refresh_from_db()
+        self.assertEqual(key.options['prices']['tiers'], [[1, 5, 80], [6, None, 70]])
+
     def test_bad_input_is_refused(self):
+        for bad in ('abc', '5-10 = 90', '1-10 = 90\n5+ = 80', '1+ = 90\n2-3 = 80', '10-1 = 90', '1+ = 0'):
+            self.assertEqual(self._post(self.item.pk, tiers=bad).status_code, 200, bad)
         self.assertEqual(self._post(self.item.pk, price_from='-1').status_code, 200)
         self.assertEqual(self._post(self.item.pk, audience=[]).status_code, 200)
         self.assertEqual(self._post(self.item.pk, photo=SimpleUploadedFile('a.png', b'<html>')).status_code, 200)

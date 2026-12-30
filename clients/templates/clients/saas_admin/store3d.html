@@ -86,7 +86,7 @@
                 <label class="ck"><input type="checkbox" name="ids" value="{{ it.pk }}" aria-label="{{ it.l_title }}"></label>
                 <a class="ph" href="{% url 'store3d_admin_item' it.pk %}" tabindex="-1" aria-hidden="true">{% if it.image %}<img src="{{ it.image.url }}" alt="" loading="lazy">{% endif %}{% if it.photo2 %}<img src="{{ it.photo2 }}" alt="" loading="lazy">{% endif %}</a>
                 <div class="tx"><a href="{% url 'store3d_admin_item' it.pk %}">{{ it.l_title }}</a>
-                    <small>{{ it.kind_name }}{% if it.price_from is not None %} · <span dir="ltr">{{ it.price_from|floatformat:"-2" }}</span> {% trans "ج.م" %}{% endif %}{% if not it.is_active %} · {% trans "مخفي" %}{% endif %}</small></div>
+                    <small>{{ it.kind_name }}{% if it.prices %} · <span dir="ltr">{{ it.prices.first }}</span> {% trans "ج.م" %}{% endif %}{% if not it.is_active %} · {% trans "مخفي" %}{% endif %}</small></div>
             </div>
             {% empty %}<p>{% trans "مفيش منتجات بالفلتر ده." %}</p>{% endfor %}
         </div>
@@ -95,10 +95,11 @@
             <select name="scope" aria-label="{% trans 'على مين' %}"><option value="">{% trans "المتعلّم عليهم" %}</option><option value="all">{% blocktrans with n=page.paginator.count %}كل النتيجة ({{ n }}){% endblocktrans %}</option></select>
             <select name="action" id="act" aria-label="{% trans 'التعديل' %}">
                 <option value="show">{% trans "اظهرهم" %}</option><option value="hide">{% trans "اخفيهم" %}</option>
-                <option value="price">{% trans "السعر يبدأ من" %}</option><option value="kind">{% trans "غيّر النوع" %}</option>
+                <option value="tiers">{% trans "السعر حسب الكمية" %}</option><option value="price">{% trans "السعر في كتالوج ميتا" %}</option><option value="kind">{% trans "غيّر النوع" %}</option>
                 <option value="for_add">{% trans "ضيف لفئة" %}</option><option value="for_del">{% trans "شيل من فئة" %}</option>
             </select>
             <input type="text" inputmode="decimal" name="value" data-for="price" placeholder="{% trans 'السعر بالجنيه' %}" aria-label="{% trans 'السعر بالجنيه' %}" hidden disabled>
+            <input type="text" name="value" dir="ltr" data-for="tiers" placeholder="1-10 = 90, 11+ = 75" aria-label="{% trans 'السعر حسب الكمية' %}" hidden disabled>
             <select name="value" data-for="kind" aria-label="{% trans 'نوع المنتج' %}" hidden disabled>{% for k, n in kinds %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
             <select name="value" data-for="for_add for_del" aria-label="{% trans 'المنتج لمين؟' %}" hidden disabled>{% for a in audiences %}<option value="{{ a.0 }}">{{ a.1 }}</option>{% endfor %}</select>
             <button class="btn main" type="submit">{% trans "نفّذ" %}</button>

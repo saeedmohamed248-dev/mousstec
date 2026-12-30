@@ -39,6 +39,7 @@ def _listing(request, path, store, kinds, **extra):
         sizes = (it.options or {}).get('sizes') or []
         it.size_ar, it.size_en = sizes[0] if sizes else ('', '')
         it.photo = store3d.page_photo(it, store)
+        it.prices = ramadan3d.price_info(it)
     state = {'for': who, 'kind': kind, 'q': q}
     return render(request, 'clients/ramadan.html', {
         'store': store, 'page': page, 'q': q, 'who': who, 'kind': kind, 'path': path,

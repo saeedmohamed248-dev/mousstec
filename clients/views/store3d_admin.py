@@ -5,6 +5,7 @@
 """
 import csv
 import io
+import re
 import uuid
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
@@ -52,12 +53,35 @@ def _pairs(text):
     return out
 
 
+def parse_tiers(text):
+    """«1-10 = 90» لكل سطر (أو بفاصلة)، والأخيرة «150+ = 40» ⇒ [[1, 10, 90], [150, None, 40]]. فاضي ⇒ من غير سعر."""
+    out, last = [], 0
+    text = (text or '').translate(str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789'))
+    for part in filter(None, (p.strip() for p in re.split(r'[\n,،]', text))):
+        m = re.fullmatch(r'(\d{1,6})\s*(?:-\s*(\d{1,6})|(\+))\s*=\s*(\d{1,7})', part)
+        lo, hi = (int(m[1]), int(m[2]) if m[2] else None) if m else (0, None)
+        # الشرايح لازم ورا بعض من غير فجوة ولا تداخل، والمفتوحة (+) آخر واحدة
+        if not m or lo < 1 or last is None or lo != last + 1 or (hi is not None and hi < lo) or int(m[4]) < 1:
+            raise forms.ValidationError(_('اكتب كل شريحة كده: 1-10 = 90، ورا بعض من ١، والأخيرة 11+ = 75.'))
+        out.append([lo, hi, int(m[4])])
+        last = hi
+    return out
+
+
+def tiers_text(opts):
+    return '\n'.join(f'{lo}-{hi} = {p}' if hi else f'{lo}+ = {p}'
+                     for lo, hi, p in ((opts or {}).get('prices') or {}).get('tiers') or [])
+
+
 class ItemForm(forms.ModelForm):
     kind = forms.ChoiceField(label=_l('نوع المنتج'), choices=ALL_KINDS)
     audience = forms.MultipleChoiceField(label=_l('المنتج لمين؟'), widget=forms.CheckboxSelectMultiple,
                                          choices=[(a[0], a[1]) for a in ramadan3d.AUDIENCES])
     sizes = forms.CharField(label=_l('المقاسات (كل سطر: عربي | English)'), required=False,
                             widget=forms.Textarea(attrs={'rows': 3}))
+    tiers = forms.CharField(label=_l('السعر اللي بيظهر للعميل حسب الكمية (كل سطر: 1-10 = 90)'), required=False,
+                            widget=forms.Textarea(attrs={'rows': 4, 'dir': 'ltr'}))
+    unit = forms.ChoiceField(label=_l('السعر لـ'), choices=(('piece', _l('القطعة')), ('set4', _l('الطقم (٤ قطع)'))))
     colors = forms.MultipleChoiceField(label=_l('الألوان'), required=False, widget=forms.CheckboxSelectMultiple)
     photo = forms.ImageField(label=_l('الصورة الأساسية'), required=False)
     photo2 = forms.ImageField(label=_l('الصورة التانية'), required=False)
@@ -79,6 +103,7 @@ class ItemForm(forms.ModelForm):
         extra = [(c, c) for c in opts.get('colors') or [] if c not in COLORS]
         self.fields['colors'].choices = [(k, v[0]) for k, v in COLORS.items()] + extra
         if self.instance.pk:
+            self.initial.update(tiers=tiers_text(opts), unit=(opts.get('prices') or {}).get('unit') or 'piece')
             self.initial.update(kind=opts.get('kind'), audience=opts.get('for') or [], colors=opts.get('colors') or [],
                                 sizes='\n'.join(f'{a} | {b}' for a, b in opts.get('sizes') or []))
         else:
@@ -90,6 +115,9 @@ class ItemForm(forms.ModelForm):
         if v is not None and v < 0:
             raise forms.ValidationError(_('السعر مينفعش يبقى بالسالب.'))
         return v
+
+    def clean_tiers(self):
+        return parse_tiers(self.cleaned_data.get('tiers'))
 
     def _clean_photo(self, name):
         img = self.cleaned_data.get(name)
@@ -112,7 +140,9 @@ class ItemForm(forms.ModelForm):
         opts.setdefault('key', f'admin-{uuid.uuid4().hex[:10]}')     # مفتاح ثابت ⇒ النشر مايكرّرش المنتج
         opts.setdefault('shapes', ramadan3d.SHAPES)
         opts.setdefault('finishes', ramadan3d.FINISHES)
-        opts.update({'kind': d['kind'], 'for': d['audience'], 'colors': d['colors'], 'sizes': _pairs(d['sizes'])})
+        opts.update({'kind': d['kind'], 'for': d['audience'], 'colors': d['colors'], 'sizes': _pairs(d['sizes']),
+                     # بنحفظها حتى لو فاضية ⇒ النشر مايرجّعش السعر اللي اتشال
+                     'prices': {'unit': d['unit'], 'tiers': d['tiers']}})
         name = f"{store3d.STORAGE_DIR}/{opts['key']}"
         if d.get('photo'):
             item.image.name = default_storage.save(f'{name}.webp', _webp(d['photo']))
@@ -164,6 +194,7 @@ def dashboard(request):
     for it in page.object_list:
         it.kind_name = names.get((it.options or {}).get('kind'), '—')
         it.photo2 = store3d.second_url(it)
+        it.prices = ramadan3d.price_info(it)
     stores = list(CatalogStore.objects.filter(slug__in=store3d.SLUGS).order_by('-slug'))
     for s in stores:
         s.form = StoreForm(instance=s, prefix=f's{s.pk}')
@@ -211,6 +242,18 @@ def bulk(request):
         messages.error(request, _('علّم على منتج واحد على الأقل.'))
     elif act in ('show', 'hide'):
         items.update(is_active=act == 'show')
+        messages.success(request, _('اتعدّل %(n)s منتج.') % {'n': len(pks)})
+    elif act == 'tiers':
+        try:
+            tiers = parse_tiers(val)
+        except forms.ValidationError as e:
+            messages.error(request, e.messages[0])
+            return _back(request)
+        changed = list(items)
+        for it in changed:
+            unit = ((it.options or {}).get('prices') or {}).get('unit') or 'piece'
+            it.options = {**(it.options or {}), 'prices': {'unit': unit, 'tiers': tiers}}
+        CatalogItem.objects.bulk_update(changed, ['options'], batch_size=200)
         messages.success(request, _('اتعدّل %(n)s منتج.') % {'n': len(pks)})
     elif act == 'price':
         try:
@@ -280,14 +323,15 @@ def export(request):
     resp['Content-Disposition'] = 'attachment; filename="products-3d.csv"'
     w = csv.writer(resp)
     w.writerow(['sku', 'title_ar', 'title_en', 'description_ar', 'description_en', 'kind', 'for', 'size', 'colors',
-                'price_from', 'active', 'image', 'image2', 'page'])
+                'price_tiers', 'price_from', 'active', 'image', 'image2', 'page'])
     for it in items.iterator(chunk_size=500):
         o = it.options or {}
         size = (o.get('sizes') or [['', '']])[0][0]
         img, img2 = it.image.url if it.image else '', store3d.second_url(it)
         w.writerow([_cell(v) for v in (
             o.get('key'), it.title, it.title_en, it.description, it.description_en, o.get('kind'),
-            '، '.join(o.get('for') or []), size, '، '.join(o.get('colors') or []), it.price_from,
+            '، '.join(o.get('for') or []), size, '، '.join(o.get('colors') or []),
+            tiers_text(o).replace('\n', ', '), it.price_from,
             1 if it.is_active else 0, img and request.build_absolute_uri(img),
             img2 and request.build_absolute_uri(img2),
             request.build_absolute_uri(f'/marketplace/catalog/item/{it.item_code}/'))])

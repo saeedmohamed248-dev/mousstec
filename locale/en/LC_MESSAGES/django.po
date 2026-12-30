@@ -35799,3 +35799,52 @@ msgstr "Deleted."
 
 msgid "اتخفى من الموقع."
 msgstr "Hidden from the site."
+
+#, python-format
+msgid "%(p)s ج.م الطقم (٤ قطع)"
+msgstr "EGP %(p)s per set of 4"
+
+#, python-format
+msgid "%(p)s ج.م للقطعة"
+msgstr "EGP %(p)s per piece"
+
+msgid "والسعر بيقل مع الكمية"
+msgstr "Cheaper in bigger quantities"
+
+msgid "سعر الطقم (٤ قطع) حسب عدد الأطقم"
+msgstr "Price per set of 4, by number of sets"
+
+msgid "سعر القطعة حسب الكمية"
+msgstr "Price per piece, by quantity"
+
+msgid "عدد الأطقم"
+msgstr "Sets"
+
+msgid "سعر الطقم"
+msgstr "Price per set"
+
+#, python-format
+msgid "%(n)s وأكتر"
+msgstr "%(n)s or more"
+
+#, python-format
+msgid "%(p)s ج.م"
+msgstr "EGP %(p)s"
+
+msgid "السعر حسب الكمية"
+msgstr "Price by quantity"
+
+msgid "السعر في كتالوج ميتا"
+msgstr "Meta catalog price"
+
+msgid "السعر اللي بيظهر للعميل حسب الكمية (كل سطر: 1-10 = 90)"
+msgstr "Customer price by quantity (one per line: 1-10 = 90)"
+
+msgid "السعر لـ"
+msgstr "Price is per"
+
+msgid "الطقم (٤ قطع)"
+msgstr "Set of 4"
+
+msgid "اكتب كل شريحة كده: 1-10 = 90، ورا بعض من ١، والأخيرة 11+ = 75."
+msgstr "Write each tier like 1-10 = 90, consecutive from 1, with the last one like 11+ = 75."
