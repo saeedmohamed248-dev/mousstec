@@ -111,6 +111,24 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         self.item.refresh_from_db()
         self.assertEqual((self.item.title, self.item.is_active), ('من الأدمن', False))
 
+    def test_new_design_revision_refreshes_our_photos_only(self):
+        products = [dict(p, rev=p.get('rev', 1) + 1) if p['key'] in ('cart-01', 'cup-01') else p
+                    for p in store3d.load_products()]
+        old, old2 = self.item.image.name, self.item.options['image2']
+        cup = self.shop.items.get(options__key='cup-01')
+        self._post(cup.pk, photo=_png(), photo2=_png())      # الأدمن رفع صوره الحقيقية
+        cup.refresh_from_db()
+        mine = (cup.image.name, cup.options['image2'])
+        CatalogItem.objects.filter(pk=self.item.pk).update(title='من الأدمن')
+        with mock.patch('clients.store3d.load_products', lambda: products):
+            self.assertEqual(store3d.seed(CatalogStore, CatalogItem, storage=self.storage), (0, 2))
+            self.assertEqual(store3d.seed(CatalogStore, CatalogItem, storage=self.storage), (0, 0))
+        self.item.refresh_from_db()
+        cup.refresh_from_db()
+        self.assertNotEqual((self.item.image.name, self.item.options['image2']), (old, old2))
+        self.assertEqual(self.item.title, 'من الأدمن')
+        self.assertEqual((cup.image.name, cup.options['image2']), mine)
+
     def test_owner_only(self):
         self.assertEqual(self.web.get(URL).status_code, 302)
         other = HttpClient()

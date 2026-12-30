@@ -91,8 +91,25 @@ def item_fields(p, sort):
         'category': 'gifts' if two else 'ramadan', 'icon': 'fa-cube' if two else 'fa-moon', 'sort': sort,
         'options': {'key': p['key'], 'kind': p['kind'], 'for': p['for'],
                     'sizes': [[f"{p['size']} مم", f"{p['size']} mm"], ramadan3d.SIZE_CUSTOM], 'colors': p['colors'],
-                    'shapes': DESIGNS if two else ramadan3d.SHAPES, 'finishes': ramadan3d.FINISHES},
+                    'rev': p.get('rev', 1), 'shapes': DESIGNS if two else ramadan3d.SHAPES, 'finishes': ramadan3d.FINISHES},
     }
+
+
+def _refresh(item, p, save):
+    """تصميم اتعدّل (rev زاد في الملف) ⇒ صورنا بس تتجدّد؛ أي صورة رفعها الأدمن تفضل زي ما هي. بيرجّع عدد الصور."""
+    opts, rev = dict(item.options or {}), p.get('rev', 1)
+    if opts.get('rev', 1) >= rev:
+        return 0
+    n, main = 0, 'n' if p.get('two') else 'r'
+    if (item.image.name or '').startswith(f"{STORAGE_DIR}/{p['key']}-{main}"):
+        item.image.name = save(p, main)
+        n += 1
+    if p.get('two') and str(opts.get('image2', '')).startswith(f"{STORAGE_DIR}/{p['key']}-r"):
+        opts['image2'] = save(p, 'r')
+        n += 1
+    item.options = {**opts, 'rev': rev}
+    item.save(update_fields=['image', 'options'])
+    return n
 
 
 def seed(Store, Item, storage=None):
@@ -110,7 +127,10 @@ def seed(Store, Item, storage=None):
 
     for sort, p in enumerate(load_products()):
         store = stores.get(shop3d.STORE_SLUG if p.get('two') else ramadan3d.STORE_SLUG)
-        if store is None or p['key'] in have:
+        if store is None:
+            continue
+        if p['key'] in have:
+            shots += _refresh(have[p['key']], p, save)
             continue
         item = Item(store=store, **item_fields(p, sort - 1000))      # الجديد يظهر الأول
         item.image.name = save(p, 'n' if p.get('two') else 'r')
