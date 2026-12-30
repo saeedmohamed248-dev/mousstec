@@ -184,6 +184,13 @@ class PixelAndMarketingPageTests(_PublicDomainMixin, TestCase):
             self.assertContains(r, "fbq('init', '999')")
             self.assertContains(r, "fbq('track', 'ViewContent')")
 
+    def test_landing_is_linked_to_the_facebook_page_and_domain(self):
+        r = HttpClient().get('/')
+        head, _, body = r.content.decode().partition('</head>')
+        self.assertIn('name="facebook-domain-verification" content="efc13codx893yyxe9y9akmmukgqf4t"', head)
+        footer = body[body.rindex('<footer'):]
+        self.assertIn('https://www.facebook.com/profile.php?id=61589886542375', footer)
+
     def test_owner_sees_which_campaign_brought_paying_companies(self):
         plan = Plan.objects.update_or_create(slug='auto-silver', defaults=dict(
             name='Silver', industry='automotive', monthly_price=Decimal('550'), is_active=True))[0]

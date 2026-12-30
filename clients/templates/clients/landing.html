@@ -64,6 +64,8 @@
     </style>
     {# 🎨 Tailwind آخر حاجة في الـ head — زي ما نسخة الـ CDN كانت بتحط الـ CSS بتاعها، عشان يكسب على Font Awesome وستايلات الصفحة #}
     {% load static %}<link rel="stylesheet" href="{% static 'vendor/css/tailwind.css' %}">
+    {# 📣 توثيق ملكية mousstec.com عند Meta (Business Settings ← Domains) — ماتتمسحش، التوثيق بيتلغي من غيرها #}
+    <meta name="facebook-domain-verification" content="efc13codx893yyxe9y9akmmukgqf4t">
     {% include 'clients/_meta_pixel.html' %}
     {{ seo_jsonld }}
 </head>
