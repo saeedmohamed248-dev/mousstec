@@ -18,7 +18,8 @@
    "companies",
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "cart-01",
@@ -79,7 +80,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "sleeve-01",
@@ -120,7 +122,8 @@
   "for": [
    "companies",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "napkin-01",
@@ -140,7 +143,8 @@
   "for": [
    "companies",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "rahle-01",
@@ -161,7 +165,8 @@
    "companies",
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "phone-01",
@@ -516,7 +521,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "biglantern-01",
@@ -1233,7 +1239,8 @@
    "companies",
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "phonestand-01",
@@ -1253,7 +1260,8 @@
    "companies",
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "clock-02",
@@ -1396,7 +1404,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "giftbox-03",
@@ -1744,7 +1753,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "giftbox-07",
@@ -1843,7 +1853,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "bookend-01",
@@ -1965,7 +1976,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "bookend-02",
@@ -2087,7 +2099,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "bookend-03",
@@ -2187,7 +2200,8 @@
    "companies",
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "animal-04",
@@ -2207,7 +2221,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "bookend-04",
@@ -2247,7 +2262,8 @@
    "companies",
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "ride-04",
@@ -2309,7 +2325,8 @@
    "companies",
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "animal-05",
@@ -2329,7 +2346,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "planter-05",
@@ -2391,7 +2409,8 @@
    "companies",
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "animal-06",
@@ -2411,7 +2430,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "planter-06",
@@ -2491,7 +2511,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "wallart-07",
@@ -2532,7 +2553,8 @@
   "for": [
    "gifts",
    "personal"
-  ]
+  ],
+  "rev": 2
  },
  {
   "key": "wallart-08",
