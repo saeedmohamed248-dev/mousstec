@@ -396,10 +396,10 @@
  {
   "key": "plate-05",
   "two": true,
-  "ar": "طبق ديكور بحامل، المشربية المفرّغة والقشور",
-  "en": "Decor plate with stand, openwork mashrabiya and scales",
-  "dar": "طبق ديكور قطره ١٧ سم ومعاه حامل. التصميم الرمضاني بنقشة المشربية المفرّغة، والعادي بنقشة القشور. للأكل المغلّف والديكور بس.",
-  "den": "A 17 cm decor plate with its stand. Ramadan design has openwork mashrabiya, the everyday one has scales. For decor and wrapped food only.",
+  "ar": "طبق ديكور بحامل، الأرابيسك والقشور",
+  "en": "Decor plate with stand, arabesque and scales",
+  "dar": "طبق ديكور قطره ١٧ سم ومعاه حامل. التصميم الرمضاني بنقشة الأرابيسك، والعادي بنقشة القشور. للأكل المغلّف والديكور بس.",
+  "den": "A 17 cm decor plate with its stand. Ramadan design has arabesque, the everyday one has scales. For decor and wrapped food only.",
   "kind": "table",
   "size": "175 × 175 × 15",
   "colors": [
@@ -459,10 +459,10 @@
  {
   "key": "cup-07",
   "two": true,
-  "ar": "كوباية مكتب وديكور، المشربية المفرّغة والمعيّنات",
-  "en": "Desk and decor cup, openwork mashrabiya and harlequin",
-  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة المشربية المفرّغة، والعادي بنقشة المعيّنات. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
-  "den": "A cup for pens, brushes and decor. Ramadan design has openwork mashrabiya, the everyday one has harlequin. For decor and storage, not for direct contact with food or drink.",
+  "ar": "كوباية مكتب وديكور، العقود الفاطمية والمعيّنات",
+  "en": "Desk and decor cup, fatimid arches and harlequin",
+  "dar": "كوباية للأقلام والفرش والديكور. التصميم الرمضاني بنقشة العقود الفاطمية، والعادي بنقشة المعيّنات. للديكور والحفظ، مش للأكل ولا الشرب المباشر.",
+  "den": "A cup for pens, brushes and decor. Ramadan design has fatimid arches, the everyday one has harlequin. For decor and storage, not for direct contact with food or drink.",
   "kind": "cups",
   "size": "83 × 83 × 101",
   "colors": [
