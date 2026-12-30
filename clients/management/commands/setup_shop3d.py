@@ -2,7 +2,7 @@
 from django.core.management.base import BaseCommand
 from django_tenants.utils import schema_context
 
-from clients import shop3d
+from clients import shop3d, store3d
 
 
 class Command(BaseCommand):
@@ -16,4 +16,6 @@ class Command(BaseCommand):
         with schema_context('public'):
             new, shots, failed = shop3d.seed(
                 CatalogStore, CatalogItem, fetch=None if opts['no_photos'] else shop3d.fetch_image)
-        self.stdout.write(f'🧊 متجر الـ3D: {new} منتج جديد · {shots} صورة جديدة · {failed} صورة فشلت')
+            extra, pics = (0, 0) if opts['no_photos'] else store3d.seed(CatalogStore, CatalogItem)
+        self.stdout.write(f'🧊 متجر الـ3D: {new} منتج جديد · {shots} صورة جديدة · {failed} صورة فشلت'
+                          f' · {extra} منتج بصورتين ({pics} صورة)')
