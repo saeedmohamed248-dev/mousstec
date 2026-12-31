@@ -95,7 +95,7 @@
             <select name="scope" aria-label="{% trans 'على مين' %}"><option value="">{% trans "المتعلّم عليهم" %}</option><option value="all">{% blocktrans with n=page.paginator.count %}كل النتيجة ({{ n }}){% endblocktrans %}</option></select>
             <select name="action" id="act" aria-label="{% trans 'التعديل' %}">
                 <option value="show">{% trans "اظهرهم" %}</option><option value="hide">{% trans "اخفيهم" %}</option>
-                <option value="tiers">{% trans "السعر حسب الكمية" %}</option><option value="price">{% trans "السعر في كتالوج ميتا" %}</option><option value="kind">{% trans "غيّر النوع" %}</option>
+                <option value="tiers">{% trans "السعر حسب الكمية" %}</option><option value="price">{% trans "السعر في كتالوج ميتا" %}</option><option value="sell_on">{% trans "افتح الشراء والدفع من الموقع" %}</option><option value="sell_off">{% trans "السعر ظاهر والطلب بـ «اطلب سعر»" %}</option><option value="kind">{% trans "غيّر النوع" %}</option>
                 <option value="for_add">{% trans "ضيف لفئة" %}</option><option value="for_del">{% trans "شيل من فئة" %}</option>
             </select>
             <input type="text" inputmode="decimal" name="value" data-for="price" placeholder="{% trans 'السعر بالجنيه' %}" aria-label="{% trans 'السعر بالجنيه' %}" hidden disabled>

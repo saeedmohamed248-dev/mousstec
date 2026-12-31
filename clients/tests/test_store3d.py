@@ -12,6 +12,7 @@ from django.core.cache import cache
 from django.core.files.storage import InMemoryStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client as HttpClient, SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 
 from clients import catalog_options, ramadan3d, shop3d, store3d
 from clients.models import CatalogItem, CatalogStore
@@ -41,6 +42,14 @@ class Store3dDataTests(SimpleTestCase):
             self.assertTrue(set(p['colors']) <= set(catalog_options.COLORS), p['key'])
             for tag in ('r', 'n') if p['two'] else ('r',):
                 self.assertTrue((store3d.PHOTOS_DIR / f"{p['key']}-{tag}.webp").exists(), p['key'])
+
+    def test_every_product_has_a_price_that_drops_with_quantity(self):
+        used = {p['key'].rsplit('-', 1)[0] for p in store3d.load_products()}
+        self.assertEqual(used, set(store3d.PRICES))
+        for prices in store3d.PRICES.values():
+            self.assertEqual(len(prices), 6)
+            self.assertEqual(prices, sorted(prices, reverse=True))
+            self.assertGreater(prices[-1], 0)
 
 
 @override_settings(ALLOWED_HOSTS=['*'], BASE_DOMAIN='mousstec.com')
@@ -133,6 +142,38 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         self.assertNotEqual((self.item.image.name, self.item.options['image2']), (old, old2))
         self.assertEqual(self.item.title, 'من الأدمن')
         self.assertEqual((cup.image.name, cup.options['image2']), mine)
+
+    def test_price_shows_but_paying_waits_for_the_owner(self):
+        """💰 المنتج اللي لسه ماتجرّبش: السعر ظاهر من غير سلة ولا دفع، لحد ما المالك يفتح الشراء."""
+        page = f'/marketplace/catalog/item/{self.item.item_code}/'
+        r = self.web.get(page)
+        self.assertEqual([x['price'] for x in r.context['prices']['rows']], store3d.PRICES['cart'])
+        self.assertFalse(r.context['can_buy'])
+        add = f'/marketplace/catalog/item/{self.item.item_code}/#buy'
+        self.assertRedirects(self.web.post(reverse('catalog_cart_add', args=[self.item.item_code]), {'qty': 1}), add,
+                             fetch_redirect_response=False)
+        self.assertEqual(self.web.get('/ramadan/cart/').context['lines'], [])
+        # تعديل السعر لوحده مابيفتحش الشراء
+        self.c.post(URL + 'bulk/', {'ids': [self.item.pk], 'action': 'tiers', 'value': '1+ = 99'})
+        self._post(self.item.pk)
+        self.assertFalse(self.web.get(page).context['can_buy'])
+        self.c.post(URL + 'bulk/', {'ids': [self.item.pk], 'action': 'sell_on'})
+        self.assertTrue(self.web.get(page).context['can_buy'])
+        store3d.seed(CatalogStore, CatalogItem, storage=self.storage)      # النشر مابيقفلوش تاني
+        self.assertTrue(self.web.get(page).context['can_buy'])
+        self.c.post(URL + 'bulk/', {'ids': [self.item.pk], 'action': 'sell_off'})
+        self.assertFalse(self.web.get(page).context['can_buy'])
+
+    def test_prices_reach_products_seeded_before_them_and_stay_removed(self):
+        self.item.options.pop('prices')
+        self.item.save(update_fields=['options'])
+        store3d.seed(CatalogStore, CatalogItem, storage=self.storage)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.options['prices'], store3d.prices_for('cart-01'))
+        self.c.post(URL + 'bulk/', {'ids': [self.item.pk], 'action': 'tiers', 'value': ''})
+        store3d.seed(CatalogStore, CatalogItem, storage=self.storage)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.options['prices']['tiers'], [])
 
     def test_owner_only(self):
         self.assertEqual(self.web.get(URL).status_code, 302)

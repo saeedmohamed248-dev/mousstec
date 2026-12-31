@@ -23,6 +23,53 @@ SLUGS = (ramadan3d.STORE_SLUG, shop3d.STORE_SLUG)
 DESIGNS = [['التصميم اللي في الصورة', 'Design as pictured'], ['التصميم الرمضاني', 'Ramadan design'],
            ['التصميم العادي', 'Everyday design'], ['باسم أو لوجو من عندي', 'With my name or logo']]
 
+# 💰 أسعار المجموعات (أول كلمة في مفتاح المنتج) لـ ١ / ١٠ / ٥٠ / ١٠٠ / ٥٠٠ / ١٠٠٠ قطعة — جدول التسعير، ٣١ ديسمبر ٢٠٢٦
+_FAMILY_PRICES = {
+    ('pencup', 'cup'): [265, 210, 190, 170, 155, 145],
+    ('keepbox', 'giftbox'): [515, 415, 375, 330, 300, 280],
+    ('jar',): [530, 425, 380, 340, 310, 285],
+    ('deskname',): [275, 200, 165, 140, 125, 115],
+    ('doorname',): [150, 120, 110, 95, 90, 80],
+    ('dish', 'plate'): [330, 265, 235, 210, 190, 180],
+    ('tray',): [500, 400, 360, 320, 290, 270],
+    ('fanous', 'biglantern', 'lantern'): [835, 670, 600, 535, 485, 450],
+    ('ledholder', 'tealight'): [320, 260, 230, 205, 190, 175],
+    ('wallclock', 'clock'): [730, 585, 525, 470, 425, 395],
+    ('artframe', 'wallart'): [180, 145, 130, 120, 105, 100],
+    ('flutevase', 'vase'): [385, 305, 275, 245, 225, 210],
+    ('pot', 'planter'): [310, 250, 225, 200, 180, 170],
+    ('pal', 'animal'): [150, 120, 110, 95, 85, 80],
+    ('figure', 'character'): [105, 85, 75, 70, 60, 60],
+    ('flexi',): [195, 140, 125, 110, 100, 95],
+    ('ride',): [210, 165, 150, 135, 120, 115],
+    ('cart',): [250, 200, 180, 160, 145, 135],
+    ('spintop',): [95, 75, 70, 60, 55, 50],
+    ('finger',): [160, 130, 115, 105, 95, 85],
+    ('stacker',): [350, 280, 250, 225, 205, 190],
+    ('xo',): [325, 260, 235, 210, 190, 175],
+    ('bank',): [520, 415, 375, 335, 305, 280],
+    ('coasterstand',): [460, 370, 330, 295, 265, 250],
+    ('photoframe', 'frame'): [245, 195, 175, 155, 145, 135],
+    ('phonestand', 'phone'): [215, 175, 155, 140, 125, 120],
+    ('organizer',): [400, 320, 290, 260, 235, 220],
+    ('bookend',): [185, 145, 135, 120, 105, 100],
+    ('napkin',): [225, 180, 160, 145, 130, 120],
+    ('tissue',): [595, 475, 430, 380, 345, 320],
+    ('rahle',): [260, 205, 185, 165, 150, 140],
+    ('sleeve',): [140, 110, 100, 90, 80, 75],
+    ('dates',): [405, 325, 295, 260, 235, 220],
+    ('hook',): [160, 125, 115, 100, 95, 85],
+    ('nameplate',): [190, 150, 135, 120, 110, 100],
+}
+PRICES = {family: prices for families, prices in _FAMILY_PRICES.items() for family in families}
+
+
+def prices_for(key):
+    """سعر المنتج حسب مجموعته. «quote» = السعر ظاهر والطلب بـ«اطلب سعر» من غير سلة ولا دفع مقدّم،
+    لحد ما المنتج يتجرّب على المكنة والمالك يفتح شراؤه من السوبر أدمن."""
+    prices = PRICES.get(key.rsplit('-', 1)[0])
+    return ramadan3d.by_qty(prices, quote=True) if prices else None
+
 
 def kinds(slug):
     return ramadan3d.KINDS if slug == ramadan3d.STORE_SLUG else shop3d.KINDS
@@ -91,13 +138,14 @@ def load_products():
 
 
 def item_fields(p, sort):
-    two = bool(p.get('two'))
+    two, prices = bool(p.get('two')), prices_for(p['key'])
     return {
         'title': p['ar'], 'title_en': p['en'], 'description': p['dar'], 'description_en': p['den'],
         'category': 'gifts' if two else 'ramadan', 'icon': 'fa-cube' if two else 'fa-moon', 'sort': sort,
         'options': {'key': p['key'], 'kind': p['kind'], 'for': p['for'],
                     'sizes': [[f"{p['size']} مم", f"{p['size']} mm"], ramadan3d.SIZE_CUSTOM], 'colors': p['colors'],
-                    'rev': p.get('rev', 1), 'shapes': DESIGNS if two else ramadan3d.SHAPES, 'finishes': ramadan3d.FINISHES},
+                    'rev': p.get('rev', 1), 'shapes': DESIGNS if two else ramadan3d.SHAPES, 'finishes': ramadan3d.FINISHES,
+                    **({'prices': prices} if prices else {})},
     }
 
 
@@ -136,7 +184,12 @@ def seed(Store, Item, storage=None):
         if store is None:
             continue
         if p['key'] in have:
-            shots += _refresh(have[p['key']], p, save)
+            item = have[p['key']]
+            if 'prices' not in (item.options or {}) and prices_for(p['key']):
+                # 💰 اتزرع قبل الأسعار. الأدمن لو شال السعر بيفضل المفتاح موجود فاضي ⇒ مابيرجعش
+                item.options = {**(item.options or {}), 'prices': prices_for(p['key'])}
+                item.save(update_fields=['options'])
+            shots += _refresh(item, p, save)
             continue
         item = Item(store=store, **item_fields(p, sort - 1000 if sort < FIRST else sort + 1000))
         item.image.name = save(p, 'n' if p.get('two') else 'r')
