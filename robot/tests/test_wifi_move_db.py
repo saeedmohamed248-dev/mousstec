@@ -1,10 +1,14 @@
 """📶 واي فاي الروبوت من السوبر أدمن (robot/wifimove.py): الشبكة بتوصل للبوردة اللي تعرف تغيّر بس، والباسورد
 مابيتحفظش في قاعدة البيانات ومابيظهرش في صفحة، وبيتمسح أول ما كل بوردة تقول حصل إيه."""
 
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.exceptions import PermissionDenied
 from django.db import connection
 from django.test import Client, RequestFactory, override_settings
+from django_tenants.utils import schema_context
 
 from inventory.models import Branch
 from inventory.tests.base import ERPTenantTestCase
@@ -74,15 +78,18 @@ class WifiMoveTests(ERPTenantTestCase):
         self.assertEqual(wifimove.problem("Shop", "1234567"), "password")
         self.assertEqual(wifimove.problem("Shop", "باسورد-طويل"), "password")
 
-    def _post(self, **fields):
+    def _request(self, method, path, **fields):
         from django.contrib.messages.storage.fallback import FallbackStorage
-
-        from robot_store import brain_admin
-        request = RequestFactory().post("/superadmin/robots/brain/wifi/", fields)
+        request = getattr(RequestFactory(), method)(path, fields)
         request.user = get_user_model()(username="hq", is_superuser=True, is_staff=True, is_active=True)
         request.session = {}
         request._messages = FallbackStorage(request)
-        return brain_admin.wifi(request)
+        return request
+
+    def _post(self, **fields):
+        from robot_store import brain_admin
+        with schema_context("public"):               # the platform's owner is only the public site's
+            return brain_admin.wifi(self._request("post", "/superadmin/robots/brain/wifi/", **fields))
 
     def test_the_super_admins_form(self):
         robot = f"{connection.tenant.pk}:{self.device.pk}"
@@ -92,3 +99,20 @@ class WifiMoveTests(ERPTenantTestCase):
         self.assertIsNone(cache.get(wifimove._ask_key(self.device.pk)))
         self.assertEqual(self._post(robot=robot, ssid="Shop", password=SECRET).status_code, 302)
         self.assertEqual(self.beat(ssid="Home", id="", result="")["wifi"]["pass"], SECRET)
+
+    def test_a_companys_own_admin_cant_use_it(self):
+        from robot_store import brain_admin
+        with self.assertRaises(PermissionDenied):    # a superuser inside his company's schema
+            brain_admin.wifi(self._request("post", "/superadmin/robots/brain/wifi/", robot="1:1", ssid="Shop"))
+
+    def test_the_page_shows_the_network_and_never_the_password(self):
+        from robot_store import brain_admin
+        wifimove.ask(self.device, "Shop", SECRET)
+        self.beat(ssid="Home-5", id="", result="")
+        fleet = [{"pk": connection.tenant.pk, "name": "المحل", "devices": [(self.device.pk, self.device.name)],
+                  "robots": 1, "online": 1, "brain_on": True}]
+        with schema_context("public"), patch.object(brain_admin, "_fleet", return_value=fleet):
+            page = brain_admin.brain(self._request("get", "/superadmin/robots/brain/")).content.decode()
+        self.assertIn("Home-5", page)
+        self.assertIn(f'value="{connection.tenant.pk}:{self.device.pk}"', page)
+        self.assertNotIn(SECRET, page)
