@@ -91,7 +91,7 @@ class CatalogOrderFlowTests(_TenantDomainMixin, TestCase):
         self._add(self.coaster, 2)
         cart = self.http.get('/ramadan/cart/')
         # ✍️ ميدالية الاسم ليها جدول لوحدها (١–١٠ بـ ١٥٥) ⇒ ماتتجمعش مع ميداليات الفوانيس
-        self.assertEqual(cart.context['total'], 6 * 90 + 6 * 155 + 2 * 445)
+        self.assertEqual(cart.context['total'], 6 * 90 + 6 * 155 + 2 * 395)
         # بيانات ناقصة ⇒ مفيش طلب
         self.assertEqual(self._checkout(address='').status_code, 200)
         self.assertFalse(CatalogOrder.objects.exists())
@@ -99,9 +99,9 @@ class CatalogOrderFlowTests(_TenantDomainMixin, TestCase):
         order = CatalogOrder.objects.get()
         self.assertRedirects(r, f'/ramadan/order/{order.order_code}/', fetch_redirect_response=False)
         self.assertEqual((order.status, int(order.total), order.payment_method),
-                         ('awaiting_payment', 6 * 90 + 6 * 155 + 2 * 445, 'vodafone_cash'))
+                         ('awaiting_payment', 6 * 90 + 6 * 155 + 2 * 395, 'vodafone_cash'))
         self.assertEqual([(line['qty'], line['price'], line['text']) for line in order.lines],
-                         [(6, 90, ''), (6, 155, 'مريم'), (2, 445, '')])
+                         [(6, 90, ''), (6, 155, 'مريم'), (2, 395, '')])
         self.assertEqual(self.http.get('/ramadan/cart/').context['lines'], [])   # السلة اتفضّت
         self.assertIn(order.ref, mail.outbox[0].subject)
         page = self.http.get(f'/ramadan/order/{order.order_code}/')

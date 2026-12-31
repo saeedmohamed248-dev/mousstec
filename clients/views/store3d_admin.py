@@ -142,7 +142,7 @@ class ItemForm(forms.ModelForm):
         opts.setdefault('finishes', ramadan3d.FINISHES)
         opts.update({'kind': d['kind'], 'for': d['audience'], 'colors': d['colors'], 'sizes': _pairs(d['sizes']),
                      # بنحفظها حتى لو فاضية ⇒ النشر مايرجّعش السعر اللي اتشال
-                     'prices': {'unit': d['unit'], 'tiers': d['tiers']}})
+                     'prices': {**(opts.get('prices') or {}), 'unit': d['unit'], 'tiers': d['tiers']}})
         name = f"{store3d.STORAGE_DIR}/{opts['key']}"
         if d.get('photo'):
             item.image.name = default_storage.save(f'{name}.webp', _webp(d['photo']))
@@ -252,10 +252,18 @@ def bulk(request):
             return _back(request)
         changed = list(items)
         for it in changed:
-            unit = ((it.options or {}).get('prices') or {}).get('unit') or 'piece'
-            it.options = {**(it.options or {}), 'prices': {'unit': unit, 'tiers': tiers}}
+            old = (it.options or {}).get('prices') or {}
+            it.options = {**(it.options or {}), 'prices': {**old, 'unit': old.get('unit') or 'piece', 'tiers': tiers}}
         CatalogItem.objects.bulk_update(changed, ['options'], batch_size=200)
         messages.success(request, _('اتعدّل %(n)s منتج.') % {'n': len(pks)})
+    elif act in ('sell_on', 'sell_off'):
+        # 🛒 السلة والدفع المقدّم للمنتجات اللي عليها سعر، أو السعر للعرض والطلب بـ«اطلب سعر»
+        changed = [it for it in items if ((it.options or {}).get('prices') or {}).get('tiers')]
+        for it in changed:
+            prices = {k: v for k, v in it.options['prices'].items() if k != 'quote'}
+            it.options = {**it.options, 'prices': prices if act == 'sell_on' else {**prices, 'quote': True}}
+        CatalogItem.objects.bulk_update(changed, ['options'], batch_size=200)
+        messages.success(request, _('اتعدّل %(n)s منتج.') % {'n': len(changed)})
     elif act == 'price':
         try:
             price = Decimal(val) if val else None
