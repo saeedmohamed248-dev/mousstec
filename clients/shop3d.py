@@ -47,12 +47,22 @@ SIZES = [['زي الصورة', 'As pictured'], ramadan3d.SIZE_CUSTOM]
 COLORS = ['black', 'white', 'navy', 'red', 'green', 'yellow', 'orange', 'pink', 'purple', 'grey', 'gold', 'silver']
 
 
+def prices_for(p):
+    """💰 سعر المنتج على نون (سعيد، ٣١ ديسمبر ٢٠٢٦): سعر واحد، أو None. اللي معروض للبيع فعلاً على نون («sell»)
+    بيتشري من الموقع، والباقي سعره ظاهر والطلب بـ«اطلب سعر» لحد ما المالك يفتح شراؤه من السوبر أدمن."""
+    if not p.get('price'):
+        return None
+    return ramadan3d.one_price(p['price'], **({} if p.get('sell') else {'quote': True}))
+
+
 def item_fields(p, sort):
+    prices = prices_for(p)
     return {
         'title': p['ar'], 'title_en': p['en'], 'description': p['dar'], 'description_en': p['den'],
         'category': 'gifts', 'icon': 'fa-cube', 'sort': sort,
         'options': {'key': p['key'], 'kind': p['kind'], 'for': p['for'], 'sizes': SIZES, 'colors': COLORS,
-                    'shapes': ramadan3d.SHAPES, 'finishes': ramadan3d.FINISHES},
+                    'shapes': ramadan3d.SHAPES, 'finishes': ramadan3d.FINISHES,
+                    **({'prices': prices} if prices else {})},
     }
 
 
@@ -91,6 +101,10 @@ def seed(Store, Item, storage=None, fetch=fetch_image):
         if item is None:
             item = Item.objects.create(store=store, **item_fields(p, sort))
             new += 1
+        elif 'prices' not in (item.options or {}) and prices_for(p):
+            # 💰 اتزرع قبل الأسعار. السعر اللي الأدمن شاله بيفضل مفتاحه موجود فاضي ⇒ مابيرجعش
+            item.options = {**(item.options or {}), 'prices': prices_for(p)}
+            item.save(update_fields=['options'])
         if fetch is None or item.image or failed >= 10:      # النت مقطوع ⇒ مانعطّلش النشر على ١٣٠ محاولة
             continue
         data = fetch(p['image'])
