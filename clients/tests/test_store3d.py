@@ -43,13 +43,15 @@ class Store3dDataTests(SimpleTestCase):
             for tag in ('r', 'n') if p['two'] else ('r',):
                 self.assertTrue((store3d.PHOTOS_DIR / f"{p['key']}-{tag}.webp").exists(), p['key'])
 
-    def test_every_product_has_a_price_that_drops_with_quantity(self):
+    def test_every_product_has_a_price(self):
         used = {p['key'].rsplit('-', 1)[0] for p in store3d.load_products()}
         self.assertEqual(used, set(store3d.PRICES))
-        for prices in store3d.PRICES.values():
-            self.assertEqual(len(prices), 6)
-            self.assertEqual(prices, sorted(prices, reverse=True))
-            self.assertGreater(prices[-1], 0)
+        for family, prices in store3d.PRICES.items():
+            if isinstance(prices, list):      # للشركات: ٦ شرايح نازلة
+                self.assertEqual(len(prices), 6, family)
+                self.assertEqual(prices, sorted(prices, reverse=True), family)
+                prices = prices[-1]
+            self.assertGreater(prices, 0, family)
 
 
 @override_settings(ALLOWED_HOSTS=['*'], BASE_DOMAIN='mousstec.com')
@@ -147,7 +149,7 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         """💰 المنتج اللي لسه ماتجرّبش: السعر ظاهر من غير سلة ولا دفع، لحد ما المالك يفتح الشراء."""
         page = f'/marketplace/catalog/item/{self.item.item_code}/'
         r = self.web.get(page)
-        self.assertEqual([x['price'] for x in r.context['prices']['rows']], store3d.PRICES['cart'])
+        self.assertEqual([x['price'] for x in r.context['prices']['rows']], [store3d.PRICES['cart']])
         self.assertFalse(r.context['can_buy'])
         add = f'/marketplace/catalog/item/{self.item.item_code}/#buy'
         self.assertRedirects(self.web.post(reverse('catalog_cart_add', args=[self.item.item_code]), {'qty': 1}), add,
@@ -170,10 +172,18 @@ class Store3dTests(_TenantDomainMixin, TestCase):
         store3d.seed(CatalogStore, CatalogItem, storage=self.storage)
         self.item.refresh_from_db()
         self.assertEqual(self.item.options['prices'], store3d.prices_for('cart-01'))
-        self.c.post(URL + 'bulk/', {'ids': [self.item.pk], 'action': 'tiers', 'value': ''})
+        # أول سعر اتزرع بيتحدّث، وفتح الشراء بيفضل
+        self.item.options['prices'] = ramadan3d.by_qty(store3d._FIRST_PRICES['cart'])
+        self.item.save(update_fields=['options'])
         store3d.seed(CatalogStore, CatalogItem, storage=self.storage)
         self.item.refresh_from_db()
-        self.assertEqual(self.item.options['prices']['tiers'], [])
+        self.assertEqual(self.item.options['prices'], ramadan3d.one_price(store3d.PRICES['cart']))
+        # سعر الأدمن بيفضل، واللي شاله مابيرجعش
+        for value, tiers in (('1+ = 77', [[1, None, 77]]), ('', [])):
+            self.c.post(URL + 'bulk/', {'ids': [self.item.pk], 'action': 'tiers', 'value': value})
+            store3d.seed(CatalogStore, CatalogItem, storage=self.storage)
+            self.item.refresh_from_db()
+            self.assertEqual(self.item.options['prices']['tiers'], tiers)
 
     def test_owner_only(self):
         self.assertEqual(self.web.get(URL).status_code, 302)
