@@ -25,7 +25,7 @@ class Shop3dDataTests(SimpleTestCase):
         for p in products:
             self.assertIn(p['kind'], shop3d.KIND_KEYS)
             self.assertTrue(p['for'] and set(p['for']) <= set(ramadan3d.AUDIENCE_KEYS))
-            self.assertGreater(p.get('price', 1), 0, p['key'])
+            self.assertGreater(p['price'], 0, p['key'])
             self.assertIn(urlparse(p['image']).hostname, shop3d.IMAGE_HOSTS)
 
     def test_only_allowed_image_hosts(self):

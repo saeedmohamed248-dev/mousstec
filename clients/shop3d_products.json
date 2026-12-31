@@ -484,7 +484,8 @@
 "for": [
 "personal"
 ],
-"image": "https://z.nooncdn.com/p/pzsku/Z99CCA815C14FC37AD019Z/45/_/1798497282/cf726663-7d6a-43b2-9ae9-fba4d43df640.jpg"
+"image": "https://z.nooncdn.com/p/pzsku/Z99CCA815C14FC37AD019Z/45/_/1798497282/cf726663-7d6a-43b2-9ae9-fba4d43df640.jpg",
+"price": 299
 },
 {
 "key": "knitcat-01",
@@ -1115,7 +1116,8 @@
 "personal",
 "gifts"
 ],
-"image": "https://z.nooncdn.com/p/pzsku/Z6F332CE5C0C1CA5E59A7Z/45/_/1798497867/23d9f3d7-340f-4df2-aace-82fa1b09ba56.jpg"
+"image": "https://z.nooncdn.com/p/pzsku/Z6F332CE5C0C1CA5E59A7Z/45/_/1798497867/23d9f3d7-340f-4df2-aace-82fa1b09ba56.jpg",
+"price": 229
 },
 {
 "key": "vortex-l-01",
@@ -1322,7 +1324,8 @@
 "personal",
 "gifts"
 ],
-"image": "https://z.nooncdn.com/p/pzsku/Z7967E3F63301A26694D3Z/45/_/1798497398/c90c7744-c6c7-43d3-93f6-ff3f2059d953.jpg"
+"image": "https://z.nooncdn.com/p/pzsku/Z7967E3F63301A26694D3Z/45/_/1798497398/c90c7744-c6c7-43d3-93f6-ff3f2059d953.jpg",
+"price": 199
 },
 {
 "key": "guitarwall-01",
