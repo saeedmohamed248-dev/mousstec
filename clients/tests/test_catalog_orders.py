@@ -63,6 +63,8 @@ class CatalogOrderFlowTests(_TenantDomainMixin, TestCase):
         self.name_item = store.items.filter(options__kind='name').first()
         self.coaster = store.items.filter(options__kind='coaster').first()
         self.magnet = store.items.filter(options__kind='magnet').first()
+        self.magnet.options['prices'] = {'unit': 'piece', 'tiers': []}      # منتج شال المالك سعره ⇒ «اطلب سعر» بس
+        self.magnet.save(update_fields=['options'])
         self.http = HttpClient(HTTP_ACCEPT_LANGUAGE='ar')
 
     def _add(self, item, qty, text=''):
