@@ -104,17 +104,23 @@ class RamadanPageTests(_TenantDomainMixin, TestCase):
         self.assertEqual(key.options['prices']['tiers'][0], [1, 10, 90])
         self.assertEqual(key.options['prices']['tiers'][-1], [1000, None, 30])
         self.assertEqual(item('coaster').options['prices'],
-                         {'unit': 'set4', 'tiers': [[1, 9, 395], [10, 49, 315], [50, 99, 285], [100, 499, 255],
-                                                    [500, 999, 230], [1000, None, 215]]})
+                         {'unit': 'set4', 'tiers': [[1, 9, 249], [10, 49, 235], [50, 99, 225], [100, 499, 215],
+                                                    [500, 999, 205], [1000, None, 195]]})
         self.assertEqual(set(ramadan3d.PRICES), set(ramadan3d.KIND_KEYS[:10]))      # كل أنواع رمضان الأساسية ليها سعر
         # الكارت في الصفحة
         r = self.http.get('/ramadan/', {'kind': 'coaster'})
-        self.assertContains(r, '395 ج.م الطقم (٤ قطع)')
+        self.assertContains(r, '249 ج.م الطقم (٤ قطع)')
         # صفحة المنتج فيها جدول الشرايح
         r = self.http.get(f'/marketplace/catalog/item/{key.item_code}/')
         self.assertContains(r, 'سعر القطعة حسب الكمية')
         self.assertContains(r, '1000 وأكتر')
         self.assertContains(r, '<b>40 ج.م</b>', html=False)
+        # 🛍️ اللي بيتباع مفرد: سعر واحد من غير جدول ولا كلام عن الكمية
+        r = self.http.get(f'/marketplace/catalog/item/{item("cutter").item_code}/')
+        self.assertContains(r, '35 ج.م للقطعة')
+        self.assertNotContains(r, 'سعر القطعة حسب الكمية')
+        self.assertNotContains(r, 'السعر بيقل لما')
+        self.assertNotContains(self.http.get('/ramadan/', {'kind': 'cutter'}), 'والسعر بيقل مع الكمية')
         bare = item('magnet')
         bare.options['prices'] = {'unit': 'piece', 'tiers': []}
         bare.save(update_fields=['options'])
