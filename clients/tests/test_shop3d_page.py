@@ -90,6 +90,17 @@ class Shop3dPageTests(_TenantDomainMixin, TestCase):
             item.refresh_from_db()
             self.assertEqual(item.options['prices']['tiers'], tiers)
 
+    def test_our_old_price_is_updated_but_not_the_owners(self):
+        self._seed()
+        p = next(x for x in ramadan3d.load_products(shop3d.PRODUCTS_FILE) if x.get('was'))
+        item = CatalogItem.objects.get(store__slug=shop3d.STORE_SLUG, options__key=p['key'])
+        for old, expected in ((p['was'], p['price']), (p['was'] + 1, p['was'] + 1)):
+            item.options['prices'] = ramadan3d.one_price(old)      # والشراء مفتوح (من غير quote)
+            item.save(update_fields=['options'])
+            self._seed()
+            item.refresh_from_db()
+            self.assertEqual(item.options['prices'], ramadan3d.one_price(expected))
+
     def test_missing_store_is_404_and_store_link_redirects(self):
         self.assertEqual(self.http.get('/3d/').status_code, 404)
         self._seed()
