@@ -5,6 +5,7 @@
   جيميناي لايف، التنبيهات، التعلم (فاضي = زي الإعداد العام)، وتعليماتها.
 * الكونسول: سؤال لمخ أي شركة بنفس بياناتها وأدواتها، من غير ما يتنفذ حاجة بجد (زي الامتحان).
 * «قول من الروبوتات»: جملة تتقال من كل روبوتات الشركة دي.
+* 📶 «واي فاي الروبوت»: الشبكة الجديدة بتوصل للروبوت وهو بيجربها ويرجع للقديمة لو ماشتغلتش (robot/wifimove.py).
 """
 from __future__ import annotations
 
@@ -15,6 +16,8 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
 from clients.permissions import platform_owner_required
@@ -91,6 +94,7 @@ def _fleet() -> list:
         rows.append({
             'pk': client.pk, 'name': client.name, 'schema': client.schema_name,
             'country': getattr(client, 'country', 'EG') or 'EG',
+            'devices': [(d.pk, d.name) for d in devices],
             'robots': len(devices), 'online': sum(1 for d in devices if d.is_online),
             'versions': sorted({d.firmware_version for d in devices if d.firmware_version}),
             'exam': last.get('pct'), 'exam_at': (last.get('at') or '')[:10], 'lessons': lessons,
@@ -104,6 +108,36 @@ def _fleet() -> list:
     return rows
 
 
+def _wifi_robots(fleet) -> list:
+    """📶 The robots whose Wi-Fi can be changed from here, and what each board is on (read now, not cached)."""
+    from clients.models import Client
+    from django_tenants.utils import tenant_context
+
+    from robot import wifimove
+    from robot.models import RobotDevice
+
+    said = {
+        'waiting': _('مستنيين يجرّبها'), 'ok': _('اتغيّرت واشتغلت'), 'not_joined': _('الباسورد غلط، ورجع للقديمة'),
+        'not_found': _('مش لاقي الشبكة، ورجع للقديمة'), 'no_server': _('الشبكة مفيهاش نت، ورجع للقديمة'),
+        'bad': _('الاسم أو الباسورد مش مظبوط'), 'restarted': _('الكهربا قطعت وهو بيجرّب، ورجع للقديمة'),
+    }
+    parts = {'body': _('الجسم'), 'cam': _('الكاميرا')}
+    clients = {c.pk: c for c in Client.objects.filter(pk__in=[r['pk'] for r in fleet if r.get('devices')])}
+    rows = []
+    for r in fleet:
+        client = clients.get(r['pk'])
+        if client is None:
+            continue
+        with tenant_context(client):
+            for pk, name in r['devices']:
+                state = wifimove.state(RobotDevice(pk=pk))
+                if state:
+                    for p in state['parts']:
+                        p.update(label=parts[p['part']], said=said.get(p['result'], ''))
+                    rows.append({'value': f'{client.pk}:{pk}', 'company': r['name'], 'name': name, **state})
+    return rows
+
+
 @platform_owner_required
 def brain(request, console=None):
     from robot import hq
@@ -111,7 +145,7 @@ def brain(request, console=None):
     hq_brain = MoussBrain.get()
     fleet = _fleet()
     return render(request, 'robot_store/admin/brain.html', {
-        'brain': hq_brain, 'fleet': fleet, 'console': console,
+        'brain': hq_brain, 'fleet': fleet, 'console': console, 'wifi_robots': _wifi_robots(fleet),
         'ambassador_home': hq.ambassador_schema() if hq_brain.ambassador else '',
         'kpis': {'companies': len(fleet), 'robots': sum(r['robots'] for r in fleet),
                  'online': sum(r['online'] for r in fleet),
@@ -243,3 +277,35 @@ def speak(request):
     else:
         messages.error(request, f'«{client.name}» مفيهاش روبوت.')
     return redirect(BASE)
+
+
+@sensitive_post_parameters('password')
+@platform_owner_required
+@require_POST
+def wifi(request):
+    """📶 شبكة جديدة لروبوت واحد. الباسورد مابيتحفظش في قاعدة البيانات ومابيرجعش للصفحة (robot/wifimove.py)."""
+    from django_tenants.utils import tenant_context
+
+    from clients.models import Client
+    from robot import wifimove
+    from robot.models import RobotDevice
+
+    company, _sep, robot = request.POST.get('robot', '').partition(':')
+    if not (company.isdecimal() and robot.isdecimal()):
+        messages.error(request, _('اختار الروبوت الأول.'))
+        return redirect(f'{BASE}#wifi')
+    client = get_object_or_404(Client, pk=int(company))
+    ssid, password = request.POST.get('ssid', '').strip(), request.POST.get('password', '')
+    wrong = wifimove.problem(ssid, password)
+    if wrong:
+        messages.error(request, _('اكتب اسم الشبكة مظبوط.') if wrong == 'ssid'
+                       else _('الباسورد لازم من ٨ لـ ٦٣ حرف إنجليزي.'))
+        return redirect(f'{BASE}#wifi')
+    with tenant_context(client):
+        device = get_object_or_404(RobotDevice, pk=int(robot), is_active=True)
+        wifimove.ask(device, ssid, password)
+        name = device.name
+    logger.info('robot hq: %s asked robot %s of %s to change its wifi', _who(request), robot, client.schema_name)
+    messages.success(request, _('📶 الشبكة هتوصل لـ «%(robot)s» في أقل من دقيقة. لو ماشتغلتش هيرجع للقديمة لوحده.')
+                     % {'robot': name})
+    return redirect(f'{BASE}#wifi')

@@ -37,6 +37,9 @@ def heartbeat(request):
     # stopped 30 s later — no motors until someone opened the robot to re-flash it. Every part
     # that beats with an old key is handed it now (robot/tokenmove.py).
     new_token = tokenmove.handover(device, getattr(device, "old_key_used", False))
+    # 📶 another Wi-Fi, typed in the super admin (robot/wifimove.py) — only to a board that can take it
+    from .. import wifimove
+    wifi = None if brain else wifimove.answer(device, "body", request.data.get("wifi"))
     # A part customers were waiting for is back: tell the staff. Checked here
     # (every 30 s) so any way the stock rose — a purchase, a transfer, a count
     # — is seen. An extra: the heartbeat answers regardless.
@@ -54,6 +57,7 @@ def heartbeat(request):
         "voice": {"ulaw": True},
         **({"restart": True} if restart else {}),
         **({"new_token": new_token} if new_token else {}),    # its key rotated: brain.ini / the board's flash
+        **({"wifi": wifi} if wifi else {}),
         # 📦 a newer bridge firmware (robot/firmware_ota.py): the board downloads it from /firmware/bridge/
         **({"firmware": fw_offer} if (fw_offer := _firmware_offer("bridge", request, brain)) else {}),
     })

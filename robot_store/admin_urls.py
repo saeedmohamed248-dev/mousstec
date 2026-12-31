@@ -24,4 +24,5 @@ urlpatterns = [
     path('brain/company/<int:pk>/', b.company_save, name='robots_admin_brain_company'),
     path('brain/console/', b.console, name='robots_admin_brain_console'),
     path('brain/speak/', b.speak, name='robots_admin_brain_speak'),
+    path('brain/wifi/', b.wifi, name='robots_admin_brain_wifi'),       # 📶 واي فاي الروبوت من غير ما يتفتح
 ]
