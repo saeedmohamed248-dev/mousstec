@@ -102,20 +102,39 @@ class RamadanPageTests(_TenantDomainMixin, TestCase):
             return self.store.items.filter(options__kind=kind).first()
         key = item('keychain')
         self.assertEqual(key.options['prices']['tiers'][0], [1, 10, 90])
-        self.assertEqual(key.options['prices']['tiers'][-1], [150, None, 40])
+        self.assertEqual(key.options['prices']['tiers'][-1], [1000, None, 30])
         self.assertEqual(item('coaster').options['prices'],
-                         {'unit': 'set4', 'tiers': [[1, 10, 445], [11, 25, 400], [26, None, 360]]})
-        self.assertNotIn('prices', item('magnet').options)
+                         {'unit': 'set4', 'tiers': [[1, 9, 249], [10, 49, 235], [50, 99, 225], [100, 499, 215],
+                                                    [500, 999, 205], [1000, None, 195]]})
+        self.assertEqual(set(ramadan3d.PRICES), set(ramadan3d.KIND_KEYS[:10]))      # كل أنواع رمضان الأساسية ليها سعر
         # الكارت في الصفحة
         r = self.http.get('/ramadan/', {'kind': 'coaster'})
-        self.assertContains(r, '445 ج.م الطقم (٤ قطع)')
+        self.assertContains(r, '249 ج.م الطقم (٤ قطع)')
         # صفحة المنتج فيها جدول الشرايح
         r = self.http.get(f'/marketplace/catalog/item/{key.item_code}/')
         self.assertContains(r, 'سعر القطعة حسب الكمية')
-        self.assertContains(r, '150 وأكتر')
+        self.assertContains(r, '1000 وأكتر')
         self.assertContains(r, '<b>40 ج.م</b>', html=False)
-        self.assertNotContains(self.http.get(f'/marketplace/catalog/item/{item("magnet").item_code}/'),
-                               'سعر القطعة حسب الكمية')
+        # 🛍️ اللي بيتباع مفرد: سعر واحد من غير جدول ولا كلام عن الكمية
+        r = self.http.get(f'/marketplace/catalog/item/{item("cutter").item_code}/')
+        self.assertContains(r, '35 ج.م للقطعة')
+        self.assertNotContains(r, 'سعر القطعة حسب الكمية')
+        self.assertNotContains(r, 'السعر بيقل لما')
+        self.assertNotContains(self.http.get('/ramadan/', {'kind': 'cutter'}), 'والسعر بيقل مع الكمية')
+        bare = item('magnet')
+        bare.options['prices'] = {'unit': 'piece', 'tiers': []}
+        bare.save(update_fields=['options'])
+        self.assertNotContains(self.http.get(f'/marketplace/catalog/item/{bare.item_code}/'), 'سعر القطعة حسب الكمية')
+
+    def test_old_seeded_prices_move_to_the_new_table(self):
+        for kind, old_prices in ramadan3d._OLD_PRICES.items():
+            for old in old_prices:
+                it = self.store.items.filter(options__kind=kind).first()
+                it.options['prices'] = old
+                it.save(update_fields=['options'])
+                ramadan3d.seed(CatalogStore, CatalogItem, photos=False)
+                it.refresh_from_db()
+                self.assertEqual(it.options['prices'], ramadan3d._prices_for(kind), kind)
 
     def test_prices_added_to_old_items_but_admin_prices_kept(self):
         old = self.store.items.filter(options__kind='name').first()

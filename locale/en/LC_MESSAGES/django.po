@@ -36142,6 +36142,12 @@ msgstr "Ramadan products"
 msgid "المنتجات اللي ليها صورتين، رمضانية وعادية، صورها تصميم بالكمبيوتر بمقاسات القطعة الحقيقية."
 msgstr "Products with two photos, Ramadan and everyday, are shown as computer renders made to the real dimensions."
 
+msgid "افتح الشراء والدفع من الموقع"
+msgstr "Open buying and payment on the site"
+
+msgid "السعر ظاهر والطلب بـ «اطلب سعر»"
+msgstr "Show the price, order by quote request"
+
 msgid "واي فاي الروبوت"
 msgstr "Robot Wi-Fi"
 

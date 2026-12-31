@@ -25,6 +25,7 @@ class Shop3dDataTests(SimpleTestCase):
         for p in products:
             self.assertIn(p['kind'], shop3d.KIND_KEYS)
             self.assertTrue(p['for'] and set(p['for']) <= set(ramadan3d.AUDIENCE_KEYS))
+            self.assertGreater(p['price'], 0, p['key'])
             self.assertIn(urlparse(p['image']).hostname, shop3d.IMAGE_HOSTS)
 
     def test_only_allowed_image_hosts(self):
@@ -67,6 +68,38 @@ class Shop3dPageTests(_TenantDomainMixin, TestCase):
         self.assertTrue(r.context['page'].object_list)
         self.assertTrue(all(i.options['kind'] == 'toys' for i in r.context['page'].object_list))
         self.assertNotContains(r, 'rt-row')      # خيمة رمضان في صفحتها بس
+
+    def test_noon_prices(self):
+        """💰 سعر نون واحد من غير شرايح: المعروض فعلاً على نون بيتشري، والباقي سعر + «اطلب سعر»."""
+        self._seed()
+        products = [p for p in ramadan3d.load_products(shop3d.PRODUCTS_FILE) if p.get('price')]
+        for sell in (True, False):
+            p = next(x for x in products if bool(x.get('sell')) is sell)
+            item = CatalogItem.objects.get(store__slug=shop3d.STORE_SLUG, options__key=p['key'])
+            CatalogItem.objects.filter(pk=item.pk).update(
+                options={k: v for k, v in item.options.items() if k != 'prices'})      # منتج من قبل الأسعار
+            self.assertEqual(self._seed(), (0, 0, 0))
+            r = self.http.get(f'/marketplace/catalog/item/{item.item_code}/')
+            self.assertContains(r, f"{p['price']} ج.م للقطعة")
+            self.assertEqual(r.context['can_buy'], sell)
+        # السعر اللي المالك شاله أو غيّره مابيرجعش
+        for tiers in ([], [[1, None, 77]]):
+            item.options['prices'] = {'unit': 'piece', 'tiers': tiers}
+            item.save(update_fields=['options'])
+            self._seed()
+            item.refresh_from_db()
+            self.assertEqual(item.options['prices']['tiers'], tiers)
+
+    def test_our_old_price_is_updated_but_not_the_owners(self):
+        self._seed()
+        p = next(x for x in ramadan3d.load_products(shop3d.PRODUCTS_FILE) if x.get('was'))
+        item = CatalogItem.objects.get(store__slug=shop3d.STORE_SLUG, options__key=p['key'])
+        for old, expected in ((p['was'], p['price']), (p['was'] + 1, p['was'] + 1)):
+            item.options['prices'] = ramadan3d.one_price(old)      # والشراء مفتوح (من غير quote)
+            item.save(update_fields=['options'])
+            self._seed()
+            item.refresh_from_db()
+            self.assertEqual(item.options['prices'], ramadan3d.one_price(expected))
 
     def test_missing_store_is_404_and_store_link_redirects(self):
         self.assertEqual(self.http.get('/3d/').status_code, 404)

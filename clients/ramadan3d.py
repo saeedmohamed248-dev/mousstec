@@ -50,18 +50,47 @@ SIZE_CUSTOM = ['مقاس خاص', 'Custom size']      # نفس catalog_options.C
 SHAPES = [['زي الصورة', 'As pictured'], ['باسم أو لوجو من عندي', 'With my name or logo']]
 FINISHES = [['خامة PLA', 'PLA'], ['خامة PETG (بتستحمل الحرارة أكتر)', 'PETG (more heat resistant)']]
 
-# 💰 الأسعار حسب الكمية (سعيد، ٣٠ ديسمبر ٢٠٢٦) — [من، لحد (None = وأكتر)، السعر بالجنيه].
-#    الميداليات (فوانيس وأسماء ودعاية) بالقطعة، والكوستر بالطقم (٤ قطع). الأنواع التانية من غير سعر لسه.
+# 💰 الأسعار حسب الكمية (سعيد وافق على جدول التسعير، ٣١ ديسمبر ٢٠٢٦) — [من، لحد (None = وأكتر)، السعر بالجنيه].
+#    الميداليات والقطع الصغيرة بالقطعة، والكوستر بالطقم (٤ قطع).
 #    بتتحفظ في CatalogItem.options['prices'] ⇒ تعديلها من الأدمن مابيترجعش في النشر الجاي.
-_KEYCHAIN_PRICES = {'unit': 'piece', 'tiers': [[1, 10, 90], [11, 50, 75], [51, 99, 60], [100, 149, 50], [150, None, 40]]}
-# ✍️ ميدالية الاسم: القطعة من ١ لـ ١٠ بـ ١٥٥ (سعيد، ٣٠ ديسمبر) — والكميات الأكبر زي باقي الميداليات
-_NAME_PRICES = {'unit': 'piece', 'tiers': [[1, 10, 155], [11, 50, 75], [51, 99, 60], [100, 149, 50], [150, None, 40]]}
+def by_qty(prices, unit='piece', **extra):
+    """٦ أسعار (١ / ١٠ / ٥٠ / ١٠٠ / ٥٠٠ / ١٠٠٠ قطعة) ⇒ شرايح السلة وصفحة المنتج."""
+    starts = (1, 10, 50, 100, 500, 1000)
+    ends = [n - 1 for n in starts[1:]] + [None]
+    return {'unit': unit, 'tiers': [list(t) for t in zip(starts, ends, prices, strict=True)], **extra}
+
+
+def one_price(price, unit='piece', **extra):
+    """سعر واحد مهما كانت الكمية (الحاجات اللي بتتباع مفرد)."""
+    return {'unit': unit, 'tiers': [[1, None, price]], **extra}
+
+
+_KEYCHAIN_PRICES = {'unit': 'piece', 'tiers': [[1, 10, 90], [11, 50, 75], [51, 99, 60], [100, 149, 50],
+                                               [150, 499, 40], [500, 999, 35], [1000, None, 30]]}
+# ✍️ ميدالية الاسم: القطعة من ١ لـ ١٠ بـ ١٥٥ — والكميات الأكبر زي باقي الميداليات
+_NAME_PRICES = {'unit': 'piece', 'tiers': [[1, 10, 155], *_KEYCHAIN_PRICES['tiers'][1:]]}
 PRICES = {
     'keychain': _KEYCHAIN_PRICES, 'name': _NAME_PRICES, 'business': _KEYCHAIN_PRICES,
-    'coaster': {'unit': 'set4', 'tiers': [[1, 10, 445], [11, 25, 400], [26, None, 360]]},
+    # 🏢 اللي الشركات بتطلبه بكميات: السعر بيقل مع الكمية
+    'coaster': by_qty([249, 235, 225, 215, 205, 195], 'set4'),
+    'magnet': by_qty([45, 35, 32, 30, 27, 25]),
+    'ornament': by_qty([40, 35, 32, 30, 28, 25]),
+    'bookmark': by_qty([30, 25, 20, 18, 16, 15]),
+    'tag': by_qty([30, 25, 22, 20, 18, 17]),
+    # 🛍️ اللي بيتباع مفرد: سعر واحد
+    'topper': one_price(40), 'cutter': one_price(35),
 }
 # أسعار قديمة اتزرعت قبل كده — لو المنتج لسه عليها (الأدمن ماغيّرهاش) الزرع بيحدّثها للسعر الجديد
-_OLD_PRICES = {'name': [_KEYCHAIN_PRICES]}
+_OLD_KEYCHAIN = {'unit': 'piece', 'tiers': [[1, 10, 90], [11, 50, 75], [51, 99, 60], [100, 149, 50], [150, None, 40]]}
+_OLD_PRICES = {
+    'keychain': [_OLD_KEYCHAIN], 'business': [_OLD_KEYCHAIN],
+    'name': [_OLD_KEYCHAIN, {'unit': 'piece', 'tiers': [[1, 10, 155], *_OLD_KEYCHAIN['tiers'][1:]]}],
+    'coaster': [{'unit': 'set4', 'tiers': [[1, 10, 445], [11, 25, 400], [26, None, 360]]},
+                by_qty([395, 315, 285, 255, 230, 215], 'set4')],
+    'magnet': [by_qty([50, 35, 35, 30, 25, 25])], 'ornament': [by_qty([50, 40, 35, 35, 30, 30])],
+    'topper': [by_qty([40, 30, 30, 25, 25, 20])], 'cutter': [by_qty([35, 25, 25, 20, 20, 20])],
+    'bookmark': [by_qty([30, 25, 20, 20, 15, 15])], 'tag': [by_qty([30, 25, 25, 20, 20, 20])],
+}
 
 
 def _prices_for(kind):
@@ -83,7 +112,8 @@ def price_info(item):
     if not tiers:
         return None
     rows = [{'lo': lo, 'hi': hi, 'price': price} for lo, hi, price in tiers]
-    return {'set': prices.get('unit') == 'set4', 'first': rows[0]['price'], 'rows': rows}
+    return {'set': prices.get('unit') == 'set4', 'first': rows[0]['price'], 'rows': rows,
+            'single': len(rows) == 1}
 
 
 def load_products(path=PRODUCTS_FILE):

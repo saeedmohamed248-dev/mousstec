@@ -47,12 +47,36 @@ SIZES = [['زي الصورة', 'As pictured'], ramadan3d.SIZE_CUSTOM]
 COLORS = ['black', 'white', 'navy', 'red', 'green', 'yellow', 'orange', 'pink', 'purple', 'grey', 'gold', 'silver']
 
 
+def prices_for(p):
+    """💰 سعر المنتج على نون (سعيد، ٣١ ديسمبر ٢٠٢٦؛ والتلاتة اللي مالهمش سعر هناك من التكلفة): سعر واحد، أو None. اللي معروض للبيع فعلاً على نون («sell»)
+    بيتشري من الموقع، والباقي سعره ظاهر والطلب بـ«اطلب سعر» لحد ما المالك يفتح شراؤه من السوبر أدمن."""
+    if not p.get('price'):
+        return None
+    return ramadan3d.one_price(p['price'], **({} if p.get('sell') else {'quote': True}))
+
+
+def _update_price(item, p):
+    """💰 يحط السعر للي مالوش، ويحدّث سعرنا القديم («was» في الملف). سعر الأدمن (حتى لو فاضي) وفتح الشراء مابيتلمسوش."""
+    opts, new = item.options or {}, prices_for(p)
+    current = opts.get('prices')
+    if new is None:
+        return
+    if current is not None:
+        if not p.get('was') or current.get('tiers') != [[1, None, p['was']]]:
+            return
+        new = {**current, 'tiers': new['tiers']}
+    item.options = {**opts, 'prices': new}
+    item.save(update_fields=['options'])
+
+
 def item_fields(p, sort):
+    prices = prices_for(p)
     return {
         'title': p['ar'], 'title_en': p['en'], 'description': p['dar'], 'description_en': p['den'],
         'category': 'gifts', 'icon': 'fa-cube', 'sort': sort,
         'options': {'key': p['key'], 'kind': p['kind'], 'for': p['for'], 'sizes': SIZES, 'colors': COLORS,
-                    'shapes': ramadan3d.SHAPES, 'finishes': ramadan3d.FINISHES},
+                    'shapes': ramadan3d.SHAPES, 'finishes': ramadan3d.FINISHES,
+                    **({'prices': prices} if prices else {})},
     }
 
 
@@ -91,6 +115,8 @@ def seed(Store, Item, storage=None, fetch=fetch_image):
         if item is None:
             item = Item.objects.create(store=store, **item_fields(p, sort))
             new += 1
+        else:
+            _update_price(item, p)
         if fetch is None or item.image or failed >= 10:      # النت مقطوع ⇒ مانعطّلش النشر على ١٣٠ محاولة
             continue
         data = fetch(p['image'])

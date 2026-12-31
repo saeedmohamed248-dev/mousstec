@@ -74,11 +74,15 @@
                 </div>
                 <p class="desc">{{ item.l_description }}</p>
                 {% if prices %}
+                {% if prices.single %}
+                <p style="font-size:1.3rem; font-weight:800; margin:8px 0;"><i class="fas fa-tags"></i> {% if prices.set %}{% blocktrans with p=prices.first %}{{ p }} ج.م الطقم (٤ قطع){% endblocktrans %}{% else %}{% blocktrans with p=prices.first %}{{ p }} ج.م للقطعة{% endblocktrans %}{% endif %}</p>
+                {% else %}
                 <div class="sec-title" style="font-size:.95rem;"><i class="fas fa-tags"></i> {% if prices.set %}{% trans "سعر الطقم (٤ قطع) حسب عدد الأطقم" %}{% else %}{% trans "سعر القطعة حسب الكمية" %}{% endif %}</div>
                 <table class="tiers" style="width:100%; border-collapse:collapse; margin:4px 0 8px;">
                     <thead><tr><th style="text-align:start; padding:6px 8px; border-bottom:1px solid var(--mt-line-2);">{% if prices.set %}{% trans "عدد الأطقم" %}{% else %}{% trans "الكمية" %}{% endif %}</th><th style="text-align:start; padding:6px 8px; border-bottom:1px solid var(--mt-line-2);">{% if prices.set %}{% trans "سعر الطقم" %}{% else %}{% trans "سعر القطعة" %}{% endif %}</th></tr></thead>
-                    <tbody>{% for r in prices.rows %}<tr><td style="padding:6px 8px; border-bottom:1px solid var(--mt-line-2);">{% if r.hi %}<span dir="ltr">{{ r.lo }}–{{ r.hi }}</span>{% else %}{% blocktrans with n=r.lo %}{{ n }} وأكتر{% endblocktrans %}{% endif %}</td><td style="padding:6px 8px; border-bottom:1px solid var(--mt-line-2);"><b>{% blocktrans with p=r.price %}{{ p }} ج.م{% endblocktrans %}</b></td></tr>{% endfor %}</tbody>
+                    <tbody>{% for r in prices.rows %}<tr><td style="padding:6px 8px; border-bottom:1px solid var(--mt-line-2);">{% if r.hi %}<span dir="ltr">{{ r.lo|stringformat:"d" }}–{{ r.hi|stringformat:"d" }}</span>{% else %}{% blocktrans with n=r.lo|stringformat:"d" %}{{ n }} وأكتر{% endblocktrans %}{% endif %}</td><td style="padding:6px 8px; border-bottom:1px solid var(--mt-line-2);"><b>{% blocktrans with p=r.price %}{{ p }} ج.م{% endblocktrans %}</b></td></tr>{% endfor %}</tbody>
                 </table>
+                {% endif %}
                 {% endif %}
                 {% if item.l_car_models %}<p class="desc"><b>{% trans "مناسب لـ:" %}</b> {{ item.l_car_models }}</p>{% endif %}
                 <a href="/marketplace/catalog/store/{{ store.slug }}/" class="store" style="margin-top:8px; border-color:var(--mt-line-2);">
@@ -120,7 +124,7 @@
                 <input id="b-text" name="text" maxlength="60"{% if buy_kind == 'name' %} required{% endif %}>
                 {% if buy_kind == 'business' %}<small style="color:var(--mt-muted);">{% trans "اللوجو بترفعه في السلة قبل ما تطلب." %}</small>{% endif %}
                 {% endif %}
-                <small style="display:block; color:var(--mt-muted); margin-top:6px;">{% trans "السعر بيقل لما مجموع الكمية يكبر، حتى لو من كذا تصميم." %}</small>
+                {% if not prices.single %}<small style="display:block; color:var(--mt-muted); margin-top:6px;">{% trans "السعر بيقل لما مجموع الكمية يكبر، حتى لو من كذا تصميم." %}</small>{% endif %}
                 <button class="btn" type="submit"><i class="fas fa-cart-plus"></i> {% trans "أضف للسلة" %}</button>
             </form>
         </div>

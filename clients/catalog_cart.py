@@ -20,8 +20,10 @@ TEXT_KINDS = ('name', 'business', 'keychain')
 
 
 def item_prices(item):
-    """جدول الأسعار الصالح للمنتج {'unit', 'tiers'} أو None (المنتج من غير سعر ⇒ «اطلب سعر» بس)."""
+    """جدول الأسعار الصالح للشراء {'unit', 'tiers'} أو None (من غير سعر، أو سعره للعرض بس ⇒ «اطلب سعر»)."""
     prices = (item.options or {}).get('prices') or {}
+    if prices.get('quote'):
+        return None
     tiers = []
     for t in prices.get('tiers') or []:
         if not (isinstance(t, (list, tuple)) and len(t) == 3):
