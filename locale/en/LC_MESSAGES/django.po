@@ -36147,3 +36147,61 @@ msgstr "Open buying and payment on the site"
 
 msgid "السعر ظاهر والطلب بـ «اطلب سعر»"
 msgstr "Show the price, order by quote request"
+
+msgid "واي فاي الروبوت"
+msgstr "Robot Wi-Fi"
+
+msgid "اكتب الشبكة الجديدة والروبوت لسه على القديمة. هيجرّبها، ولو ماوصلش للسيرفر هيرجع للقديمة لوحده. لازم شبكة ٢.٤ جيجا."
+msgstr "Enter the new network while the robot is still on the old one. It tries it, and goes back to the old one by itself if it can't reach the server. It must be a 2.4 GHz network."
+
+msgid "مش متصل"
+msgstr "Not connected"
+
+msgid "اسم الشبكة"
+msgstr "Network name"
+
+msgid "باسورد الشبكة"
+msgstr "Network password"
+
+msgid "غيّر الواي فاي"
+msgstr "Change Wi-Fi"
+
+msgid "مفيش روبوت يقدر يغيّر شبكته من هنا لسه. الروبوت بيظهر هنا لوحده بعد أول اتصال بالبرنامج الجديد."
+msgstr "No robot can change its network from here yet. A robot appears here by itself after its first connection with the new firmware."
+
+msgid "مستنيين يجرّبها"
+msgstr "Waiting for it to try"
+
+msgid "اتغيّرت واشتغلت"
+msgstr "Changed and working"
+
+msgid "الباسورد غلط، ورجع للقديمة"
+msgstr "Couldn't join, probably a wrong password. It's back on the old one"
+
+msgid "مش لاقي الشبكة، ورجع للقديمة"
+msgstr "Network not found. It's back on the old one"
+
+msgid "الشبكة مفيهاش نت، ورجع للقديمة"
+msgstr "That network couldn't reach the server. It's back on the old one"
+
+msgid "الاسم أو الباسورد مش مظبوط"
+msgstr "The name or password isn't valid"
+
+msgid "الكهربا قطعت وهو بيجرّب، ورجع للقديمة"
+msgstr "It lost power while trying. It's back on the old one"
+
+msgid "الجسم"
+msgstr "Body"
+
+msgid "اختار الروبوت الأول."
+msgstr "Choose a robot first."
+
+msgid "اكتب اسم الشبكة مظبوط."
+msgstr "Enter a valid network name."
+
+msgid "الباسورد لازم من ٨ لـ ٦٣ حرف إنجليزي."
+msgstr "The password must be 8 to 63 English characters."
+
+#, python-format
+msgid "📶 الشبكة هتوصل لـ «%(robot)s» في أقل من دقيقة. لو ماشتغلتش هيرجع للقديمة لوحده."
+msgstr "📶 The network will reach “%(robot)s” in under a minute. If it doesn't work, the robot goes back to the old one by itself."

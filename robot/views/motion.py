@@ -177,6 +177,10 @@ def camera_frame(request):
     # one from here and keeps it in its flash (robot/tokenmove.py).
     from .. import tokenmove
     new_token = tokenmove.handover(device, getattr(device, "old_key_used", False))
+    # 📶 another Wi-Fi, typed in the super admin (robot/wifimove.py): this camera's fields say it can take it
+    from .. import wifimove
+    wifi = wifimove.answer(device, "cam", {k: request.data.get(f"wifi_{k}") for k in ("ssid", "id", "result")}
+                           if "wifi_ssid" in request.data else None)
     if following:                         # a face seen twice in under a second
         push_ms = min(push_ms, headfollow.PUSH_MS)
     return Response({
@@ -188,6 +192,7 @@ def camera_frame(request):
         # every 2 s of motion, open hours one every 30 s.
         "guard": services.guard_window(device),
         **({"new_token": new_token} if new_token else {}),
+        **({"wifi": wifi} if wifi else {}),
         # 📦 a newer camera firmware (robot/firmware_ota.py), from /firmware/cam/
         **({"firmware": fw_offer} if (fw_offer := _cam_firmware(request)) else {}),
     })

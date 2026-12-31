@@ -7,7 +7,7 @@
 <style>
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media(max-width:800px){.grid2{grid-template-columns:1fr}}
-  textarea,input[type=text],input[type=number],select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #E6E1D8;border-radius:9px;font-family:inherit;font-size:13px}
+  textarea,input[type=text],input[type=number],input[type=password],select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #E6E1D8;border-radius:9px;font-family:inherit;font-size:13px}
   textarea{min-height:90px}
   .sw{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin:6px 0}
   .sw input{width:auto}
@@ -58,6 +58,29 @@
       <div><label>{% trans "الجملة" %}</label><input type="text" name="text" maxlength="400"></div>
       <div><button class="btn btn-y"><i class="fas fa-bullhorn"></i> {% trans "قولها" %}</button></div>
     </form>
+  </div>
+
+  {# ---- 📶 A robot's Wi-Fi, without opening it (robot/wifimove.py) ---- #}
+  <div class="panel" id="wifi">
+    <h3>📶 {% trans "واي فاي الروبوت" %}</h3>
+    {% if wifi_robots %}
+    <p class="hint">{% trans "اكتب الشبكة الجديدة والروبوت لسه على القديمة. هيجرّبها، ولو ماوصلش للسيرفر هيرجع للقديمة لوحده. لازم شبكة ٢.٤ جيجا." %}</p>
+    {% for w in wifi_robots %}
+    <div class="tool"><b>{{ w.name }}</b> <span class="muted">{{ w.company }}</span>
+      {% for p in w.parts %}<div>{{ p.label }}: <span dir="ltr">{{ p.ssid|default:"—" }}</span>
+        <span class="{% if p.online %}ok{% else %}muted{% endif %}">{% if p.online %}{% trans "متصل" %}{% else %}{% trans "مش متصل" %}{% endif %}</span>
+        {% if p.said %}<br><span class="{% if p.result == 'ok' %}ok{% elif p.result == 'waiting' %}muted{% else %}bad{% endif %}"><span dir="ltr">{{ w.asked }}</span>: {{ p.said }}</span>{% endif %}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <form method="post" action="{% url 'robots_admin_brain_wifi' %}" class="grid2" autocomplete="off">{% csrf_token %}
+      <div><label for="wifi-robot">{% trans "الروبوت" %}</label><select id="wifi-robot" name="robot">{% for w in wifi_robots %}<option value="{{ w.value }}">{{ w.name }} — {{ w.company }}</option>{% endfor %}</select></div>
+      <div><label for="wifi-ssid">{% trans "اسم الشبكة" %}</label><input id="wifi-ssid" type="text" dir="ltr" name="ssid" maxlength="32" required></div>
+      <div><label for="wifi-pass">{% trans "باسورد الشبكة" %}</label><input id="wifi-pass" type="password" dir="ltr" name="password" maxlength="63" autocomplete="new-password"></div>
+      <div><button class="btn btn-y"><i class="fas fa-wifi"></i> {% trans "غيّر الواي فاي" %}</button></div>
+    </form>
+    {% else %}
+    <p class="hint">{% trans "مفيش روبوت يقدر يغيّر شبكته من هنا لسه. الروبوت بيظهر هنا لوحده بعد أول اتصال بالبرنامج الجديد." %}</p>
+    {% endif %}
   </div>
 
   {# ---- 🧠 The brain for every robot ---- #}
