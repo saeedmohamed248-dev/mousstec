@@ -233,11 +233,18 @@
                 <p class="sa-sub">{% trans "كل اللي محتاج قرارك، وأرقام المنصة، وأدواتها — في صفحة واحدة" %} · <span dir="ltr">{{ today|date:"Y-m-d" }}</span></p>
             </div>
         </div>
-        <button type="button" onclick="openCmdk()" class="sa-search md:max-w-sm">
-            <i class="fas fa-magnifying-glass"></i>
-            <span class="truncate">{% trans "ابحث عن شركة، عميل، أو أي صفحة…" %}</span>
-            <span class="sa-kbd hidden md:inline">Ctrl K</span>
-        </button>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 md:w-auto">
+            {# 🎛️ مركز التحكم صفحة خاصة على حساب كلود بتاع صاحب المنصة — مابتفتحش لحد غيره #}
+            <a href="https://claude.ai/artifact/GWMdmqoCzw5MZojyBxvCbx" target="_blank" rel="noopener noreferrer" id="sa-hub"
+               class="sa-btn bg-indigo-700 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap">
+                <i class="fas fa-sliders"></i><span>{% trans "مركز التحكم" %}</span><i class="fas fa-up-right-from-square text-xs"></i>
+            </a>
+            <button type="button" onclick="openCmdk()" class="sa-search md:max-w-sm">
+                <i class="fas fa-magnifying-glass"></i>
+                <span class="truncate">{% trans "ابحث عن شركة، عميل، أو أي صفحة…" %}</span>
+                <span class="sa-kbd hidden md:inline">Ctrl K</span>
+            </button>
+        </div>
     </div>
 
     <!-- ✅ رسائل النجاح/الخطأ — ثابتة فوق الشاشة: بعد أي إجراء الصفحة بترجع على تاب الشركات
@@ -3082,6 +3089,7 @@ async function submitCustomerDelete(e) {
         { kind:'page', label:'{{ _("الباقات")|escapejs }}',           sub:'{{ _("تسعير · مزايا · تحرير")|escapejs }}',           url:'/superadmin/plans/',                 icon:'gem' },
         { kind:'page', label:'{{ _("الإيرادات")|escapejs }}',         sub:'MRR · {{ _("نمو · تحصيل")|escapejs }}',               url:'/superadmin/revenue/',               icon:'chart-line' },
         { kind:'page', label:'{% trans "حسابات المنصة" %}', sub:'P&L · Burn · Runway', url:'/superadmin/finance/', icon:'scale-balanced' },
+        { kind:'page', label:'{{ _("مركز التحكم")|escapejs }}', sub:'FixIt · Mouss Tec · Noon · AI', url:'https://claude.ai/artifact/GWMdmqoCzw5MZojyBxvCbx', icon:'sliders' },
         { kind:'page', label:'{{ _("مخ موس المركزي")|escapejs }}', sub:'{{ _("التحكم في الروبوتات • كل شركة • الكونسول • السفير")|escapejs }}', url:'/superadmin/robots/brain/', icon:'brain' },
         { kind:'page', label:'{{ _("منتجات رمضان والـ3D")|escapejs }}', sub:'{{ _("إظهار • صور • أسماء • أسعار • إضافة")|escapejs }}', url:'/superadmin/store3d/', icon:'moon' },
         { kind:'page', label:'{{ _("متجر الروبوتات")|escapejs }}', sub:'{{ _("طلبات • روبوتات • نصوص الصفحة")|escapejs }}', url:'/superadmin/robots/', icon:'robot' },

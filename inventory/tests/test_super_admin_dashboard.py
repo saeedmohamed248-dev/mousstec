@@ -86,6 +86,15 @@ class SuperAdminDashboardTests(ERPTenantTestCase):
         broken = [(h, s) for h in links if (s := self._get(h).status_code) >= 400]
         self.assertEqual(broken, [], f'روابط بايظة في لوحة المشرف: {broken}')
 
+    def test_control_center_button_opens_in_a_new_tab(self):
+        """🎛️ زرار «مركز التحكم» ظاهر فوق، وبيفتح في تاب جديد."""
+        html = self._get('/superadmin/').content.decode()
+        tag = re.search(r'<a [^>]*id="sa-hub"[^>]*>', html)
+        self.assertIsNotNone(tag)
+        self.assertIn('href="https://claude.ai/artifact/', tag.group(0))
+        self.assertIn('target="_blank"', tag.group(0))
+        self.assertIn('rel="noopener noreferrer"', tag.group(0))
+
     def test_revenue_page_works_in_every_month(self):
         """🐛 «الشهر الجاي» من ديسمبر كان بيطلع شهر ١٣ — تحليلات الإيرادات بتقع ٥٠٠ طول ديسمبر."""
         for day in (date(2026, 12, 15), date(2027, 1, 5), date(2026, 6, 30)):

@@ -31754,6 +31754,9 @@ msgstr "Compare"
 msgid "متجر الروبوتات"
 msgstr "Robot store"
 
+msgid "مركز التحكم"
+msgstr "Control center"
+
 msgid "افتح المتجر"
 msgstr "Open the store"
 
