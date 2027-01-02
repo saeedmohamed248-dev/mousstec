@@ -165,6 +165,40 @@ def list_quote_requests(args, ctx):
         for r in rows]}
 
 
+def list_fixit_orders(args, ctx):
+    """🛒 طلبات موقع فيكست زي ما هي متسجّلة هنا (فواتير قناة الموقع) — قراءة بس."""
+    import os
+    import re
+
+    from django.conf import settings
+    from django_tenants.utils import tenant_context
+    schema = (getattr(settings, 'FIXIT_TENANT_SCHEMA', None) or os.environ.get('FIXIT_TENANT_SCHEMA') or 'fixit')
+    t = _tenants().filter(schema_name=schema).first()
+    if t is None:
+        raise ToolError('متجر فيكست مش متظبط على السيستم (FIXIT_TENANT_SCHEMA).')
+    days = _int(args, 'days', required=False) or 30
+    since = timezone.now() - timedelta(days=max(1, min(days, 365)))
+    lim = _limit(args)
+    with tenant_context(t):
+        from inventory.models import SaleInvoice
+        from inventory.views.fixit_webhook import CANCEL_MARK
+        qs = (SaleInvoice.objects.filter(sales_channel='website', is_return=False, created_at__gte=since,
+                                         notes__contains='[FixIt ')
+              .select_related('customer').prefetch_related('items__product').order_by('-created_at')[:lim])
+        rows = []
+        for inv in qs:
+            notes = inv.notes or ''
+            m = re.search(r'\[FixIt ([^\]]+)\]', notes)
+            status = 'cancelled' if CANCEL_MARK in notes else ('posted' if inv.status == 'posted' else 'draft')
+            rows.append({
+                'order_number': m.group(1) if m else str(inv.pk), 'invoice_id': inv.pk, 'status': status,
+                'customer_name': inv.customer.name, 'customer_phone': str(inv.customer.phone or ''),
+                'items': [{'name': i.product.name, 'part_number': i.product.part_number, 'quantity': i.quantity,
+                           'unit_price': i.unit_price} for i in inv.items.all()],
+                'total': inv.total_amount, 'notes': notes, 'created_at': inv.created_at})
+    return {'count': len(rows), 'orders': rows}
+
+
 def list_print_shops(args, ctx):
     from clients.models import Client
     from print_market.models import MarketAccount
@@ -539,6 +573,13 @@ TOOLS = {
             'status': {'type': 'string', 'enum': ['new', 'contacted', 'quoted', 'done', 'cancelled']},
             'sector': {'type': 'string'}, 'days': {'type': 'integer', 'minimum': 1, 'maximum': 365},
             'limit': _LIMIT}}),
+    'list_fixit_orders': dict(
+        fn=list_fixit_orders, write=False, annotations=_RO,
+        description='Orders from the FixIt website as registered in Mouss Tec, newest first: order number, '
+                    'customer, items, total, notes and status (draft = not confirmed yet, posted = confirmed, '
+                    'cancelled).',
+        schema={'type': 'object', 'properties': {
+            'days': {'type': 'integer', 'minimum': 1, 'maximum': 365}, 'limit': _LIMIT}}),
     'list_print_shops': dict(
         fn=list_print_shops, write=False, annotations=_RO,
         description='Print shops: print-market shop accounts and printing companies on the system.',
