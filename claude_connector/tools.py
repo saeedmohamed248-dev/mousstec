@@ -19,7 +19,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import chats
+from . import chats, robot_lessons
 
 MAX_DISCOUNT_PERCENT = 40          # 🛡️ سقف الخصم — مش بيتغيّر من Claude ولا من الإعدادات
 MAX_TRIAL_EXTENSION_DAYS = 14
@@ -605,6 +605,24 @@ TOOLS = {
         description='Turn the FixIt bot on or off in one conversation.',
         schema={'type': 'object', 'properties': {'phone': {'type': 'string'}, 'on': {'type': 'boolean'}},
                 'required': ['phone', 'on']}),
+    'list_robot_questions': dict(
+        fn=robot_lessons.list_robot_questions, write=False, annotations=_RO,
+        description='What customers asked the shop robot that went to Gemini (no price/stock questions, none already '
+                    'covered by a saved reply), most asked first, with Gemini\'s answer - plus the saved replies.',
+        schema={'type': 'object', 'properties': {
+            'days': {'type': 'integer', 'minimum': 1, 'maximum': 90}, 'limit': _LIMIT}}),
+    'suggest_robot_reply': dict(
+        fn=robot_lessons.suggest_robot_reply, write=True, bucket='chat', annotations=_W,
+        description='Suggest a ready reply for the robot: several wordings of one question and a short Egyptian '
+                    'Arabic answer, without prices. Saved switched off: never said until the owner approves it.',
+        schema={'type': 'object', 'properties': {
+            'questions': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 30},
+            'answer': {'type': 'string', 'maxLength': 500}}, 'required': ['questions', 'answer']}),
+    'set_robot_reply': dict(
+        fn=robot_lessons.set_robot_reply, write=True, bucket='chat', annotations=_W,
+        description='Switch a suggested robot reply on or off. Switch on only what the owner approved.',
+        schema={'type': 'object', 'properties': {'reply_id': {'type': 'integer'}, 'active': {'type': 'boolean'}},
+                'required': ['reply_id', 'active']}),
     'list_print_shops': dict(
         fn=list_print_shops, write=False, annotations=_RO,
         description='Print shops: print-market shop accounts and printing companies on the system.',

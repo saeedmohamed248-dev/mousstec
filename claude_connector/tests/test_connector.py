@@ -228,7 +228,7 @@ class McpEndpointTests(ConnectorTestBase):
         writes = {n for n, t in tools.TOOLS.items() if t['write']}
         self.assertEqual(writes, {'add_customer_note', 'extend_trial', 'create_discount_code',
                                   'activate_paid_subscription', 'post_inbox_reply', 'start_inbox_thread',
-                                  'reply_chat', 'set_chat_bot'})
+                                  'reply_chat', 'set_chat_bot', 'suggest_robot_reply', 'set_robot_reply'})
         for n, t in tools.TOOLS.items():
             self.assertFalse(t['annotations']['destructiveHint'], n)
 
