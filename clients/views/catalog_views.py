@@ -482,6 +482,7 @@ def catalog_item(request, item_code):
         'form': form, 'errors': errors, 'related': related, 'customer': customer,
         'sent': request.GET.get('sent') == '1', 'is_ramadan': item.store.slug == ramadan3d.STORE_SLUG,
         'second_photo': store3d.second_url(item), 'is_render': store3d.is_render(item),
+        'is_mockup': '-render-' in (item.image.name or ''),      # 🖼️ تصميم توضيحي مش صورة حقيقية
         'prices': ramadan3d.price_info(item) if item.store.slug in store3d.SLUGS else None,
         # 🛒 منتج رمضان/3D اللي عليه سعر ⇒ «أضف للسلة» (والطلب الخاص لسه بـ «اطلب سعر» تحت)
         'can_buy': item.store.slug in store3d.SLUGS and catalog_cart.item_prices(item) is not None,

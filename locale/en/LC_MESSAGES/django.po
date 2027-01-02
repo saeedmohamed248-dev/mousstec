@@ -36205,3 +36205,6 @@ msgstr "The password must be 8 to 63 English characters."
 #, python-format
 msgid "📶 الشبكة هتوصل لـ «%(robot)s» في أقل من دقيقة. لو ماشتغلتش هيرجع للقديمة لوحده."
 msgstr "📶 The network will reach “%(robot)s” in under a minute. If it doesn't work, the robot goes back to the old one by itself."
+
+msgid "الصورة تصميم توضيحي بالكمبيوتر، والمقاس والألوان بيتحددوا معاك وقت الطلب."
+msgstr "This picture is a computer mock-up; size and colours are agreed with you when you order."

@@ -499,6 +499,30 @@ class CatalogImportImagesTests(_TenantDomainMixin, TestCase):
         self.assertEqual(again, [])
         self.assertEqual([CatalogItem.objects.get(pk=i.pk).image.name for i in rest], [i.image.name for i in rest])
 
+    def test_render_photo_is_labelled_for_the_customer(self):
+        """🖼️ «-render» في اسم الملف ⇒ صفحة المنتج بتقول إنها تصميم كمبيوتر، والصورة العادية لأ."""
+        import os
+        import tempfile
+        from io import StringIO
+        from unittest import mock
+        from PIL import Image
+        from django.core.management import call_command
+        item = CatalogItem.objects.select_related('store').get(
+            title='بوكس تمر وهدية رمضان مطبوع', store__slug='fawanees-ramadan-prints')
+        CatalogItem.objects.filter(title=item.title).exclude(pk=item.pk).delete()
+        note = 'الصورة تصميم توضيحي بالكمبيوتر'
+        folder = tempfile.mkdtemp()
+        Image.new('RGB', (40, 30), 'black').save(os.path.join(folder, 'p194-render.webp'))
+        with mock.patch('django.core.files.storage.default_storage.save', side_effect=lambda n, c: n):
+            call_command('import_catalog_images', folder, stdout=StringIO())
+        item.refresh_from_db()
+        self.assertIn('-render-', item.image.name)
+        url = f'/marketplace/catalog/item/{item.item_code}/'
+        self.assertContains(HttpClient().get(url), note)
+        item.image.name = 'catalog/mine.jpg'
+        item.save(update_fields=['image'])
+        self.assertNotContains(HttpClient().get(url), note)
+
     def test_old_single_photo_moves_to_store_variant(self):
         """المتاجر اللي واخدة الصورة القديمة (نسخة ١) ⇒ بتتنقل لنسختها لما نسخ جديدة تتضاف."""
         import tempfile
