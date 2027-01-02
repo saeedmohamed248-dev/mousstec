@@ -227,7 +227,8 @@ class McpEndpointTests(ConnectorTestBase):
                 self.assertNotIn(word, name)
         writes = {n for n, t in tools.TOOLS.items() if t['write']}
         self.assertEqual(writes, {'add_customer_note', 'extend_trial', 'create_discount_code',
-                                  'activate_paid_subscription', 'post_inbox_reply', 'start_inbox_thread'})
+                                  'activate_paid_subscription', 'post_inbox_reply', 'start_inbox_thread',
+                                  'reply_chat', 'set_chat_bot'})
         for n, t in tools.TOOLS.items():
             self.assertFalse(t['annotations']['destructiveHint'], n)
 
